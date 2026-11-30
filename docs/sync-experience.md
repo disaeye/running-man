@@ -11,7 +11,9 @@
 - 运行历史（`SyncHistoryList.tsx`、`SyncHistoryDetailDialog.tsx`）：窗口范围、activities_seen / upserted / deduplicated、wellness_seen、streams_inserted、errors_count、error_summary。
 - 触发同步后前端每 1.5 秒轮询集成状态，最长 15 分钟，结束后失效全部数据缓存（`useIntegrations.ts` 的 pollSyncUntilSettled、`invalidate-after-sync.ts`）。
 - 数据新鲜度：staleness_bucket（fresh / stale / missing）与 data_as_of 随集成状态返回。
-- 重复防护：`source_records` 的 payload_hash 去重、secondary duplicate 检测、14 天回看窗口、幽灵活动清理（`intervals/sync.py`、`sync_helpers.py`）。
+- 重复防护：`source_records` 的 payload_hash 去重、secondary duplicate 检测、14 天回看窗口、带双重证据的对账删除（`intervals/reconcile.py`：窗口未触顶且无畸形记录，缺失活动再经单条接口确认 404 才删除）。
+- 字段所有权：体重与酸痛的手工值存 `health_wellness.weight_manual`、`soreness_manual`，读取按手工优先合并；上游同步不覆盖手工值，清来源只清上游列并删除全空行。
+- 凭据刷新：重新连接只更新凭据，`settings` 里的同步开关与频率保留。
 - 自动同步设置：auto_sync 与 sync_frequency（hourly / daily / manual）经界面保存，`application/integrations/scheduler.py` 有完整实现与测试。
 
 ## 状态走查

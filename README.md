@@ -1,100 +1,61 @@
 # Running Man
 
-Personal running and fitness platform for activity import, training load, PMC charts,
-calendar planning, strength training, physiology estimation, and backup-safe operations.
+Personal running and strength training workbench for Intervals.icu activity sync, training load (PMC), structured scheduling, physiology estimation, and race preparation.
 
 ## Quickstart
 
-Prerequisites: PostgreSQL 15+ reachable at localhost, Python 3.12+, Node.js 22+ (via nvm).
+Prerequisites: PostgreSQL 15+, Python 3.12+, Node.js 22+ (via nvm).
 
 ```bash
-# Backend (terminal 1)
+# Backend (port 31004 dev)
 cd apps/api
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 cp .env.example .env
-# Edit .env to set DATABASE_URL
 uvicorn main:app --reload --port 31004
 
-# Frontend (terminal 2)
+# Frontend (port 31003 dev)
 cd apps/web
 cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Verify health:
-```bash
-curl http://localhost:31001/health
-```
+Verify API health: `curl http://localhost:31001/health` → `{"status":"ok"}`.
 
 ## Ports
 
-Every port this project binds stays inside 31000–31099.
-
-| Port | Service |
-|---|---|
-| 31000 | production frontend (`next start`, `running-man-web.service`) |
-| 31001 | production API (uvicorn, `running-man-api.service`) |
-| 31002 | gate frontend for the Playwright suite (`next start`, `.next-gate`) |
-| 31003 | local development frontend (`next dev`) |
-| 31004 | local development API (`uvicorn --reload`) |
-
-Expected response:
-
-```json
-{"status":"ok"}
-```
+All bound ports stay in `31000–31099`: `31000` prod web (`next start`), `31001` prod API, `31002` Playwright gate web (`.next-gate`), `31003` dev web, `31004` dev API.
 
 ## Architecture overview
 
 ```
-Intervals.icu / FIT
-       |
-       v
-+----------------+      +--------------------------+
-| FastAPI API    | ---> | PostgreSQL               |
-| presentation   |      | athletes, activity_summary|
-| application    |      | derived_metric_facts     |
-| domain         |      | current_* views          |
-+-------+--------+      | contracts/v1 registry    |
-        |               +--------------------------+
-        v
-+----------------+
-| Next.js Web    |
-| PMC, calendar  |
-+----------------+
+Intervals.icu / FIT / GPX / Strength Log / exercises-dataset
+       │
+       ▼
++------------------+      +-------------------------------+
+| FastAPI (31001)  | ---> | PostgreSQL 18                 |
+| presentation     |      | activity_summary, streams,    |
+| application      |      | derived_metric_facts, goals,  |
+| domain           |      | strength_*, contracts/v1      |
++--------+---------+      +-------------------------------+
+         │ (same-origin rewrites /api/*, /auth/*)
+         ▼
++---------------------------------------------------------+
+| Next.js 16 Mobile-First Workbench (31000)                |
+| 4 + 1 IA (我的 · 训练[周历/月历/记录] · 分析 · 目标 + 设置) |
+| + 活动详情 / 力量工作台 | ECharts TelemetryChart         |
++---------------------------------------------------------+
 ```
 
-Backend layers: `presentation` routers, `application` use cases, `domain` pure
-load math, `infrastructure` repositories and external API clients. All load
-and physiology facts are stored in `derived_metric_facts` (idempotent
-computation runs) and surfaced through `current_activity_facts` /
-`current_daily_facts` / `current_athlete_facts` views; the API contract is
-registered in `contracts/v1`.
+> **Production deployment**: Run `scripts/deploy-web.sh` for atomic Next.js rebuild & restart under `running-man-web.service` (see `CLAUDE.md` and `docs/operations.md`).
 
-## Development commands
+## Development & validation commands
 
 ```bash
-# Backend local
-cd apps/api
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-uvicorn main:app --reload --port 31004
-ruff check . && mypy src tests
-
-# Frontend local (development — localhost only, no CDN)
-cd apps/web
-npm install
-npm run dev
-npm run lint && npm run test
-
-# Frontend production (systemd, port 31000)
-./scripts/deploy-web.sh   # build into a private dir, swap, restart, verify assets
-# See CLAUDE.md "Public access topology" and docs/operations.md
-
-# Backend on this host (systemd, port 31001)
-systemctl --user status running-man-api.service
+# Unified quality gates (web lint/tsc/vitest/size, api ruff/mypy/pytest, contracts, Playwright)
+python3 scripts/run_gates.py
+python3 scripts/run_gates.py e2e-full
 
 # Data operations
 ./scripts/backup.sh
@@ -104,29 +65,21 @@ python scripts/bench_pmc.py
 python scripts/reconcile_intervals_icu.py --athlete-id <uuid> --days 90
 ```
 
-> **⚠️ Production deployment**: Both services run on this host under systemd —
-> the API as `running-man-api.service` on port 31001, the frontend as
-> `running-man-web.service` on port 31000. The browser reaches everything through
-> a single origin (default `running.532333.xyz`), so the frontend's server-side
-> rewrites keep `/api/*` same-origin and the HttpOnly auth cookie works without CORS.
-> See [docs/operations.md](docs/operations.md#frontend-deployment) and CLAUDE.md.
-
 ## Key paths
 
 | Path | Purpose |
 |---|---|
-| `apps/api/src/domain/load/` | TSS, CTL, ATL, TSB, ACWR math |
-| `apps/api/src/domain/physiology/` | HRmax/LTHR/threshold pace estimation (pure Python) |
-| `apps/api/src/application/load/` | Recompute orchestration |
-| `apps/api/src/infrastructure/repositories/` | Raw psycopg SQL repositories |
-| `apps/api/src/infrastructure/integrations/` | Strava + Intervals.icu API clients and sync |
+| `apps/api/src/domain/load/` | TSS, CTL, ATL, TSB, ACWR pure math |
+| `apps/api/src/domain/physiology/` | HRmax, LTHR, threshold pace estimation (pure Python) |
+| `apps/api/src/infrastructure/integrations/` | Intervals.icu API client & sync |
 | `apps/api/src/infrastructure/parsing/` | FIT/GPX/TCX parsers and writers |
-| `apps/web/app/` | Next.js App Router pages (thin assembly) |
-| `apps/web/features/` | Feature-organized components + hooks + lib (pmc, today, activity, analysis, etc.) |
-| `apps/web/shared/` | Cross-feature primitives (ui, layout, lib, types, config, hooks) |
-| `apps/web/shared/config/sport-config.ts` | Single source of truth for sport labels |
-| `apps/web/shared/lib/chart-tokens.ts` | Runtime CSS variable utility for chart colors (Claude editorial dual-mode) |
-| `infra/db/` | Retired schema location — DDL authority lives in `apps/api/alembic/versions` (see `infra/db/schema/README.md`) |
-| `scripts/` | Backup, restore, benchmark, reconciliation tools |
+| `apps/web/app/` | Next.js App Router pages (`4+1` IA + detail, strength, share, auth) |
+| `apps/web/features/` | Feature modules (today, calendar, activity, strength, analysis, pmc, goals, profile, settings, data, auth) |
+| `apps/web/shared/layout/` | Mobile-First AppShell (`SidebarNav` PC `216px` + native header & icon `BottomTabBar`) |
+| `apps/web/shared/ui/` | Mist Violet & Clear Horizon primitives (`Card`, `ReadinessArcGauge`, `StatStrip`, `LinearGauge`, `TelemetryChart`, ...) |
+| `apps/web/shared/lib/chart-tokens.ts` | Runtime OKLCH-to-hex reader for Mist Violet × Sky Blue × Warm Apricot light & obsidian dark themes |
+| `apps/web/shared/config/nav-config.ts` | Single source of truth for `4 + 1` athlete-centric navigation |
+| `apps/web/DESIGN.md` | Normative Design System 4.0 token, mobile-first & layout contract |
+| `scripts/` | Gates (`run_gates.py`), atomic deploy (`deploy-web.sh`), backup & benchmarks |
 
-See `docs/architecture.md`, `docs/api-versioning.md`, `docs/clean-code.md`, `docs/operations.md`, and `docs/product-gap-analysis.md` (product design gap analysis), `docs/sync-experience.md` (sync experience walkthrough & redesign), `docs/experience-walkthrough.md` (walkthrough method).
+See `docs/architecture.md`, `docs/api-versioning.md`, `docs/clean-code.md`, `docs/operations.md`, and `docs/product-gap-analysis.md`.

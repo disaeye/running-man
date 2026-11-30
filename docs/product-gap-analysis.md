@@ -27,7 +27,7 @@
 
 ## 已经具备的能力
 
-- 同步链路：Intervals.icu 客户端、增量同步（游标为最新活动日期加一天）、14 天回看窗口、幽灵活动清理（reconcile_ghosts）、payload_hash 与 secondary duplicate 去重。
+- 同步链路：Intervals.icu 客户端、增量同步（游标为最新活动日期加一天）、14 天回看窗口、带双重证据的对账删除（窗口未触顶且无畸形记录，缺失活动再经单条接口确认 404 才删除，`intervals/reconcile.py`）、稳定本地活动 ID（上游 ID 存 `external_id`）、payload_hash 与 secondary duplicate 仅作疑似重复提示。
 - 计算层：`application/computation` 按运动员加计算种类加锁，指纹命中跳过，成功与失败都留记录。
 - 处方生成：`domain/workout/plan_generator.py` 有质量训练相邻检查、休息日、可用训练日、周 TSS 预算；处方带结构化 segments。
 - 恢复调整：已接通。`domain/insights/load_adjustment.py` 依据 HRV 七日基线与长距离心率漂移触发，`application/plan/adjustment_pipeline.py` 挂在活动计算链末尾自动为未来 48 小时的课生成待确认建议；日历课表在运动员确认前保持原样，确认后按比例缩减时长与距离并重算 quality_target（`plan_adjustment_rules.scaled_prescription`）。

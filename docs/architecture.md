@@ -126,10 +126,10 @@ states explicitly, and invalidates both keys after a sync mutation.
 | Database | PostgreSQL/Supabase | `TIMESTAMPTZ` for all timestamps |
 | DB access | psycopg 3 | Raw SQL, dict rows in repos |
 | Migrations | Alembic (Python) | Single authority in `apps/api/alembic/versions`; fresh-schema + lifecycle gates in `scripts/` |
-| Web | Next.js 16, React 19 | App Router, production on port 31000 |
-| Charts | ECharts, uPlot | ECharts for PMC/radar/donut; uPlot for activity multi-stream chart |
-| Tests | pytest, Vitest, Playwright | Backend unit, frontend unit/component, E2E + visual baseline |
-| Ops | shell + Python scripts | Backup, restore, archive, benchmark |
+| Web | Next.js 16, React 19 | App Router, Design System 4.0 (Mobile-First, default light / toggle dark), prod port 31000 |
+| Charts | ECharts | Unified `TelemetryChart` (`useECharts`) for PMC, streams, trends, and projections |
+| Tests | pytest, Vitest, Playwright | Backend unit, static token/contrast/file-size gates, cross-viewport E2E |
+| Ops | shell + Python scripts | Backup, restore, archive, atomic deploy, benchmark |
 
 ## Performance path
 
@@ -139,17 +139,19 @@ benchmark contract is `python scripts/bench_pmc.py` with P99 below 2000 ms.
 
 ## Frontend structure
 
-The Next.js app (`apps/web/`) is organized by **feature**, not by technical layer:
+The Next.js app (`apps/web/`) uses Design System 4.0 organized by **feature** (no reverse dependencies from `shared/` to `features/`):
 
 ```
-app/          Next.js App Router — route files only (thin page.tsx assembly)
-features/     One directory per feature, each with colocated components/ + hooks/ + lib/
-              pmc, today, activity, analysis, health, goals, strength, calendar,
-              plan, performance, trends, data, settings, auth
-shared/       Cross-feature primitives depended on BY features/, never the reverse
-              ui (shadcn/ui), layout, lib, types, config, hooks
+app/          Thin App Router entrypoints: / (今日), /training (周历|月历|记录),
+              /activities/[id], /strength, /analysis, /goals, /me, /login, /register, /share/[token]
+features/     Feature modules (components + hooks + lib):
+              today, calendar, activity, analysis, pmc, performance, health,
+              goals, plan, strength, data, profile, settings, auth, share
+shared/       Cross-feature primitives:
+              layout (AppShell, SidebarNav 216px PC / BottomTabBar 4 tabs Mobile),
+              ui (Design System 4.0 primitives + TelemetryChart), lib, types, config, hooks
 ```
 
 Path aliases (`tsconfig.json`): `@shared/*` → `./shared/*`, `@features/*` → `./features/*`.
 
-Rules: `features/` depends on `shared/`, never the reverse. `app/` route files are thin assembly — they import from `features/` and compose, never contain feature logic. Tests are colocated with source.
+Rules: `features/` depends on `shared/`, never the reverse. `app/` route files are thin assembly (`≤ 250` LOC across all source files). Navigation uses 4 primary Chinese native entries (`今日 /`, `训练 /training`, `分析 /analysis` [default `能力演进`], `我的 /me`), plus planning & immersive sub-pages (`/goals`, `/activities/[id]`, `/strength`).
