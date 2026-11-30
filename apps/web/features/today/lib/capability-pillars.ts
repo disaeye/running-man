@@ -56,7 +56,7 @@ export function buildCapabilityPillars({
             key: "aerobic",
             title: "有氧跑力 · VDOT",
             valueText: vdot.toFixed(1),
-            targetText: goalVdot != null ? `目标 ${goalVdot.toFixed(1)}` : "已建立阈值跑力",
+            targetText: goalVdot != null ? `目标 ${goalVdot.toFixed(1)}` : "已建立阈值",
             pct,
             status: warn ? "warn" : "ok",
           };
@@ -65,7 +65,7 @@ export function buildCapabilityPillars({
           key: "aerobic",
           title: "有氧跑力 · VDOT",
           valueText: NO_VALUE,
-          targetText: "需阈值配速或近期实测",
+          targetText: "需阈值或实测",
           pct: null,
           status: "missing",
         };
@@ -87,7 +87,7 @@ export function buildCapabilityPillars({
             key: "endurance",
             title: "长距离耐力 · 保留率",
             valueText: `${retentionPct}%`,
-            targetText: retentionPct < 92 ? "耐力略逊于速度基准" : "短长距离结构均衡",
+            targetText: retentionPct < 92 ? "耐力偏弱" : "耐力均衡",
             pct: Math.min(100, retentionPct),
             status: retentionPct < 92 ? "warn" : "ok",
           };
@@ -96,7 +96,7 @@ export function buildCapabilityPillars({
           key: "endurance",
           title: "长距离耐力 · 保留率",
           valueText: NO_VALUE,
-          targetText: "需短长距离实测对照",
+          targetText: "需短长距实测",
           pct: null,
           status: "missing",
         };
@@ -142,7 +142,7 @@ export function buildCapabilityPillars({
             key: "strength",
             title: "力量均衡 · 14天动力链",
             valueText: `${covered}/${chains.length} 链`,
-            targetText: missing.length > 0 ? `缺 ${missing.slice(0, 2).join(" / ")}` : "5 大动力链已覆盖",
+            targetText: missing.length > 0 ? `缺 ${missing.slice(0, 2).join(" / ")}` : "已全部覆盖",
             pct: Math.round((covered / chains.length) * 100),
             status: covered < 4 ? "warn" : "ok",
           };
@@ -151,7 +151,7 @@ export function buildCapabilityPillars({
           key: "strength",
           title: "力量均衡 · 14天动力链",
           valueText: NO_VALUE,
-          targetText: "近 14 天暂无力量记录",
+          targetText: "近 14 天无记录",
           pct: null,
           status: "missing",
         };
@@ -191,7 +191,7 @@ export function buildCapabilityPillars({
             key: "adherence",
             title: "计划执行 · 4周达成",
             valueText: NO_VALUE,
-            targetText: "暂无在执行训练计划",
+            targetText: "无在行计划",
             pct: null,
             status: "missing",
           };

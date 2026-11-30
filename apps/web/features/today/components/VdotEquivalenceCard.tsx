@@ -117,9 +117,7 @@ export function VdotEquivalenceCard({
                 <Badge dot variant={deltaVdot > 0 ? "success" : "warning"}>
                   {deltaVdot > 0 ? `+${deltaVdot.toFixed(1)}` : deltaVdot.toFixed(1)} 较基线
                 </Badge>
-              ) : (
-                <span className="text-caption1 text-text-muted">Daniels 跑力指数</span>
-              )}
+              ) : null}
             </div>
           </div>
           <VdotSparkline points={vdotSeries} />
@@ -176,19 +174,19 @@ export function VdotEquivalenceCard({
           <div className="space-y-1.5" role="table" aria-label="四距离耐力等效对照表">
             <div className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 px-2 text-caption1 text-text-muted" role="row">
               <span>距离</span>
-              <span>当前等效与配速</span>
-              <span className="text-right">个人 PB 对照</span>
+              <span>等效 · 配速</span>
+              <span className="text-right">个人 PB</span>
             </div>
             <div className="divide-y divide-border-subtle rounded-xl bg-surface-subtle px-2.5">
               {equivalenceRows.map((row) => (
                 <div key={row.key} role="row" className="grid min-h-12 grid-cols-[3.5rem_1fr_auto] items-center gap-2 py-2">
                   <div className="text-subheadline font-semibold text-text-primary">{row.label}</div>
-                  <div className="min-w-0">
-                    <span className="num text-subheadline font-semibold text-text-primary">
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                    <span className="num whitespace-nowrap text-subheadline font-semibold text-text-primary">
                       {row.equivalentTimeS != null ? formatClock(row.equivalentTimeS) : NO_VALUE}
                     </span>
                     {row.equivalentPaceS != null ? (
-                      <span className="num ml-1.5 text-caption1 text-text-muted">
+                      <span className="num whitespace-nowrap text-caption1 text-text-muted">
                         {formatPaceFromSeconds(row.equivalentPaceS)}/km
                       </span>
                     ) : null}
@@ -247,8 +245,7 @@ export function VdotEquivalenceCard({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-caption1 text-text-muted">
-        <span>依据个人实测阈值推算 · 无虚构均值对标</span>
+      <div className="flex items-center justify-end border-t border-border-subtle pt-2.5 text-caption1 text-text-muted">
         <TextLink href="/me" arrow>调整生理阈值</TextLink>
       </div>
     </Card>

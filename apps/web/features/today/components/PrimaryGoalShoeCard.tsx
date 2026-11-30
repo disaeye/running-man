@@ -135,10 +135,7 @@ export function PrimaryGoalShoeCard({
           </div>
         ) : (
           <div className="space-y-2.5 rounded-xl bg-surface-subtle p-3.5">
-            <p className="text-subheadline font-medium text-text-primary">暂无进行中的赛季目标</p>
-            <p className="text-caption1 text-text-muted">
-              创建参赛距离与目标成绩后，系统将计算周期阶段并跟踪达标差距。
-            </p>
+            <p className="text-subheadline font-medium text-text-primary">暂无赛季目标</p>
             <Button asChild size="sm" variant="secondary">
               <Link href="/goals">设定目标</Link>
             </Button>
@@ -177,13 +174,13 @@ export function PrimaryGoalShoeCard({
               />
             </div>
             <div className="flex items-center justify-between gap-2 text-caption1 text-text-muted">
-              <span>{shoeWarm ? "缓冲接近建议寿命，建议轮换" : `约余 ${Math.max(0, SHOE_THRESHOLD_KM - shoeKm)} km`}</span>
+              <span>{shoeWarm ? "建议轮换" : `约余 ${Math.max(0, SHOE_THRESHOLD_KM - shoeKm)} km`}</span>
               {shoeWarm ? <Badge variant="warning" dot>需关注</Badge> : null}
             </div>
           </>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-footnote text-text-muted">尚未登记在役跑鞋，可在装备库追踪中底里程。</p>
+            <p className="text-footnote text-text-muted">未登记在役跑鞋</p>
             <Button asChild size="sm" variant="outline">
               <Link href="/me?section=gear">添加跑鞋</Link>
             </Button>

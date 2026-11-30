@@ -51,11 +51,8 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
             <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-warm" />
-            <span>五维真实能力画像</span>
+            <span>五维能力画像</span>
           </h2>
-          <p className="mt-0.5 text-footnote text-text-muted">
-            基于近 14–28 天真实跑表与力量记录 · 点击各维直达深度拆解
-          </p>
         </div>
         <TextLink href={deepLinkHref} arrow>{deepLinkLabel}</TextLink>
       </div>
@@ -88,16 +85,8 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
                   </Link>
                   {termKey ? <MetricInlineDisclosure termKey={termKey} /> : null}
                   {row.isBottleneck ? <Badge variant="warning" dot>优先补强</Badge> : null}
-                  {row.key === "strength" && (row.isBottleneck || row.status === "warn") ? (
-                    <Link
-                      href={strengthLogUrl(null, null, "/")}
-                      className="focus-ring inline-flex min-h-11 items-center rounded-md px-1.5 text-caption1 font-medium text-accent-strong hover:underline lg:min-h-8"
-                    >
-                      去练力量 →
-                    </Link>
-                  ) : null}
                 </div>
-                <span className="num text-subheadline font-semibold text-text-primary">
+                <span className="num shrink-0 text-subheadline font-semibold text-text-primary">
                   {row.valueText}
                 </span>
               </div>
@@ -114,7 +103,17 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
                     />
                   ) : null}
                 </div>
-                <span className="shrink-0 text-caption1 text-text-muted">{row.targetText}</span>
+                <span className="flex shrink-0 items-center gap-2 text-caption1 text-text-muted">
+                  <span>{row.targetText}</span>
+                  {row.key === "strength" && (row.isBottleneck || row.status === "warn") ? (
+                    <Link
+                      href={strengthLogUrl(null, null, "/")}
+                      className="focus-ring inline-flex items-center rounded-sm font-medium text-accent-strong hover:underline whitespace-nowrap"
+                    >
+                      去练力量 →
+                    </Link>
+                  ) : null}
+                </span>
               </div>
             </div>
           );

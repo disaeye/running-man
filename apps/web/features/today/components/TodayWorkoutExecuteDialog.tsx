@@ -152,13 +152,13 @@ export function TodayWorkoutExecuteDialog({
               />
             </label>
             <label className="flex flex-col gap-1 text-caption1 text-text-secondary">
-              实际距离（km · 选填）
+              实际距离 (km)
               <Input
                 type="number"
                 inputMode="decimal"
                 step="0.1"
                 min={0}
-                placeholder="如 5.0"
+                placeholder="选填，如 5.0"
                 value={distanceKm}
                 onChange={(e) => setDistanceKm(e.target.value)}
               />
@@ -198,7 +198,7 @@ export function TodayWorkoutExecuteDialog({
             className="w-full"
           >
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            <span>{saving ? "保存中…" : "确认完成今日打卡"}</span>
+            <span>{saving ? "保存中…" : "确认打卡"}</span>
           </Button>
 
           <div className="grid grid-cols-2 gap-2 pt-1">

@@ -64,14 +64,12 @@ function buildReadinessExplanation(
   const allOk = corridors.length > 0 && corridors.every((c) => c.status === "ok");
   const normalizedReason = decisionReason?.replace(/\b(\d+)\s*min\b/g, "$1 分钟") ?? "";
   if (negFactors.length > 0) {
-    return `受 ${negFactors.join("、")} 影响${allOk ? "（HRV 与基线走廊仍稳）" : ""}；${normalizedReason || "建议控制强度"}`;
+    return `受 ${negFactors.join("、")} 影响；${normalizedReason || "建议控制强度"}`;
   }
   if (assessedScore != null && assessedScore < 70 && allOk) {
-    return normalizedReason
-      ? `受睡眠与近期疲劳权重影响，HRV/心率仍在基线内；${normalizedReason}`
-      : "受睡眠与近期负荷波动权重影响，HRV 与静息心率仍在基线内，建议低强度过渡";
+    return normalizedReason || "HRV 与心率在基线内，建议低强度过渡";
   }
-  return normalizedReason || "同步睡眠与 HRV 后生成个人基线恢复评估";
+  return normalizedReason || "暂无睡眠与 HRV 记录";
 }
 
 export function ReadinessPrescriptionCard({

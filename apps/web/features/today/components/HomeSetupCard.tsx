@@ -22,10 +22,10 @@ export function HomeSetupCard({ connection, lastSync, profile, syncing = false, 
     <Card padding="lg" data-testid="home-starting-point" className="space-y-4">
       <div>
         <h2 className="text-title2 font-semibold text-text-primary">
-          {connectedWithNoData ? "已连接，还没有同步到训练数据" : "还没有可分析的训练数据"}
+          {connectedWithNoData ? "已连接，还没有同步到训练数据" : "还没有训练数据"}
         </h2>
         <p className="mt-1 text-subheadline text-text-secondary">
-          连接 Intervals.icu 或手动添加第一次训练后，这里将展示今日课表与就绪状态。
+          连接 Intervals.icu 或添加训练后显示今日状态与课表。
         </p>
       </div>
 
@@ -38,9 +38,9 @@ export function HomeSetupCard({ connection, lastSync, profile, syncing = false, 
             <p className="mt-0.5 text-caption1 text-text-muted">
               {connectedWithNoData
                 ? lastSync
-                  ? `最近同步 ${lastSync.slice(0, 10)}，可点击立即同步或前往数据源回填历史记录。`
-                  : "发起同步即可导入近 30 天记录，更早历史可在设置中回填。"
-                : "连接 Intervals.icu，同步历史活动、心率流与睡眠读数。"}
+                  ? `最近同步 ${lastSync.slice(0, 10)}`
+                  : "可同步近 30 天记录"
+                : "同步历史活动、心率流与睡眠数据"}
             </p>
           </div>
           {connectedWithNoData && onSync ? (
@@ -58,10 +58,10 @@ export function HomeSetupCard({ connection, lastSync, profile, syncing = false, 
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-subheadline font-medium text-text-primary">
-                {recorded === 0 ? "配置个人生理阈值" : `完善阈值参数（${recorded}/4）`}
+                {recorded === 0 ? "配置生理阈值" : `完善阈值参数（${recorded}/4）`}
               </p>
               <p className="mt-0.5 text-caption1 text-text-muted">
-                最大心率、静息心率、乳酸阈心率与阈值配速决定五区区间与 TSS 计算。
+                用于划定五区区间与计算 TSS
               </p>
             </div>
             <Button asChild size="sm" variant="outline">
@@ -72,10 +72,7 @@ export function HomeSetupCard({ connection, lastSync, profile, syncing = false, 
 
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0 flex-1">
-            <p className="text-subheadline font-medium text-text-primary">设定目标与生成训练计划</p>
-            <p className="mt-0.5 text-caption1 text-text-muted">
-              创建参赛目标并生成周期化训练安排。
-            </p>
+            <p className="text-subheadline font-medium text-text-primary">设定目标与课表</p>
           </div>
           <Button asChild size="sm" variant="outline">
             <Link href="/goals">前往目标</Link>
