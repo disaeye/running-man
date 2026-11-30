@@ -41,7 +41,7 @@ from typing import Final
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_e2e as _e2e  # noqa: E402
-from gate_execute import Gate, Snapshot, execute, say  # noqa: E402
+from gate_execute import Gate, Snapshot, execute, openapi_baseline, say  # noqa: E402
 import gate_scheduler  # noqa: E402
 
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
@@ -109,7 +109,7 @@ def api_gates() -> list[Gate]:
         Gate("api", "mypy", [str(API_DIR / ".venv/bin/mypy"), "src", "tests"], API_DIR, 600, inputs=API_INPUTS),
         Gate("api", "openapi response models", [python, "../../scripts/check_response_models.py", "--app", "main:app", "--json"], API_DIR, inputs=API_INPUTS),
         Gate("api", "openapi contract drift", [python, "../../scripts/export_openapi.py", "--app", "main:app", "--check", "../../contracts/v1/openapi.json"], API_DIR, inputs=API_INPUTS),
-        Gate("api", "openapi compatibility", [python, "../../scripts/check_openapi_compatibility.py", "../../contracts/v1/openapi.json", "../../contracts/v1/openapi.json", "--json"], API_DIR, inputs=API_INPUTS),
+        Gate("api", "openapi compatibility", [python, "../../scripts/check_openapi_compatibility.py", "../../contracts/v1/openapi.json", openapi_baseline(REPO_ROOT, "../../contracts/v1/openapi.json"), "--json"], API_DIR, inputs=API_INPUTS),
         # pytest always runs on change. A cached pass requires the database to
         # answer with its schema: `testsupport.test_dsn()` still fails loudly at
         # conftest import when the probe is unhappy.

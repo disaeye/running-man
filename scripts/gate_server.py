@@ -68,15 +68,15 @@ def prepare_server() -> str | None:
 
 WARM_ROUTES: Final = (
     "/",
-    "/calendar",
-    "/calendar?view=month",
-    "/calendar?view=list",
+    "/training",
+    "/training?view=month",
+    "/training?view=log",
     "/analysis",
     "/goals",
-    "/profile",
-    "/settings?section=data",
-    "/settings?section=account",
-    "/activities",
+    "/me",
+    "/me?section=data",
+    "/me?section=account",
+    "/strength",
 )
 
 

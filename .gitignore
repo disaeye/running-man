@@ -18,6 +18,9 @@ out/
 .env.local
 .env.*.local
 
+# Optional local exercise dataset media cache
+apps/api/.data/
+
 # IDE
 .vscode/
 .idea/
@@ -72,3 +75,5 @@ apps/web/public/decision.html
 # login token left by a browser session
 /--recipients-file
 apps/web/.auth_tmp_token
+
+release-check.json

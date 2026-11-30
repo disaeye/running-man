@@ -22,7 +22,7 @@ API_COMMANDS: Final = [
     "uv run python ../../scripts/export_openapi.py --app main:app "
     "--check ../../contracts/v1/openapi.json",
     "uv run python ../../scripts/check_openapi_compatibility.py "
-    "../../contracts/v1/openapi.json ../../contracts/v1/openapi.json --json",
+    "../../contracts/v1/openapi.json \"$RUNNER_TEMP/base-openapi.json\" --json",
     "uv run pytest -q",
 ]
 CONTRACT_COMMANDS: Final = [
@@ -30,9 +30,11 @@ CONTRACT_COMMANDS: Final = [
     "python scripts/generate_data_contract.py contracts/v1 --json",
     "python scripts/check_generated_data_contract.py --json",
 ]
+PLAYWRIGHT_COMMAND: Final = "python3 scripts/run_gates.py --no-cache"
 WEB_COMMANDS: Final = [
     "npm run lint -- --max-warnings=0",
     "npx tsc --noEmit",
+    "npm run api:check",
     "npm run test",
     "npm run build",
     "python3 scripts/lint_file_size.py apps/web",
@@ -99,7 +101,6 @@ def workflow_checks(path: Path, workflow: dict[str, object]) -> list[Check]:
     contract_commands = run_commands(job(workflow, "contract"))
     web_commands = run_commands(job(workflow, "web"))
     browser_job = job(workflow, "browser")
-    workflow_text = path.read_text(encoding="utf-8")
     if path.name == "ci-generated-drift.yml":
         return [
             Check("contract job exists", bool(job(workflow, "contract")), "jobs.contract"),
@@ -120,8 +121,22 @@ def workflow_checks(path: Path, workflow: dict[str, object]) -> list[Check]:
         *[Check(f"web command: {command}", includes_command(web_commands, command), command) for command in WEB_COMMANDS],
         Check("web lint fails on warnings", includes_command(web_commands, "--max-warnings=0"), "ESLint max warnings zero"),
         Check("browser scaffold exists", bool(browser_job), "jobs.browser"),
-        Check("browser scaffold disabled", str(browser_job.get("if")) == "${{ false }}", "if: ${{ false }}"),
-        Check("browser comment names Todo 33", "Todo 33" in workflow_text, "Todo 33 comment"),
+        Check("browser job enabled", "if" not in browser_job, "no job-level if"),
+        Check(
+            "browser runs Playwright smoke",
+            includes_command(run_commands(browser_job), PLAYWRIGHT_COMMAND),
+            PLAYWRIGHT_COMMAND,
+        ),
+        Check(
+            "api sets the test database DSN",
+            "TEST_DATABASE_URL" in json.dumps(job(workflow, "api")),
+            "jobs.api.env.TEST_DATABASE_URL",
+        ),
+        Check(
+            "api compares OpenAPI with the target branch",
+            includes_command(api_commands, "base-openapi.json"),
+            "baseline step",
+        ),
     ]
     return checks
 

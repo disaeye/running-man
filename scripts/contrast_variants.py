@@ -19,9 +19,13 @@ BODY_MIN: Final = 4.5
 # Disabled text is exempt from WCAG AA. 3:1 is the floor below which the label is
 # not there any more, exempt or not.
 DISABLED_MIN: Final = 3.0
+GRAPHICAL_MIN: Final = 3.0
+ACCENT_FILLS: Final = frozenset({"accent", "primary"})
+NO_BORDER: Final = frozenset({"0", "none", "transparent"})
 
 BACKGROUND: Final = re.compile(r"^bg-(?P<name>[a-z0-9-]+)(?:/(?P<alpha>\d{1,3}))?$")
 FOREGROUND: Final = re.compile(r"^text-(?P<name>[a-z0-9-]+)$")
+BORDER_DECL: Final = re.compile(r"^border(?:-(?P<name>[a-z0-9-]+))?(?:/\d{1,3})?$")
 OPACITY: Final = re.compile(r"^opacity-(?P<percent>\d{1,3})$")
 NO_FILL: Final = frozenset({"transparent", "current", "inherit", "none"})
 
@@ -34,6 +38,7 @@ class Declared:
     disabled_bg: str | None = None
     disabled_fg: str | None = None
     disabled_opacity: float | None = None
+    has_border: bool = False
 
 
 def declare(classes: str) -> Declared:
@@ -44,6 +49,7 @@ def declare(classes: str) -> Declared:
     disabled_fg: str | None = None
     bg_alpha = 1.0
     disabled_opacity: float | None = None
+    has_border = False
     for token in classes.split():
         state, _, utility = token.rpartition(":") if ":" in token else ("", "", token)
         if state and state != "disabled":
@@ -65,10 +71,14 @@ def declare(classes: str) -> Declared:
             else:
                 fg = match.group("name")
             continue
+        if not state:
+            border_match = BORDER_DECL.match(utility)
+            if border_match and border_match.group("name") not in NO_BORDER:
+                has_border = True
         match = OPACITY.match(utility)
         if match and state == "disabled":
             disabled_opacity = int(match.group("percent")) / 100
-    return Declared(bg, bg_alpha, fg, disabled_bg, disabled_fg, disabled_opacity)
+    return Declared(bg, bg_alpha, fg, disabled_bg, disabled_fg, disabled_opacity, has_border)
 
 
 def _colour(colours: dict[str, Rgba], name: str | None) -> Rgba | None:
@@ -92,8 +102,39 @@ def variant_findings(
         declared = declare(f"{variant.base} {variant.classes}")
         findings.extend(_fill_pair(colours, containers, theme, where, variant, declared))
         findings.extend(_container_collision(colours, containers, theme, where, variant, declared))
+        findings.extend(_accent_surface_contrast(colours, containers, theme, where, variant, declared))
         findings.extend(_disabled_state(colours, containers, theme, where, variant, declared))
     return findings
+
+
+def _accent_surface_contrast(
+    colours: dict[str, Rgba],
+    containers: dict[str, Rgba],
+    theme: str,
+    where: str,
+    variant: Variant,
+    declared: Declared,
+) -> list[Finding]:
+    """R9 — solid accent/primary controls without a border must stand out from cards."""
+    if declared.bg not in ACCENT_FILLS or declared.bg_alpha < 1.0 or declared.has_border:
+        return []
+    fill = _colour(colours, declared.bg)
+    card = containers.get("color-surface-card")
+    if fill is None or card is None:
+        return []
+    gap = contrast(fill, card)
+    if gap >= GRAPHICAL_MIN:
+        return []
+    return [
+        Finding(
+            f"R9|{theme}|{where}|bg-{declared.bg}/surface-card",
+            "R9",
+            theme,
+            where,
+            f"{variant.group}.{variant.name}: solid bg-{declared.bg} {describe(fill)} on "
+            f"surface-card {describe(card)} = {gap:.2f}:1 (needs {GRAPHICAL_MIN}:1)",
+        )
+    ]
 
 
 def _fill_pair(

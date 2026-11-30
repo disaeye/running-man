@@ -1,3 +1,4 @@
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 #!/usr/bin/env python3
 """Cold-archive activity_summary rows older than a cutoff (default 1 year).
 
@@ -26,6 +27,22 @@ from typing import Any
 import psycopg
 
 ARCHIVE_TABLE = "activity_summary_archive"
+
+
+def columns(cur: psycopg.Cursor[Any]) -> str:
+    """The columns both tables share, so the copy survives a change on either side."""
+    cur.execute(
+        """
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = %s
+          AND column_name IN (
+              SELECT column_name FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = %s)
+        ORDER BY ordinal_position
+        """,
+        (SOURCE_TABLE, ARCHIVE_TABLE),
+    )
+    return ", ".join(str(row[0]) for row in cur.fetchall())
 SOURCE_TABLE = "activity_summary"
 
 COLUMNS = (
@@ -55,8 +72,8 @@ def candidate_count(cur: psycopg.Cursor[Any], cutoff: datetime) -> int:
 def archive_copy(cur: psycopg.Cursor[Any], cutoff: datetime) -> int:
     cur.execute(
         f"""
-        INSERT INTO {ARCHIVE_TABLE} (archived_at, {COLUMNS})
-        SELECT now(), {COLUMNS}
+        INSERT INTO {ARCHIVE_TABLE} (archived_at, {columns(cur)})
+        SELECT now(), {columns(cur)}
         FROM   {SOURCE_TABLE}
         WHERE  start_time < %s
         ON CONFLICT (activity_id, start_time) DO NOTHING

@@ -8,6 +8,8 @@ Only passes are cached — failures always re-run.
 
 from __future__ import annotations
 
+from openapi_baseline import openapi_baseline
+
 import os
 import subprocess
 import threading

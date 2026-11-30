@@ -1,3 +1,4 @@
+# pyright: reportMissingImports=false, reportMissingModuleSource=false
 #!/usr/bin/env python3
 """Restore archived activity_summary rows back to the hot table.
 
@@ -20,6 +21,22 @@ from typing import Any
 import psycopg
 
 ARCHIVE_TABLE = "activity_summary_archive"
+
+
+def columns(cur: psycopg.Cursor[Any]) -> str:
+    """The columns both tables share, so the copy survives a change on either side."""
+    cur.execute(
+        """
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = %s
+          AND column_name IN (
+              SELECT column_name FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = %s)
+        ORDER BY ordinal_position
+        """,
+        (SOURCE_TABLE, ARCHIVE_TABLE),
+    )
+    return ", ".join(str(row[0]) for row in cur.fetchall())
 SOURCE_TABLE = "activity_summary"
 
 COLUMNS = (
@@ -67,10 +84,10 @@ def restore_one(cur: psycopg.Cursor[Any], activity_id: str) -> int:
         WITH moved AS (
             DELETE FROM {ARCHIVE_TABLE}
             WHERE  activity_id = %s
-            RETURNING {COLUMNS}
+            RETURNING {columns(cur)}
         )
-        INSERT INTO {SOURCE_TABLE} ({COLUMNS})
-        SELECT {COLUMNS} FROM moved
+        INSERT INTO {SOURCE_TABLE} ({columns(cur)})
+        SELECT {columns(cur)} FROM moved
         ON CONFLICT (activity_id, start_time) DO NOTHING
         """,
         (activity_id,),

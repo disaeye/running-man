@@ -33,6 +33,11 @@ if [[ "${1:-}" == "--check" ]]; then
   curl -sS -o /dev/null -w "GET /login -> %{http_code}\n" "$BASE/login"
   echo "==> asset probe"
   verify
+  # Record what this deployment ships, next to the probe result.
+  # Absolute paths: this block runs after cd "$WEB_DIR", where a relative $0 no longer resolves.
+  PY=python3
+  [ -x "$REPO_ROOT/apps/api/.venv/bin/python" ] && PY="$REPO_ROOT/apps/api/.venv/bin/python"
+  "$PY" "$REPO_ROOT/scripts/release_check.py" --output "$REPO_ROOT/release-check.json" || exit 1
   exit 0
 fi
 
