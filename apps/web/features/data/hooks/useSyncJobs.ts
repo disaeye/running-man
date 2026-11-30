@@ -8,6 +8,7 @@ import {
   backfillIntegrationApiV1IntegrationsSourceBackfillPost,
   cancelSyncJobApiV1IntegrationsSourceJobsJobIdCancelPost,
   currentSyncJobApiV1IntegrationsSourceJobsCurrentGet,
+  syncJobByIdApiV1IntegrationsSourceJobsJobIdGet,
   resyncActivityStreamsApiV1ActivitiesActivityIdStreamsSyncPost,
   resyncIntegrationApiV1IntegrationsSourceResyncPost,
   sourceCoverageApiV1IntegrationsSourceCoverageGet,
@@ -22,12 +23,15 @@ export type SyncJobStatus =
   | "queued"
   | "running"
   | "success"
+  | "partial"
   | "failed"
   | "cancelled";
 
 export interface SyncJobError {
   activityId: string;
   message: string;
+  /** The phase that failed, so a retry can target it alone. */
+  kind: string | null;
 }
 
 export interface SyncJob {
@@ -67,6 +71,7 @@ const JOB_STATUSES: readonly SyncJobStatus[] = [
   "queued",
   "running",
   "success",
+  "partial",
   "failed",
   "cancelled",
 ];
@@ -102,6 +107,7 @@ export function mapJob(raw: Generated.SyncJobResponseOutput): SyncJob {
     errors: (raw.errors ?? []).map((entry) => ({
       activityId: entry.activity_id,
       message: entry.message,
+      kind: entry.kind ?? null,
     })),
     cancelRequested: raw.cancel_requested,
     error: raw.error ?? null,
@@ -114,6 +120,10 @@ export function mapJob(raw: Generated.SyncJobResponseOutput): SyncJob {
 
 export function syncJobKey(source: IntegrationSource) {
   return [`/integrations/${source}/jobs/current`, {}] as const;
+}
+
+export function jobKey(source: IntegrationSource, jobId: string) {
+  return [`/integrations/${source}/jobs/${jobId}`, {}] as const;
 }
 
 export function sourceCoverageKey(source: IntegrationSource) {
@@ -134,6 +144,9 @@ export function useSyncJob(source: IntegrationSource) {
     syncJobKey(source),
     {
       shouldRetryOnError: false,
+      // A scheduled sync starts without this tab knowing; a return to the tab
+      // finds it, follows it, and refreshes the data once it has settled.
+      revalidateOnFocus: true,
       refreshInterval: (job) => (isJobActive(job) ? JOB_POLL_INTERVAL_MS : 0),
       fetcher: () =>
         callOrvalValidated(
@@ -151,11 +164,37 @@ export function useSyncJob(source: IntegrationSource) {
     }
     if (seenActiveIdRef.current !== data.id) return;
     seenActiveIdRef.current = null;
-    if (data.status === "success") {
+    // Both outcomes published new data; a failure or a cancel published none.
+    if (data.status === "success" || data.status === "partial") {
       void invalidateDataCards(globalMutate, source);
     }
   }, [data, globalMutate, source]);
 
+  return {
+    job: data ?? null,
+    loading: isLoading,
+    error: error?.message ?? null,
+    reload: () => mutate(),
+  };
+}
+
+/**
+ * One job, read by the id a trigger returned: the same numbers whether or not a
+ * newer job has since become the current one. Re-read every two seconds while active.
+ */
+export function useSyncJobById(source: IntegrationSource, jobId: string) {
+  const { data, error, isLoading, mutate } = useSWR<SyncJob>(
+    jobKey(source, jobId),
+    {
+      shouldRetryOnError: false,
+      refreshInterval: (job) => (isJobActive(job) ? JOB_POLL_INTERVAL_MS : 0),
+      fetcher: () =>
+        callOrvalValidated(
+          (f) => syncJobByIdApiV1IntegrationsSourceJobsJobIdGet(source, jobId, {}, f),
+          Generated.SyncJobResponse,
+        ).then(mapJob),
+    },
+  );
   return {
     job: data ?? null,
     loading: isLoading,

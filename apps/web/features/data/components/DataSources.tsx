@@ -92,8 +92,8 @@ export function DataSources() {
         </TabsContent>
 
         {/* Tab 3: Data Health & Quality Diagnostics */}
-        <TabsContent value="health" className="pt-4 space-y-6">
-          <Card padding="md" className="space-y-4">
+        <TabsContent value="health" className="space-y-4 pt-4">
+          <div className="space-y-3 border-b border-border-subtle pb-4">
             <div>
               <h3 className="text-caption1 font-semibold text-text-secondary">
                 重算与健康窗口状态
@@ -103,7 +103,7 @@ export function DataSources() {
               </p>
             </div>
             <RecomputeStatusCard />
-          </Card>
+          </div>
 
           <DataQuality hideSettingsLink />
         </TabsContent>

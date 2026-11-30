@@ -40,6 +40,7 @@ const DATA_DEPENDENT_PREFIXES = [
   "/insights/personal-records",
   "/insights/athlete-grade",
   "/insights/personal-range",
+  "/home/summary",
   "training-consistency-from-activities",
 ] as const;
 
@@ -59,6 +60,7 @@ const TRAINING_PARAM_PREFIXES = [
   "/activities",
   "/metrics/series",
   "/wellness",
+  "/home/summary",
 ] as const;
 
 function matchesAnyPrefix(key: unknown, prefixes: readonly string[]): boolean {
@@ -128,6 +130,7 @@ export async function invalidateGoalDependents(
     "/insights/personal-records",
     "/insights/athlete-grade",
     "/insights/ability",
+    "/home/summary",
   ];
   await mutate((key) => matchesAnyPrefix(key, prefixes));
 }
@@ -147,6 +150,7 @@ export async function invalidatePlanDependents(
     "/insights/weekly-progress",
     "/insights/plan-quality",
     "/insights/readiness",
+    "/home/summary",
   ];
   await mutate((key) => matchesAnyPrefix(key, prefixes));
 }

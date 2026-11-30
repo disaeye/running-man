@@ -105,7 +105,7 @@ export function DataQuality({ hideSettingsLink = false }: { hideSettingsLink?: b
             {issues.map((issue) => <QualityIssueRow key={issue.key} issue={issue} />)}
           </ul>
           {!hideSettingsLink && (
-            <Link href="/settings?section=data" className="mt-2 inline-flex min-h-[44px] items-center text-caption1 font-medium text-accent-strong hover:underline">
+            <Link href="/me?section=data" className="mt-2 inline-flex min-h-[44px] items-center text-caption1 font-medium text-accent-strong hover:underline">
               打开数据设置 →
             </Link>
           )}

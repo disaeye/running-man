@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Activity } from "lucide-react";
 import { Badge } from "@shared/ui/Badge";
 import { Card } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
@@ -43,7 +44,7 @@ const stalenessVariant: Record<string, "success" | "warning" | "error" | "neutra
   fresh: "success", stale: "warning", missing: "error", unknown: "neutral",
 };
 const stalenessLabel: Record<string, string> = {
-  fresh: "数据较新", stale: "数据较旧", missing: "数据缺失", unknown: "未知",
+  fresh: "实时最新", stale: "待增量拉取", missing: "数据缺失", unknown: "未知",
 };
 
 function Subtitle({
@@ -255,10 +256,8 @@ export function IntervalsSourceCard({
 
 function IcuIcon() {
   return (
-    <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-info/15 text-info">
-      <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
-        <path d="M10 2a3 3 0 00-3 3v1H5a2 2 0 00-2 2v8a2 2 0 002 2h10a2 2 0 002-2V8a2 2 0 00-2-2h-2V5a3 3 0 00-3-3zm0 2a1 1 0 011 1v1H9V5a1 1 0 011-1z" />
-      </svg>
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-tint-recovery text-domain-recovery">
+      <Activity className="size-4" aria-hidden="true" />
     </div>
   );
 }

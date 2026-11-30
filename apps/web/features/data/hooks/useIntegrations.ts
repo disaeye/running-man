@@ -10,7 +10,7 @@ import {
   disconnectIntegrationApiV1IntegrationsSourceDisconnectDelete,
   syncIntegrationApiV1IntegrationsSourceSyncPost,
   updateSettingsApiV1IntegrationsSourceSettingsPut,
-  currentSyncJobApiV1IntegrationsSourceJobsCurrentGet,
+  syncJobByIdApiV1IntegrationsSourceJobsJobIdGet,
 } from "@shared/api/generated/clients";
 import { useCallback } from "react";
 import { useSWRConfig } from "swr";
@@ -146,7 +146,7 @@ const SOURCES: readonly IntegrationSource[] = ["intervals_icu"];
 
 /** Counters the sync toast reports once a job reaches a terminal state. */
 export interface SyncJobSummary {
-  status: "success" | "failed" | "cancelled";
+  status: "success" | "partial" | "failed" | "cancelled";
   upserted: number;
   deduplicated: number;
   total_processed: number;
@@ -160,7 +160,8 @@ export interface SyncJobSummary {
  *
  * Progress lives in the job row, so this only has to read it: the same numbers
  * the data page shows come from the same place, and a job still running after a
- * page reload is picked up again by ``useSyncJob``.
+ * page reload is picked up again by ``useSyncJob``. The job is read by the id the
+ * trigger returned, never by whichever job happens to be current.
  */
 async function pollJobUntilSettled(
   source: IntegrationSource,
@@ -173,24 +174,22 @@ async function pollJobUntilSettled(
       setTimeout(resolve, JOB_POLL_INTERVAL_MS);
     });
     const raw = await callOrvalValidated(
-      (f) => currentSyncJobApiV1IntegrationsSourceJobsCurrentGet(source, {}, f),
-      Generated.SyncJobResponse.nullable(),
+      (f) => syncJobByIdApiV1IntegrationsSourceJobsJobIdGet(source, jobId, {}, f),
+      Generated.SyncJobResponse,
     );
-    if (raw !== null && raw.id === jobId) {
-      await mutate(syncJobKey(source), mapJob(raw), { revalidate: false });
-    }
-    const status = raw?.status ?? null;
-    if (status === "success" || status === "failed" || status === "cancelled") {
-      const upserted = raw?.activities_upserted ?? 0;
-      const deduplicated = raw?.activities_deduplicated ?? 0;
+    await mutate(syncJobKey(source), mapJob(raw), { revalidate: false });
+    const status = raw.status;
+    if (status === "success" || status === "partial" || status === "failed" || status === "cancelled") {
+      const upserted = raw.activities_upserted;
+      const deduplicated = raw.activities_deduplicated;
       return {
         status,
         upserted,
         deduplicated,
         total_processed: upserted + deduplicated,
-        streamsInserted: raw?.streams_inserted ?? 0,
-        wellnessDays: raw?.wellness_days ?? 0,
-        error: raw?.error ?? null,
+        streamsInserted: raw.streams_inserted,
+        wellnessDays: raw.wellness_days,
+        error: raw.error ?? null,
       };
     }
   }

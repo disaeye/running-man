@@ -6,6 +6,7 @@ import { Button } from "@shared/ui/button";
 import type { SyncRunRow } from "../hooks/useSyncRuns";
 import { formatRelativeTime } from "@shared/lib/format";
 import { SyncErrorRetryList, type SyncErrorItem } from "./SyncErrorRetryList";
+import type { IntegrationSource } from "@features/data/hooks/useIntegrations";
 
 interface SyncHistoryDetailDialogProps {
   run: SyncRunRow | null;
@@ -218,6 +219,8 @@ export function SyncHistoryDetailDialog({
 
           <SyncErrorRetryList
             errors={Array.isArray(detailObj?.errors) ? (detailObj.errors as SyncErrorItem[]) : []}
+            source={(run?.source as IntegrationSource) ?? "intervals_icu"}
+            jobId={typeof detailObj?.job_id === "string" ? detailObj.job_id : ""}
           />
 
           {/* Detailed JSON Payload if available */}

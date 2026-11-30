@@ -12,6 +12,7 @@ import {
   useSourceCoverage,
   useSyncJob,
 } from "@features/data/hooks/useSyncJobs";
+import { SyncErrorRetryList } from "./SyncErrorRetryList";
 
 interface SyncStatusOverviewProps {
   integrations: { intervals_icu: IntegrationStatus | null };
@@ -82,6 +83,12 @@ export function SyncStatusOverview({
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {/* A settled job keeps its failures; each is retried in the phase that failed. */}
+      {job && !isJobActive(job) && job.errors.length > 0 && (
+        <div className="sm:col-span-2">
+          <SyncErrorRetryList errors={job.errors} source="intervals_icu" jobId={job.id} />
+        </div>
+      )}
       {/* Connected Sources Status */}
       <div className="flex flex-col justify-between rounded-2xl bg-surface-card p-4">
         <div>

@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 export function RecomputeStatusCard() {
   const { status, finishedAt, lastError, error, reload } = useRecomputeStatus();
-  if (!status) return null;
+  if (!status || status === "succeeded") return null;
 
   return (
     <section
@@ -21,7 +21,7 @@ export function RecomputeStatusCard() {
       data-testid="recompute-status"
     >
       <div className="flex items-center gap-2">
-        <Badge variant={status === "failed" ? "warning" : status === "succeeded" ? "success" : "info"}>
+        <Badge variant={status === "failed" ? "warning" : "info"}>
           {STATUS_LABELS[status] ?? status}
         </Badge>
         {status === "failed" && (

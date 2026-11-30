@@ -4,21 +4,45 @@ import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
+import { callOrvalValidated } from "@shared/api/orval-adapter";
+import { retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPost } from "@shared/api/generated/clients";
+import * as Generated from "@shared/api/generated/model";
 import { apiErrorMessage } from "@shared/lib/api";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
-import { retryActivityStreams } from "@features/data/hooks/useSyncJobs";
+import type { IntegrationSource } from "@features/data/hooks/useIntegrations";
 
 export interface SyncErrorItem {
   activity_id?: string;
   activityId?: string;
   message?: string;
+  /** The phase that failed; an older job without it is retried as a stream failure. */
+  kind?: string | null;
+}
+
+type RetryKind = "streams" | "intervals" | "weather";
+
+const KIND_LABEL: Record<RetryKind, string> = {
+  streams: "流数据",
+  intervals: "区间",
+  weather: "天气",
+};
+
+function retryKindOf(item: SyncErrorItem): RetryKind {
+  return item.kind === "intervals" || item.kind === "weather" ? item.kind : "streams";
 }
 
 interface SyncErrorRetryListProps {
   errors: SyncErrorItem[];
+  source: IntegrationSource;
+  /** The job whose failures these are; empty disables retry when a record predates job ids. */
+  jobId: string;
 }
 
-export function SyncErrorRetryList({ errors }: SyncErrorRetryListProps) {
+/**
+ * One retry button per failed item, and each one retries only that item in the
+ * phase that failed: a weather lookup is not retried as a stream download.
+ */
+export function SyncErrorRetryList({ errors, source, jobId }: SyncErrorRetryListProps) {
   const { mutate } = useSWRConfig();
   const { toast } = useToast();
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -26,16 +50,30 @@ export function SyncErrorRetryList({ errors }: SyncErrorRetryListProps) {
 
   if (errors.length === 0) return null;
 
-  const handleRetry = async (activityId: string) => {
+  const handleRetry = async (item: SyncErrorItem, activityId: string, kind: RetryKind) => {
     setRetryingId(activityId);
     try {
-      const inserted = await retryActivityStreams(activityId);
-      setFixedIds((prev) => new Set(prev).add(activityId));
+      const outcome = await callOrvalValidated(
+        (f) =>
+          retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPost(
+            source,
+            jobId,
+            { kind, activity_id: activityId },
+            {},
+            f,
+          ),
+        Generated.SyncJobRetryResponse,
+      );
       await invalidateDataCards(mutate);
-      toast(`活动 ${activityId} 流数据已重新拉取（${inserted} 条样本）`, "success");
+      if (outcome.failed > 0) {
+        // Still failing: leave it retryable instead of marking it done.
+        toast(`活动 ${activityId} 的${KIND_LABEL[kind]}重试后仍有 ${outcome.failed} 项失败`, "error");
+        return;
+      }
+      setFixedIds((prev) => new Set(prev).add(activityId));
+      toast(`活动 ${activityId} 的${KIND_LABEL[kind]}已重试（成功 ${outcome.retried}）`, "success");
     } catch (err) {
-      const msg = apiErrorMessage(err, "重试失败");
-      toast(`流数据重试失败: ${msg}`, "error");
+      toast(`${KIND_LABEL[kind]}重试失败: ${apiErrorMessage(err, "重试失败")}`, "error");
     } finally {
       setRetryingId(null);
     }
@@ -44,11 +82,12 @@ export function SyncErrorRetryList({ errors }: SyncErrorRetryListProps) {
   return (
     <div className="space-y-2">
       <h4 className="text-subheadline font-semibold text-text-primary">
-        失败活动项（可单条重试）
+        失败活动项（按失败阶段单条重试）
       </h4>
       <div className="space-y-2 max-h-56 overflow-y-auto">
         {errors.map((item, idx) => {
           const actId = item.activity_id ?? item.activityId ?? `error-${idx}`;
+          const kind = retryKindOf(item);
           const isFixed = fixedIds.has(actId);
           const isBusy = retryingId === actId;
 
@@ -62,9 +101,12 @@ export function SyncErrorRetryList({ errors }: SyncErrorRetryListProps) {
                   <span className="font-mono font-medium text-text-primary truncate">
                     {actId}
                   </span>
+                  <span className="text-caption1 px-1.5 py-0.5 rounded bg-surface-sunken text-text-muted">
+                    {KIND_LABEL[kind]}
+                  </span>
                   {isFixed && (
                     <span className="text-caption1 px-1.5 py-0.5 rounded bg-success/15 text-success font-medium">
-                      已重取
+                      已重试
                     </span>
                   )}
                 </div>
@@ -77,10 +119,10 @@ export function SyncErrorRetryList({ errors }: SyncErrorRetryListProps) {
               <Button
                 size="xs"
                 variant={isFixed ? "outline" : "secondary"}
-                disabled={isFixed || isBusy}
-                onClick={() => handleRetry(actId)}
+                disabled={isFixed || isBusy || !jobId}
+                onClick={() => handleRetry(item, actId, kind)}
               >
-                {isBusy ? "重试中…" : isFixed ? "已完成" : "重试流数据"}
+                {isBusy ? "重试中…" : isFixed ? "已完成" : `重试${KIND_LABEL[kind]}`}
               </Button>
             </div>
           );
