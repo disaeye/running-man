@@ -1,9 +1,7 @@
 "use client";
 
 import { Inbox } from "lucide-react";
-import { Badge, Tag } from "@shared/ui/Badge";
-import { Bar } from "@shared/ui/MetricBar";
-import { SourceTag } from "@shared/ui/SourceTag";
+import { Badge } from "@shared/ui/Badge";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { EmptyState } from "@shared/ui/EmptyState";
 import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
@@ -28,7 +26,7 @@ export function FeedbackGallery() {
     <ToastProvider>
       <div className="flex flex-col gap-8">
         <div>
-          <ShowcaseHeading title="Badge & Tag & SourceTag" subtitle="Unified semantic status pills" />
+          <ShowcaseHeading title="Badge" subtitle="Unified 6px semantic badges" />
           <div className="mt-4 flex flex-wrap gap-2">
             <Badge variant="neutral">Neutral</Badge>
             <Badge variant="accent">Accent</Badge>
@@ -38,28 +36,14 @@ export function FeedbackGallery() {
             <Badge variant="info">Info</Badge>
             <Badge variant="outline">Outline</Badge>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Tag tone="primary">Primary Tag</Tag>
-            <SourceTag source="device" />
-            <SourceTag source="manual" />
-            <SourceTag source="estimate" />
-          </div>
         </div>
 
         <div>
-          <ShowcaseHeading title="MetricInlineDisclosure" subtitle="Touch-friendly 44px inline metric explanation" />
+          <ShowcaseHeading title="MetricInlineDisclosure" subtitle="Touch-friendly inline metric explanation" />
           <div className="mt-4 flex items-center gap-6 text-subheadline text-text-primary">
             <span className="inline-flex items-center">CTL <MetricInlineDisclosure termKey="CTL" /></span>
             <span className="inline-flex items-center">TSB <MetricInlineDisclosure termKey="TSB" /></span>
             <span className="inline-flex items-center">VO₂max <MetricInlineDisclosure termKey="VO2MAX" /></span>
-          </div>
-        </div>
-
-        <div>
-          <ShowcaseHeading title="MetricBar" subtitle="Hardware-accelerated scaleX progress bar" />
-          <div className="mt-4 max-w-sm space-y-3">
-            <Bar value={65} max={100} />
-            <Bar value={88} max={100} tone="bg-success" />
           </div>
         </div>
 

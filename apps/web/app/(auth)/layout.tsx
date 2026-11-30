@@ -45,7 +45,7 @@ export default function AuthLayout({
       </aside>
 
       <main className="flex w-full flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-[400px]">
           <div className="mb-6 lg:hidden">
             <div className="flex items-center gap-2.5">
               <span

@@ -9,7 +9,6 @@ import { InputsGallery } from "./InputsGallery";
 import { FeedbackGallery } from "./FeedbackGallery";
 import { LayoutGallery } from "./LayoutGallery";
 import { OverlayGallery } from "./OverlayGallery";
-import { RingsGallery } from "./RingsGallery";
 
 const TABS = [
   { value: "buttons", label: "Buttons" },
@@ -18,7 +17,6 @@ const TABS = [
   { value: "feedback", label: "Feedback" },
   { value: "layout", label: "Layout" },
   { value: "overlays", label: "Overlays" },
-  { value: "rings", label: "Rings" },
 ] as const;
 
 export default function PrimitiveShowcasePage() {
@@ -27,30 +25,20 @@ export default function PrimitiveShowcasePage() {
   return (
     <main className="w-full max-w-none overflow-x-hidden px-5 py-6 md:px-8">
       <div className="mb-6 rounded-lg border border-warning/30 bg-warning/10 p-4">
-        <p className="text-subheadline font-medium text-warning">Dev/Test Only — Not Linked from Production Navigation</p>
+        <p className="text-subheadline font-medium text-warning">Dev/Test Only — Design System 3.0 Primitives</p>
         <p className="mt-1 text-caption1 text-text-muted">
-          Design System 2.0 primitive gallery. All tokens from{" "}
-          <code className="rounded bg-surface-overlay px-1">globals.css</code>.
+          Precision Instrument Workbench tokens from <code className="rounded bg-surface-overlay px-1">globals.css</code>.
         </p>
       </div>
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-display-sm font-bold text-text-primary">Primitive Showcase</h1>
+          <h1 className="text-display-sm font-semibold text-text-primary">Primitive Showcase</h1>
           <p className="mt-1 text-subheadline text-text-muted">
-            Design System 2.0 primitives — OKLCH light &amp; dark tokens, all variants and states.
+            Design System 3.0 primitives — Light-first Daylight Instrument &amp; Night Telemetry tokens.
           </p>
         </div>
         <ThemeToggle />
-      </div>
-
-      <div className="mt-4 rounded-lg border border-border-default bg-surface-overlay p-3">
-        <p className="text-caption1 text-text-muted">
-          <strong className="text-text-secondary">Reduced motion:</strong> Animations honor{" "}
-          <code className="rounded bg-surface-card px-1">prefers-reduced-motion: reduce</code> and animate
-          GPU-composited properties only (<code className="rounded bg-surface-card px-1">transform</code>,{" "}
-          <code className="rounded bg-surface-card px-1">opacity</code>).
-        </p>
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-6">
@@ -68,7 +56,6 @@ export default function PrimitiveShowcasePage() {
         <TabsContent value="feedback" className="mt-4"><FeedbackGallery /></TabsContent>
         <TabsContent value="layout" className="mt-4"><LayoutGallery /></TabsContent>
         <TabsContent value="overlays" className="mt-4"><OverlayGallery /></TabsContent>
-        <TabsContent value="rings" className="mt-4"><RingsGallery /></TabsContent>
       </Tabs>
     </main>
   );

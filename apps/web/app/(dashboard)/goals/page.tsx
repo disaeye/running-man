@@ -33,6 +33,7 @@ export default function GoalsPage() {
   const { mutate } = useSWRConfig();
   const [formOpen, setFormOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [initialPreset, setInitialPreset] = useState<Partial<GoalFormData> | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [abandoningGoal, setAbandoningGoal] = useState<Goal | null>(null);
@@ -51,11 +52,19 @@ export default function GoalsPage() {
 
   const openCreate = () => {
     setEditingGoal(null);
+    setInitialPreset(null);
+    setSubmitError(null);
+    setFormOpen(true);
+  };
+  const openPreset = (preset: Partial<GoalFormData>) => {
+    setEditingGoal(null);
+    setInitialPreset(preset);
     setSubmitError(null);
     setFormOpen(true);
   };
   const openEdit = (goal: Goal) => {
     setEditingGoal(goal);
+    setInitialPreset(null);
     setSubmitError(null);
     setFormOpen(true);
   };
@@ -95,9 +104,9 @@ export default function GoalsPage() {
       setAbandoningGoal(null);
       await invalidateGoalDependents(mutate, goal.goal_id);
       await refresh();
-      toast(`目标「${goal.title}」已删除`, "info");
+      toast(`目标「${goal.title}」已移除，历史记录保留`, "info");
     } catch (cause) {
-      setAbandonError(apiErrorMessage(cause, `目标「${goal.title}」删除失败，请重试。`));
+      setAbandonError(apiErrorMessage(cause, `目标「${goal.title}」移除失败，请重试。`));
     } finally {
       setAbandoning(false);
     }
@@ -106,8 +115,7 @@ export default function GoalsPage() {
   return (
     <Page
       title="目标"
-      eyebrow="比赛与里程碑"
-      right={<Button type="button" onClick={openCreate} className="rounded-full">创建目标</Button>}
+      right={<Button type="button" onClick={openCreate}>创建目标</Button>}
     >
       {goals.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -153,9 +161,44 @@ export default function GoalsPage() {
       ) : (
         <PageCard>
           <div className="py-6 text-center">
-            <Target className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
-            <h2 className="mt-3 font-semibold">还没有目标</h2>
-            <p className="mt-1 text-sm text-muted-foreground">创建比赛或训练目标后，这里会显示进度、里程碑与预测。</p>
+            <Target className="mx-auto size-8 text-text-muted" aria-hidden />
+            <h2 className="mt-3 text-title3 font-semibold text-text-primary">还没有赛季目标</h2>
+            <p className="mt-1.5 text-subheadline text-text-secondary">
+              设定赛事或阶段目标后，首页将自动换算完赛预测与本周课表节奏。
+            </p>
+            <div className="mt-4 flex justify-center">
+              <Button type="button" size="lg" onClick={openCreate}>
+                创建我的第一个赛季目标
+              </Button>
+            </div>
+            <div className="mt-5 border-t border-border-subtle pt-4">
+              <p className="text-caption1 text-text-muted">或从常见完赛目标一键填入：</p>
+              <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+                {[
+                  { label: "全马破 3:30", title: "全程马拉松破 3:30", race_distance_m: 42195, race_target_time_s: 12600 },
+                  { label: "半马破 1:40", title: "半程马拉松破 1:40", race_distance_m: 21097.5, race_target_time_s: 6000 },
+                  { label: "10K 破 40 分", title: "10 公里破 40 分钟", race_distance_m: 10000, race_target_time_s: 2400 },
+                ].map((preset) => (
+                  <Button
+                    key={preset.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      openPreset({
+                        type: "event",
+                        title: preset.title,
+                        race_distance_m: preset.race_distance_m,
+                        race_target_time_s: preset.race_target_time_s,
+                        is_primary: true,
+                      })
+                    }
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
           </div>
         </PageCard>
       )}
@@ -175,9 +218,10 @@ export default function GoalsPage() {
 
       <GoalForm
         open={formOpen}
-        onClose={() => { setFormOpen(false); setEditingGoal(null); }}
+        onClose={() => { setFormOpen(false); setEditingGoal(null); setInitialPreset(null); }}
         onSubmit={handleSubmit}
         editingGoal={editingGoal}
+        initialPreset={initialPreset}
         submitting={submitting}
         submitError={submitError}
       />

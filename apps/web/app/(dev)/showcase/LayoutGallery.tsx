@@ -1,17 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader } from "@shared/ui/PageHeader";
-import { ReadingStrip } from "@shared/ui/ReadingStrip";
-import { Segmented } from "@shared/ui/SegmentedControl";
-import { MiniSparkline } from "@shared/ui/MiniSparkline";
-import { ZoneMeter } from "@shared/ui/ZoneMeter";
+import { Page } from "@shared/ui/PageHeader";
+import { StatStrip } from "@shared/ui/StatStrip";
+import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
+import { TelemetryChart } from "@shared/ui/TelemetryChart";
 import { DisclosureCard } from "@shared/ui/DisclosureCard";
 import { Button } from "@shared/ui/button";
 import { Card } from "@shared/ui/Card";
 import { ShowcaseHeading } from "./ShowcaseHeading";
 
 const SPARK_DATA = [40, 55, 48, 62, 58, 70, 65, 72, 68, 80];
+const SPARK_LABELS = SPARK_DATA.map((_, i) => `D${i + 1}`);
 
 export function LayoutGallery() {
   const [segment, setSegment] = useState("run");
@@ -19,30 +19,30 @@ export function LayoutGallery() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <ShowcaseHeading title="PageHeader" subtitle="Title + meta + description + action" />
+        <ShowcaseHeading title="Page & StatStrip" subtitle="Header + unified KPI strip" />
         <div className="mt-4">
-          <PageHeader
+          <Page
             meta="本周总结 · 11/13–11/19"
-            title="活动列表"
-            description="管理所有运动记录"
-            action={<Button size="sm" variant="outline">查看全部</Button>}
+            title="训练日志"
+            right={<Button size="sm" variant="outline">查看全部</Button>}
           >
-            <ReadingStrip
+            <StatStrip
+              columns={4}
               items={[
-                { label: "距离", value: "48.2", unit: "km" },
-                { label: "CTL 体能", value: "54", termKey: "CTL" },
-                { label: "TSB 状态", value: "+4", termKey: "TSB" },
-                { label: "静息心率", value: null, unit: "bpm" },
+                { key: "d", label: "距离", value: "48.2", unit: "km" },
+                { key: "c", label: "CTL 体能", value: "54", termKey: "CTL" },
+                { key: "t", label: "TSB 状态", value: "+4", termKey: "TSB" },
+                { key: "r", label: "静息心率", value: null, unit: "bpm" },
               ]}
             />
-          </PageHeader>
+          </Page>
         </div>
       </div>
 
       <div>
-        <ShowcaseHeading title="Segmented" subtitle="Sliding pill selector" />
+        <ShowcaseHeading title="SegmentedTabs" subtitle="Neutral gray track with elevated white/charcoal thumb" />
         <div className="mt-4 max-w-md">
-          <Segmented
+          <SegmentedTabs
             value={segment}
             options={[
               { value: "run", label: "跑步" },
@@ -64,17 +64,14 @@ export function LayoutGallery() {
       </div>
 
       <div>
-        <ShowcaseHeading title="MiniSparkline & ZoneMeter" subtitle="Contract-driven zone indicator" />
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Card padding="sm">
-            <p className="mb-2 text-caption1 text-text-muted">MiniSparkline</p>
-            <MiniSparkline values={SPARK_DATA} strokeColor="var(--color-fitness)" height={36} width={140} />
-          </Card>
-          <Card padding="sm">
-            <p className="mb-2 text-caption1 text-text-muted">ZoneMeter (TSB)</p>
-            <ZoneMeter metricKey="tsb" value={4} />
-          </Card>
-        </div>
+        <ShowcaseHeading title="TelemetryChart" subtitle="Unified ECharts instrument canvas" />
+        <Card padding="md" className="mt-4">
+          <TelemetryChart
+            height={160}
+            labels={SPARK_LABELS}
+            lines={[{ label: "CTL", data: SPARK_DATA, colorKey: "ctl" }]}
+          />
+        </Card>
       </div>
     </div>
   );

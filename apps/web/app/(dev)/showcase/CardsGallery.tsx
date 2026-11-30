@@ -1,47 +1,42 @@
 "use client";
 
 import { Card, PageCard } from "@shared/ui/Card";
-import { Stat } from "@shared/ui/StatCell";
-import { VerdictCard } from "@shared/ui/VerdictCard";
+import { StatStrip } from "@shared/ui/StatStrip";
 import { PlanActualDeltaGrid } from "@shared/ui/PlanActualDeltaGrid";
 import { ProportionBar } from "@shared/ui/ProportionBar";
 import { ChartShell } from "@shared/ui/ChartShell";
+import { Badge } from "@shared/ui/Badge";
 import { NO_VALUE } from "@shared/lib/use-data-state";
-import { Tag } from "@shared/ui/Badge";
 import { ShowcaseHeading } from "./ShowcaseHeading";
 
 export function CardsGallery() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <ShowcaseHeading title="Card & PageCard" subtitle="Content cards vs Action cards with status stripe" />
+        <ShowcaseHeading title="Card & PageCard" subtitle="Content cards vs Action cards (12px radius, 1px hairline)" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Card padding="sm"><p className="text-body text-text-primary">Card sm</p></Card>
           <Card padding="md"><p className="text-body text-text-primary">Card md</p></Card>
-          <PageCard title="PageCard" action={<Tag tone="info">同步</Tag>}>
-            <p className="text-subheadline text-text-secondary">统一 16px 圆角内容面板</p>
+          <PageCard title="PageCard" action={<Badge variant="info">同步</Badge>}>
+            <p className="text-subheadline text-text-secondary">统一 12px 圆角内容面板</p>
           </PageCard>
-          <PageCard title="Hero Accent" hero accent="warn">
-            <p className="text-subheadline text-text-secondary">左侧状态条强调卡</p>
+          <PageCard title="Action Card" hero>
+            <p className="text-subheadline text-text-secondary">主行动/决策浮层卡</p>
           </PageCard>
         </div>
       </div>
 
       <div>
-        <ShowcaseHeading title="VerdictCard & Stat" subtitle="Conclusion-first focal action card with MetricInlineDisclosure" />
+        <ShowcaseHeading title="StatStrip" subtitle="Hairline-divided KPI strip with primary-ink numerals" />
         <div className="mt-4 max-w-2xl">
-          <VerdictCard
-            accent="accent"
-            eyebrow="今日安排 · 节奏跑"
-            title="40 分钟乳酸阈值节奏跑"
-            badge={<Tag tone="primary">按计划执行</Tag>}
-            metrics={
-              <div className="grid grid-cols-3 gap-3">
-                <Stat label="距离" value="8.5" unit="km" focal />
-                <Stat label="GAP 目标" termKey="GAP" value="4:25" unit="/km" />
-                <Stat label="预计 TSS" termKey="TSS" value="62" />
-              </div>
-            }
+          <StatStrip
+            columns={4}
+            items={[
+              { key: "dist", label: "距离", value: "8.50", unit: "km" },
+              { key: "gap", label: "GAP 目标", termKey: "GAP", value: "4:25", unit: "/km" },
+              { key: "tss", label: "预计 TSS", termKey: "TSS", value: "62" },
+              { key: "rhr", label: "静息心率", value: null, unit: "bpm" },
+            ]}
           />
         </div>
       </div>
@@ -77,12 +72,7 @@ export function CardsGallery() {
 
       <div>
         <ShowcaseHeading title="ChartShell" subtitle="Provenance & empty states" />
-        <ChartShell
-          title="PMC 趋势"
-          subtitle="过去 90 天"
-          provenance="数据来源: Intervals.icu"
-          className="mt-4"
-        >
+        <ChartShell title="PMC 趋势" subtitle="过去 90 天" provenance="数据来源: Intervals.icu" className="mt-4">
           <div className="flex h-[120px] items-center justify-center text-subheadline text-text-muted">Chart placeholder</div>
         </ChartShell>
         <ChartShell title="空状态" empty emptyMessage={NO_VALUE} className="mt-4" />

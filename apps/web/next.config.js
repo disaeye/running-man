@@ -55,15 +55,15 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      { source: "/plan", destination: "/calendar", permanent: true },
-      { source: "/calendar/full", destination: "/calendar", permanent: true },
+      { source: "/plan", destination: "/training", permanent: true },
+      { source: "/calendar/full", destination: "/training", permanent: true },
       { source: "/health", destination: "/analysis?tab=load", permanent: true },
       { source: "/trends", destination: "/analysis?tab=load", permanent: true },
-      { source: "/data", destination: "/settings?section=data", permanent: true },
-      { source: "/export", destination: "/settings?section=data", permanent: true },
-      { source: "/performance", destination: "/analysis?tab=performance", permanent: true },
-      { source: "/gear", destination: "/settings?section=account", permanent: true },
-      { source: "/library", destination: "/settings?section=account", permanent: true },
+      { source: "/data", destination: "/me?section=data", permanent: true },
+      { source: "/export", destination: "/me?section=data", permanent: true },
+      { source: "/performance", destination: "/analysis", permanent: true },
+      { source: "/gear", destination: "/me?section=gear", permanent: true },
+      { source: "/library", destination: "/me?section=data", permanent: true },
     ];
   },
 };

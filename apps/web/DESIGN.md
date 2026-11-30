@@ -1,283 +1,224 @@
-# Running Man 设计系统 2.0
+# Running Man 设计系统 4.0 — Mist Violet & Clear Horizon
 
-> 唯一真源是 `apps/web/app/globals.css`。文档里每个双主题颜色、字号、间距、阴影都必须与 stylesheet 中的 `:root`（日间）与 `.dark`（夜间）声明一致，`scripts/check_design_tokens.py` 会把本节所有 token 表格与 stylesheet 逐行比对；`scripts/check_contrast.py` 会在日间与夜间两套表面上校验 WCAG AA 对比度。组件里永远不写裸十六进制色值——先加 token，再用 token。
-
----
-
-## 1. 产品与双主题定位
-
-Running Man 是一个人的运动科学训练驾驶舱。数据从 Intervals.icu 读进来，页面要回答的问题只有一个：现在该干什么，以及为什么。
-
-产品支持**双主题丝滑切换**，两套色盘在 OKLCH 空间内保持恒定色相角（Hue），按背景明度自适应平移：
-
-- **夜间遥测（Precision Night Telemetry · `.dark`，默认）**：面向破晓晨跑前速览、夜跑后复盘及户外强光下高反差读取。深邃碳黑画布 + 顶边微镜面卡片 + 自发光生物遥测曲线。
-- **日光图谱（Daylight Chrono Lab · `:root`）**：受精密计时器与瑞士田径秩序图谱启发，面向日间室内桌面深度复盘、周期计划编排与截图分享。矿物冷灰画布 + 纯白图版卡片 + 深碳墨数字 + 油墨级曲线。
-
-文案口径是运动员对教练说话：给具体数字，不给形容词。「本周 TSS 412，比上周多 38，CTL 涨到 62」，而不是「训练量有所提升」。中文照常写，指标缩写保持拉丁字母——TSS、CTL、ATL、TSB、ACWR、HRV、VO2max、e1RM 不翻译、不音译、不加括号注释。
-
-三条语气规则：
-
-1. **先给结论，再给依据。** 首屏第一句是判断，紧接数字与图表依据，核心判断不默认折叠。
-2. **数字必须带单位和时间范围。** 「TSS 412」不合格，「本周 TSS 412（10-14 至 10-20）」合格。
-3. **缺数据就说缺数据。** 写「未记录」或「样本不足」，不写 0，不写 `--` / `—`，缺失时隐藏单位。
+> 唯一代码真源是 `apps/web/app/globals.css`。本文档中每个 `--color-*`、`--text-*`、`--radius-*`、`--shadow-*` 与动效 token 表都与样式表中的 `:root`（浅色）和 `.dark`（深色）逐行对应，由 `scripts/check_design_tokens.py`、`scripts/check_web_tokens.py`、`scripts/check_contrast.py` 与 `apps/web/scripts/hex-ban.test.ts` 联合校验。组件代码中严禁出现裸十六进制色值或 Tailwind 原生色板类名。
 
 ---
 
-## 2. 信息层级与页面问题
+## 1. 产品定位与视觉世界（Mobile-First Athlete Telemetry）
 
-层级按变化速度排，变慢的在上，变快的在下：
+Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾桌面深度复盘的个人跑步与专项力量工作台，采用 **Mist Violet & Clear Horizon**（1 品牌主色 + 2 清透语义色 · 零绿色方案）：
 
-| 层 | 变化速度 | 装什么 | 渲染位置 |
+- **浅色日光工作台（`:root`，默认启动主题）**：冷静浅云灰画布（`#F5F6FA`）+ 纯白内容卡 + 通透极浅侧栏（`--color-rail`）+ **克制薄雾紫品牌主色（`#645C8F`）** + **晴海蓝正向达标色（`#2884C4`）** + **暖杏琥珀预警短板色（`#D47F24`）**。
+- **夜间遥测模式（`.dark`，一键切换）**：极暗曜石画布（`#0B0B0F`）+ 深墨紫灰内容卡（`#16161D`）+ 柔雾紫（`#A39BC9` / 主按钮 `#6A6196`）+ 清亮海蓝（`#60B2EE`）+ 柔暖杏（`#F0AD59`）。
+
+### 色彩层级原则（`1 + 2` 与三阶微承载面）
+1. **严格 1 主色 + 2 语义色，全站不用绿色**：薄雾紫（`--color-primary`）专注锚定品牌徽标、导航当前指示、90 天跑力曲线与主行动按钮（以及间歇结构图的 T 阈值峰值）；晴海蓝（`--color-fill-recovery` / `--color-domain-recovery`）统一负责就绪度弧仪、个人安全走廊、半马等效吻合、E 有氧热身与正维达标；暖杏琥珀（`--color-fill-warm` / `--color-domain-warm`）专职点亮轻微越界与唯一能力短板（如 ACWR、动力链缺项、跑鞋寿命）。
+2. **三阶轻柔承载面（拒绝“白纸黑字表格感”与 AI 吵闹）**：每个语义色均拆分为极浅承载面（`--color-tint-recovery` / `--color-tint-warm`）、中阶安全带（`--color-band-recovery` / `--color-band-warm`）与高对比正文墨色（`--color-domain-*`），仅在「适度施压」胶囊、唯一短板行与跑鞋磨损卡使用轻底容器，避免大面积霓虹渐变。
+3. **中性分段控件与开放式统计行**：`SegmentedTabs` 采用冷静云灰槽配白/深卡滑块；关键读数行采用 `StatStrip` 细分割线与无边框内嵌子卡 `rounded-xl`，告别 `1px` 密集网格。
+
+### 文案与数据纪律
+1. **以人为本、零虚构基准**：所有指标（VDOT 4 Distance Equivalence、就绪度、HRV/RHR/TSB/ACWR 个人 90 天基线走廊、80/20 极化、五大动力链、计划达成率）均严格源于真实 PostgreSQL 记录与运动生理学算法，禁止编造群组百分位排名或默认填充值。
+2. **数值带单位、缺值藏单位**：统一 `NO_VALUE = "未记录"`；缺值不渲染 `0`、不写 `--` 或 `—`，也不拼接单位（如不可出现 `未记录 bpm`）。
+3. **Mobile-First 原生 App 规范**：移动端去除了跨页 Web 品牌横幅，改为集成在「今日」单层顶栏中的跑者称呼、目标入口、同步按钮与主题切换；将「90 天基线就绪度 + 2×2 个人安全走廊 + E/T 磨砂间歇图 + `≥ 44px` 行动按钮」放进首屏；底栏固定 4 项中文原生 Tab（`今日 / 训练 / 分析 / 我的`），并在 `/activities/[id]` 与 `/strength` 二级沉浸页自动隐藏。
+
+---
+
+## 2. 信息架构：4 栏中国跑者原生模型
+
+全站采用 **4 个核心一级 Tab（今日 · 训练 · 分析 · 我的）** + 聚焦子页与二级详情页，桌面端与移动端共享唯一真源 `apps/web/shared/config/nav-config.ts`：
+
+| 层级 | 页面名称 | 路由 | 核心职责与排版骨架 |
 |---|---|---|---|
-| 身份 | 月级 | 姓名、跑力等级、目标赛事、PB | 个人页与首屏状态行 |
-| 状态 | 日级 | 就绪分数、HRV、静息心率、TSB、ACWR | 首屏恢复信号卡与负荷卡 |
-| 行动 | 每次 | 今天练什么、教练判断、距离、配速、时长 | 一屏一张焦点行动卡 |
-| 计划 | 周级 | 本周课表、计划与实际偏差 Δ、周负荷目标 | 日历周视图、月视图 |
-| 趋势 | 周级 | PMC、CTL/ATL/TSB 曲线、基线走廊、VO2max | 图表区 |
-| 提示 | 事件 | 同步进度、动态调整建议、数据缺口 | 状态行与提示卡 |
+| 一级 1 | **今日** | `/` | 跑者个人主驾驶舱（3 大内聚模块）：移动端首屏即达 VDOT 摘要条 + 240° 开放弧形就绪度（含扣分解释与待确认微调）+ 2×2 个人安全走廊 + E/T 双色磨砂间歇处方与分离行动按钮（记录打卡 / 本周课表）；下滑呈现 90 天 VDOT 趋势 + 四距离耐力等效对比表（含 `[ 耐力等效 \| 五区标尺 ]` 切换）、五维真实能力剖析与主目标里程碑 + 跑鞋磨损条；桌面端 7:5 + 8:4 等高并览。 |
+| 一级 2 | **训练** | `/training` | 页头切换 `[ 周历 \| 月历 \| 记录 ]`（`?view=week \| month \| log`）并含「目标 / 力量 / 添加训练」快捷入口。周月双历首屏直达周期完成度与日程排课，台账页支持移动端紧凑筛选抽屉（下辖活动详情 `/activities/[id]` 与力量工作台 `/strength` 沉浸二级页，以及目标规划页 `/goals`）。 |
+| 一级 3 | **分析** | `/analysis` | 四子镜头 `[ 能力演进 \| 负荷与恢复 \| 力量平衡 \| 身体基线 ]`（默认落地 **`能力演进`**）+ 周期切换，每视图配结论置顶与可追踪 ECharts 图表。 |
+| 一级 4 | **我的** | `/me` | 个人中心与系统配置一体化工作区：整合跑者画像/PB 与生理参数分区校准、Intervals.icu 数据源同步与动作库导入、跑鞋装备与赛事台账、外观主题与账号安全（PC 侧栏与移动端底栏直达，保留 `/settings` 与 `/profile` 兼容 308 跳转）。 |
+| 规划子页 | **目标** | `/goals` | 赛事目标制定、周期化分期时间轴（基础 / 进阶 / 专项 / 减量）、当前预测、里程碑推进与新手一键预设模板（从今日目标胶囊、训练工具栏与桌面侧栏进入）。 |
+| 外围 | **认证 / 分享** | `/login` `/register` `/share/[token]` | 居中单卡极简认证；免登录只读单课复盘战报。 |
 
-### 2.1 页面与主问题
+兼容性路由：`/calendar` → `/training`；`/activities`（精确索引）→ `/training?view=log`；`/settings`、`/profile` → `/me`（其中 `?section=strength` → `/strength`）。
 
-| 页面 | 主问题 | 首屏给什么 |
+---
+
+## 3. 画布、表面层级与同心几何约束
+
+### 3.1 表面层级与对比规范
+严禁在标准内容卡上叠放厚重 `1px` 表格笼网或单侧彩色竖条装饰，严禁玻璃模糊修饰正文内容卡（毛玻璃仅限顶栏与底部原生导航壳层）：
+
+| 级别 | 用途 | 表面处理 |
 |---|---|---|
-| 首页 | 今天该怎么练，身体顶不顶得住 | 教练判断结论、48px 主焦点数字、待确认计划调整、恢复信号与短期负荷 |
-| 日历 | 本周还剩什么没做，做的和计划的差在哪 | 本周执行摘要、按天排列的课表与计划/实际偏差 Δ |
-| 训练记录 | 这段时间练了多少 | 顶部四格汇总、多维筛选与已生效筛选胶囊、记录列表 |
-| 活动详情 | 这一次跑得怎么样 | 4 格核心读数、负荷刻度、运动流曲线与 GPS 轨迹、分段配速与区间占比 |
-| 分析 | 这段时间的训练哪里对、哪里不对 | 先给基于真实数字的本期解读，再给多指标对照图（带生理基线走廊） |
-| 目标 | 离目标还有多远，现有训练撑不撑得住 | 待确认调整建议、环形完成度、剩余周数与负荷推演 |
-| 力量训练 | 今天练了多少容量，肌群平衡怎样 | 实时动作/组数/容量汇总、肌群占比条与 e1RM 趋势 |
-| 我的 | 我目前的训练水平和身体状态如何 | 身份、当天与需处理的提醒、PB 四格、只读生理指标、训练区间；跑鞋与比赛成绩有记录时才出现 |
-| 设置 | 怎样调整系统使用的个人信息、外观与数据源 | 界面外观（日/夜/跟随系统）、生理参数、训练区间、数据源与历史回填 |
+| L0 画布 | `--color-surface-sunken` 底层工作区背景 | 冷静浅云灰 `#F5F6FA` / 极暗曜石 `#0B0B0F` |
+| L1 侧栏 / 色调容器 | `--color-rail` / `--color-surface-subtle` / `--color-surface-overlay` | 通透侧栏与 `12px–14px` 无框内嵌区 |
+| L2 标准卡 | `--color-surface-card` 常规内容卡 | `rounded-2xl`（`16px–20px`），轻盈漫反射微影 `--shadow-card` + 细微 `--color-border-subtle` |
+| 焦点英雄卡 | `--color-surface-dark` 特殊深色容器 | 深曜雾紫暗板配高对比亮字 |
+| L3 悬浮层 | `--color-surface-raised` 对话框、下拉菜单、侧滑抽屉 | `--shadow-elevated` / `--shadow-sheet` |
+| L4 激活态 | `--color-surface-active` 悬停按压态与刻度轨底 | 冷静中性灰轨道底 |
 
-首页、日历、分析、目标、我的是五个主导航入口（`shared/config/nav-config.ts`）。我的页侧重跑者状态展示，设置页通过我的页或数据状态入口进入；训练记录、活动详情与力量训练作为深层工作流页面，共享对应主导航激活态。
-
-首页按使用顺序展示今日训练、恢复信号、一行负荷结论与本周进度。桌面端在左栏展示训练安排与周进度，右栏展示恢复和负荷结论；手机端保持同一阅读与键盘访问顺序。训练记录列表按运动员时区的日期分组，每条活动展示运动类型、名称、强度、主要读数和详情入口。分析页在图表之前展示可切换的观察周期。
-
----
-
-## 3. 画布与三级容器层级
-
-层次通过**明度阶梯 + `1px` 低对比度外发丝边 + 顶边微高光**建立，彻底弃用装饰性渐变与斑点纹理：
-
-| 级别 | 表面 Token | 圆角 | 用途 |
-|---|---|---|---|
-| 全局画布 | `--color-surface-sunken` | — | L0 底层画布，承载页面栅格 |
-| 卡内下沉槽 | `--color-surface-overlay` | 10px（`rounded-xl`） | L1 `InsetBlock` 分组槽，**无边框** |
-| 内容卡 | `--color-surface-card` | 12px（`rounded-2xl`） | L2 图表、列表、目标、活动对象（`p-5`，1px 发丝边 `--color-border-subtle`） |
-| 焦点行动卡 | `--color-surface-raised` | 12px（`rounded-2xl`） | L3 一屏最多一张，配 `--shadow-panel` 与强调描边 |
-
-规则：
-
-- **行动卡一屏最多一张。** 它是全站唯一使用 `--shadow-panel` 的常驻卡片。
-- **卡片不嵌套。** 卡内分组一律用 `InsetBlock`（L1 下沉槽，无边框），绝不在卡内再画一层外框。
-- **弹层单独使用浮层阴影。** 对话框、下拉菜单用 `--shadow-elevated`，底部抽屉用 `--shadow-sheet`。
-- **一屏一处 `48px` 主焦点数字。** 其余指标使用 `30px` 或 `20px` 阶梯。
+### 3.2 同心圆角与全胶囊信号规律
+- **外卡片容器**：`rounded-2xl`（`20px`）搭配轻柔漫反射微影。
+- **卡内色调容器 / 生理走廊微卡 / 短板高亮块**：`rounded-xl`（`14px`），仅预警块可配极细语义边框。
+- **交互控件**：`rounded-lg`（`12px`，桌面按钮 `≥ 40px` / 移动端主触控与底栏 Tab `≥ 44px`，分段滑块 `8px`）。
+- **状态胶囊、移动 Tab 激活衬底、线性进度与安全走廊带**：全圆角胶囊（`rounded-full`）。
 
 ---
 
-## 4. 色彩系统（日间 / 夜间双主题契约）
+## 4. 色彩 Token 契约（`:root` 浅色 | `.dark` 深色）
 
-全部 token 声明于 `apps/web/app/globals.css` 的 `:root`（日间）与 `.dark`（夜间），经 `@theme inline` 暴露给 Tailwind。**组件里永远不写裸十六进制色值。**
+### 4.1 表面、浅底洗色、文字、边框与品牌域色
 
-### 4.1 10% 荧光克制法则与双通道映射
-
-- **荧光黄绿（Track Volt）只占界面 5%–10%**：仅用于主 CTA 按钮填充、分段/导航滑动指示条、今日主焦点状态点与可交互链接。**所有常规核心统计数字使用高对比主墨色 `--color-text-primary`**，不用荧光绿涂满数据数字。
-- **填充通道 vs 前景通道分离**：主填充 `--color-accent` 在日间维持标志性赛道黄绿（`oklch(0.87 0.20 124)`），上面配深墨文字 `--color-on-primary`；而可交互文本链接 `--color-accent-strong` 在日间自动下潜为深林竞技绿（`oklch(0.38 0.135 135)`），确保白底对比度远超 4.5:1。
-
-### 4.2 界面色（日间 `:root` | 夜间 `.dark`）
-
-| Token | 日间值（`:root`） | 夜间值（`.dark`） | 用途 |
+| Token | 日间值 | 夜间值 | 用途 |
 |---|---|---|---|
-| `--color-surface-sunken` | `oklch(0.955 0.006 255)` | `oklch(0.13 0.012 255)` | L0 全局画布底 |
-| `--color-surface-overlay` | `oklch(0.925 0.008 255)` | `oklch(0.16 0.013 255)` | L1 卡内下沉槽 / 胶囊底 |
-| `--color-surface-card` | `oklch(1 0 0)` | `oklch(0.195 0.014 255)` | L2 标准内容卡底 |
-| `--color-surface-raised` | `oklch(1 0 0)` | `oklch(0.235 0.016 255)` | L3 焦点行动卡 / 浮层底 |
-| `--color-surface-active` | `oklch(0.90 0.010 255)` | `oklch(0.275 0.018 255)` | L4 按下态 / 进度条轨道 |
-| `--color-surface-base` | `oklch(0.98 0.003 255)` | `oklch(0.195 0.014 255)` | 导航壳层（Chrome / Dock）底 |
-| `--color-text-primary` | `oklch(0.18 0.015 255)` | `oklch(0.96 0.006 255)` | 主数据读数与正文墨色 |
-| `--color-text-secondary` | `oklch(0.35 0.016 255)` | `oklch(0.80 0.012 255)` | 次要文字、教练解读正文 |
-| `--color-text-muted` | `oklch(0.41 0.015 255)` | `oklch(0.67 0.015 255)` | 标签、单位、图注、出处 |
-| `--color-accent` | `oklch(0.87 0.20 124)` | `oklch(0.90 0.195 122)` | 品牌赛道荧光绿（填充态） |
-| `--color-primary` | `oklch(0.87 0.20 124)` | `oklch(0.90 0.195 122)` | 主按钮填充 |
-| `--color-accent-strong` | `oklch(0.38 0.135 135)` | `oklch(0.90 0.195 122)` | 强调文本与可交互链接 |
-| `--color-on-primary` | `oklch(0.16 0.03 125)` | `oklch(0.15 0.025 122)` | 主按钮深色前景文字 |
-| `--color-ring` | `oklch(0.38 0.135 135)` | `oklch(0.90 0.195 122)` | 键盘焦点环 |
-| `--color-border-subtle` | `oklch(0.18 0.02 255 / 11%)` | `oklch(1 0 0 / 10%)` | 卡片外沿与行间发丝边 |
-| `--color-border-default` | `oklch(0.18 0.02 255 / 18%)` | `oklch(1 0 0 / 15%)` | 输入框、控件边框 |
-| `--color-border-strong` | `oklch(0.18 0.02 255 / 28%)` | `oklch(1 0 0 / 24%)` | 高对比强调边 |
+| `--color-surface-sunken` | `oklch(0.971 0.006 268)` | `oklch(0.148 0.012 282)` | 全局浅云灰或极暗曜石画布底 |
+| `--color-rail` | `oklch(0.990 0.003 270)` | `oklch(0.175 0.013 282)` | 桌面侧栏与移动底栏壳层底 |
+| `--color-surface-overlay` | `oklch(0.952 0.008 270)` | `oklch(0.238 0.016 282)` | 分段槽与次按钮底 |
+| `--color-surface-card` | `oklch(1 0 0)` | `oklch(0.205 0.015 282)` | 标准内容卡与激活滑块 |
+| `--color-surface-raised` | `oklch(1 0 0)` | `oklch(0.248 0.017 282)` | 浮层抽屉与弹出菜单 |
+| `--color-surface-active` | `oklch(0.930 0.011 272)` | `oklch(0.275 0.018 282)` | 按下态与进度轨道底 |
+| `--color-surface-base` | `oklch(0.986 0.004 270)` | `oklch(0.188 0.014 282)` | 顶栏与基础容器底 |
+| `--color-surface-subtle` | `oklch(0.968 0.007 268)` | `oklch(0.222 0.016 282)` | 生理走廊微卡与表头底 |
+| `--color-surface-dark` | `oklch(0.245 0.032 288)` | `oklch(0.235 0.028 288)` | 深曜雾紫焦点容器底 |
+| `--color-surface-dark-elevated` | `oklch(0.300 0.036 288)` | `oklch(0.295 0.032 288)` | 深色容器内嵌提升子块 |
+| `--color-surface-dark-soft` | `oklch(0.205 0.026 288)` | `oklch(0.195 0.022 288)` | 深色容器内部过渡轨道 |
+| `--color-tint-strain` | `oklch(0.958 0.014 290)` | `oklch(0.242 0.026 290)` | 薄雾紫微浅承载底 |
+| `--color-tint-recovery` | `oklch(0.958 0.020 242)` | `oklch(0.242 0.036 242)` | 晴海蓝正向微浅承载底 |
+| `--color-tint-sleep` | `oklch(0.960 0.016 268)` | `oklch(0.242 0.028 268)` | 静靛域微浅承载底 |
+| `--color-tint-warm` | `oklch(0.966 0.026 65)` | `oklch(0.252 0.038 66)` | 暖杏琥珀短板或预警浅底 |
+| `--color-band-recovery` | `oklch(0.591 0.129 244.1 / 24%)` | `oklch(0.736 0.119 242.4 / 26%)` | 个人安全走廊晴海蓝区带 |
+| `--color-band-warm` | `oklch(0.674 0.143 61.5 / 25%)` | `oklch(0.795 0.127 70.3 / 26%)` | 个人走廊暖杏警戒区带 |
+| `--color-text-primary` | `oklch(0.192 0.013 282)` | `oklch(0.970 0.006 282)` | 主标题正文与核心读数 |
+| `--color-text-secondary` | `oklch(0.395 0.020 282)` | `oklch(0.840 0.015 282)` | 次级说明与表格辅字 |
+| `--color-text-muted` | `oklch(0.455 0.018 282)` | `oklch(0.755 0.018 282)` | 标签单位图注与时间戳 |
+| `--color-text-inverse` | `oklch(0.996 0.002 270)` | `oklch(0.165 0.014 282)` | 反白文字 |
+| `--color-ink` | `oklch(0.192 0.013 282)` | `oklch(0.970 0.006 282)` | 高对比主墨色 |
+| `--color-on-dark` | `oklch(0.985 0.004 275)` | `oklch(0.975 0.006 280)` | 深色容器主文字 |
+| `--color-on-dark-soft` | `oklch(0.885 0.014 282)` | `oklch(0.845 0.015 282)` | 深色容器副说明与单位 |
+| `--color-primary` | `oklch(0.504 0.080 290.4)` | `oklch(0.525 0.076 291)` | 薄雾紫主行动按钮与品牌标识 |
+| `--color-accent` | `oklch(0.504 0.080 290.4)` | `oklch(0.525 0.076 291)` | 强调填充与当前项标识 |
+| `--color-accent-strong` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 交互文本与选中文字强调 |
+| `--color-on-primary` | `oklch(0.996 0.002 270)` | `oklch(0.996 0.002 270)` | 主按钮前景白字 |
+| `--color-on-accent` | `oklch(0.996 0.002 270)` | `oklch(0.996 0.002 270)` | 强调块前景白字 |
+| `--color-chart-accent` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 图表主趋势重点线 |
+| `--color-ring` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 键盘焦点环 |
+| `--color-primary-active` | `oklch(0.448 0.078 290)` | `oklch(0.470 0.075 291)` | 主按钮按压态 |
+| `--color-primary-disabled` | `oklch(0.860 0.025 288)` | `oklch(0.320 0.032 288)` | 主按钮禁用态 |
+| `--color-chrome-accent` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 导航壳层激活细标 |
+| `--color-domain-strain` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 薄雾紫负荷或阈值文本 |
+| `--color-domain-recovery` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 晴海蓝正向达标文本 |
+| `--color-domain-sleep` | `oklch(0.445 0.088 265)` | `oklch(0.785 0.085 268)` | 静靛夜间恢复域文本 |
+| `--color-domain-warm` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 暖杏琥珀短板预警文本 |
+| `--color-fill-strain` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 薄雾紫非文本进度填充 |
+| `--color-fill-recovery` | `oklch(0.591 0.129 244.1)` | `oklch(0.736 0.119 242.4)` | 晴海蓝弧仪与进度填充 |
+| `--color-fill-sleep` | `oklch(0.560 0.105 268)` | `oklch(0.720 0.095 268)` | 静靛非文本进度填充 |
+| `--color-fill-warm` | `oklch(0.674 0.143 61.5)` | `oklch(0.795 0.127 70.3)` | 暖杏琥珀短板进度填充 |
+| `--color-border-subtle` | `oklch(0.24 0.015 275 / 17%)` | `oklch(1 0 0 / 16%)` | 卡片细边与分割线 |
+| `--color-border-default` | `oklch(0.24 0.015 275 / 24%)` | `oklch(1 0 0 / 23%)` | 输入框与控件边框 |
+| `--color-border-strong` | `oklch(0.24 0.015 275 / 35%)` | `oklch(1 0 0 / 34%)` | 聚焦高亮边框 |
+| `--color-border-dark` | `oklch(1 0 0 / 20%)` | `oklch(1 0 0 / 18%)` | 深色容器分割线 |
 
-### 4.3 数据语义色（正交色相 · 等 Hue 平移）
+### 4.2 数据语义色（晴海蓝 × 薄雾紫 × 暖杏琥珀 · 零绿色五区热力渐进）
 
-训练负荷使用蓝、品红、金色，并分别搭配实线、虚线、点划线；心率区间使用随强度单调变化的明度，同时保留 Z1–Z5、范围、时长和占比。恢复状态使用绿、琥珀、红，错误色仅表达操作失败或数据不可用：
-
-| Token | 日间值（`:root` 油墨态） | 夜间值（`.dark` 发光态） | 含义 |
+| Token | 日间值 | 夜间值 | 含义 |
 |---|---|---|---|
-| `--color-ctl` | `oklch(0.40 0.145 235)` | `oklch(0.76 0.145 235)` | 体能 CTL（深海电光蓝） |
-| `--color-atl` | `oklch(0.40 0.175 345)` | `oklch(0.72 0.180 345)` | 疲劳 ATL（高能洋红紫） |
-| `--color-tsb` | `oklch(0.41 0.130 75)` | `oklch(0.83 0.155 82)` | 状态 TSB（琥珀金） |
-| `--color-zone-1` | `oklch(0.72 0.045 235)` | `oklch(0.52 0.045 235)` | Z1 恢复 |
-| `--color-zone-2` | `oklch(0.64 0.075 195)` | `oklch(0.61 0.075 195)` | Z2 耐力 |
-| `--color-zone-3` | `oklch(0.56 0.105 145)` | `oklch(0.70 0.105 145)` | Z3 节奏 |
-| `--color-zone-4` | `oklch(0.48 0.145 65)` | `oklch(0.79 0.145 65)` | Z4 阈值 |
-| `--color-zone-5` | `oklch(0.40 0.185 25)` | `oklch(0.88 0.185 25)` | Z5 无氧 |
-| `--color-recovery-good` | `oklch(0.40 0.145 152)` | `oklch(0.80 0.165 152)` | 恢复良好 |
-| `--color-recovery-moderate` | `oklch(0.41 0.135 75)` | `oklch(0.82 0.160 80)` | 恢复一般 |
-| `--color-recovery-poor` | `oklch(0.40 0.185 25)` | `oklch(0.70 0.190 25)` | 恢复不足 |
-| `--color-goal-on-track` | `oklch(0.40 0.145 152)` | `oklch(0.80 0.165 152)` | 目标在轨 |
-| `--color-goal-behind` | `oklch(0.41 0.135 75)` | `oklch(0.82 0.160 80)` | 目标滞后 |
-| `--color-goal-at-risk` | `oklch(0.40 0.185 25)` | `oklch(0.70 0.190 25)` | 目标有风险 |
-| `--color-data-emphasis` | `oklch(0.40 0.145 235)` | `oklch(0.76 0.145 235)` | 当前值强调 |
-| `--color-load-heatmap` | `oklch(0.40 0.145 235)` | `oklch(0.76 0.145 235)` | 负荷热力图 |
-| `--color-sport-run` | `oklch(0.40 0.145 155)` | `oklch(0.78 0.16 155)` | 跑步 |
-| `--color-sport-ride` | `oklch(0.40 0.145 235)` | `oklch(0.76 0.145 235)` | 骑行 |
-| `--color-sport-workout` | `oklch(0.41 0.135 75)` | `oklch(0.82 0.160 80)` | 健身 |
-
-运动颜色一律走 `getSportConfig(sport).color`，颜色始终搭配文字或位置编码，保障色觉障碍可读性。
+| `--color-ctl` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 体能或稳态达标（晴海蓝） |
+| `--color-atl` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 疲劳或阈值负荷（薄雾紫） |
+| `--color-tsb` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 状态与预警趋势（暖杏琥珀） |
+| `--color-ctl-blue` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 体能曲线别名 |
+| `--color-atl-magenta` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 疲劳曲线别名 |
+| `--color-tsb-gold` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 状态曲线别名 |
+| `--color-hr-rest` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 静息心率与极值风险 |
+| `--color-sleep` | `oklch(0.445 0.088 265)` | `oklch(0.785 0.085 268)` | 睡眠曲线与夜间恢复 |
+| `--color-weight` | `oklch(0.445 0.095 220)` | `oklch(0.805 0.095 220)` | 体重趋势曲线 |
+| `--color-success` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 正向达标与在轨状态 |
+| `--color-warning` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 轻微偏高与短板提示 |
+| `--color-error` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 错误与高风险提示 |
+| `--color-info` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 信息状态标识 |
+| `--color-recovery-good` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 恢复良好 |
+| `--color-recovery-moderate` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 适度注意 |
+| `--color-recovery-poor` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 恢复不足 |
+| `--color-goal-on-track` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 目标在轨 |
+| `--color-goal-behind` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 目标略滞后 |
+| `--color-goal-at-risk` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 目标风险 |
+| `--color-zone-1` | `oklch(0.740 0.065 242)` | `oklch(0.540 0.060 242)` | 轻松恢复区（浅云蓝） |
+| `--color-zone-2` | `oklch(0.591 0.129 244.1)` | `oklch(0.736 0.119 242.4)` | 有氧耐力区（晴海蓝） |
+| `--color-zone-3` | `oklch(0.565 0.095 272)` | `oklch(0.710 0.088 270)` | 马拉松节奏区（靛紫蓝） |
+| `--color-zone-4` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 乳酸阈值区（薄雾紫） |
+| `--color-zone-5` | `oklch(0.674 0.143 61.5)` | `oklch(0.795 0.127 70.3)` | 最大摄氧与重复区（暖杏） |
+| `--color-data-emphasis` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 重点数据强调 |
+| `--color-load-heatmap` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 负荷热力条 |
+| `--color-calendar-today` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 日历今日指示 |
+| `--color-active-phase` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 当前备赛阶段指示 |
+| `--color-sport-run` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 跑步 |
+| `--color-sport-virtualrun` | `oklch(0.445 0.088 265)` | `oklch(0.785 0.085 268)` | 室内跑 |
+| `--color-sport-trailrun` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 越野跑 |
+| `--color-sport-ride` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 骑行 |
+| `--color-sport-virtualride` | `oklch(0.465 0.108 70)` | `oklch(0.840 0.100 76)` | 室内骑行 |
+| `--color-sport-bike` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 自行车 |
+| `--color-sport-swim` | `oklch(0.445 0.095 220)` | `oklch(0.805 0.095 220)` | 游泳 |
+| `--color-sport-walk` | `oklch(0.455 0.085 240)` | `oklch(0.795 0.080 240)` | 步行 |
+| `--color-sport-hike` | `oklch(0.450 0.095 230)` | `oklch(0.800 0.085 230)` | 徒步 |
+| `--color-sport-alpineski` | `oklch(0.445 0.105 255)` | `oklch(0.805 0.095 255)` | 滑雪 |
+| `--color-sport-workout` | `oklch(0.460 0.112 48)` | `oklch(0.835 0.105 56)` | 力量与体能训练 |
+| `--color-sport-weighttraining` | `oklch(0.455 0.118 38)` | `oklch(0.825 0.110 46)` | 器械力量 |
+| `--color-gps-map-bg` | `oklch(0.958 0.008 270)` | `oklch(0.175 0.013 282)` | 轨迹地图底板 |
+| `--color-gps-map-grid` | `oklch(0.865 0.012 272)` | `oklch(0.275 0.018 282)` | 轨迹网格线 |
 
 ---
 
-## 5. 7 档运动遥测字阶
+## 5. 字阶、间距、圆角与阴影 Token
 
-三套拉丁字体严格分工：拉丁正文 `Space Grotesk`，指标数字与等宽表格列 `JetBrains Mono`（`.num` 绑定 `--font-mono`），英文大写标签 `Barlow Condensed`。三者在 `app/layout.tsx` 都以 `display: "optional"` 加载：首帧前未就绪就整页使用度量对齐的系统后备字体，首帧之后不再换字形。中文正文与中文标题用 `Noto Sans SC`（`--font-sans` 首位），它按 unicode-range 分片并以 `swap` 加载：分片晚到时同一句中文不能出现两种字形，所以不用 `optional`。
+### 5.1 字体与字阶
+中文优先调用系统原生高质量无衬线字体（`PingFang SC` / `HarmonyOS Sans SC` / `MiSans` / `Hiragino Sans GB` / `Microsoft YaHei`，零额外 1 MB 中文网字包加载阻塞），拉丁正文搭配 `Space Grotesk`，全站数值与等宽配速挂载 `JetBrains Mono`（取消全局负字距避免数字粘连）。中文最小字体不低于 `12px`；11px 仅允许用于纯英文与数字刻度。
 
 | Token | 值 | 行高 | 用途 |
 |---|---|---|---|
-| `--text-metric-xl` | `3rem` | 1 | 48px 全屏唯一主决策数字 |
-| `--text-metric-lg` | `1.875rem` | 1.08 | 30px 一级卡片核心读数 |
-| `--text-display-sm` | `1.625rem` | 1.25 | 26px 页面主标题与结论判断句 |
-| `--text-title2` | `1.25rem` | 1.3 | 20px 读数带数值与卡内小标题 |
-| `--text-body` | `1rem` | 1.55 | 16px 教练解读与正文 |
-| `--text-subheadline` | `0.875rem` | 1.45 | 14px 高密度表格行、筛选器与按钮文字 |
-| `--text-caption1` | `0.75rem` | 1.4 | 12px 中文最小地板：标签、单位、时间戳与出处 |
+| `--text-metric-xl` | `2.5rem` | 1.05 | 焦点倒计时与核心评分 |
+| `--text-metric-lg` | `1.625rem` | 1.12 | 指标卡核心读数 |
+| `--text-display-sm` | `1.5rem` | 1.25 | 桌面页面主标题 |
+| `--text-title2` | `1.25rem` | 1.3 | 指标带读数与卡标题 |
+| `--text-body` | `0.9375rem` | 1.55 | 常规正文 |
+| `--text-subheadline` | `0.875rem` | 1.45 | 表格行筛选器与按钮文字 |
+| `--text-caption1` | `0.75rem` | 1.4 | 中文最小标签单位与时间 |
 
-规则：
-
-- **中文不小于 12px。** `--text-caption2`（11px）只给纯拉丁数字/英文缩写使用。
-- **`.num` 仅用于数字读数。** 中文 `<h1>` / `<h2>` 不挂载 `.num`，避免等宽英文体干扰中文标题字重。
-- **缺值隐藏单位。** 值为「未记录」或「样本不足」时，不渲染 `km` / `bpm` / `/km` 单位。
-
----
-
-## 6. 间距、圆角与阴影
-
-### 6.1 间距（4px 基准栅格）
-
-| 值 | 用在哪 |
-|---|---|
-| 8px | 标签与值、图标与文字 |
-| 12px | `InsetBlock` 内边距、紧凑列表行内边距 |
-| 16px | 同组块间距、移动/桌面栅格槽宽 |
-| 20px | 标准内容卡内边距（`p-5`） |
-| 24px | 页面段落之间 |
-| 32px | 大区块之间 |
-
-### 6.2 圆角
-
-| 值 | 用在哪 |
-|---|---|
-| 12px | 卡片、面板（`rounded-2xl`） |
-| 10px | 卡内下沉槽（`InsetBlock`）、输入框、小控件（`rounded-xl`） |
-| 24px | 对话框与底部抽屉（`rounded-3xl`） |
-| 999px | 按钮、分段控制器、状态胶囊、状态点 |
-
-### 6.3 阴影（日间 `rgba(15,23,42)` 弥散 | 夜间纯黑深邃）
-
-| Token | 日间值（`:root`） | 夜间值（`.dark`） | 用在哪 |
-|---|---|---|---|
-| `--shadow-panel` | `0 8px 24px rgba(15, 23, 42, 0.08)` | `0 10px 28px rgba(0, 0, 0, 0.45)` | 焦点行动卡（一屏唯一） |
-| `--shadow-elevated` | `0 20px 50px rgba(15, 23, 42, 0.14)` | `0 24px 70px rgba(0, 0, 0, 0.55)` | 浮层、下拉、对话框 |
-| `--shadow-sheet` | `0 -12px 36px rgba(15, 23, 42, 0.12)` | `0 -18px 50px rgba(0, 0, 0, 0.6)` | 底部抽屉 |
-
----
-
-## 7. 组件原语体系（`apps/web/shared/ui/`）
-
-| 组件 | 职责 |
-|---|---|
-| `Card` / `PageCard` | 唯一面板原语，16px 圆角（`rounded-2xl`）；`variant="content"` 为平实卡片，`variant="action"` 为焦点行动卡（支持 `accent` 左 3px 状态条） |
-| `VerdictCard` | 结论先行行动卡原语：左 3px 状态条 + 眉标/标题 + 焦点数值 + 决策依据下沉槽 |
-| `PlanActualDeltaGrid` | 计划与实际四列对齐对照矩阵：指标 · 计划课表 · 实际完成 · 偏差 Δ 徽章 |
-| `InsetBlock` | 卡内信息分组：留白、字重和分隔线；需要注意的状态使用语义指示线 |
-| `PageHeader` / `Page` | 统一页头原语：12px eyebrow、唯一 `<h1>`、返回控制与右对齐操作槽 |
-| `ReadingStrip` / `StatCell` | 顶部发丝线四格读数带与焦点数字格，支持内联术语 `termKey` 解释；缺失值统一「未记录」并隐藏单位 |
-| `MetricStrip` / `MetricBar` | 摘要格与硬件加速 `scaleX` 比例进度条 |
-| `ProportionBar` | 共用多维占比横条：用于心率区间、运动类型分布、肌群训练量 |
-| `Badge` / `Tag` / `SourceTag` | 状态胶囊与数据溯源标签（设备同步 / 人工设置 / 系统估算） |
-| `TextLink` | 全站唯一的行内文字链接：次级正文色、发丝下划线、统一按压反馈；离开当前页面才带箭头 |
-| `SegmentedControl` / `Tabs` | 基于 `SlidingIndicator` 的硬件加速分段切换器与页签（统一 44px 触控高度，选中块在入口之间滑动） |
-| `ThemeToggle` / `ThemeModeSelector` | 日间/夜间丝滑切换开关与设置页三态外观控制器 |
-| `LovableChart` / `ChartShell` | 遥测图表：支持参考基线走廊（`referenceBand`）、实时 Δ 读数栏、数据出处行与键盘数据表；数据系列通过颜色和线型共同区分 |
-| `MetricInlineDisclosure` / `MetricHelpTip` | 指标内联释义浮层（44px 触控热区、桌面轻量浮层 + 移动端底部抽屉），绑定 `terms.ts` 词表 |
-| `EmptyState` / `Skeleton` | 空态引导与等高结构骨架占位 |
-
----
-
-## 8. 图表规范
-
-每张图四个要素，缺一不画：
-
-1. **标题与范围** — 说明回答什么问题，标注日期起止。
-2. **基线参考走廊（`referenceBand`）** — 对 ACWR（`0.8–1.3`）、TSB 等区间敏感指标，绘制半透明参考带。
-3. **遥测读数栏** — 默认展示最新点读数与周期变化；悬停或点选展示：**① 当天数值（带单位） · ② 差值 Δ · ③ 基准对比**。
-4. **出处与无障碍摘要** — 底部一行标明 `数据来源：Intervals.icu · 起止日期`；每条序列的首尾值与拐点摘要只给读屏（`sr-only`），键盘用户按「查看数据」展开 `ChartDataSummary` 数据表。图表不显示「移动指针查看」这类操作提示。
-
-空数据不画坐标系，直接收起并说明缺失原因。图表颜色全部通过 `shared/lib/chart-tokens.ts` 响应式读取 CSS 变量，主题切换时自动热重绘。
-
----
-
-## 9. 双主题切换与动效规范
-
-- **零闪烁启动**：`app/layout.tsx` 注入同步脚本读取 `localStorage("rm.theme")`（`"dark" | "light" | "system"`，默认 `"dark"`），首帧绘制前即确定 `.dark` 与 `meta[name="theme-color"]`。
-- **空间圆形扩散切换**：支持 `View Transitions API` 且未开启 `prefers-reduced-motion` 时，切换期间挂载 `data-theme-switching` 冻结元素级 `transition`，并以点击坐标为圆心做 `280ms` 径向揭示动画；快捷键 `Alt+T` 可全局瞬切。
-- **路由切换只做透明度交叉淡入，不做位移**：主导航五个 `<Link>` 完整预取（`prefetch`），`(dashboard)/loading.tsx` 提供与 `Page` 页头和内容卡同结构的路由级骨架，所以导航提交时不再等待源站。浏览器接管 View Transition 时旧快照与新页面等长交叉淡入；未接管时（Firefox、旧版 Safari、后退手势）由 `RouteArrival` 做同长的 `.route-arrival` 淡入；两者互斥，由挂载时 `data-route-vt` 是否存在决定。
-- **数据切换保留上一组数据**：`SWRProvider` 开启 `keepPreviousData`，并把 `isLoading` 收窄为「请求进行中且没有任何可展示的数据」。切周期、切 Tab、切周时内容不回到骨架屏，新数据到达后原地更新（ECharts 按 260ms 插值）。
-- **骨架到内容只淡入**：骨架与内容结构一致（首页 `HomePortraitSkeleton` 与仪表盘同栅格），内容容器挂 `.content-arrival`，通过 `@starting-style` 在首次挂载时从透明淡入，不触碰布局。
-- **点按反馈三套语言，按下 80ms 到位**：可交互控件 `.tactile`（缩放 0.975）、列表行 `.row-press`（底色）、其余按钮与链接在触屏上由全局规则按下变淡；`Button` 的 `active:duration` 为 75ms，松开回到 150ms。
-- **克制动效 Token**：
+### 5.2 同心圆角、阴影与动效
 
 | Token | 值 | 用途 |
 |---|---|---|
-| `--duration-instant` | `100ms` | 颜色反馈（也是 Tailwind transition 工具类的默认时长）、退场 |
-| `--duration-press` | `80ms` | 按下到位 |
-| `--duration-fast` | `180ms` | 常规状态变化、路由入场、骨架到内容淡入 |
-| `--duration-normal` | `300ms` | 进度条与抽屉 |
-| `--duration-slow` | `600ms` | 进度环扫描 |
-| `--duration-focal` | `520ms` | 首页主决策数字一次遮罩揭示 |
-| `--default-transition-duration` | `100ms` | 未显式写 duration 的 transition-colors 等工具类，取 --duration-instant |
-| `--ease-default` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 点按与颜色 |
-| `--ease-enter` | `cubic-bezier(0.16, 1, 0.3, 1)` | 进场与主题扩散 |
-| `--ease-exit` | `cubic-bezier(0.7, 0, 0.84, 0)` | 退场 |
+| `--radius-md` | `0.5rem` | 分段内滑块与小色标方点 |
+| `--radius-lg` | `0.75rem` | 按钮输入框下拉框与子片 |
+| `--radius-xl` | `0.875rem` | 无边框色调容器与生理走廊微卡 |
+| `--radius-2xl` | `1.25rem` | 全站内容卡与工作台主面板 |
+| `--radius-3xl` | `1.75rem` | 模态弹层与移动底部抽屉 |
+| `--duration-instant` | `100ms` | 悬停颜色响应 |
+| `--duration-press` | `80ms` | 点按微反馈 |
+| `--duration-fast` | `180ms` | 分段滑动与路由淡入 |
+| `--duration-normal` | `260ms` | 抽屉滑出与进度过渡 |
+| `--ease-default` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 默认交互缓动 |
+| `--ease-enter` | `cubic-bezier(0.16, 1, 0.3, 1)` | 进场与主题平滑过渡 |
+
+| Token | 日间值 | 夜间值 | 用途 |
+|---|---|---|---|
+| `--shadow-card` | `0 1px 3px rgba(20, 20, 32, 0.045), 0 4px 12px rgba(20, 20, 32, 0.025)` | `0 1px 2px rgba(0, 0, 0, 0.34)` | 冷静漫反射卡片微影 |
+| `--shadow-panel` | `0 8px 24px rgba(20, 20, 32, 0.08)` | `0 8px 24px rgba(0, 0, 0, 0.44)` | 焦点板与重要浮层 |
+| `--shadow-elevated` | `0 18px 42px rgba(20, 20, 32, 0.14)` | `0 20px 56px rgba(0, 0, 0, 0.58)` | 对话框与下拉菜单 |
+| `--shadow-sheet` | `0 -8px 28px rgba(20, 20, 32, 0.12)` | `0 -14px 40px rgba(0, 0, 0, 0.62)` | 侧滑或底部抽屉 |
 
 ---
 
-## 10. 断点、响应式网格与触控
+## 6. 标准基础原语与线性遥测图件
 
-| 断点 | 宽度 | 布局 |
-|---|---|---|
-| 手机竖屏 | `< 768px` | 单栏流式，`max-w` 自适应，底部 5-Tab 导航栏 |
-| 手机横屏 | `orientation: landscape` & `max-height: 500px` | 压缩底栏至 `40px` 纯图标，弹层转居中模态 |
-| 平板竖屏 | `768px – 1023px` | 居中内容列，局部两列网格 |
-| 桌面端 | `>= 1024px` | `--shell-content-max` 扩展至 `64rem`（`1024px`），双栏遥测布局，底部居中悬浮命令坞（`max-w-2xl`）+ 数字键 `1–5` 导航 |
+全站 `shared/layout/` 与 `shared/ui/` 收敛为以下基础原语，图表统一基于 ECharts `TelemetryChart` 与线性微仪表：
 
-- **零横向溢出**，**可点区域不小于 44×44px**。
+- **壳层 (4)**：`AppShell`（PC 左 `SidebarNav` + 移动原生顶栏 & 带图标 `BottomTabBar`）、`PageHeader`、`PageGrid`
+- **展示与微仪表 (7)**：`Card`、`InsetBlock`、`StatStrip`、`LinearGauge`（含个人安全走廊）、`ProportionBar`、`DataTable`、`Badge` + `ReadinessArcGauge`（240° 开放弧形仪表）
+- **控件 (5)**：`Button`、`SegmentedTabs`、`Input` / `PaceInput`、`Select` / `Checkbox` / `Switch`、`FilterBar`
+- **交互与图表 (5)**：`Drawer`、`Dialog` / `ConfirmDialog`、`EmptyState` / `Skeleton`、`Toast` / `MetricHelpTip` / `ThemeToggle`、**`TelemetryChart`**
 
 ---
 
-## 11. 禁止清单
+## 7. 断点与响应式规则（Mobile-First）
 
-- 未经 `globals.css` 声明的裸十六进制色值或 Tailwind 原生调色板类名。
-- 把 `--color-accent` 荧光绿用作大面积非交互统计数字墨色。
-- 内容面板使用装饰性径向波点渐变或 `backdrop-filter`（仅导航与粘性顶栏 chrome 允许半透明模糊）。
-- 卡片嵌套卡片（卡内分组一律用 `InsetBlock`）。
-- 一屏两张焦点行动卡。
-- 11px（`text-caption2`）承载中文字符。
-- 缺失数据写 `0` / `--` / `—`，或在「未记录」后拼接单位。
-- 路由入场带位移（上移、推入）；底部 Tab 之间切换只允许透明度变化。
-- `loading ? <Skeleton/> : <Content/>` 之间不做淡入，或骨架结构与内容结构无关。
-- 算法注释、口径说明、免责声明写成页面正文；它们进 `MetricInlineDisclosure`，正文只留一句结论。
-- 同一指标在一页出现两次以上：判定词、参考区间、解释只写一次。
-- 没有数据的区块占一张卡；空态收成一行入口，或等有记录再挂载。
-- 列表行渲染审计段落（分类依据、置信度、一致性校验留在详情页）。
-- 文字链接各自拼写箭头与下划线；离开当前页才带箭头，统一用 `TextLink`。
-- 提醒条进首页决定页；提醒只在「我的」页展示当天生成或需要处理的条目。
+| 断点 | 宽度 | 导航壳层 | 首屏优先策略 |
+|---|---|---|---|
+| 手机竖屏 / 横屏（主场景） | `< 768px` | 顶部原生用户状态条（带主题与设置图标）+ 底部 4 栏带图标 `BottomTabBar`（`64px`） | 首屏紧贴顶栏展示 VDOT 摘要条 + **就绪度开放弧仪 + 2×2 个人安全走廊 + E/T 双色磨砂间歇图 + 主按钮**（`ctaBottom ≤ 780px`），四距离表与五维剖析下滑直达 |
+| 平板竖屏 | `768px – 1023px` | 顶部栏 + `BottomTabBar` | 居中流式双列自适应 |
+| 桌面辅助复盘工作台 | `≥ 1024px` | 固定左侧 `SidebarNav`（`216px` 浅色壳层，底部收纳设置与同步状态） | 右侧 `max-w-[1320px]` 12 列等高栅格：上排 7:5（VDOT/四距离表 + 就绪度/处方），下排 8:4（五维剖析 + 主目标/跑鞋） |

@@ -4,167 +4,168 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Running Man — 双主题精密遥测设计系统（Daylight Chrono Lab & Precision Night Telemetry）。
+ * Running Man 设计系统 4.0 — Mist Violet & Clear Horizon（Mobile-First Athletic Telemetry）。
  *
- * 日间模式（`:root`）：矿物冷灰画布 + 纯白精密图版 + 深碳墨数字 + 油墨级曲线色。
- * 夜间模式（`.dark`）：深邃碳黑画布 + 顶边微镜面卡片 + 冷光银白数字 + 自发光曲线色。
- * 两套色盘在 OKLCH 空间内保持恒定色相角（Hue），按表面明度自适应平移，
- * 并通过「10% 荧光克制法则」把赛道荧光绿仅保留在主 CTA、焦点指示与可交互强调上。
+ * 1 品牌主色 + 2 清透语义色（零绿色方案）：
+ * - 日间画布（`:root`）：冷静浅云灰（#F5F6FA）+ 纯白卡片 + 克制薄雾紫（#645C8F）+ 晴海蓝达标（#2884C4）+ 暖杏琥珀预警（#D47F24）；
+ * - 夜间遥测（`.dark`）：极暗曜石（#0B0B0F）+ 深墨紫灰卡（#16161D）+ 柔雾紫（#A39BC9 / CTA #6A6196）+ 清亮海蓝（#60B2EE）+ 暖杏（#F0AD59）。
  */
 :root {
   color-scheme: light;
 
-  /* 表面层级（L0 画布 → L1 下沉槽 → L2 标准卡 → L3 行动卡/浮层 → L4 激活态） */
-  --color-surface-sunken: oklch(0.955 0.006 255);
-  --color-surface-overlay: oklch(0.925 0.008 255);
+  /* 表面层级（L0 冷静浅云画布 → 通透侧栏 → L1 槽位 → L2 纯白卡 → L3 浮层 → 深曜雾紫聚焦卡） */
+  --color-surface-sunken: oklch(0.971 0.006 268);
+  --color-rail: oklch(0.990 0.003 270);
+  --color-surface-overlay: oklch(0.952 0.008 270);
   --color-surface-card: oklch(1 0 0);
   --color-surface-raised: oklch(1 0 0);
-  --color-surface-active: oklch(0.90 0.010 255);
-  --color-surface-base: oklch(0.98 0.003 255);
-  --color-surface-subtle: oklch(0.94 0.006 255);
-  --color-rail: oklch(0.94 0.006 255);
+  --color-surface-active: oklch(0.930 0.011 272);
+  --color-surface-base: oklch(0.986 0.004 270);
+  --color-surface-subtle: oklch(0.968 0.007 268);
+  --color-surface-dark: oklch(0.245 0.032 288);
+  --color-surface-dark-elevated: oklch(0.300 0.036 288);
+  --color-surface-dark-soft: oklch(0.205 0.026 288);
 
-  /* 文字色阶（保证在全部 L0–L4 表面上 >= 4.5:1） */
-  --color-text-primary: oklch(0.18 0.015 255);
-  --color-text-secondary: oklch(0.35 0.016 255);
-  --color-text-muted: oklch(0.41 0.015 255);
-  --color-text-inverse: oklch(0.98 0.003 255);
-  --color-ink: oklch(0.18 0.015 255);
-  --color-on-primary: oklch(0.16 0.03 125);
-  --color-on-dark: oklch(0.96 0.006 255);
-  --color-on-dark-soft: oklch(0.67 0.015 255);
+  /* 三阶语义浅底洗色与基线走廊安全带（薄雾紫 / 晴海蓝 / 静靛 / 暖杏琥珀） */
+  --color-tint-strain: oklch(0.958 0.014 290);
+  --color-tint-recovery: oklch(0.958 0.020 242);
+  --color-tint-sleep: oklch(0.960 0.016 268);
+  --color-tint-warm: oklch(0.966 0.026 65);
+  --color-band-recovery: oklch(0.591 0.129 244.1 / 24%);
+  --color-band-warm: oklch(0.674 0.143 61.5 / 25%);
 
-  /* 品牌赛道荧光绿（填充保留高饱和黄绿，文字前景自动下潜为深林竞技绿） */
-  --color-accent: oklch(0.87 0.20 124);
-  --color-primary: oklch(0.87 0.20 124);
-  --color-accent-strong: oklch(0.38 0.135 135);
-  --color-on-accent: oklch(0.16 0.03 125);
-  --color-chart-accent: oklch(0.38 0.135 135);
-  --color-ring: oklch(0.38 0.135 135);
-  --color-primary-active: oklch(0.80 0.19 124);
-  --color-primary-disabled: oklch(0.86 0.03 124);
-  --color-chrome-accent: oklch(0.87 0.20 124);
-  --color-tertiary: oklch(0.40 0.145 235);
-  --color-tertiary-dim: oklch(0.45 0.135 235);
-  --color-warm: oklch(0.41 0.145 45);
-  --color-warm-dim: oklch(0.45 0.165 35);
+  /* 文字色阶（全表面 WCAG AA >= 4.5:1；冷调碳墨 #14141A） */
+  --color-text-primary: oklch(0.192 0.013 282);
+  --color-text-secondary: oklch(0.395 0.020 282);
+  --color-text-muted: oklch(0.455 0.018 282);
+  --color-text-inverse: oklch(0.996 0.002 270);
+  --color-ink: oklch(0.192 0.013 282);
+  --color-on-primary: oklch(0.996 0.002 270);
+  --color-on-accent: oklch(0.996 0.002 270);
+  --color-on-dark: oklch(0.985 0.004 275);
+  --color-on-dark-soft: oklch(0.885 0.014 282);
 
-  /* 数据语义色（正交色相 + 日间油墨级明度） */
-  --color-ctl: oklch(0.40 0.145 235);
-  --color-atl: oklch(0.40 0.175 345);
-  --color-tsb: oklch(0.41 0.130 75);
-  --color-ctl-blue: oklch(0.40 0.145 235);
-  --color-atl-magenta: oklch(0.40 0.175 345);
-  --color-tsb-gold: oklch(0.41 0.130 75);
-  --color-hr-rest: oklch(0.40 0.175 345);
-  --color-sleep: oklch(0.40 0.145 235);
-  --color-weight: oklch(0.42 0.135 195);
-  --color-success: oklch(0.40 0.145 152);
-  --color-warning: oklch(0.41 0.135 75);
-  --color-error: oklch(0.40 0.185 25);
-  --color-info: oklch(0.40 0.145 235);
-  --color-recovery-good: oklch(0.40 0.145 152);
-  --color-recovery-moderate: oklch(0.41 0.135 75);
-  --color-recovery-poor: oklch(0.40 0.185 25);
-  --color-zone-1: oklch(0.72 0.045 235);
-  --color-zone-2: oklch(0.64 0.075 195);
-  --color-zone-3: oklch(0.56 0.105 145);
-  --color-zone-4: oklch(0.48 0.145 65);
-  --color-zone-5: oklch(0.40 0.185 25);
-  --color-goal-on-track: oklch(0.40 0.145 152);
-  --color-goal-behind: oklch(0.41 0.135 75);
-  --color-goal-at-risk: oklch(0.40 0.185 25);
-  --color-sport-run: oklch(0.40 0.145 155);
-  --color-sport-virtualrun: oklch(0.42 0.155 290);
-  --color-sport-trailrun: oklch(0.42 0.155 180);
-  --color-sport-ride: oklch(0.40 0.145 235);
-  --color-sport-virtualride: oklch(0.42 0.145 220);
-  --color-sport-bike: oklch(0.40 0.145 235);
-  --color-sport-swim: oklch(0.42 0.145 210);
-  --color-sport-walk: oklch(0.42 0.145 145);
-  --color-sport-hike: oklch(0.42 0.145 145);
-  --color-sport-alpineski: oklch(0.42 0.145 220);
-  --color-sport-workout: oklch(0.41 0.135 75);
-  --color-sport-weighttraining: oklch(0.41 0.145 55);
-  --color-data-emphasis: oklch(0.40 0.145 235);
-  --color-load-heatmap: oklch(0.40 0.145 235);
-  --color-calendar-today: oklch(0.38 0.135 135);
-  --color-active-phase: oklch(0.38 0.135 135);
-  --color-gps-map-bg: oklch(0.94 0.008 255);
-  --color-gps-map-grid: oklch(0.84 0.010 255);
-  --color-insight-bg: oklch(0.97 0.005 255);
-  --color-insight-border: oklch(0.18 0.02 255 / 12%);
+  /* 薄雾紫品牌主色（#645C8F）+ 晴海蓝（#2884C4）+ 暖杏琥珀（#D47F24） */
+  --color-primary: oklch(0.504 0.080 290.4);
+  --color-accent: oklch(0.504 0.080 290.4);
+  --color-accent-strong: oklch(0.437 0.074 289.8);
+  --color-chart-accent: oklch(0.504 0.080 290.4);
+  --color-ring: oklch(0.504 0.080 290.4);
+  --color-primary-active: oklch(0.448 0.078 290);
+  --color-primary-disabled: oklch(0.860 0.025 288);
+  --color-chrome-accent: oklch(0.504 0.080 290.4);
+  --color-tertiary: oklch(0.445 0.088 265);
+  --color-tertiary-dim: oklch(0.485 0.082 266);
+  --color-warm: oklch(0.465 0.116 59.5);
+  --color-warm-dim: oklch(0.485 0.116 60);
+  --color-domain-strain: oklch(0.437 0.074 289.8);
+  --color-domain-recovery: oklch(0.455 0.112 245.5);
+  --color-domain-sleep: oklch(0.445 0.088 265);
+  --color-domain-warm: oklch(0.465 0.116 59.5);
+  --color-fill-strain: oklch(0.504 0.080 290.4);
+  --color-fill-recovery: oklch(0.591 0.129 244.1);
+  --color-fill-sleep: oklch(0.560 0.105 268);
+  --color-fill-warm: oklch(0.674 0.143 61.5);
 
-  --color-border-subtle: oklch(0.18 0.02 255 / 11%);
-  --color-border-default: oklch(0.18 0.02 255 / 18%);
-  --color-border-strong: oklch(0.18 0.02 255 / 28%);
-  --color-outline: oklch(0.41 0.015 255);
-  --color-outline-variant: oklch(0.18 0.02 255 / 11%);
+  /* 数据语义色（晴海蓝达标/体能 · 薄雾紫阈值/强度 · 暖杏琥珀状态/预警 · 零绿色体系） */
+  --color-ctl: oklch(0.455 0.112 245.5);
+  --color-atl: oklch(0.437 0.074 289.8);
+  --color-tsb: oklch(0.465 0.116 59.5);
+  --color-ctl-blue: oklch(0.455 0.112 245.5);
+  --color-atl-magenta: oklch(0.437 0.074 289.8);
+  --color-tsb-gold: oklch(0.465 0.116 59.5);
+  --color-hr-rest: oklch(0.455 0.155 15);
+  --color-sleep: oklch(0.445 0.088 265);
+  --color-weight: oklch(0.445 0.095 220);
+  --color-success: oklch(0.455 0.112 245.5);
+  --color-warning: oklch(0.465 0.116 59.5);
+  --color-error: oklch(0.455 0.155 15);
+  --color-info: oklch(0.437 0.074 289.8);
+  --color-recovery-good: oklch(0.455 0.112 245.5);
+  --color-recovery-moderate: oklch(0.465 0.116 59.5);
+  --color-recovery-poor: oklch(0.455 0.155 15);
+  --color-goal-on-track: oklch(0.455 0.112 245.5);
+  --color-goal-behind: oklch(0.465 0.116 59.5);
+  --color-goal-at-risk: oklch(0.455 0.155 15);
+  --color-zone-1: oklch(0.740 0.065 242);
+  --color-zone-2: oklch(0.591 0.129 244.1);
+  --color-zone-3: oklch(0.565 0.095 272);
+  --color-zone-4: oklch(0.504 0.080 290.4);
+  --color-zone-5: oklch(0.674 0.143 61.5);
+  --color-data-emphasis: oklch(0.437 0.074 289.8);
+  --color-load-heatmap: oklch(0.504 0.080 290.4);
+  --color-calendar-today: oklch(0.504 0.080 290.4);
+  --color-active-phase: oklch(0.504 0.080 290.4);
+  --color-sport-run: oklch(0.437 0.074 289.8);
+  --color-sport-virtualrun: oklch(0.445 0.088 265);
+  --color-sport-trailrun: oklch(0.455 0.112 245.5);
+  --color-sport-ride: oklch(0.465 0.116 59.5);
+  --color-sport-virtualride: oklch(0.465 0.108 70);
+  --color-sport-bike: oklch(0.465 0.116 59.5);
+  --color-sport-swim: oklch(0.445 0.095 220);
+  --color-sport-walk: oklch(0.455 0.085 240);
+  --color-sport-hike: oklch(0.450 0.095 230);
+  --color-sport-alpineski: oklch(0.445 0.105 255);
+  --color-sport-workout: oklch(0.460 0.112 48);
+  --color-sport-weighttraining: oklch(0.455 0.118 38);
+  --color-gps-map-bg: oklch(0.958 0.008 270);
+  --color-gps-map-grid: oklch(0.865 0.012 272);
+  --color-insight-bg: oklch(0.964 0.012 285);
+  --color-insight-border: oklch(0.24 0.015 275 / 17%);
 
-  /* 玻璃只在导航与顶栏这类 chrome 上使用。 */
-  --glass-bg: oklch(0.98 0.003 255 / 88%);
-  --glass-bg-strong: oklch(1 0 0 / 92%);
-  --glass-border: oklch(0.18 0.02 255 / 11%);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 80%);
-  --glass-blur: 20px;
-  --glass-saturate: 1.15;
-  --glass-glow: 0 4px 20px oklch(0.18 0.02 255 / 6%);
+  --color-border-subtle: oklch(0.24 0.015 275 / 17%);
+  --color-border-default: oklch(0.24 0.015 275 / 24%);
+  --color-border-strong: oklch(0.24 0.015 275 / 35%);
+  --color-border-dark: oklch(1 0 0 / 20%);
+  --color-outline: oklch(0.455 0.018 282);
+  --color-outline-variant: oklch(0.24 0.015 275 / 17%);
 
-  /* 阴影：行动卡与浮层各一档，内容卡不投影。 */
-  --shadow-card: 0 1px 4px rgba(15, 23, 42, 0.06);
-  --shadow-elevated: 0 20px 50px rgba(15, 23, 42, 0.14);
-  --shadow-sheet: 0 -12px 36px rgba(15, 23, 42, 0.12);
-  --shadow-panel: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 1px 3px rgba(20, 20, 32, 0.045), 0 4px 12px rgba(20, 20, 32, 0.025);
+  --shadow-panel: 0 8px 24px rgba(20, 20, 32, 0.08);
+  --shadow-elevated: 0 18px 42px rgba(20, 20, 32, 0.14);
+  --shadow-sheet: 0 -8px 28px rgba(20, 20, 32, 0.12);
 
-  /* Tailwind 语义别名（日间）。 */
-  --color-background: oklch(0.955 0.006 255);
-  --color-foreground: oklch(0.18 0.015 255);
+  /* Tailwind 语义别名（浅色） */
+  --color-background: oklch(0.971 0.006 268);
+  --color-foreground: oklch(0.192 0.013 282);
   --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.18 0.015 255);
+  --color-card-foreground: oklch(0.192 0.013 282);
   --color-popover: oklch(1 0 0);
-  --color-popover-foreground: oklch(0.18 0.015 255);
-  --color-primary-foreground: oklch(0.16 0.03 125);
-  --color-secondary: oklch(0.925 0.008 255);
-  --color-secondary-foreground: oklch(0.18 0.015 255);
-  --color-muted: oklch(0.94 0.006 255);
-  --color-muted-foreground: oklch(0.41 0.015 255);
-  --color-accent-foreground: oklch(0.16 0.03 125);
-  --color-destructive: oklch(0.40 0.185 25);
-  --color-destructive-foreground: oklch(0.98 0.003 255);
-  --color-border: oklch(0.18 0.02 255 / 11%);
-  --color-input: oklch(0.18 0.02 255 / 18%);
-  --color-fitness: oklch(0.40 0.145 235);
-  --color-fatigue: oklch(0.40 0.175 345);
-  --color-form: oklch(0.41 0.130 75);
-  --color-warn: oklch(0.41 0.135 75);
+  --color-popover-foreground: oklch(0.192 0.013 282);
+  --color-primary-foreground: oklch(0.996 0.002 270);
+  --color-secondary: oklch(0.952 0.008 270);
+  --color-secondary-foreground: oklch(0.192 0.013 282);
+  --color-muted: oklch(0.968 0.007 268);
+  --color-muted-foreground: oklch(0.455 0.018 282);
+  --color-accent-foreground: oklch(0.996 0.002 270);
+  --color-destructive: oklch(0.455 0.155 15);
+  --color-destructive-foreground: oklch(0.996 0.002 270);
+  --color-border: oklch(0.24 0.015 275 / 17%);
+  --color-input: oklch(0.24 0.015 275 / 24%);
+  --color-fitness: oklch(0.455 0.112 245.5);
+  --color-fatigue: oklch(0.437 0.074 289.8);
+  --color-form: oklch(0.465 0.116 59.5);
+  --color-warn: oklch(0.465 0.116 59.5);
   --color-z1: var(--color-zone-1);
   --color-z2: var(--color-zone-2);
   --color-z3: var(--color-zone-3);
   --color-z4: var(--color-zone-4);
   --color-z5: var(--color-zone-5);
 
-  /*
-   * 字体：中文正文与拉丁正文 Noto Sans SC（网页字体按 unicode-range 分片加载），
-   * 等宽数字 JetBrains Mono，窄体英文标题 Barlow Condensed。
-   * 三套拉丁字体在 layout.tsx 以 display: optional 加载，首帧后不再换字形；
-   * Noto Sans SC 保留 swap，避免分片晚到时同一句中文出现两种字形。
-   */
-  --font-sans: "Noto Sans SC", var(--font-noto-sans-sc), var(--font-space-grotesk), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
-  --font-display: "Barlow Condensed", var(--font-barlow-condensed), "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: var(--font-space-grotesk), "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --font-serif: var(--font-sans);
 
-  --shell-pad-x: 1rem;
-  --shell-pad-x-end: max(1rem, env(safe-area-inset-right, 0px));
-  --shell-pad-y: 1.25rem;
-  --shell-header-h: 0rem;
-  --shell-content-max: 42rem;
+  --shell-pad-x: 0.75rem;
+  --shell-pad-x-end: max(0.75rem, env(safe-area-inset-right, 0px));
+  --shell-pad-y: 0.875rem;
+  --shell-content-max: 48rem;
   --shell-gap: 1rem;
-  --mobile-nav-height: 3.5rem;
+  --mobile-nav-height: 3.5625rem;
   --duration-instant: 100ms;
   --duration-press: 80ms;
   --duration-fast: 180ms;
-  --duration-normal: 300ms;
+  --duration-normal: 260ms;
   --duration-slow: 600ms;
   --duration-focal: 520ms;
   --ease-default: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -175,120 +176,133 @@
 .dark {
   color-scheme: dark;
 
-  --color-surface-sunken: oklch(0.13 0.012 255);
-  --color-surface-overlay: oklch(0.16 0.013 255);
-  --color-surface-card: oklch(0.195 0.014 255);
-  --color-surface-raised: oklch(0.235 0.016 255);
-  --color-surface-active: oklch(0.275 0.018 255);
-  --color-surface-base: oklch(0.195 0.014 255);
-  --color-surface-subtle: oklch(0.16 0.013 255);
-  --color-rail: oklch(0.16 0.013 255);
+  --color-surface-sunken: oklch(0.148 0.012 282);
+  --color-rail: oklch(0.175 0.013 282);
+  --color-surface-overlay: oklch(0.238 0.016 282);
+  --color-surface-card: oklch(0.205 0.015 282);
+  --color-surface-raised: oklch(0.248 0.017 282);
+  --color-surface-active: oklch(0.275 0.018 282);
+  --color-surface-base: oklch(0.188 0.014 282);
+  --color-surface-subtle: oklch(0.222 0.016 282);
+  --color-surface-dark: oklch(0.235 0.028 288);
+  --color-surface-dark-elevated: oklch(0.295 0.032 288);
+  --color-surface-dark-soft: oklch(0.195 0.022 288);
 
-  --color-text-primary: oklch(0.96 0.006 255);
-  --color-text-secondary: oklch(0.80 0.012 255);
-  --color-text-muted: oklch(0.67 0.015 255);
-  --color-text-inverse: oklch(0.15 0.025 122);
-  --color-ink: oklch(0.96 0.006 255);
-  --color-on-primary: oklch(0.15 0.025 122);
-  --color-on-dark: oklch(0.96 0.006 255);
-  --color-on-dark-soft: oklch(0.67 0.015 255);
+  --color-tint-strain: oklch(0.242 0.026 290);
+  --color-tint-recovery: oklch(0.242 0.036 242);
+  --color-tint-sleep: oklch(0.242 0.028 268);
+  --color-tint-warm: oklch(0.252 0.038 66);
+  --color-band-recovery: oklch(0.736 0.119 242.4 / 26%);
+  --color-band-warm: oklch(0.795 0.127 70.3 / 26%);
 
-  --color-accent: oklch(0.90 0.195 122);
-  --color-primary: oklch(0.90 0.195 122);
-  --color-accent-strong: oklch(0.90 0.195 122);
-  --color-on-accent: oklch(0.15 0.025 122);
-  --color-chart-accent: oklch(0.90 0.195 122);
-  --color-ring: oklch(0.90 0.195 122);
-  --color-primary-active: oklch(0.82 0.18 122);
-  --color-primary-disabled: oklch(0.36 0.06 122);
-  --color-chrome-accent: oklch(0.90 0.195 122);
-  --color-tertiary: oklch(0.76 0.145 235);
-  --color-tertiary-dim: oklch(0.68 0.145 235);
-  --color-warm: oklch(0.82 0.12 45);
-  --color-warm-dim: oklch(0.70 0.17 35);
+  --color-text-primary: oklch(0.970 0.006 282);
+  --color-text-secondary: oklch(0.840 0.015 282);
+  --color-text-muted: oklch(0.755 0.018 282);
+  --color-text-inverse: oklch(0.165 0.014 282);
+  --color-ink: oklch(0.970 0.006 282);
+  --color-on-primary: oklch(0.996 0.002 270);
+  --color-on-accent: oklch(0.996 0.002 270);
+  --color-on-dark: oklch(0.975 0.006 280);
+  --color-on-dark-soft: oklch(0.845 0.015 282);
 
-  --color-ctl: oklch(0.76 0.145 235);
-  --color-atl: oklch(0.72 0.180 345);
-  --color-tsb: oklch(0.83 0.155 82);
-  --color-ctl-blue: oklch(0.76 0.145 235);
-  --color-atl-magenta: oklch(0.72 0.180 345);
-  --color-tsb-gold: oklch(0.83 0.155 82);
-  --color-hr-rest: oklch(0.74 0.17 350);
-  --color-sleep: oklch(0.76 0.145 235);
-  --color-weight: oklch(0.78 0.135 195);
-  --color-success: oklch(0.80 0.165 152);
-  --color-warning: oklch(0.82 0.160 80);
-  --color-error: oklch(0.70 0.190 25);
-  --color-info: oklch(0.76 0.145 235);
-  --color-recovery-good: oklch(0.80 0.165 152);
-  --color-recovery-moderate: oklch(0.82 0.160 80);
-  --color-recovery-poor: oklch(0.70 0.190 25);
-  --color-zone-1: oklch(0.52 0.045 235);
-  --color-zone-2: oklch(0.61 0.075 195);
-  --color-zone-3: oklch(0.70 0.105 145);
-  --color-zone-4: oklch(0.79 0.145 65);
-  --color-zone-5: oklch(0.88 0.185 25);
-  --color-goal-on-track: oklch(0.80 0.165 152);
-  --color-goal-behind: oklch(0.82 0.160 80);
-  --color-goal-at-risk: oklch(0.70 0.190 25);
-  --color-sport-run: oklch(0.78 0.16 155);
-  --color-sport-virtualrun: oklch(0.76 0.15 290);
-  --color-sport-trailrun: oklch(0.76 0.15 180);
-  --color-sport-ride: oklch(0.76 0.145 235);
-  --color-sport-virtualride: oklch(0.74 0.145 220);
-  --color-sport-bike: oklch(0.76 0.145 235);
-  --color-sport-swim: oklch(0.76 0.145 210);
-  --color-sport-walk: oklch(0.76 0.145 145);
-  --color-sport-hike: oklch(0.76 0.145 145);
-  --color-sport-alpineski: oklch(0.76 0.145 220);
-  --color-sport-workout: oklch(0.82 0.160 80);
-  --color-sport-weighttraining: oklch(0.80 0.13 55);
-  --color-data-emphasis: oklch(0.76 0.145 235);
-  --color-load-heatmap: oklch(0.76 0.145 235);
-  --color-calendar-today: oklch(0.90 0.195 122);
-  --color-active-phase: oklch(0.90 0.195 122);
-  --color-gps-map-bg: oklch(0.11 0.012 255);
-  --color-gps-map-grid: oklch(0.24 0.012 255);
-  --color-insight-bg: oklch(0.16 0.013 255);
-  --color-insight-border: oklch(1 0 0 / 11%);
+  --color-primary: oklch(0.525 0.076 291);
+  --color-accent: oklch(0.525 0.076 291);
+  --color-accent-strong: oklch(0.790 0.068 292.6);
+  --color-chart-accent: oklch(0.712 0.067 292.6);
+  --color-ring: oklch(0.712 0.067 292.6);
+  --color-primary-active: oklch(0.470 0.075 291);
+  --color-primary-disabled: oklch(0.320 0.032 288);
+  --color-chrome-accent: oklch(0.712 0.067 292.6);
+  --color-tertiary: oklch(0.785 0.085 268);
+  --color-tertiary-dim: oklch(0.715 0.080 268);
+  --color-warm: oklch(0.848 0.105 71.5);
+  --color-warm-dim: oklch(0.795 0.127 70.3);
+  --color-domain-strain: oklch(0.790 0.068 292.6);
+  --color-domain-recovery: oklch(0.818 0.095 241.5);
+  --color-domain-sleep: oklch(0.785 0.085 268);
+  --color-domain-warm: oklch(0.848 0.105 71.5);
+  --color-fill-strain: oklch(0.712 0.067 292.6);
+  --color-fill-recovery: oklch(0.736 0.119 242.4);
+  --color-fill-sleep: oklch(0.720 0.095 268);
+  --color-fill-warm: oklch(0.795 0.127 70.3);
 
-  --color-border-subtle: oklch(1 0 0 / 10%);
-  --color-border-default: oklch(1 0 0 / 15%);
-  --color-border-strong: oklch(1 0 0 / 24%);
-  --color-outline: oklch(0.67 0.015 255);
-  --color-outline-variant: oklch(1 0 0 / 10%);
+  --color-ctl: oklch(0.818 0.095 241.5);
+  --color-atl: oklch(0.790 0.068 292.6);
+  --color-tsb: oklch(0.848 0.105 71.5);
+  --color-ctl-blue: oklch(0.818 0.095 241.5);
+  --color-atl-magenta: oklch(0.790 0.068 292.6);
+  --color-tsb-gold: oklch(0.848 0.105 71.5);
+  --color-hr-rest: oklch(0.785 0.135 16);
+  --color-sleep: oklch(0.785 0.085 268);
+  --color-weight: oklch(0.805 0.095 220);
+  --color-success: oklch(0.818 0.095 241.5);
+  --color-warning: oklch(0.848 0.105 71.5);
+  --color-error: oklch(0.785 0.135 16);
+  --color-info: oklch(0.790 0.068 292.6);
+  --color-recovery-good: oklch(0.818 0.095 241.5);
+  --color-recovery-moderate: oklch(0.848 0.105 71.5);
+  --color-recovery-poor: oklch(0.785 0.135 16);
+  --color-goal-on-track: oklch(0.818 0.095 241.5);
+  --color-goal-behind: oklch(0.848 0.105 71.5);
+  --color-goal-at-risk: oklch(0.785 0.135 16);
+  --color-zone-1: oklch(0.540 0.060 242);
+  --color-zone-2: oklch(0.736 0.119 242.4);
+  --color-zone-3: oklch(0.710 0.088 270);
+  --color-zone-4: oklch(0.712 0.067 292.6);
+  --color-zone-5: oklch(0.795 0.127 70.3);
+  --color-data-emphasis: oklch(0.790 0.068 292.6);
+  --color-load-heatmap: oklch(0.712 0.067 292.6);
+  --color-calendar-today: oklch(0.712 0.067 292.6);
+  --color-active-phase: oklch(0.712 0.067 292.6);
+  --color-sport-run: oklch(0.790 0.068 292.6);
+  --color-sport-virtualrun: oklch(0.785 0.085 268);
+  --color-sport-trailrun: oklch(0.818 0.095 241.5);
+  --color-sport-ride: oklch(0.848 0.105 71.5);
+  --color-sport-virtualride: oklch(0.840 0.100 76);
+  --color-sport-bike: oklch(0.848 0.105 71.5);
+  --color-sport-swim: oklch(0.805 0.095 220);
+  --color-sport-walk: oklch(0.795 0.080 240);
+  --color-sport-hike: oklch(0.800 0.085 230);
+  --color-sport-alpineski: oklch(0.805 0.095 255);
+  --color-sport-workout: oklch(0.835 0.105 56);
+  --color-sport-weighttraining: oklch(0.825 0.110 46);
+  --color-gps-map-bg: oklch(0.175 0.013 282);
+  --color-gps-map-grid: oklch(0.275 0.018 282);
+  --color-insight-bg: oklch(0.200 0.018 286);
+  --color-insight-border: oklch(1 0 0 / 16%);
 
-  --glass-bg: oklch(0.195 0.014 255 / 85%);
-  --glass-bg-strong: oklch(0.16 0.013 255 / 92%);
-  --glass-border: oklch(1 0 0 / 10%);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 6%);
-  --glass-glow: 0 0 24px oklch(0.90 0.195 122 / 6%);
+  --color-border-subtle: oklch(1 0 0 / 16%);
+  --color-border-default: oklch(1 0 0 / 23%);
+  --color-border-strong: oklch(1 0 0 / 34%);
+  --color-border-dark: oklch(1 0 0 / 18%);
+  --color-outline: oklch(0.755 0.018 282);
+  --color-outline-variant: oklch(1 0 0 / 16%);
 
-  --shadow-card: 0 1px 8px rgba(0, 0, 0, 0.4);
-  --shadow-elevated: 0 24px 70px rgba(0, 0, 0, 0.55);
-  --shadow-sheet: 0 -18px 50px rgba(0, 0, 0, 0.6);
-  --shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.44);
+  --shadow-elevated: 0 20px 56px rgba(0, 0, 0, 0.58);
+  --shadow-sheet: 0 -14px 40px rgba(0, 0, 0, 0.62);
 
-  --color-background: oklch(0.13 0.012 255);
-  --color-foreground: oklch(0.96 0.006 255);
-  --color-card: oklch(0.195 0.014 255);
-  --color-card-foreground: oklch(0.96 0.006 255);
-  --color-popover: oklch(0.235 0.016 255);
-  --color-popover-foreground: oklch(0.96 0.006 255);
-  --color-primary-foreground: oklch(0.15 0.025 122);
-  --color-secondary: oklch(0.235 0.016 255);
-  --color-secondary-foreground: oklch(0.96 0.006 255);
-  --color-muted: oklch(0.195 0.014 255);
-  --color-muted-foreground: oklch(0.67 0.015 255);
-  --color-accent-foreground: oklch(0.15 0.025 122);
-  --color-destructive: oklch(0.70 0.190 25);
-  --color-destructive-foreground: oklch(0.96 0.006 255);
-  --color-border: oklch(1 0 0 / 10%);
-  --color-input: oklch(1 0 0 / 15%);
-  --color-fitness: oklch(0.76 0.145 235);
-  --color-fatigue: oklch(0.72 0.180 345);
-  --color-form: oklch(0.83 0.155 82);
-  --color-warn: oklch(0.82 0.160 80);
+  --color-background: oklch(0.148 0.012 282);
+  --color-foreground: oklch(0.970 0.006 282);
+  --color-card: oklch(0.205 0.015 282);
+  --color-card-foreground: oklch(0.970 0.006 282);
+  --color-popover: oklch(0.248 0.017 282);
+  --color-popover-foreground: oklch(0.970 0.006 282);
+  --color-primary-foreground: oklch(0.996 0.002 270);
+  --color-secondary: oklch(0.238 0.016 282);
+  --color-secondary-foreground: oklch(0.970 0.006 282);
+  --color-muted: oklch(0.222 0.016 282);
+  --color-muted-foreground: oklch(0.755 0.018 282);
+  --color-accent-foreground: oklch(0.996 0.002 270);
+  --color-destructive: oklch(0.785 0.135 16);
+  --color-destructive-foreground: oklch(0.970 0.006 282);
+  --color-border: oklch(1 0 0 / 16%);
+  --color-input: oklch(1 0 0 / 23%);
+  --color-fitness: oklch(0.818 0.095 241.5);
+  --color-fatigue: oklch(0.790 0.068 292.6);
+  --color-form: oklch(0.848 0.105 71.5);
+  --color-warn: oklch(0.848 0.105 71.5);
   --color-z1: var(--color-zone-1);
   --color-z2: var(--color-zone-2);
   --color-z3: var(--color-zone-3);
@@ -296,11 +310,85 @@
   --color-z5: var(--color-zone-5);
 }
 
+[data-surface="dark"] {
+  color-scheme: dark;
+  --color-surface-overlay: oklch(0.300 0.036 288);
+  --color-tint-strain: oklch(0.310 0.042 290);
+  --color-tint-recovery: oklch(0.305 0.055 242);
+  --color-tint-sleep: oklch(0.300 0.040 268);
+  --color-tint-warm: oklch(0.315 0.055 66);
+  --color-domain-strain: oklch(0.975 0.012 290);
+  --color-domain-recovery: oklch(0.895 0.085 242);
+  --color-domain-sleep: oklch(0.940 0.025 270);
+  --color-domain-warm: oklch(0.915 0.085 72);
+  --color-fill-strain: oklch(0.985 0.004 275);
+  --color-fill-recovery: oklch(0.736 0.119 242.4);
+  --color-fill-sleep: oklch(0.865 0.055 270);
+  --color-fill-warm: oklch(0.848 0.105 71.5);
+  --color-success: oklch(0.895 0.085 242);
+  --color-warning: oklch(0.915 0.085 72);
+  --color-error: oklch(0.890 0.095 16);
+  --color-info: oklch(0.975 0.012 290);
+  --color-accent-strong: oklch(0.985 0.004 275);
+  --color-text-primary: oklch(0.985 0.004 275);
+  --color-text-secondary: oklch(0.885 0.014 282);
+  --color-text-muted: oklch(0.815 0.016 282);
+}
+
+:root:not(.dark) [data-surface="dark"]:not([data-surface="dark"] [data-surface="dark"]) {
+  background-color: var(--color-surface-dark);
+  background-image: radial-gradient(
+    ellipse 92% 64% at 16% 0%,
+    oklch(0.504 0.080 290.4 / 24%) 0%,
+    transparent 74%
+  );
+  box-shadow: 0 10px 26px rgba(24, 22, 42, 0.18), 0 2px 6px rgba(24, 22, 42, 0.10);
+}
+
+.dark [data-surface="dark"] {
+  color-scheme: dark;
+  --color-surface-overlay: oklch(0.295 0.032 288);
+  --color-tint-strain: oklch(0.265 0.034 290);
+  --color-tint-recovery: oklch(0.265 0.044 242);
+  --color-tint-sleep: oklch(0.260 0.036 268);
+  --color-tint-warm: oklch(0.275 0.046 66);
+  --color-domain-strain: oklch(0.790 0.068 292.6);
+  --color-domain-recovery: oklch(0.818 0.095 241.5);
+  --color-domain-sleep: oklch(0.785 0.085 268);
+  --color-domain-warm: oklch(0.848 0.105 71.5);
+  --color-fill-strain: oklch(0.712 0.067 292.6);
+  --color-fill-recovery: oklch(0.736 0.119 242.4);
+  --color-fill-sleep: oklch(0.720 0.095 268);
+  --color-fill-warm: oklch(0.795 0.127 70.3);
+  --color-success: oklch(0.818 0.095 241.5);
+  --color-warning: oklch(0.848 0.105 71.5);
+  --color-error: oklch(0.785 0.135 16);
+  --color-info: oklch(0.790 0.068 292.6);
+  --color-accent-strong: oklch(0.790 0.068 292.6);
+  --color-text-secondary: oklch(0.845 0.015 282);
+  --color-text-muted: oklch(0.765 0.018 282);
+  background-color: var(--color-surface-dark);
+  background-image: radial-gradient(
+    ellipse 88% 58% at 18% 0%,
+    oklch(0.525 0.076 291 / 18%) 0%,
+    transparent 72%
+  );
+}
+
+:root:not(.dark) [data-surface="dark"] [data-slot="button"][data-variant="default"] {
+  background-color: oklch(0.996 0.002 270);
+  color: oklch(0.437 0.074 289.8);
+  box-shadow: 0 2px 10px rgba(24, 22, 42, 0.16);
+}
+
+:root:not(.dark) [data-surface="dark"] [data-slot="button"][data-variant="default"]:hover {
+  background-color: oklch(0.952 0.010 282);
+}
+
 @theme inline {
   --ease-default: var(--ease-default);
   --ease-enter: var(--ease-enter);
   --ease-exit: var(--ease-exit);
-  /* 没有显式 duration 的 transition-* 工具类一律取点按与颜色反馈的时长。 */
   --default-transition-duration: var(--duration-instant);
   --color-surface-base: var(--color-surface-base);
   --color-rail: var(--color-rail);
@@ -310,9 +398,24 @@
   --color-surface-overlay: var(--color-surface-overlay);
   --color-surface-active: var(--color-surface-active);
   --color-surface-sunken: var(--color-surface-sunken);
-  --color-surface-dark: oklch(0.195 0.014 255);
-  --color-surface-dark-elevated: oklch(0.235 0.016 255);
-  --color-surface-dark-soft: oklch(0.16 0.013 255);
+  --color-surface-dark: var(--color-surface-dark);
+  --color-surface-dark-elevated: var(--color-surface-dark-elevated);
+  --color-surface-dark-soft: var(--color-surface-dark-soft);
+  --color-tint-strain: var(--color-tint-strain);
+  --color-tint-recovery: var(--color-tint-recovery);
+  --color-tint-sleep: var(--color-tint-sleep);
+  --color-tint-warm: var(--color-tint-warm);
+  --color-band-recovery: var(--color-band-recovery);
+  --color-band-warm: var(--color-band-warm);
+  --color-border-dark: var(--color-border-dark);
+  --color-domain-strain: var(--color-domain-strain);
+  --color-domain-recovery: var(--color-domain-recovery);
+  --color-domain-sleep: var(--color-domain-sleep);
+  --color-domain-warm: var(--color-domain-warm);
+  --color-fill-strain: var(--color-fill-strain);
+  --color-fill-recovery: var(--color-fill-recovery);
+  --color-fill-sleep: var(--color-fill-sleep);
+  --color-fill-warm: var(--color-fill-warm);
   --color-text-primary: var(--color-text-primary);
   --color-text-secondary: var(--color-text-secondary);
   --color-text-muted: var(--color-text-muted);
@@ -335,10 +438,6 @@
   --color-tertiary-dim: var(--color-tertiary-dim);
   --color-warm: var(--color-warm);
   --color-warm-dim: var(--color-warm-dim);
-  --color-pink: var(--color-sport-run);
-  --color-move: var(--color-sport-run);
-  --color-exercise: var(--color-sport-workout);
-  --color-stand: var(--color-sport-stand);
   --color-ctl: var(--color-ctl);
   --color-atl: var(--color-atl);
   --color-tsb: var(--color-tsb);
@@ -414,50 +513,65 @@
   --color-z4: var(--color-z4);
   --color-z5: var(--color-z5);
 
-  /* 7 档运动遥测字阶：48px / 30px / 26px / 20px / 16px / 14px / 12px。 */
-  --text-metric-xl: 3rem;
-  --text-metric-xl--line-height: 1;
-  --text-metric-lg: 1.875rem;
-  --text-metric-lg--line-height: 1.08;
-  /* 结论句：34px，整页唯一。 */
-  --text-conclusion: 2.125rem;
-  --text-conclusion--line-height: 1.2;
+  --text-metric-xl: 2.5rem;
+  --text-metric-xl--line-height: 1.05;
+  --text-metric-lg: 1.625rem;
+  --text-metric-lg--line-height: 1.12;
+  --text-conclusion: 1.75rem;
+  --text-conclusion--line-height: 1.25;
   --text-conclusion--letter-spacing: -0.02em;
-  --text-display-xl: clamp(2.5rem, 5vw, 3rem);
+  --text-display-xl: clamp(2.25rem, 4.5vw, 2.75rem);
   --text-display-xl--line-height: 1.15;
-  --text-display-lg: clamp(2rem, 4vw, 2.5rem);
+  --text-display-lg: clamp(1.875rem, 3.5vw, 2.25rem);
   --text-display-lg--line-height: 1.2;
-  --text-display-md: clamp(1.75rem, 3vw, 2rem);
+  --text-display-md: clamp(1.5rem, 2.5vw, 1.875rem);
   --text-display-md--line-height: 1.25;
-  --text-display-sm: 1.625rem;
+  --text-display-sm: 1.5rem;
   --text-display-sm--line-height: 1.25;
-  --text-largeTitle: 1.75rem;
-  --text-title1: 1.5rem;
+  --text-largeTitle: 1.625rem;
+  --text-title1: 1.375rem;
   --text-title2: 1.25rem;
-  --text-title3: 1.125rem;
+  --text-title2--line-height: 1.3;
+  --text-title3: 1.0625rem;
   --text-headline: 0.9375rem;
-  /* 正文 16px，高密度表格/控件行 14px，中文标签地板 12px。 */
-  --text-body: 1rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
   --text-callout: 0.875rem;
   --text-subheadline: 0.875rem;
+  --text-subheadline--line-height: 1.5;
   --text-footnote: 0.8125rem;
+  --text-footnote--line-height: 1.5;
   --text-caption1: 0.75rem;
+  --text-caption1--line-height: 1.5;
   --text-caption2: 0.6875rem;
+
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-display: var(--font-display);
   --font-serif: var(--font-serif);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 22px 70px rgba(0, 0, 0, 0.6);
-  /* 面板圆角 12px：参考稿的卡片是 12px，卡内分组是 10px，浮层是 24px。 */
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.75rem;
-  --radius-3xl: 1.5rem;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-elevated: var(--shadow-elevated);
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-panel);
+  --shadow-lg: var(--shadow-elevated);
+
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
 }
 
-/* 画布统一为 sunken：所有宽度下都能和面板拉开明度差。 */
-html { background: var(--color-surface-sunken); }
+html {
+  background: var(--color-surface-sunken);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
+  accent-color: var(--color-primary);
+}
+
 body {
   margin: 0;
   background: var(--color-surface-sunken);
@@ -465,6 +579,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: 1.55;
+  overscroll-behavior-y: contain;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
@@ -477,23 +592,31 @@ body {
 h1, h2, h3, h4, h5, h6 { text-wrap: balance; overflow-wrap: break-word; letter-spacing: normal; font-weight: 600; }
 p, span, li, dt, dd { overflow-wrap: break-word; }
 .tabular-nums { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.metric-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+[data-shell-region="bottom"], [data-nav-row], [role="tab"] { user-select: none; -webkit-user-select: none; }
+input, textarea, [contenteditable="true"] { caret-color: var(--color-primary); }
 
-@keyframes ring-sweep { from { stroke-dashoffset: var(--ring-circumference, 100); } to { stroke-dashoffset: var(--ring-target-offset, 0); } }
-@keyframes rm-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-ring) 18%, transparent);
+}
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  color: var(--color-text-primary);
+}
 
-.focus-ring:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-ring) 20%, transparent); }
-::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); color: var(--color-text-primary); }
-* { -webkit-tap-highlight-color: transparent; }
 @layer base {
-  /* Tailwind 4 的 preflight 不给 button 设置 cursor，浏览器默认是箭头；可点击控件一律手形。 */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
 }
+
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: var(--color-border-default); border-radius: 999px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--color-border-strong); }
-/* 动效分级：保留颜色与透明度反馈，去掉位移、缩放和遮罩。 */
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -502,366 +625,188 @@ p, span, li, dt, dd { overflow-wrap: break-word; }
     transition-duration: var(--duration-instant) !important;
     scroll-behavior: auto !important;
   }
-  .motion-indicator, .focal-reveal, .route-arrival, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+  .motion-indicator, .route-arrival, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
     transform: none !important;
-    clip-path: none !important;
   }
-  .motion-indicator { opacity: 1 !important; }
-}
-
-/* Panels and chrome are flat surfaces: one hairline edge, no blur, no glow. */
-.glass-surface {
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-border-subtle);
-}
-.glass-surface-strong {
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-border-subtle);
-}
-
-/* The rail is the page's only colour field. */
-.shell-atmosphere {
-  position: relative;
-  isolation: isolate;
-  background: var(--color-surface-sunken);
-}
-.dark .shell-atmosphere {
-  background: var(--color-surface-sunken);
-}
-.shell-orbs, .shell-horizon, .shell-grain { display: none; }
-.shell-chrome { position: relative; z-index: 2; }
-.shell-chrome-row { display: flex; min-width: 0; min-height: 0; flex: 1 1 auto; overflow: hidden; width: 100%; }
-
-.shell-header-inner, .shell-main-inner { width: 100%; max-width: var(--shell-content-max); margin-inline: auto; box-sizing: border-box; }
-.shell-main { padding: 1.25rem 1rem calc(7rem + env(safe-area-inset-bottom)); }
-.page-stack { gap: 1rem; }
-.shell-header-inner { display: none; }
-.shell-main { min-height: 0; flex: 1 1 auto; overflow-x: hidden; overflow-y: auto; padding: var(--shell-pad-y) var(--shell-pad-x-end) calc(7rem + env(safe-area-inset-bottom)) var(--shell-pad-x); -webkit-overflow-scrolling: touch; background-color: var(--color-surface-sunken); }
-.shell-main-inner { min-width: 0; }
-/* A chart that sizes itself before its container settles must never widen the page. */
-.shell-main-inner canvas, .shell-main-inner svg, .shell-main-inner img, .shell-main-inner video { max-width: 100%; }
-.page-stack { display: flex; flex-direction: column; gap: var(--shell-gap); width: 100%; min-width: 0; }
-
-@media (min-width: 1024px) {
-  :root {
-    --shell-content-max: 64rem;
-    --shell-pad-x: 1.5rem;
-    --shell-pad-x-end: 1.5rem;
-    --shell-pad-y: 6rem;
-  }
-}
-
-@utility surface {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-2xl);
-  background: var(--color-card);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 5%);
-}
-@utility surface-hero {
-  position: relative;
-  border: 1px solid color-mix(in srgb, var(--color-accent-strong) 28%, transparent);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-panel);
-}
-@utility eyebrow {
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
-  color: var(--color-muted-foreground);
-  font-weight: 600;
-}
-.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-[data-testid="home-recovery"] { container-type: inline-size; }
-[data-testid="home-readings"] [class*="font-mono"] { font-family: var(--font-sans); }
-
-/* 骨架屏斜向高光扫掠（fb-skeleton） */
-.skeleton-shimmer {
-  position: relative;
-  overflow: hidden;
-  background-color: color-mix(in srgb, var(--color-border-subtle) 85%, var(--color-surface-card));
-}
-.skeleton-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    oklch(1 0 0 / 7%) 50%,
-    transparent 100%
-  );
-  animation: rm-shimmer 1.6s var(--ease-default) infinite;
-}
-@keyframes rm-shimmer {
-  100% { transform: translateX(100%); }
-}
-
-/* 光标光斑卡片（card-spotlight）：桌面悬停时边框与表面轻微聚光 */
-.card-spotlight {
-  position: relative;
-  transition: border-color var(--duration-fast) var(--ease-default),
-    background-color var(--duration-fast) var(--ease-default),
-    transform var(--duration-instant) var(--ease-default);
-}
-@media (hover: hover) {
-  .card-spotlight:hover {
-    border-color: var(--color-border-default);
-    background: var(--color-surface-raised);
-  }
-}
-
-/* 今日/实时信号微呼吸脉冲点（mi-pulse） */
-.pulse-dot {
-  position: relative;
-}
-.pulse-dot::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 999px;
-  border: 1.5px solid var(--color-accent-strong);
-  opacity: 0;
-  animation: rm-pulse-ring 2.2s var(--ease-enter) infinite;
-}
-@keyframes rm-pulse-ring {
-  0% { transform: scale(0.8); opacity: 0.65; }
-  75%, 100% { transform: scale(1.75); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer::after, .pulse-dot::after { animation: none !important; display: none; }
 }
 
+.shell-main {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  padding: max(var(--shell-pad-y), calc(env(safe-area-inset-top, 0px) + 0.5rem)) var(--shell-pad-x-end) calc(var(--mobile-nav-height, 3.5625rem) + 1.25rem + env(safe-area-inset-bottom)) var(--shell-pad-x);
+  background-color: var(--color-surface-sunken);
+}
+@media (max-width: 1023px) {
+  [data-immersive="true"] .shell-main {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+}
+.shell-main-inner {
+  width: 100%;
+  max-width: var(--shell-content-max);
+  margin-inline: auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.shell-main-inner canvas, .shell-main-inner svg, .shell-main-inner img, .shell-main-inner video { max-width: 100%; }
+.page-stack { display: flex; flex-direction: column; gap: var(--shell-gap); width: 100%; min-width: 0; }
 
-.card-interactive { cursor: pointer; transition: background-color var(--duration-fast) var(--ease-default), transform var(--duration-instant) var(--ease-default); }
-.card-interactive:hover { transform: translateY(-2px); }
-.card-interactive:active { transform: translateY(0) scale(.99); }
-
-/* Mobile shell header is shorter than the desktop rail. */
-@media (max-width: 767px) {
-  .shell-header-inner { height: 3.5rem; }
+@media (min-width: 640px) {
+  :root {
+    --shell-pad-x: 1.25rem;
+    --shell-pad-x-end: 1.25rem;
+    --shell-pad-y: 1.25rem;
+  }
 }
 
-/* 横屏手机：导航压缩成图标条（约 40px），把纵向空间还给内容；
- * 底部抽屉式弹窗转居中模态（矮屏贴底抽屉不剩阅读空间）。
- * 高度阈值 500px 排除横屏平板——它们有足够纵向空间，维持完整形态。 */
+@media (min-width: 1024px) {
+  :root {
+    --shell-content-max: 82.5rem;
+    --shell-pad-x: 1.75rem;
+    --shell-pad-x-end: 1.75rem;
+    --shell-pad-y: 1.5rem;
+  }
+  .shell-main {
+    padding: var(--shell-pad-y) var(--shell-pad-x-end) 2.5rem var(--shell-pad-x);
+  }
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
-  .shell-main { padding-bottom: calc(var(--mobile-nav-height, 40px) + 1rem + env(safe-area-inset-bottom)); }
-  [data-shell-region="bottom"] [data-nav-row] { height: 2.5rem; }
-  [data-shell-region="bottom"] [data-indicator-key] span { display: none; }
-  [data-shell-region="bottom"] [data-indicator-key] svg { width: 1.25rem; height: 1.25rem; }
+  .shell-main { padding-bottom: calc(44px + 1rem + env(safe-area-inset-bottom)); }
+  [data-shell-region="bottom"] [data-nav-row] { height: 2.75rem; }
+  [data-shell-region="bottom"] [data-indicator-key] {
+    flex-direction: row;
+    gap: 0.375rem;
+  }
+  [data-shell-region="bottom"] [data-indicator-key] > span:first-child {
+    width: auto;
+    height: 1.5rem;
+    padding-inline: 0.375rem;
+  }
   [data-slot="dialog-content"] {
     inset: auto;
     top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     max-width: min(28rem, calc(100vw - 4rem));
     max-height: calc(100dvh - 4rem);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-2xl);
     border: 1px solid var(--color-border-default);
   }
 }
 
-/* Touch-optimized tactile response and micro-transitions for mobile devices */
-@media (hover: none) and (pointer: coarse) {
-  .card-interactive:active {
-    transform: scale(0.985);
-  }
-}
-
-/* 触屏与键盘共用的点按反馈：颜色先到，缩放只给可交互的控件。
- * 按下用 80ms 立即到位，松开回到 180ms，手指离开时控件平滑复原。 */
 .tactile {
   transition: background-color var(--duration-instant) var(--ease-default),
     color var(--duration-instant) var(--ease-default),
     transform var(--duration-fast) var(--ease-default);
 }
-.tactile:active { transform: scale(0.975); transition-duration: var(--duration-press); }
+.tactile:active { transform: scale(0.985); transition-duration: var(--duration-press); }
 .tactile:focus-visible { transform: none; }
-/* 触屏兜底：系统点按高亮已全局关闭，没有自带 :active 样式的按钮与链接按下时变淡，
- * 手指触碰到页面跳转之间始终有视觉变化；桌面有 hover 态，不适用。 */
-@media (hover: none) {
-  button:not(:disabled):not(.tactile):active,
-  a:not(.tactile):not(.row-press):active { opacity: 0.55; }
-}
 
-/* 普通文字链接使用正文色阶；主按钮和带选中背景的控件继续使用品牌色。 */
+.row-press { transition: background-color var(--duration-instant) var(--ease-default); }
+.row-press:active { background-color: var(--color-surface-active); }
+
 a.text-accent-strong:not([class*="bg-primary"]) {
-  color: var(--color-text-secondary);
+  color: var(--color-accent-strong);
   text-decoration-line: underline;
-  text-decoration-color: var(--color-border-strong);
+  text-decoration-color: var(--color-border-default);
   text-underline-offset: 4px;
 }
 a.text-accent-strong:not([class*="bg-primary"]):hover { color: var(--color-text-primary); }
 
-/* 异步操作的进行态只改变颜色与图标转速，不改变控件尺寸。 */
-.action-busy { color: var(--color-text-muted); }
-.action-busy svg { animation: spin 900ms linear infinite; }
-.action-result {
-  animation: result-in var(--duration-fast) var(--ease-enter) both;
-}
-@keyframes result-in { from { opacity: 0; } to { opacity: 1; } }
-
-/* 进度条只动 transform，不触发逐帧布局。 */
-.fill-motion {
-  width: 100%;
-  transform-origin: left center;
-  transition: transform var(--duration-normal) var(--ease-enter);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fill-motion { transition-duration: var(--duration-instant); }
-}
-
-/* 分段控件的选中指示条在入口之间滑动，不在每次渲染重新出现。 */
 .motion-indicator {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 0;
   pointer-events: none;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   transition: transform var(--duration-fast) var(--ease-enter),
     width var(--duration-fast) var(--ease-enter),
     height var(--duration-fast) var(--ease-enter),
     background-color var(--duration-fast) var(--ease-default),
     opacity var(--duration-instant) var(--ease-default);
 }
-.motion-indicator[data-variant="surface-pill"] { background: var(--color-surface-base); }
-.motion-indicator[data-variant="accent-pill"] { background: var(--color-primary); }
-.motion-indicator[data-variant="underline"] { background: var(--color-accent-strong); border-radius: 999px; }
-
-/* 首页唯一主决策数字：一道从左向右擦开的遮罩，不做通用入场。 */
-.focal-reveal {
-  clip-path: inset(0 0 0 0);
-  animation: rm-reveal var(--duration-focal) var(--ease-enter) both;
+.motion-indicator[data-variant="surface-pill"] {
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+}
+.motion-indicator[data-variant="accent-pill"] {
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+}
+.motion-indicator[data-variant="underline"] {
+  background: var(--color-primary);
+  border-radius: 2px;
 }
 
-/* 首页训练判断：只读取内容，不移动布局，也不拦截任何控件。 */
-.reading-active { pointer-events: auto; }
-.reading-active::after {
+.fill-motion {
+  width: 100%;
+  transform-origin: left center;
+  transition: transform var(--duration-normal) var(--ease-enter);
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface-overlay);
+}
+.skeleton-shimmer::after {
   content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  border-left: 2px solid var(--color-accent);
-  animation: reading-edge 700ms var(--ease-enter) both;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 10%) 50%, transparent 100%);
+  animation: rm-shimmer 1.6s var(--ease-default) infinite;
 }
-.reading-active .num { animation: reading-value 180ms var(--ease-enter) both; }
-.reading-active .num:nth-child(2) { animation-delay: 60ms; }
-.reading-active .num:nth-child(3) { animation-delay: 120ms; }
-.reading-updated { animation: reading-update 500ms var(--ease-enter) both; }
-@keyframes reading-edge { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes reading-value { from { opacity: 0.45; } to { opacity: 1; } }
-@keyframes reading-update { 0% { opacity: 0.72; } 100% { opacity: 1; } }
+@keyframes rm-shimmer { 100% { transform: translateX(100%); } }
 
-/* 路由入场：浏览器 View Transition 接管时，旧快照与新页面做等长的交叉淡入；
- * 位移留给层级推入，底部 Tab 之间的切换只改透明度。 */
-.route-arrival {
-  animation: page-in var(--duration-fast) var(--ease-default) both;
+.pulse-dot { position: relative; }
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-primary);
+  opacity: 0;
+  animation: rm-pulse-ring 2.2s var(--ease-enter) infinite;
 }
-@keyframes page-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes rm-pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  75%, 100% { transform: scale(1.75); opacity: 0; }
 }
+
+.route-arrival { animation: page-in var(--duration-fast) var(--ease-default) both; }
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
 ::view-transition-old(root) { animation: page-out var(--duration-fast) var(--ease-default) both; }
 ::view-transition-new(root) { animation: page-in var(--duration-fast) var(--ease-default) both; }
 @keyframes page-out { to { opacity: 0; } }
-/* 主题切换期间冻结内部元素的 CSS transition，由根视图或统一插值完成丝滑过渡。 */
-html[data-theme-switching] *,
-html[data-theme-switching] *::before,
-html[data-theme-switching] *::after {
-  transition: none !important;
-}
-html[data-theme-vt]::view-transition-old(root),
-html[data-theme-vt]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
+html[data-theme-switching] *, html[data-theme-switching] *::before, html[data-theme-switching] *::after { transition: none !important; }
+html[data-theme-vt]::view-transition-old(root), html[data-theme-vt]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-theme-vt]::view-transition-old(root) { z-index: 1; }
 html[data-theme-vt]::view-transition-new(root) { z-index: 9999; }
-/* 周切换只移动日期内容，周汇总与操作控件保持原位。 */
-.week-shift { animation: week-next var(--duration-fast) var(--ease-enter) both; }
-.week-shift[data-week-direction="previous"] { animation-name: week-previous; }
-@keyframes week-next { from { opacity: 0.5; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes week-previous { from { opacity: 0.5; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
-/* 查询参数切换不重挂载 template，由内容区自己做一次短淡入。 */
-.view-swap { animation: view-swap var(--duration-fast) var(--ease-enter) both; }
-@keyframes view-swap { from { opacity: 0.4; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .view-swap, .week-shift, .reading-updated, .reading-active .num { animation: none; }
-  .reading-active::after { animation: none; display: none; }
-  .content-arrival, [data-hydration-reveal] { transition: none; opacity: 1; }
-}
 
-/* 目标切换：详情区在两个目标之间做一次短淡入加轻微上浮，与视图切换同一节奏。 */
-.content-swap { animation: content-swap-in var(--duration-fast) var(--ease-enter) both; }
-@keyframes content-swap-in {
-  from { opacity: 0; transform: translate3d(0, 4px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-/* 里程碑勾选：对勾落定的一次性确认反馈。 */
-.check-pop { animation: check-pop var(--duration-fast) var(--ease-enter) both; }
-@keyframes check-pop {
-  from { opacity: 0; transform: scale(0.55); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* 阶段占比条：分段从左往右依次生长，只在挂载时执行一次；延迟由内联样式给出。 */
-.phase-grow {
-  transform-origin: left center;
-  animation: phase-grow var(--duration-normal) var(--ease-enter) both;
-}
-@keyframes phase-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
-/* 进度环挂载时从空环扫到当前值；动画结束后的数值变化由 transition 接管，
- * 所以动画不保留末帧，避免末帧值压住 attribute 变化。 */
-.ring-draw { animation: ring-sweep var(--duration-slow) var(--ease-enter); }
-/* 骨架 → 数据：内容首次挂载时从透明淡入，只改透明度，不触碰布局。 */
-.content-arrival { transition: opacity var(--duration-fast) var(--ease-default); }
-@starting-style {
-  .content-arrival { opacity: 0; }
-}
-/* 水合后才计算出的文字（按运动员时区得到的日期等）淡入，不再突然出现。 */
-[data-hydration-reveal] { transition: opacity var(--duration-fast) var(--ease-default); }
-[data-hydration-reveal]:empty { opacity: 0; }
-/* 导航外壳在捕获新快照时保持静止，只让内容列交叉淡入。 */
 [data-shell-region="bottom"] { view-transition-name: mobile-nav; }
 [data-testid="sidebar"] { view-transition-name: desktop-nav; }
-::view-transition-group(mobile-nav),
-::view-transition-group(desktop-nav) { animation-duration: 0s; }
+::view-transition-group(mobile-nav), ::view-transition-group(desktop-nav) { animation-duration: 0s; }
 
-.nav-pill-active { background: var(--color-surface-base); color: var(--color-accent-strong); }
-.shell-title { letter-spacing: normal; }
+.content-arrival { transition: opacity var(--duration-fast) var(--ease-default); }
+@starting-style { .content-arrival { opacity: 0; } }
+[data-hydration-reveal] { transition: opacity var(--duration-fast) var(--ease-default); }
+[data-hydration-reveal]:empty { opacity: 0; }
+.view-swap { animation: view-swap var(--duration-fast) var(--ease-enter) both; }
+@keyframes view-swap { from { opacity: 0.5; } to { opacity: 1; } }
+.week-shift { animation: week-next var(--duration-fast) var(--ease-enter) both; }
+.week-shift[data-week-direction="previous"] { animation-name: week-previous; }
+@keyframes week-next { from { opacity: 0.6; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes week-previous { from { opacity: 0.6; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
 
-/* Keep heavy below-fold feature panels out of the first paint. */
-[data-testid="home-weekly-horizon"] { content-visibility: auto; contain-intrinsic-size: 0 360px; }
-
-.uplot { font-family: var(--font-sans); color: var(--color-text-secondary); }.u-legend { font-size: var(--text-caption1, 12px); color: var(--color-text-secondary); }
+.uplot { font-family: var(--font-sans); color: var(--color-text-secondary); }
+.u-legend { font-size: var(--text-caption1, 12px); color: var(--color-text-secondary); }
 .u-legend th { color: var(--color-text-primary); }
 .u-cursor-x, .u-cursor-y { border-color: var(--color-text-muted) !important; }
-.u-select { background: color-mix(in srgb, var(--color-accent-strong) 10%, transparent) !important; }
+.u-select { background: color-mix(in srgb, var(--color-primary) 10%, transparent) !important; }
 .u-axis { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-muted); }
-
-/* Touch feedback comes from the surface, not from scaling the whole control:
-   iOS dims a row under the finger, and a global scale on every button made the
-   whole screen wobble. */
-.row-press { transition: background-color 100ms var(--ease-default); }
-.row-press:active { background-color: var(--color-surface-active); }
-
-html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; accent-color: var(--color-accent-strong); }
-
-/* Browser surfaces belong to the palette: caret, selection and scrollbar. */
-input, textarea, [contenteditable="true"] { caret-color: var(--color-accent-strong); }
-
-/* 窄体标题字：英文标题与标签用窄体。 */
-.font-display { font-family: var(--font-display); }
-/* 全大写标签：参考稿的标签都是大写窄体，中文标签保持原样。 */
-.label-caps { font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
-/* 指标数字：等宽，表格数字对齐。 */
-.metric-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-/* 主色发光：只给行动按钮与状态点。 */
-.accent-glow { box-shadow: 0 0 20px color-mix(in srgb, var(--color-accent) 35%, transparent); }
-.accent-glow-soft { box-shadow: 0 0 16px color-mix(in srgb, var(--color-accent) 18%, transparent); }

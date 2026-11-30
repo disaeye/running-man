@@ -1,16 +1,15 @@
 "use client";
 
 import { Suspense } from "react";
-import { StrengthSessionEditor } from "@features/strength/components/StrengthSessionEditor";
+import { StrengthLoggerWorkspace } from "@features/strength/components/StrengthLoggerWorkspace";
 
 /**
- * 力量工作台：`?tab=log|analytics` 切换记录训练与历史分析，
- * `?date=` 预填记录训练的日期（从日历或补录入口跳转时带入）。
+ * 跑者力量工作台：单页手风琴式组数录入，支持 4 套跑者模板及 1,324+ 动作库检索。
  */
 export default function StrengthPage() {
   return (
     <Suspense fallback={null}>
-      <StrengthSessionEditor />
+      <StrengthLoggerWorkspace />
     </Suspense>
   );
 }

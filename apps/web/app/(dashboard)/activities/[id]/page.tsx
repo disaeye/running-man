@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { AlertTriangle, RotateCcw, Share2 } from "lucide-react";
+import { AlertTriangle, MoreHorizontal, RotateCcw, Share2 } from "lucide-react";
 import { Card } from "@shared/ui/Card";
 import { Page } from "@shared/ui/PageHeader";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shared/ui/sheet";
 import { ActivityDetailSkeleton } from "@features/activity/components/ActivityDetailSkeleton";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
@@ -38,6 +39,7 @@ export default function ActivityDetailPage() {
   const classification = byActivityId.get(id) ?? null;
   const streamsQuery = useActivityStreams(id);
   const [shareOpen, setShareOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [retryingStreams, setRetryingStreams] = useState(false);
   useActivityReportPrefetch(id);
 
@@ -80,7 +82,7 @@ export default function ActivityDetailPage() {
       router.back();
       return;
     }
-    router.push("/activities");
+    router.push("/training?view=log");
   };
 
   const canRetryStreams =
@@ -106,14 +108,19 @@ export default function ActivityDetailPage() {
     <div className="content-arrival">
     <Page
       title={activityDisplayName(activity, classification)}
-      eyebrow={formatTime(activity.start_time)}
+      meta={formatTime(activity.start_time)}
       back
       onBack={handleBack}
       right={
-        <Button type="button" variant="outline" size="sm" onClick={() => setShareOpen(true)}>
-          <Share2 className="size-4" aria-hidden="true" />
-          分享
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => setShareOpen(true)}>
+            <Share2 className="size-4" aria-hidden="true" />
+            分享
+          </Button>
+          <Button type="button" variant="outline" size="sm" aria-label="更多操作" onClick={() => setMenuOpen(true)} data-testid="activity-admin-menu">
+            <MoreHorizontal className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
       }
     >
       <div data-testid="activity-detail-page" className="space-y-4">
@@ -121,21 +128,30 @@ export default function ActivityDetailPage() {
           activityId={id}
           classificationSlot={!config.isStrength ? <SessionClassificationPanel activityId={id} originalName={activityOriginalName(activity)} /> : null}
         />
-
-        <DataAvailabilityCard
-          rows={[
-            { label: "GPS 轨迹", ok: availability.hasGps },
-            { label: "心率流", ok: activity.has_hr ?? false },
-            { label: "步频/踏频", ok: activity.has_cadence ?? false },
-            { label: "天气", ok: activity.weather != null },
-          ]}
-          source={activity.source || ""}
-          fileType={activity.file_type || ""}
-          onRetryStreams={canRetryStreams ? () => void handleRetryStreams() : undefined}
-          retryingStreams={retryingStreams}
-          actions={<ActivityFlagActions activityId={id} onDone={() => router.push("/activities")} />}
-        />
       </div>
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+          <SheetHeader className="border-b border-border-subtle">
+            <SheetTitle className="text-body font-semibold">活动诊断与管理</SheetTitle>
+          </SheetHeader>
+          <div className="p-4">
+            <DataAvailabilityCard
+              rows={[
+                { label: "GPS 轨迹", ok: availability.hasGps },
+                { label: "心率流", ok: activity.has_hr ?? false },
+                { label: "步频/踏频", ok: activity.has_cadence ?? false },
+                { label: "天气", ok: activity.weather != null },
+              ]}
+              source={activity.source || ""}
+              fileType={activity.file_type || ""}
+              onRetryStreams={canRetryStreams ? () => void handleRetryStreams() : undefined}
+              retryingStreams={retryingStreams}
+              actions={<ActivityFlagActions activityId={id} onDone={() => { setMenuOpen(false); router.push("/training?view=log"); }} />}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <ShareDialog activityId={id} open={shareOpen} onClose={() => setShareOpen(false)} />
     </Page>
@@ -162,7 +178,7 @@ function DetailError({ message, onRetry }: { message: string; onRetry: () => voi
       <button
         type="button"
         onClick={onRetry}
-        className="focus-ring mt-4 inline-flex h-10 items-center gap-1.5 rounded-full border border-border-default px-4 text-caption1 font-medium text-text-primary"
+        className="focus-ring mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-default px-4 text-caption1 font-medium text-text-primary hover:bg-surface-overlay"
       >
         <RotateCcw className="size-3.5" aria-hidden="true" />
         重新加载
