@@ -117,7 +117,7 @@ export function ExerciseCatalogPanel({
             key={cat}
             type="button"
             onClick={() => { setCategory(cat); setScrollTop(0); }}
-            className={`tactile focus-ring min-h-10 rounded-lg border px-3 text-caption1 font-medium transition-colors ${
+            className={`tactile focus-ring min-h-10 rounded-lg border px-2.5 text-caption1 font-medium transition-colors ${
               category === cat
                 ? "border-primary/40 bg-primary/10 text-accent-strong"
                 : "border-border-subtle bg-surface-overlay text-text-secondary hover:bg-surface-active hover:text-text-primary"

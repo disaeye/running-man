@@ -179,8 +179,8 @@ export function CalendarDaySheet({
                 data-testid="day-log-strength"
                 className="tactile focus-ring flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-overlay px-3 py-2 text-caption1 text-text-secondary hover:bg-surface-active"
               >
-                <span>记录当日力量训练（动作与组数）</span>
-                <span className="shrink-0 font-medium text-accent-strong">前往力量工作台 →</span>
+                <span>力量动作与组数</span>
+                <span className="shrink-0 font-medium text-accent-strong">力量工作台 →</span>
               </Link>
             </section>
           ) : null}

@@ -44,7 +44,6 @@ export function ActivityStreamCharts({
     <div className="space-y-3">
       {domain ? (
         <>
-          <p className="text-caption1 text-text-muted">按活动记录的有效训练时长展示</p>
           <div className="space-y-3" data-testid="stream-charts">
             <StreamMiniChart title="配速" unit="/km" points={pace} domain={domain} color="var(--color-ctl)" invertY formatValue={(value) => formatPaceFromSeconds(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-pace" />
             <StreamMiniChart title="心率" unit="bpm" points={hr} domain={domain} color="var(--color-hr-rest)" formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-hr" />

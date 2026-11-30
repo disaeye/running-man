@@ -80,8 +80,7 @@ export function DataAvailabilityCard({
           ) : null}
         </div>
         {actions ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
-            <span className="text-caption1 text-text-muted">管理这条活动记录</span>
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-3">
             {actions}
           </div>
         ) : null}

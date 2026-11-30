@@ -55,7 +55,7 @@ export function DayReviewSection({
       {editingEvent?.training_type === "race" ? (
         <section className="rounded-lg border border-accent/30 bg-accent/5 p-3" aria-label="比赛日">
           <h3 className="text-subheadline font-semibold text-accent-strong">比赛日</h3>
-          <p className="mt-1 text-caption1 text-text-secondary">{editingEvent.name ?? "目标比赛"} · 记录比赛实绩时可关联此日期。</p>
+          <p className="mt-1 text-caption1 text-text-secondary">{editingEvent.name ?? "目标比赛"}</p>
         </section>
       ) : null}
       {editingEvent ? <PlanPacePrescription event={editingEvent} /> : null}

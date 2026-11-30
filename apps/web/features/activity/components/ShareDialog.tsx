@@ -74,7 +74,7 @@ export function ShareDialog({ activityId, open, onClose }: Props) {
     link.href = posterUrl;
     link.download = `running-man-${activity.start_time.slice(0, 10)}.png`;
     link.click();
-    toast("战报海报已保存，可直接发送微信好友或朋友圈", "success");
+    toast("战报海报已保存", "success");
   };
 
   const handleShare = async () => {
@@ -187,7 +187,7 @@ export function ShareDialog({ activityId, open, onClose }: Props) {
                 onChange={(e) => setPrivacyTrim(e.target.checked)}
                 className="size-4"
               />
-              <span>隐藏起终点隐私（首尾各裁去 12% 轨迹点）</span>
+              <span>隐藏起终点（裁去首尾 12% 轨迹）</span>
             </label>
 
             <div className="flex max-h-72 justify-center overflow-hidden rounded-xl border border-border-default bg-surface-subtle p-2">
@@ -213,7 +213,7 @@ export function ShareDialog({ activityId, open, onClose }: Props) {
         ) : (
           <div className="flex flex-col gap-3">
             <p className="rounded-xl bg-surface-overlay p-3 text-caption1 leading-relaxed text-text-secondary">
-              公开范围：仅展示活动名称、日期、距离、时长、平均配速、平均心率与爬升；不包含 GPS 原始坐标及起止位置隐私。
+              仅公开名称、日期与基础数据，不含 GPS 坐标与起止位置。
             </p>
             {!shareUrl ? (
               <Button onClick={() => void handleShare()} disabled={loading}>

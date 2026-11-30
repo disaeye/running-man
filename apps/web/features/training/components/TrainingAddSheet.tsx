@@ -88,19 +88,19 @@ export function TrainingAddSheet({
                   data-testid="training-add-strength"
                   className={ENTRY_CLASS}
                 >
-                  <span className="text-subheadline font-medium">力量训练（动作与组数）</span>
-                  <span className="text-caption1 text-text-muted">在力量工作台记录动作、重量、组数与 RPE</span>
+                  <span className="text-subheadline font-medium">力量训练</span>
+                  <span className="text-caption1 text-text-muted">动作、重量、组数与 RPE</span>
                 </Link>
-                <EntryButton onClick={() => pick("manual")} label="手动补录活动" hint="补记一次已完成的训练" />
+                <EntryButton onClick={() => pick("manual")} label="手动补录活动" hint="补记已完成训练" />
                 <EntryButton onClick={() => pick("import")} label="导入训练文件" hint="FIT / GPX / TCX" />
               </EntryGroup>
               <EntryGroup title="安排计划">
-                <EntryButton onClick={() => pick("plan")} label="编排单日课表" hint={`默认日期 ${date}，可自由调整`} />
+                <EntryButton onClick={() => pick("plan")} label="编排单日课表" hint={date} />
                 {onOpenGenerate ? (
                   <EntryButton
                     onClick={() => { close(false); onOpenGenerate(); }}
                     label="按目标生成周期计划"
-                    hint="根据比赛目标与休息日自动排周"
+                    hint="按比赛目标自动排周"
                   />
                 ) : null}
               </EntryGroup>

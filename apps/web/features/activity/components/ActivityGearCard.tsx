@@ -89,8 +89,8 @@ export function ActivityGearCard({
         <p className="text-sm text-muted-foreground">
           {activity.avg_stride_length_m != null
             ? `平均步幅 ${activity.avg_stride_length_m.toFixed(2)} m`
-            : "暂无步幅记录"}{" "}
-          · {activity.rpe != null ? `RPE ${activity.rpe}` : "未记录主观感受"}
+            : "步幅未记录"}{" "}
+          · {activity.rpe != null ? `RPE ${activity.rpe}` : "RPE 未记录"}
         </p>
 
         {message ? (

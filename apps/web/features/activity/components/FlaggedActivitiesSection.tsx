@@ -79,7 +79,7 @@ export function FlaggedActivitiesSection() {
       <div className="space-y-6">
         <FlaggedList
           title="已忽略的训练"
-          description="保留在活动记录中，但不计入跑步统计、个人最佳成绩与心率区间分析。"
+          description="保留记录，不计入统计、PB 与心率区间"
           rows={ignored.data}
           loading={ignored.isLoading}
           mode="ignored"
@@ -88,7 +88,7 @@ export function FlaggedActivitiesSection() {
         />
         <FlaggedList
           title="回收站"
-          description="已从列表隐藏，且再次同步时不会重新导入。可随时恢复。"
+          description="已隐藏，再次同步不会重新导入"
           rows={trashed.data}
           loading={trashed.isLoading}
           mode="trash"

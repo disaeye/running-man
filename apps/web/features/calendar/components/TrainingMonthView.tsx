@@ -110,8 +110,7 @@ export function TrainingMonthView({
         <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-fill-recovery" />已完成</span>
         <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-fill-warm" />已计划</span>
         <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-primary" />完成 + 计划</span>
-        <span className="text-text-secondary">日内 4 格＝当日 TSS 负荷档</span>
-        <span className="ml-auto">点击日期查看或排课</span>
+        <span className="text-text-secondary">4 格 = TSS 档位</span>
       </div>
 
       <div className="grid grid-cols-7 gap-0.5 text-center text-caption1 text-text-muted sm:gap-1.5">

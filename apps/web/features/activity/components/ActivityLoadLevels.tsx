@@ -5,7 +5,6 @@ import { useSWRConfig } from "swr";
 import { ChevronDown } from "lucide-react";
 import type { TermKey } from "@shared/config/terms";
 import { PageCard } from "@shared/ui/Card";
-import { Badge } from "@shared/ui/Badge";
 import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
 import { useToast } from "@shared/ui/Toast";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
@@ -71,7 +70,7 @@ export function ActivityLoadLevels({
   }
 
   return (
-    <PageCard title="强度与负荷" action={<Badge variant="neutral">按来源与自评</Badge>}>
+    <PageCard title="强度与负荷">
       <div className="space-y-4">
         <Level
           label="IF 强度系数"
@@ -142,7 +141,7 @@ export function ActivityLoadLevels({
                 ))}
               </div>
               <p className="text-caption1 text-muted-foreground">
-                1 是散步般的轻松，10 是拼尽全力；再点一次已选的数字可清除。
+                1 极轻 – 10 极限 · 再次点击清除
               </p>
             </div>
           ) : null}

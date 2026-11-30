@@ -230,7 +230,7 @@ export function WorkoutBuilderV2({
       />
 
       {segs.length === 0 ? (
-        <p className="text-caption1 text-text-muted">请先在上方点击“添加段落”或套用模板，然后保存计划。</p>
+        <p className="text-caption1 text-text-muted">添加段落或套用模板后保存</p>
       ) : null}
       {saveError ? <p className="text-caption1 text-error" role="alert">{saveError}</p> : null}
 

@@ -194,7 +194,7 @@ export function StrengthLoggerWorkspace() {
         {error ? <p role="alert" className="rounded-lg border border-error/40 bg-error/10 p-3 text-caption1 text-error">{error}</p> : null}
         {savedId ? (
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-subheadline text-accent-strong">
-            <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4" aria-hidden="true" />力量训练已保存并纳入负荷计算</span>
+            <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4" aria-hidden="true" />力量训练已保存</span>
             <Link href={activityDetailUrl(savedId, returnTo ?? "/training")} className="font-medium underline underline-offset-4">查看活动详情 →</Link>
           </div>
         ) : null}
@@ -228,7 +228,6 @@ export function StrengthLoggerWorkspace() {
             <Card className="w-full gap-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-subheadline font-semibold text-text-primary">动作检索库</h2>
-                <span className="text-caption1 text-text-muted">点击即可加入</span>
               </div>
               <ExerciseCatalogPanel enabled searchTestId="desktop-exercise-search" itemTestIdPrefix="desktop-exercise" searchInputRef={catalogSearchRef} onSelectExercise={addExercise} onInspectExercise={(id) => setInspectId(id)} viewportHeight={440} />
             </Card>
