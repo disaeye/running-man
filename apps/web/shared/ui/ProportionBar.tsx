@@ -15,6 +15,7 @@ interface ProportionBarProps {
   readonly segments: readonly ProportionSegment[];
   readonly columns?: 3 | 4 | 5;
   readonly showGrid?: boolean;
+  readonly dark?: boolean;
   readonly ariaLabel?: string;
   readonly className?: string;
 }
@@ -26,13 +27,13 @@ const GRID_COLUMNS: Record<3 | 4 | 5, string> = {
 };
 
 /**
- * 共用多维占比横条原语（心率区间、运动类别、肌群负荷分布）。
- * 分段之间留 2px 间隙防止相邻色块粘连，悬停某段时突出显示对应数值列。
+ * 多维占比分布横条（加厚 14px 高饱和色块条 + 对齐数值网格，支持深曜石/日光双底）。
  */
 export function ProportionBar({
   segments,
   columns = 5,
   showGrid = true,
+  dark = false,
   ariaLabel = "分布占比",
   className,
 }: ProportionBarProps) {
@@ -44,7 +45,10 @@ export function ProportionBar({
       <div
         role="img"
         aria-label={ariaLabel}
-        className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-overlay"
+        className={cn(
+          "flex h-3 w-full gap-0.5 overflow-hidden rounded-full",
+          dark ? "bg-surface-dark-soft" : "bg-surface-overlay",
+        )}
       >
         {nonEmpty.map((seg) => (
           <div
@@ -72,19 +76,38 @@ export function ProportionBar({
                 onMouseEnter={() => setActiveKey(seg.key)}
                 onMouseLeave={() => setActiveKey(null)}
                 className={cn(
-                  "rounded-lg px-1 py-1 transition-colors",
-                  focused ? "bg-surface-overlay" : "",
+                  "rounded-md px-1 py-1 transition-colors",
+                  focused
+                    ? dark
+                      ? "bg-surface-dark-elevated"
+                      : "bg-surface-overlay"
+                    : "",
                 )}
               >
-                <div className="num text-subheadline font-semibold tabular-nums text-text-primary">
+                <div
+                  className={cn(
+                    "num text-subheadline font-semibold",
+                    dark ? "text-on-dark" : "text-text-primary",
+                  )}
+                >
                   {seg.pct}%
                 </div>
-                <div className="flex items-center justify-center gap-1 text-caption1 text-text-muted">
-                  <span className={cn("size-1.5 shrink-0 rounded-full", seg.colorClass)} aria-hidden="true" />
+                <div
+                  className={cn(
+                    "flex items-center justify-center gap-1 text-caption1",
+                    dark ? "text-on-dark-soft" : "text-text-muted",
+                  )}
+                >
+                  <span className={cn("size-2 shrink-0 rounded-full", seg.colorClass)} aria-hidden="true" />
                   <span className="truncate">{seg.label}</span>
                 </div>
                 {seg.subLabel ? (
-                  <div className="num text-caption1 leading-tight tabular-nums text-text-muted">
+                  <div
+                    className={cn(
+                      "num text-caption1 leading-tight",
+                      dark ? "text-on-dark-soft" : "text-text-muted",
+                    )}
+                  >
                     {seg.subLabel}
                   </div>
                 ) : null}

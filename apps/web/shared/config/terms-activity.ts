@@ -72,4 +72,20 @@ export const TERMS_ACTIVITY = {
       note: "跑步功率的直接模拟。"
     },
   },
+  POLARIZATION_80_20: {
+    label: "80/20 有氧极化比",
+    explanation: {
+      summary: "近 28 天有氧基础与恢复（Z1–Z2）跑量占总跑步时长比例。",
+      reference: "理想区间 ≥ 75%（80/20 法则）",
+      note: "保留充足轻松跑能打牢线粒体有氧底座，同时减少伤病风险。",
+    },
+  },
+  KINETIC_CHAIN_14D: {
+    label: "14 天跑者动力链",
+    explanation: {
+      summary: "近 14 天针对髋臀、腘绳、股四头、小腿跟腱与核心抗旋 5 条跑者关键链条的有效训练组数。",
+      reference: "5 条动力链均达到最低有效刺激组数即平衡",
+      note: "跑步经济性与防伤并重，某条链明显偏弱时需优先补强。",
+    },
+  },
 } as const;

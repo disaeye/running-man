@@ -64,6 +64,17 @@ export function rememberTimezone(timezone: string): void {
   }
 }
 
+/** Forget the cached zone on sign-out, so the next account starts from its own. */
+export function clearCachedTimezone(): void {
+  cachedTimezone = null;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(TIMEZONE_CACHE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function subscribeNoop(): () => void {
   return () => {};
 }

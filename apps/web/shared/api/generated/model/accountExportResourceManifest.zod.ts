@@ -8,7 +8,7 @@ import { z as zod } from 'zod';
 
 export const AccountExportResourceManifest = zod.object({
   "count": zod.number(),
-  "name": zod.enum(['activities', 'activity_laps', 'calendar_events', 'derived_metrics', 'ftp_history', 'gear', 'goals', 'health', 'integrations', 'notifications', 'shares', 'strength', 'sync_runs', 'session_classifications', 'activity_intervals', 'workout_templates'])
+  "name": zod.enum(['activities', 'activity_laps', 'calendar_events', 'derived_metrics', 'ftp_history', 'gear', 'goals', 'health', 'integrations', 'notifications', 'shares', 'strength', 'sync_runs', 'session_classifications', 'activity_intervals', 'workout_templates', 'athlete_thresholds', 'zone_scheme', 'zone_overrides', 'plan_revisions', 'training_phases', 'plan_adjustments', 'race_results', 'source_records', 'workout_exercises', 'activity_streams'])
 })
 
 export type AccountExportResourceManifest = zod.input<typeof AccountExportResourceManifest>;

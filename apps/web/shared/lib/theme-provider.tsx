@@ -34,21 +34,21 @@ interface ThemeContextValue extends ThemeState {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredMode(): ThemeMode {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (raw === "light" || raw === "dark" || raw === "system") return raw;
   } catch {
     // ignore storage access issues
   }
-  return "dark";
+  return "light";
 }
 
 function resolveSystemTheme(): ResolvedTheme {
   if (typeof window !== "undefined" && window.matchMedia) {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
-  return "dark";
+  return "light";
 }
 
 function computeResolved(mode: ThemeMode): ResolvedTheme {
@@ -57,13 +57,17 @@ function computeResolved(mode: ThemeMode): ResolvedTheme {
 
 function syncMetaThemeColor(): void {
   if (typeof document === "undefined") return;
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) return;
+  const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+  if (metas.length === 0) return;
   const bg = getComputedStyle(document.documentElement)
     .getPropertyValue("--color-surface-sunken")
     .trim();
   const normalized = normalizeCssColor(bg);
-  if (normalized) meta.content = normalized;
+  if (!normalized) return;
+  metas[0]!.content = normalized;
+  for (let i = 1; i < metas.length; i += 1) {
+    metas[i]!.remove();
+  }
 }
 
 function applyThemeToDom(resolved: ResolvedTheme): void {
@@ -81,7 +85,7 @@ function supportsRadialTransition(): boolean {
 }
 
 export function ThemeProvider({ children }: { readonly children: ReactNode }) {
-  const [state, setState] = useState<ThemeState>({ mode: "dark", resolved: "dark" });
+  const [state, setState] = useState<ThemeState>({ mode: "light", resolved: "light" });
 
   useEffect(() => {
     const initialMode = readStoredMode();
@@ -218,8 +222,8 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
     return {
-      mode: "dark",
-      resolved: "dark",
+      mode: "light",
+      resolved: "light",
       setMode: () => undefined,
       toggle: () => undefined,
     };

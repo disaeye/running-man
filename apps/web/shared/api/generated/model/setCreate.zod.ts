@@ -6,6 +6,9 @@
  */
 import { z as zod } from 'zod';
 
+export const setCreateDurationSOneExclusiveMin = 0;
+
+export const setCreateIsPerSideDefault = false;
 export const setCreateRepsExclusiveMin = 0;
 
 export const setCreateRpeOneMax = 10;
@@ -14,6 +17,8 @@ export const setCreateWeightKgMin = 0;
 
 
 export const SetCreate = zod.object({
+  "duration_s": zod.union([zod.number().gt(setCreateDurationSOneExclusiveMin),zod.null()]).optional(),
+  "is_per_side": zod.boolean().default(setCreateIsPerSideDefault),
   "reps": zod.number().gt(setCreateRepsExclusiveMin),
   "rest_seconds": zod.union([zod.number(),zod.null()]).optional(),
   "rpe": zod.union([zod.number().min(1).max(setCreateRpeOneMax),zod.null()]).optional(),

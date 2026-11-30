@@ -12,7 +12,7 @@ export const AccountExportDocument = zod.object({
   "exported_at": zod.iso.datetime({"offset":true}),
   "format": zod.literal("running-man-account-export/v1").default(accountExportDocumentFormatDefault),
   "resources": zod.array(zod.object({
-  "name": zod.enum(['activities', 'activity_laps', 'calendar_events', 'derived_metrics', 'ftp_history', 'gear', 'goals', 'health', 'integrations', 'notifications', 'shares', 'strength', 'sync_runs', 'session_classifications', 'activity_intervals', 'workout_templates']),
+  "name": zod.enum(['activities', 'activity_laps', 'calendar_events', 'derived_metrics', 'ftp_history', 'gear', 'goals', 'health', 'integrations', 'notifications', 'shares', 'strength', 'sync_runs', 'session_classifications', 'activity_intervals', 'workout_templates', 'athlete_thresholds', 'zone_scheme', 'zone_overrides', 'plan_revisions', 'training_phases', 'plan_adjustments', 'race_results', 'source_records', 'workout_exercises', 'activity_streams']),
   "records": zod.array(zod.union([zod.record(zod.string(), zod.unknown()),zod.array(zod.unknown()),zod.string(),zod.number(),zod.number(),zod.boolean(),zod.null()]))
 }))
 })

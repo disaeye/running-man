@@ -1,23 +1,21 @@
-import { type HTMLAttributes, type ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
+import { cn } from "@shared/lib/utils";
 
 type InsetBlockTone = "default" | "accent" | "warn";
 
 interface InsetBlockProps extends HTMLAttributes<HTMLDivElement> {
-  children: ReactNode;
-  tone?: InsetBlockTone;
+  readonly children: ReactNode;
+  readonly tone?: InsetBlockTone;
 }
 
 const TONE_STYLES: Record<InsetBlockTone, string> = {
-  default: "bg-transparent",
-  accent: "border-l-2 border-l-accent-strong bg-transparent",
-  warn: "border-l-2 border-l-warning bg-warning/10",
+  default: "bg-surface-subtle",
+  accent: "bg-tint-strain",
+  warn: "bg-tint-warm",
 };
 
 /**
- * 卡片内部的分组块。
- *
- * 普通信息组使用留白、字重和分隔线组织。只有需要注意的状态保留语义底色，
- * 主要判断使用左边指示线；卡片与临时浮层继续负责表面层级。
+ * 卡内同心 14px（rounded-xl）温暖色调容器，严禁在卡片内部再嵌套外边框。
  */
 export function InsetBlock({
   tone = "default",
@@ -27,7 +25,7 @@ export function InsetBlock({
 }: InsetBlockProps) {
   return (
     <div
-      className={`min-w-0 border-t border-border-subtle px-4 py-3 first:border-t-0 ${TONE_STYLES[tone]} ${className}`.trim()}
+      className={cn("min-w-0 rounded-xl px-4 py-3.5", TONE_STYLES[tone], className)}
       {...props}
     >
       {children}

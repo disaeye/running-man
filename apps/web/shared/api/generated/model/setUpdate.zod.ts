@@ -6,6 +6,8 @@
  */
 import { z as zod } from 'zod';
 
+export const setUpdateDurationSOneExclusiveMin = 0;
+
 export const setUpdateRepsOneExclusiveMin = 0;
 
 export const setUpdateRpeOneMax = 10;
@@ -15,6 +17,8 @@ export const setUpdateWeightKgOneMin = 0;
 
 export const SetUpdate = zod.object({
   "completed": zod.union([zod.boolean(),zod.null()]).optional(),
+  "duration_s": zod.union([zod.number().gt(setUpdateDurationSOneExclusiveMin),zod.null()]).optional(),
+  "is_per_side": zod.union([zod.boolean(),zod.null()]).optional(),
   "reps": zod.union([zod.number().gt(setUpdateRepsOneExclusiveMin),zod.null()]).optional(),
   "rest_seconds": zod.union([zod.number(),zod.null()]).optional(),
   "rpe": zod.union([zod.number().min(1).max(setUpdateRpeOneMax),zod.null()]).optional(),

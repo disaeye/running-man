@@ -26,8 +26,9 @@ export const SyncJobResponse = zod.object({
   "error": zod.union([zod.string(),zod.null()]).optional(),
   "errors": zod.array(zod.object({
   "activity_id": zod.string(),
+  "kind": zod.union([zod.string(),zod.null()]).optional(),
   "message": zod.string()
-}).describe('One activity whose streams could not be fetched, for the retry action.')).default(syncJobResponseErrorsDefault),
+}).describe('One item a sync phase could not finish, tagged with the phase for the retry.')).default(syncJobResponseErrorsDefault),
   "errors_count": zod.number().default(syncJobResponseErrorsCountDefault),
   "finished_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "ghosts_deleted": zod.number().default(syncJobResponseGhostsDeletedDefault),

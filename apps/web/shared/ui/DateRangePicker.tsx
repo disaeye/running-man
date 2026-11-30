@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@shared/ui/button";
+import { DateInput } from "@shared/ui/DateInput";
 import { computeRange, toISODate } from "@shared/lib/format";
 
 interface DateRangePickerProps {
@@ -68,22 +69,22 @@ export function DateRangePicker({
   return (
     <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
       <div className="flex w-full items-center gap-2 sm:w-auto">
-        <input
-          type="date"
+        <DateInput
           aria-label={fromLabel}
           value={from}
           max={to || undefined}
-          onChange={(e) => handleFromChange(e.target.value)}
-          className="focus-ring min-h-[44px] min-w-0 flex-1 rounded-lg border border-border-default bg-surface-card px-3 py-2 text-subheadline text-text-primary transition-colors hover:border-accent focus:border-accent focus:outline-none sm:flex-none"
+          onChange={handleFromChange}
+          placeholder="开始日期"
+          className="min-w-0 flex-1 sm:w-40 sm:flex-none"
         />
-        <span className="text-subheadline text-text-muted">至</span>
-        <input
-          type="date"
+        <span className="shrink-0 text-subheadline text-text-muted">至</span>
+        <DateInput
           aria-label={toLabel}
           value={to}
           min={from || undefined}
-          onChange={(e) => handleToChange(e.target.value)}
-          className="focus-ring min-h-[44px] min-w-0 flex-1 rounded-lg border border-border-default bg-surface-card px-3 py-2 text-subheadline text-text-primary transition-colors hover:border-accent focus:border-accent focus:outline-none sm:flex-none"
+          onChange={handleToChange}
+          placeholder="结束日期"
+          className="min-w-0 flex-1 sm:w-40 sm:flex-none"
         />
       </div>
       <div className={`w-full flex-wrap items-center gap-1 sm:w-auto ${showQuickRanges ? "flex" : "hidden"}`}>

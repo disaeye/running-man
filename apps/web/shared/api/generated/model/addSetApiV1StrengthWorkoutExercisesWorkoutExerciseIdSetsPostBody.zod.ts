@@ -6,6 +6,9 @@
  */
 import { z as zod } from 'zod';
 
+export const addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyDurationSOneExclusiveMin = 0;
+
+export const addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyIsPerSideDefault = false;
 export const addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyRepsExclusiveMin = 0;
 
 export const addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyRpeOneMax = 10;
@@ -14,6 +17,8 @@ export const addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyWei
 
 
 export const AddSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBody = zod.object({
+  "duration_s": zod.union([zod.number().gt(addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyDurationSOneExclusiveMin),zod.null()]).optional(),
+  "is_per_side": zod.boolean().default(addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyIsPerSideDefault),
   "reps": zod.number().gt(addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyRepsExclusiveMin),
   "rest_seconds": zod.union([zod.number(),zod.null()]).optional(),
   "rpe": zod.union([zod.number().min(1).max(addSetApiV1StrengthWorkoutExercisesWorkoutExerciseIdSetsPostBodyRpeOneMax),zod.null()]).optional(),

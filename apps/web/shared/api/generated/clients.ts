@@ -29,14 +29,19 @@ import {
   CoachContextResponse,
   DataHealthResponse,
   DataQualityResponse,
+  DatasetImportResponse,
+  DatasetStatusResponse,
   DecisionResponse,
   DetectionResponse,
+  ExerciseCatalogResponse,
   ExerciseLibraryItem,
   GoalRaceCandidateList,
   GoalResponse,
   HealthResponse,
+  HomeSummaryResponse,
   IgnoreResult,
   IntegrationResponse,
+  KineticChainAnalyticsResponse,
   LoginResponse,
   ManualActivityResponse,
   MetricSeriesBatchResponse,
@@ -66,7 +71,11 @@ import {
   ShoeResponse,
   SleepAnalysisResponse,
   SourceCoverageResponse,
+  StrengthSessionDetailResponse,
+  StrengthSessionSaveResponse,
+  StrengthTemplatesResponse,
   SyncJobResponse,
+  SyncJobRetryResponse,
   TaperResponse,
   TrainingRecommendationResponse,
   WebhookAckResponse,
@@ -92,6 +101,7 @@ import type {
   CalendarEventCreate,
   CalendarEventUpdate,
   ConnectIntegrationRequest,
+  DatasetImportRequestBody,
   DeleteActivitiesBulkApiV1ActivitiesDeleteParams,
   DetectionRequest,
   DisconnectIntegrationApiV1IntegrationsSourceDisconnectDeleteParams,
@@ -104,7 +114,9 @@ import type {
   GetActivityStatsApiV1ActivitiesStatsGetParams,
   GetCoachContextApiV1InsightsCoachContextGetParams,
   GetHardDaysApiV1InsightsHardDaysGetParams,
+  GetHomeSummaryApiV1HomeSummaryGetParams,
   GetIntensityDistributionApiV1InsightsIntensityDistributionGetParams,
+  GetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParams,
   GetMetricSeriesApiV1MetricsSeriesGetParams,
   GetMetricSeriesBatchApiV1MetricsSeriesBatchGetParams,
   GetPeriodizationApiV1PlanPeriodizationGetParams,
@@ -159,6 +171,7 @@ import type {
   RidePersonalRecordResponse,
   RpeUpdate,
   RunPersonalRecordResponse,
+  SearchExerciseCatalogApiV1StrengthCatalogGetParams,
   SetCreate,
   SetUpdate,
   ShoeAssignmentCreate,
@@ -166,6 +179,8 @@ import type {
   ShoeUpdate,
   StreamPoint,
   StrengthActivityResponse,
+  StrengthSessionSaveRequest,
+  SyncJobRetryRequest,
   SyncRunResponse,
   ThresholdHistoryEntry,
   TrainingPhaseResponse,
@@ -2146,6 +2161,10 @@ export const getDeleteEventApiV1CalendarEventIdDeleteUrl = (eventId: string,) =>
 }
 
 /**
+ * The athlete deletes a session.
+ *
+ * The delete is recorded as the athlete's own, so the next plan generation
+ * leaves it alone instead of scheduling it again.
  * @summary Delete Event
  */
 export const deleteEventApiV1CalendarEventIdDelete = async (eventId: string, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<deleteEventApiV1CalendarEventIdDeleteResponse> => {
@@ -2276,6 +2295,63 @@ export const linkEventApiV1CalendarEventIdLinkPost = async (eventId: string,
   const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
   const data = contentType.includes('json') ? CalendarEventOutput.parse(parsedBody) : parsedBody
   return { data, status: res.status, headers: res.headers } as linkEventApiV1CalendarEventIdLinkPostResponse
+}
+
+
+
+export type restoreEventApiV1CalendarEventIdRestorePostResponse200 = {
+  data: CalendarEventOutput
+  status: 200
+}
+
+export type restoreEventApiV1CalendarEventIdRestorePostResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type restoreEventApiV1CalendarEventIdRestorePostResponseSuccess = (restoreEventApiV1CalendarEventIdRestorePostResponse200) & {
+  headers: Headers;
+};
+export type restoreEventApiV1CalendarEventIdRestorePostResponseError = (restoreEventApiV1CalendarEventIdRestorePostResponse422) & {
+  headers: Headers;
+};
+
+export type restoreEventApiV1CalendarEventIdRestorePostResponse = (restoreEventApiV1CalendarEventIdRestorePostResponseSuccess | restoreEventApiV1CalendarEventIdRestorePostResponseError)
+
+export const getRestoreEventApiV1CalendarEventIdRestorePostUrl = (eventId: string,) => {
+
+
+
+
+  return `/api/v1/calendar/${eventId}/restore`
+}
+
+/**
+ * Bring back a session the athlete deleted.
+ *
+ * This is a state transition on the existing row, not a new session: the
+ * old "re-create with the same id" flow failed on the primary key and lost
+ * the session's history. A session the plan called off, or one that left
+ * with its goal, is not restored here.
+ * @summary Restore Event
+ */
+export const restoreEventApiV1CalendarEventIdRestorePost = async (eventId: string, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<restoreEventApiV1CalendarEventIdRestorePostResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getRestoreEventApiV1CalendarEventIdRestorePostUrl(eventId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? CalendarEventOutput.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as restoreEventApiV1CalendarEventIdRestorePostResponse
 }
 
 
@@ -3130,6 +3206,12 @@ export const getDeleteGoalApiV1GoalsGoalIdDeleteUrl = (goalId: string,) => {
 }
 
 /**
+ * Take the goal out of the athlete's list. Its history stays.
+ *
+ * One atomic operation: the goal stops being effective, its unexecuted
+ * current and future sessions leave the plan, and its pending load-adjustment
+ * proposals are closed. Completed sessions, real activities and plan
+ * revision snapshots are untouched.
  * @summary Delete Goal
  */
 export const deleteGoalApiV1GoalsGoalIdDelete = async (goalId: string, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<deleteGoalApiV1GoalsGoalIdDeleteResponse> => {
@@ -3563,6 +3645,64 @@ export const recordRaceResultApiV1GoalsGoalIdResultPost = async (goalId: string,
   const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
   const data = contentType.includes('json') ? GoalResponse.parse(parsedBody) : parsedBody
   return { data, status: res.status, headers: res.headers } as recordRaceResultApiV1GoalsGoalIdResultPostResponse
+}
+
+
+
+export type getHomeSummaryApiV1HomeSummaryGetResponse200 = {
+  data: HomeSummaryResponse
+  status: 200
+}
+
+export type getHomeSummaryApiV1HomeSummaryGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getHomeSummaryApiV1HomeSummaryGetResponseSuccess = (getHomeSummaryApiV1HomeSummaryGetResponse200) & {
+  headers: Headers;
+};
+export type getHomeSummaryApiV1HomeSummaryGetResponseError = (getHomeSummaryApiV1HomeSummaryGetResponse422) & {
+  headers: Headers;
+};
+
+export type getHomeSummaryApiV1HomeSummaryGetResponse = (getHomeSummaryApiV1HomeSummaryGetResponseSuccess | getHomeSummaryApiV1HomeSummaryGetResponseError)
+
+export const getGetHomeSummaryApiV1HomeSummaryGetUrl = (params?: GetHomeSummaryApiV1HomeSummaryGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/home/summary?${stringifiedParams}` : `/api/v1/home/summary`
+}
+
+/**
+ * @summary Get Home Summary
+ */
+export const getHomeSummaryApiV1HomeSummaryGet = async (params?: GetHomeSummaryApiV1HomeSummaryGetParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getHomeSummaryApiV1HomeSummaryGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getGetHomeSummaryApiV1HomeSummaryGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? HomeSummaryResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as getHomeSummaryApiV1HomeSummaryGetResponse
 }
 
 
@@ -4952,6 +5092,60 @@ export const currentSyncJobApiV1IntegrationsSourceJobsCurrentGet = async (source
 
 
 
+export type syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse200 = {
+  data: SyncJobResponse
+  status: 200
+}
+
+export type syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponseSuccess = (syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse200) & {
+  headers: Headers;
+};
+export type syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponseError = (syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse422) & {
+  headers: Headers;
+};
+
+export type syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse = (syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponseSuccess | syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponseError)
+
+export const getSyncJobByIdApiV1IntegrationsSourceJobsJobIdGetUrl = (source: string,
+    jobId: string,) => {
+
+
+
+
+  return `/api/v1/integrations/${source}/jobs/${jobId}`
+}
+
+/**
+ * The job a trigger returned, so progress is followed by id rather than by "current".
+ * @summary Sync Job By Id
+ */
+export const syncJobByIdApiV1IntegrationsSourceJobsJobIdGet = async (source: string,
+    jobId: string, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getSyncJobByIdApiV1IntegrationsSourceJobsJobIdGetUrl(source,jobId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? SyncJobResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as syncJobByIdApiV1IntegrationsSourceJobsJobIdGetResponse
+}
+
+
+
 export type cancelSyncJobApiV1IntegrationsSourceJobsJobIdCancelPostResponse200 = {
   data: SyncJobResponse
   status: 200
@@ -5002,6 +5196,61 @@ export const cancelSyncJobApiV1IntegrationsSourceJobsJobIdCancelPost = async (so
   const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
   const data = contentType.includes('json') ? SyncJobResponse.parse(parsedBody) : parsedBody
   return { data, status: res.status, headers: res.headers } as cancelSyncJobApiV1IntegrationsSourceJobsJobIdCancelPostResponse
+}
+
+
+
+export type retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse200 = {
+  data: SyncJobRetryResponse
+  status: 200
+}
+
+export type retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponseSuccess = (retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse200) & {
+  headers: Headers;
+};
+export type retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponseError = (retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse422) & {
+  headers: Headers;
+};
+
+export type retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse = (retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponseSuccess | retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponseError)
+
+export const getRetrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostUrl = (source: string,
+    jobId: string,) => {
+
+
+
+
+  return `/api/v1/integrations/${source}/jobs/${jobId}/retry`
+}
+
+/**
+ * Retry only the items of one error type that a finished job left behind.
+ * @summary Retry Sync Job
+ */
+export const retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPost = async (source: string,
+    jobId: string,
+    syncJobRetryRequest: SyncJobRetryRequest, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getRetrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostUrl(source,jobId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(syncJobRetryRequest)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? SyncJobRetryResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as retrySyncJobApiV1IntegrationsSourceJobsJobIdRetryPostResponse
 }
 
 
@@ -6443,6 +6692,64 @@ export const e1rmTrendApiV1StrengthAnalyticsE1rmGet = async (params?: E1rmTrendA
 
 
 
+export type getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse200 = {
+  data: KineticChainAnalyticsResponse
+  status: 200
+}
+
+export type getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponseSuccess = (getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse200) & {
+  headers: Headers;
+};
+export type getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponseError = (getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse422) & {
+  headers: Headers;
+};
+
+export type getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse = (getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponseSuccess | getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponseError)
+
+export const getGetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetUrl = (params?: GetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/strength/analytics/kinetic-chains?${stringifiedParams}` : `/api/v1/strength/analytics/kinetic-chains`
+}
+
+/**
+ * @summary Get Kinetic Chain Analytics
+ */
+export const getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGet = async (params?: GetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getGetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? KineticChainAnalyticsResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetResponse
+}
+
+
+
 export type muscleVolumeApiV1StrengthAnalyticsMuscleVolumeGetResponse200 = {
   data: MuscleVolumeResponse[]
   status: 200
@@ -6496,6 +6803,203 @@ export const muscleVolumeApiV1StrengthAnalyticsMuscleVolumeGet = async (params?:
 
   const data: muscleVolumeApiV1StrengthAnalyticsMuscleVolumeGetResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as muscleVolumeApiV1StrengthAnalyticsMuscleVolumeGetResponse
+}
+
+
+
+export type searchExerciseCatalogApiV1StrengthCatalogGetResponse200 = {
+  data: ExerciseCatalogResponse
+  status: 200
+}
+
+export type searchExerciseCatalogApiV1StrengthCatalogGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type searchExerciseCatalogApiV1StrengthCatalogGetResponseSuccess = (searchExerciseCatalogApiV1StrengthCatalogGetResponse200) & {
+  headers: Headers;
+};
+export type searchExerciseCatalogApiV1StrengthCatalogGetResponseError = (searchExerciseCatalogApiV1StrengthCatalogGetResponse422) & {
+  headers: Headers;
+};
+
+export type searchExerciseCatalogApiV1StrengthCatalogGetResponse = (searchExerciseCatalogApiV1StrengthCatalogGetResponseSuccess | searchExerciseCatalogApiV1StrengthCatalogGetResponseError)
+
+export const getSearchExerciseCatalogApiV1StrengthCatalogGetUrl = (params?: SearchExerciseCatalogApiV1StrengthCatalogGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/strength/catalog?${stringifiedParams}` : `/api/v1/strength/catalog`
+}
+
+/**
+ * @summary Search Exercise Catalog
+ */
+export const searchExerciseCatalogApiV1StrengthCatalogGet = async (params?: SearchExerciseCatalogApiV1StrengthCatalogGetParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<searchExerciseCatalogApiV1StrengthCatalogGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getSearchExerciseCatalogApiV1StrengthCatalogGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? ExerciseCatalogResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as searchExerciseCatalogApiV1StrengthCatalogGetResponse
+}
+
+
+
+export type importExerciseDatasetApiV1StrengthDatasetImportPostResponse200 = {
+  data: DatasetImportResponse
+  status: 200
+}
+
+export type importExerciseDatasetApiV1StrengthDatasetImportPostResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type importExerciseDatasetApiV1StrengthDatasetImportPostResponseSuccess = (importExerciseDatasetApiV1StrengthDatasetImportPostResponse200) & {
+  headers: Headers;
+};
+export type importExerciseDatasetApiV1StrengthDatasetImportPostResponseError = (importExerciseDatasetApiV1StrengthDatasetImportPostResponse422) & {
+  headers: Headers;
+};
+
+export type importExerciseDatasetApiV1StrengthDatasetImportPostResponse = (importExerciseDatasetApiV1StrengthDatasetImportPostResponseSuccess | importExerciseDatasetApiV1StrengthDatasetImportPostResponseError)
+
+export const getImportExerciseDatasetApiV1StrengthDatasetImportPostUrl = () => {
+
+
+
+
+  return `/api/v1/strength/dataset/import`
+}
+
+/**
+ * @summary Import Exercise Dataset
+ */
+export const importExerciseDatasetApiV1StrengthDatasetImportPost = async (datasetImportRequestBody: DatasetImportRequestBody, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<importExerciseDatasetApiV1StrengthDatasetImportPostResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getImportExerciseDatasetApiV1StrengthDatasetImportPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(datasetImportRequestBody)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? DatasetImportResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as importExerciseDatasetApiV1StrengthDatasetImportPostResponse
+}
+
+
+
+export type clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponse200 = {
+  data: DatasetStatusResponse
+  status: 200
+}
+
+export type clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponseSuccess = (clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponse200) & {
+  headers: Headers;
+};
+;
+
+export type clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponse = (clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponseSuccess)
+
+export const getClearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteUrl = () => {
+
+
+
+
+  return `/api/v1/strength/dataset/media`
+}
+
+/**
+ * @summary Clear Exercise Dataset Media
+ */
+export const clearExerciseDatasetMediaApiV1StrengthDatasetMediaDelete = async ( options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getClearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? DatasetStatusResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as clearExerciseDatasetMediaApiV1StrengthDatasetMediaDeleteResponse
+}
+
+
+
+export type getDatasetStatusApiV1StrengthDatasetStatusGetResponse200 = {
+  data: DatasetStatusResponse
+  status: 200
+}
+
+export type getDatasetStatusApiV1StrengthDatasetStatusGetResponseSuccess = (getDatasetStatusApiV1StrengthDatasetStatusGetResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getDatasetStatusApiV1StrengthDatasetStatusGetResponse = (getDatasetStatusApiV1StrengthDatasetStatusGetResponseSuccess)
+
+export const getGetDatasetStatusApiV1StrengthDatasetStatusGetUrl = () => {
+
+
+
+
+  return `/api/v1/strength/dataset/status`
+}
+
+/**
+ * @summary Get Dataset Status
+ */
+export const getDatasetStatusApiV1StrengthDatasetStatusGet = async ( options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getDatasetStatusApiV1StrengthDatasetStatusGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getGetDatasetStatusApiV1StrengthDatasetStatusGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? DatasetStatusResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as getDatasetStatusApiV1StrengthDatasetStatusGetResponse
 }
 
 
@@ -6604,6 +7108,101 @@ export const getExerciseApiV1StrengthExercisesExerciseIdGet = async (exerciseId:
   const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
   const data = contentType.includes('json') ? ExerciseLibraryItem.parse(parsedBody) : parsedBody
   return { data, status: res.status, headers: res.headers } as getExerciseApiV1StrengthExercisesExerciseIdGetResponse
+}
+
+
+
+export type createStrengthSessionApiV1StrengthSessionsPostResponse201 = {
+  data: StrengthSessionSaveResponse
+  status: 201
+}
+
+export type createStrengthSessionApiV1StrengthSessionsPostResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type createStrengthSessionApiV1StrengthSessionsPostResponseSuccess = (createStrengthSessionApiV1StrengthSessionsPostResponse201) & {
+  headers: Headers;
+};
+export type createStrengthSessionApiV1StrengthSessionsPostResponseError = (createStrengthSessionApiV1StrengthSessionsPostResponse422) & {
+  headers: Headers;
+};
+
+export type createStrengthSessionApiV1StrengthSessionsPostResponse = (createStrengthSessionApiV1StrengthSessionsPostResponseSuccess | createStrengthSessionApiV1StrengthSessionsPostResponseError)
+
+export const getCreateStrengthSessionApiV1StrengthSessionsPostUrl = () => {
+
+
+
+
+  return `/api/v1/strength/sessions`
+}
+
+/**
+ * @summary Create Strength Session
+ */
+export const createStrengthSessionApiV1StrengthSessionsPost = async (strengthSessionSaveRequest: StrengthSessionSaveRequest, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<createStrengthSessionApiV1StrengthSessionsPostResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getCreateStrengthSessionApiV1StrengthSessionsPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(strengthSessionSaveRequest)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? StrengthSessionSaveResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as createStrengthSessionApiV1StrengthSessionsPostResponse
+}
+
+
+
+export type listStrengthTemplatesApiV1StrengthTemplatesGetResponse200 = {
+  data: StrengthTemplatesResponse
+  status: 200
+}
+
+export type listStrengthTemplatesApiV1StrengthTemplatesGetResponseSuccess = (listStrengthTemplatesApiV1StrengthTemplatesGetResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listStrengthTemplatesApiV1StrengthTemplatesGetResponse = (listStrengthTemplatesApiV1StrengthTemplatesGetResponseSuccess)
+
+export const getListStrengthTemplatesApiV1StrengthTemplatesGetUrl = () => {
+
+
+
+
+  return `/api/v1/strength/templates`
+}
+
+/**
+ * @summary List Strength Templates
+ */
+export const listStrengthTemplatesApiV1StrengthTemplatesGet = async ( options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<listStrengthTemplatesApiV1StrengthTemplatesGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getListStrengthTemplatesApiV1StrengthTemplatesGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? StrengthTemplatesResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as listStrengthTemplatesApiV1StrengthTemplatesGetResponse
 }
 
 
@@ -7124,6 +7723,109 @@ export const addWorkoutExerciseApiV1StrengthWorkoutsActivityIdExercisesPost = as
   const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
   const data = contentType.includes('json') ? WorkoutExerciseResponse.parse(parsedBody) : parsedBody
   return { data, status: res.status, headers: res.headers } as addWorkoutExerciseApiV1StrengthWorkoutsActivityIdExercisesPostResponse
+}
+
+
+
+export type getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse200 = {
+  data: StrengthSessionDetailResponse
+  status: 200
+}
+
+export type getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponseSuccess = (getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse200) & {
+  headers: Headers;
+};
+export type getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponseError = (getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse422) & {
+  headers: Headers;
+};
+
+export type getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse = (getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponseSuccess | getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponseError)
+
+export const getGetStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetUrl = (activityId: string,) => {
+
+
+
+
+  return `/api/v1/strength/workouts/${activityId}/session`
+}
+
+/**
+ * @summary Get Strength Session Detail
+ */
+export const getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGet = async (activityId: string, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getGetStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetUrl(activityId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? StrengthSessionDetailResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as getStrengthSessionDetailApiV1StrengthWorkoutsActivityIdSessionGetResponse
+}
+
+
+
+export type replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse200 = {
+  data: StrengthSessionSaveResponse
+  status: 200
+}
+
+export type replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse422 = {
+  data: HTTPValidationError
+  status: 422
+}
+
+export type replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponseSuccess = (replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse200) & {
+  headers: Headers;
+};
+export type replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponseError = (replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse422) & {
+  headers: Headers;
+};
+
+export type replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse = (replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponseSuccess | replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponseError)
+
+export const getReplaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutUrl = (activityId: string,) => {
+
+
+
+
+  return `/api/v1/strength/workouts/${activityId}/session`
+}
+
+/**
+ * @summary Replace Strength Session
+ */
+export const replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPut = async (activityId: string,
+    strengthSessionSaveRequest: StrengthSessionSaveRequest, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse> => {
+
+  const res = await (fetchFn ?? fetch)(getReplaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutUrl(activityId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(strengthSessionSaveRequest)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const parsedBody = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  const data = contentType.includes('json') ? StrengthSessionSaveResponse.parse(parsedBody) : parsedBody
+  return { data, status: res.status, headers: res.headers } as replaceStrengthSessionApiV1StrengthWorkoutsActivityIdSessionPutResponse
 }
 
 

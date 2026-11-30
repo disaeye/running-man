@@ -1,56 +1,67 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { cn } from "@shared/lib/utils";
 
 export type CardAccent = "none" | "accent" | "success" | "warn" | "error";
+export type CardTone = "default" | "dark" | "strain" | "recovery" | "sleep" | "warm";
 
-interface CardProps extends HTMLAttributes<HTMLElement> {
-  padding?: "none" | "sm" | "md" | "lg";
-  variant?: "content" | "action";
-  as?: "div" | "section";
-  accent?: CardAccent;
+export interface CardProps extends HTMLAttributes<HTMLElement> {
+  readonly padding?: "none" | "sm" | "md" | "lg";
+  readonly variant?: "content" | "action";
+  readonly tone?: CardTone;
+  readonly as?: "div" | "section";
+  readonly accent?: CardAccent;
 }
 
 const PADDING = {
   none: "",
-  sm: "p-4",
-  md: "p-5",
-  lg: "p-5 sm:p-8",
+  sm: "p-3 sm:p-4",
+  md: "p-4 sm:p-5",
+  lg: "p-5 sm:p-6",
 } as const;
 
-const VARIANT = {
-  content: "border-border-subtle bg-surface-card",
-  action: "border-accent-strong/30 bg-surface-raised shadow-[var(--shadow-panel)]",
-} as const;
+const TONE_CLASS: Record<CardTone, string> = {
+  default: "border border-border-subtle bg-surface-card text-text-primary shadow-[var(--shadow-card)]",
+  dark: "border border-border-dark bg-surface-dark text-on-dark shadow-[var(--shadow-panel)]",
+  strain: "border border-domain-strain/18 bg-tint-strain text-text-primary shadow-[var(--shadow-card)]",
+  recovery: "border border-domain-recovery/18 bg-tint-recovery text-text-primary shadow-[var(--shadow-card)]",
+  sleep: "border border-domain-sleep/18 bg-tint-sleep text-text-primary shadow-[var(--shadow-card)]",
+  warm: "border border-domain-warm/18 bg-tint-warm text-text-primary shadow-[var(--shadow-card)]",
+};
 
-const ACCENT_BORDER: Record<CardAccent, string> = {
-  none: "",
-  accent: "border-l-[3px] border-l-accent-strong",
-  success: "border-l-[3px] border-l-success",
-  warn: "border-l-[3px] border-l-warn",
-  error: "border-l-[3px] border-l-error",
+const INDICATOR_DOT: Record<Exclude<CardTone, "default" | "dark">, string> = {
+  strain: "bg-fill-strain",
+  recovery: "bg-fill-recovery",
+  sleep: "bg-fill-sleep",
+  warm: "bg-fill-warm",
 };
 
 /**
- * 唯一的面板原语。
- *
- * 层级通过画布与面板的明度阶梯 + 1px 低对比度外发丝边确立。
- * `--shadow-panel` 只给焦点行动卡：`variant="action"` 时加，一屏最多一张。
- * 内容卡不加阴影，圆角统一 16px（`rounded-2xl`）。
- *
- * 卡片不嵌套。卡内分组用 `InsetBlock`（无边框下沉槽）或 `divide-y`。
+ * 全站内容面板原语（同心 20px rounded-2xl 圆角、温暖漫反射微影与日光珊瑚焦点卡）。
  */
 export function Card({
   padding = "md",
   variant = "content",
+  tone = "default",
   as = "div",
-  accent = "none",
+  accent: _accent = "none",
   className = "",
   children,
   ...props
 }: CardProps) {
   const Component = as;
+  const resolvedClass =
+    tone === "default" && variant === "action"
+      ? "border border-border-default bg-surface-raised text-text-primary shadow-[var(--shadow-panel)]"
+      : TONE_CLASS[tone];
   return (
     <Component
-      className={`min-w-0 rounded-2xl border text-text-primary ${PADDING[padding]} ${VARIANT[variant]} ${ACCENT_BORDER[accent]} ${className}`.trim()}
+      data-surface={tone === "dark" ? "dark" : undefined}
+      className={cn(
+        "flex min-w-0 flex-col rounded-2xl",
+        PADDING[padding],
+        resolvedClass,
+        className,
+      )}
       {...props}
     >
       {children}
@@ -59,41 +70,75 @@ export function Card({
 }
 
 /**
- * 带标准眉标与右侧操作槽的内容卡片，直接复用统一 `Card` 表面原语。
+ * 带统一标题行、可选领域前导方标与右侧操作槽的标准内容卡片。
  */
 export function PageCard({
   title,
+  subtitle,
   action,
   children,
   className = "",
   hero = false,
-  accent = "none",
+  tone = "default",
+  indicatorTone,
+  accent: _accent = "none",
   testId,
 }: {
-  title?: ReactNode;
-  action?: ReactNode;
-  children: ReactNode;
-  className?: string;
-  hero?: boolean;
-  accent?: CardAccent;
-  testId?: string;
+  readonly title?: ReactNode;
+  readonly subtitle?: ReactNode;
+  readonly action?: ReactNode;
+  readonly children: ReactNode;
+  readonly className?: string;
+  readonly hero?: boolean;
+  readonly tone?: CardTone;
+  readonly indicatorTone?: Exclude<CardTone, "default" | "dark">;
+  readonly accent?: CardProps["accent"];
+  readonly testId?: string;
 }) {
+  const isDark = tone === "dark";
   return (
     <Card
       as="section"
-      padding="none"
+      padding="md"
       variant={hero ? "action" : "content"}
-      accent={accent}
+      tone={tone}
       data-testid={testId}
-      className={`p-4 sm:p-5 ${className}`.trim()}
+      className={className}
     >
-      {title || action ? (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {title ? <h2 className="eyebrow min-w-0 truncate">{title}</h2> : <span />}
+      {title || subtitle || action ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            {title ? (
+              <h2
+                className={cn(
+                  "flex items-center gap-2 text-subheadline font-semibold",
+                  isDark ? "text-on-dark" : "text-text-primary",
+                )}
+              >
+                {indicatorTone ? (
+                  <span
+                    aria-hidden="true"
+                    className={cn("h-3.5 w-1 shrink-0 rounded-full", INDICATOR_DOT[indicatorTone])}
+                  />
+                ) : null}
+                <span>{title}</span>
+              </h2>
+            ) : null}
+            {subtitle ? (
+              <p
+                className={cn(
+                  "mt-0.5 text-caption1",
+                  isDark ? "text-on-dark-soft" : "text-text-muted",
+                )}
+              >
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       ) : null}
-      {children}
+      <div className="min-w-0 flex-1">{children}</div>
     </Card>
   );
 }

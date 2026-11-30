@@ -74,9 +74,27 @@ export interface ChartColors {
 }
 
 
-/** Expand #rgb / rgb() / oklch() to #rrggbb so alpha suffixes are legal for Canvas. */
+const linearToByte = (ch: number) => {
+  const clamped = Math.max(0, Math.min(1, ch));
+  const srgb = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
+  return Math.round(srgb * 255);
+};
+
+function formatRgbCss(r: number, g: number, b: number, alphaStr?: string, alphaPct?: string): string {
+  if (alphaStr) {
+    const raw = Number(alphaStr);
+    const alpha = alphaPct === "%" ? raw / 100 : raw;
+    if (Number.isFinite(alpha) && alpha < 0.999) {
+      return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+    }
+  }
+  const hex = (n: number) => n.toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+/** Expand CSS Color 4 oklch(...) (and optional / alpha) to #rrggbb or rgba(). */
 function oklchToHex(value: string): string | null {
-  const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*[\d.]+%?)?\s*\)$/i.exec(value);
+  const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+)(%?))?\s*\)$/i.exec(value);
   if (!m) return null;
   let l = Number(m[1]);
   if (m[2] === "%") l /= 100;
@@ -90,15 +108,37 @@ function oklchToHex(value: string): string | null {
   const lc = l_ ** 3;
   const mc = m_ ** 3;
   const sc = s_ ** 3;
-  const rLin = +4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc;
-  const gLin = -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc;
-  const bLin = -0.0041960863 * lc - 0.7034186147 * mc + 1.7076147010 * sc;
-  const toByte = (ch: number) => {
-    const clamped = Math.max(0, Math.min(1, ch));
-    const srgb = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
-    return Math.round(srgb * 255).toString(16).padStart(2, "0");
-  };
-  return `#${toByte(rLin)}${toByte(gLin)}${toByte(bLin)}`;
+  return formatRgbCss(
+    linearToByte(+4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc),
+    linearToByte(-1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc),
+    linearToByte(-0.0041960863 * lc - 0.7034186147 * mc + 1.7076147010 * sc),
+    m[5],
+    m[6],
+  );
+}
+
+/** Expand LightningCSS-compiled CSS Color 4 D50 lab(...) to #rrggbb or rgba(). */
+function labToHex(value: string): string | null {
+  const m = /^lab\(\s*([\d.]+)(%?)\s+([+-]?[\d.]+)\s+([+-]?[\d.]+)(?:\s*\/\s*([\d.]+)(%?))?\s*\)$/i.exec(value);
+  if (!m) return null;
+  const L = Number(m[1]);
+  const a = Number(m[3]);
+  const b = Number(m[4]);
+  const fy = (L + 16) / 116;
+  const fx = a / 500 + fy;
+  const fz = fy - b / 200;
+  const d = 6 / 29;
+  const inv = (t: number) => (t > d ? t ** 3 : 3 * d * d * (t - 4 / 29));
+  const X = (0.3457 / 0.3585) * inv(fx);
+  const Y = inv(fy);
+  const Z = ((1 - 0.3457 - 0.3585) / 0.3585) * inv(fz);
+  return formatRgbCss(
+    linearToByte(+3.1341359569958707 * X - 1.6173863321612538 * Y - 0.4906619460083532 * Z),
+    linearToByte(-0.978795502912089 * X + 1.916254567259524 * Y + 0.0334427744036112 * Z),
+    linearToByte(+0.0719553798841167 * X - 0.2289768264158322 * Y + 1.405386058324125 * Z),
+    m[5],
+    m[6],
+  );
 }
 
 export function normalizeCssColor(value: string): string {
@@ -126,19 +166,26 @@ export function normalizeCssColor(value: string): string {
   }
   const oklchHex = oklchToHex(v);
   if (oklchHex) return oklchHex;
+  const labHex = labToHex(v);
+  if (labHex) return labHex;
   return v;
 }
 
 /**
- * Append an 8-bit alpha hex (e.g. "20") to a color for ECharts gradients.
- * Never concatenates onto short hex (#06c + "20" → illegal #06c20).
+ * Convert #rrggbb color with an 8-bit hex alpha byte (e.g. "42") to CSS rgba(...)
+ * so ECharts Canvas gradients always preserve real translucency instead of falling back to opaque fill.
  */
 export function withAlpha(color: string, alphaHex: string): string {
   const base = normalizeCssColor(color);
   if (!base) return "transparent";
-  if (!/^#([0-9a-fA-F]{6})$/.test(base)) return base;
-  const a = alphaHex.replace(/^#/, "").slice(0, 2).padStart(2, "0");
-  return `${base}${a}`;
+  const match = /^#([0-9a-fA-F]{6})$/.exec(base);
+  if (!match?.[1]) return base;
+  const r = Number.parseInt(match[1].slice(0, 2), 16);
+  const g = Number.parseInt(match[1].slice(2, 4), 16);
+  const b = Number.parseInt(match[1].slice(4, 6), 16);
+  const cleanHex = alphaHex.replace(/^#/, "").slice(0, 2).padStart(2, "0");
+  const alpha = Math.max(0, Math.min(1, Number.parseInt(cleanHex, 16) / 255));
+  return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
 }
 
 function readVar(name: string): string {

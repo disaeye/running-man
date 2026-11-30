@@ -23,14 +23,14 @@ export function MetricHelpTip({ label, text, className = "" }: MetricHelpTipProp
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`查看${label}说明`}
-        className="focus-ring inline-flex min-h-10 min-w-10 -my-2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-secondary hover:text-text-primary"
+        className="focus-ring inline-flex min-h-11 min-w-11 lg:min-h-10 lg:min-w-10 -my-2 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-overlay hover:text-text-primary"
       >
         <HelpCircle className="size-3.5" aria-hidden="true" />
       </button>
       {open ? (
         <span
           role="note"
-          className="mt-1.5 block rounded-lg border border-border-subtle bg-surface-overlay px-2.5 py-1.5 text-caption1 font-normal leading-relaxed text-text-secondary"
+          className="mt-1.5 block rounded-lg bg-surface-overlay px-2.5 py-1.5 text-caption1 font-normal leading-relaxed text-text-secondary"
         >
           {text}
         </span>

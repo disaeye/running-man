@@ -2,91 +2,120 @@
 
 import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
+import { cn } from "@shared/lib/utils";
 
 export interface PageHeaderProps {
-  /** The page's only `<h1>`. */
-  title: ReactNode;
-  /** One caption line above the title: the period, range or day it covers. */
-  meta?: ReactNode;
-  description?: ReactNode;
-  action?: ReactNode;
-  back?: boolean;
-  onBack?: () => void;
-  /** Content that opens the page under the title row, e.g. a reading strip. */
-  children?: ReactNode;
-  className?: string;
+  readonly title: ReactNode;
+  /** 可选日期或区间上下文说明，不用于装饰性眉标。 */
+  readonly meta?: ReactNode;
+  readonly description?: ReactNode;
+  /** 置于标题右侧的内联分段切换槽（例如 周历 | 月历 | 记录）。 */
+  readonly inlineControl?: ReactNode;
+  readonly action?: ReactNode;
+  readonly back?: boolean;
+  readonly onBack?: () => void;
+  readonly children?: ReactNode;
+  readonly className?: string;
 }
 
 /**
- * The opening block of every dashboard page.
- *
- * On a phone the title, the meta line and the controls stack in reading order
- * and the controls take the full width, so a page never ends its header with
- * controls floating at the right edge of a wrapped row. From `sm` up the title
- * and the controls share one row, controls right-aligned.
+ * 全站统一页头锚点栏：左侧主标题 + 可选内联切换，右侧操作区。
  */
 export function PageHeader({
   title,
   meta,
   description,
+  inlineControl,
   action,
   back = false,
   onBack,
   children,
   className = "",
 }: PageHeaderProps) {
+  const hasControls = Boolean(inlineControl || action);
+  const heading = (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      <h1
+        data-page-title
+        className="min-w-0 shrink-0 break-words text-title2 font-semibold leading-snug tracking-tight text-text-primary sm:text-display-sm"
+      >
+        {title}
+      </h1>
+      {meta ? (
+        <span className="text-caption1 font-normal text-text-muted">{meta}</span>
+      ) : null}
+    </div>
+  );
+
   return (
-    <header className={`space-y-2 ${className}`.trim()}>
-      {meta ? <p className="text-caption1 text-text-muted">{meta}</p> : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-1 items-start gap-1 max-sm:w-full">
-          {back ? (
-            <button type="button" onClick={onBack} aria-label="返回" className="focus-ring tactile -ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-active">
-              <ChevronLeft className="h-5 w-5" />
+    <header className={cn("space-y-2 border-b border-border-subtle pb-3", className)}>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        {back ? (
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="返回"
+              className="focus-ring tactile -ml-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-overlay text-text-secondary hover:bg-surface-active hover:text-text-primary lg:min-h-10 lg:min-w-10"
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
-          ) : null}
-          <h1
-            data-page-title
-            className="min-w-0 break-words text-title1 font-semibold leading-tight tracking-tight text-text-primary sm:text-display-sm"
-          >
-            {title}
-          </h1>
-          {description ? (
-            <p className="text-body leading-relaxed text-text-secondary">{description}</p>
-          ) : null}
-        </div>
-        {action ? (
-          <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap">
-            {action}
+            {heading}
+          </div>
+        ) : (
+          heading
+        )}
+        {hasControls ? (
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-1 sm:flex-nowrap sm:justify-end">
+            {inlineControl ? (
+              <div className="w-full sm:mr-auto sm:w-auto">{inlineControl}</div>
+            ) : null}
+            {action ? (
+              <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap">
+                {action}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
+      {description ? (
+        <p className="text-subheadline leading-relaxed text-text-secondary">{description}</p>
+      ) : null}
       {children ? <div className="pt-1">{children}</div> : null}
     </header>
   );
 }
 
 /**
- * 标准驾驶舱页面容器原语：统一顶栏标题/眉标/返回与右侧操作槽。
+ * 标准工作区页面容器：统一顶栏 + 纵向 16px 栅格节奏。
  */
 export function Page({
   title,
-  eyebrow,
+  meta,
+  inlineControl,
   right,
   back,
   onBack,
   children,
 }: {
-  title: string;
-  eyebrow?: ReactNode;
-  right?: ReactNode;
-  back?: boolean;
-  onBack?: () => void;
-  children: ReactNode;
+  readonly title: ReactNode;
+  readonly meta?: ReactNode;
+  readonly inlineControl?: ReactNode;
+  readonly right?: ReactNode;
+  readonly back?: boolean;
+  readonly onBack?: () => void;
+  readonly children: ReactNode;
 }) {
   return (
     <div className="page-stack">
-      <PageHeader title={title} meta={eyebrow} action={right} back={back} onBack={onBack} className="mb-2 border-b border-border-subtle pb-3" />
+      <PageHeader
+        title={title}
+        meta={meta}
+        inlineControl={inlineControl}
+        action={right}
+        back={back}
+        onBack={onBack}
+      />
       <div className="space-y-4">{children}</div>
     </div>
   );

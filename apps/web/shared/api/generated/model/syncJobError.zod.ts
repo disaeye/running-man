@@ -8,8 +8,9 @@ import { z as zod } from 'zod';
 
 export const SyncJobError = zod.object({
   "activity_id": zod.string(),
+  "kind": zod.union([zod.string(),zod.null()]).optional(),
   "message": zod.string()
-}).describe('One activity whose streams could not be fetched, for the retry action.')
+}).describe('One item a sync phase could not finish, tagged with the phase for the retry.')
 
 export type SyncJobError = zod.input<typeof SyncJobError>;
 export type SyncJobErrorOutput = zod.output<typeof SyncJobError>;

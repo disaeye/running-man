@@ -6,18 +6,32 @@
  */
 import { z as zod } from 'zod';
 
+export const exerciseLibraryItemIsUnilateralDefault = false;
+export const exerciseLibraryItemMetricModeDefault = `weight_reps`;
+export const exerciseLibraryItemRunnerTierDefault = `general`;
 export const ExerciseLibraryItem = zod.object({
+  "body_part": zod.union([zod.string(),zod.null()]).optional(),
   "category": zod.string(),
   "common_mistakes": zod.union([zod.string(),zod.null()]).optional(),
   "difficulty": zod.union([zod.string(),zod.null()]).optional(),
   "equipment": zod.union([zod.string(),zod.null()]).optional(),
+  "external_id": zod.union([zod.string(),zod.null()]).optional(),
+  "gif_url": zod.union([zod.string(),zod.null()]).optional(),
   "id": zod.number(),
+  "instruction_steps": zod.union([zod.array(zod.string()),zod.null()]).optional(),
   "instructions": zod.union([zod.string(),zod.null()]).optional(),
+  "is_unilateral": zod.boolean().default(exerciseLibraryItemIsUnilateralDefault),
+  "media_attribution": zod.union([zod.string(),zod.null()]).optional(),
+  "metric_mode": zod.string().default(exerciseLibraryItemMetricModeDefault),
   "movement_pattern": zod.union([zod.string(),zod.null()]).optional(),
   "name_cn": zod.string(),
   "name_en": zod.string(),
   "primary_muscles": zod.array(zod.string()),
-  "secondary_muscles": zod.union([zod.array(zod.string()),zod.null()]).optional()
+  "runner_chain": zod.union([zod.string(),zod.null()]).optional(),
+  "runner_tier": zod.string().default(exerciseLibraryItemRunnerTierDefault),
+  "secondary_muscles": zod.union([zod.array(zod.string()),zod.null()]).optional(),
+  "target_muscle": zod.union([zod.string(),zod.null()]).optional(),
+  "thumb_url": zod.union([zod.string(),zod.null()]).optional()
 })
 
 export type ExerciseLibraryItem = zod.input<typeof ExerciseLibraryItem>;

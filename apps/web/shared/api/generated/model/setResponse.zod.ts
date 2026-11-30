@@ -6,12 +6,15 @@
  */
 import { z as zod } from 'zod';
 
+export const setResponseIsPerSideDefault = false;
 export const SetResponse = zod.object({
   "athlete_id": zod.uuid(),
   "completed": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true}),
+  "duration_s": zod.union([zod.number(),zod.null()]).optional(),
   "estimated_1rm_kg": zod.union([zod.number(),zod.null()]).optional(),
   "id": zod.number(),
+  "is_per_side": zod.boolean().default(setResponseIsPerSideDefault),
   "reps": zod.number(),
   "rest_seconds": zod.union([zod.number(),zod.null()]).optional(),
   "rpe": zod.union([zod.number(),zod.null()]).optional(),

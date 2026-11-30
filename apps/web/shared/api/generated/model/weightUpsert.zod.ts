@@ -6,10 +6,16 @@
  */
 import { z as zod } from 'zod';
 
+export const weightUpsertBodyFatPctOneMax = 80;
+
+export const weightUpsertWeightKgExclusiveMin = 0;
+export const weightUpsertWeightKgMax = 500;
+
+
 export const WeightUpsert = zod.object({
-  "body_fat_pct": zod.union([zod.number(),zod.null()]).optional(),
+  "body_fat_pct": zod.union([zod.number().min(1).max(weightUpsertBodyFatPctOneMax),zod.null()]).optional(),
   "date": zod.iso.date(),
-  "weight_kg": zod.number()
+  "weight_kg": zod.number().gt(weightUpsertWeightKgExclusiveMin).max(weightUpsertWeightKgMax)
 })
 
 export type WeightUpsert = zod.input<typeof WeightUpsert>;

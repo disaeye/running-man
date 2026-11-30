@@ -6,6 +6,7 @@ import { cn } from "@shared/lib/utils";
 interface CheckboxProps {
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
+  readonly ariaLabel?: string;
   readonly className?: string;
 }
 
@@ -18,13 +19,14 @@ interface CheckboxProps {
  * control unpainted without hiding it: the square and the tick are siblings,
  * so the visual stays 20px while the target stays 40px.
  */
-export function Checkbox({ checked, onChange, className }: CheckboxProps) {
+export function Checkbox({ checked, onChange, ariaLabel, className }: CheckboxProps) {
   return (
     <span className={cn("relative inline-grid size-10 shrink-0 place-items-center", className)}>
       <input
         type="checkbox"
         data-slot="checkbox"
         checked={checked}
+        aria-label={ariaLabel}
         onChange={(event) => onChange(event.target.checked)}
         className="focus-ring peer absolute inset-0 size-full cursor-pointer appearance-none"
       />
