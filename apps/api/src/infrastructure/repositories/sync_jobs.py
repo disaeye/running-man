@@ -10,6 +10,7 @@ from infrastructure.repositories.sync_job_records import (
     _COLUMNS,
     MAX_STORED_ERRORS,
     _job_row,
+    connection_replaced,
     finish_job,
     is_cancel_requested,
     load_job,
@@ -28,6 +29,7 @@ __all__ = [
     "JobProgress",
     "SyncJobRepo",
     "_job_row",
+    "connection_replaced",
     "finish_job",
     "is_cancel_requested",
     "load_job",
@@ -57,15 +59,23 @@ class SyncJobRepo:
     ) -> dict[str, object]:
         """Insert a queued job. Fails on unique index if active job exists."""
         async with _connect() as conn, conn.cursor() as cur:
+            # The job remembers the connection generation it was created under,
+            # or NULL when the athlete has no integration row for the source.
             _ = await cur.execute(
                 f"""
                 INSERT INTO integration_sync_jobs (
                     athlete_id, source, kind, trigger, window_start, window_end,
-                    windows_total, status
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, 'queued')
+                    windows_total, status, connection_generation
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 'queued',
+                        (SELECT u.connection_generation FROM user_integrations u
+                         WHERE u.athlete_id = %s AND u.source = %s))
                 RETURNING {_COLUMNS}
                 """,
-                (athlete_id, source, kind, trigger, window_start, window_end, windows_total),
+                (
+                    athlete_id, source, kind, trigger, window_start, window_end,
+                    windows_total, athlete_id, source,
+                ),
             )
             row = await cur.fetchone()
         assert row is not None

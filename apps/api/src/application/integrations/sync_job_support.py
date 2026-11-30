@@ -13,6 +13,8 @@ from uuid import UUID
 import httpx
 from psycopg import Connection
 
+from application.computation.invalidation import record_invalidation_sync
+from domain.derived_scopes import ACTIVITY_CHANGE_SCOPES, DerivedScope
 from infrastructure.repositories import sync_jobs
 from infrastructure.repositories.sync_jobs_types import (
     JobProgress,
@@ -28,11 +30,26 @@ class SyncCancelledError(Exception):
     """Raised at a phase boundary after the athlete asked to stop the job."""
 
 
-def progress(conn: Connection, job_id: UUID, value: JobProgress) -> None:
+class ConnectionReplacedError(Exception):
+    """Raised at a phase boundary after the connection was connected again."""
+
+
+def progress(
+    conn: Connection,
+    job_id: UUID,
+    value: JobProgress,
+    *,
+    athlete_id: str | None = None,
+    scopes: frozenset[DerivedScope] = ACTIVITY_CHANGE_SCOPES,
+) -> None:
+    if athlete_id is not None:
+        record_invalidation_sync(conn, UUID(athlete_id), scopes, "sync")
     sync_jobs.update_progress(conn, job_id, value)
     conn.commit()
     if sync_jobs.is_cancel_requested(conn, job_id):
         raise SyncCancelledError()
+    if sync_jobs.connection_replaced(conn, job_id):
+        raise ConnectionReplacedError()
 
 
 def set_job_window(conn: Connection, job_id: UUID, start: date, end: date) -> None:
@@ -46,9 +63,10 @@ def set_job_window(conn: Connection, job_id: UUID, start: date, end: date) -> No
 
 
 class StreamReporter:
-    def __init__(self, conn: Connection, job_id: UUID) -> None:
+    def __init__(self, conn: Connection, job_id: UUID, athlete_id: str) -> None:
         self._conn = conn
         self._job_id = job_id
+        self._athlete_id = athlete_id
         self._seen = 0
         self._pending = 0
 
@@ -62,6 +80,9 @@ class StreamReporter:
             self._conn,
             self._job_id,
             JobProgress(phase="streams", streams_inserted=self._pending),
+            # Incremental sync can have uncommitted summaries and ghost deletes
+            # before this first stream checkpoint, even if no stream was added.
+            athlete_id=self._athlete_id,
         )
         self._pending = 0
 
@@ -87,7 +108,11 @@ async def run_weather_phase(
             result = fetch_for_activity(conn, row, client)
             if result.error is not None:
                 failed += 1
-                errors.append({"activity_id": result.activity_id, "message": result.error})
+                errors.append({
+                    "activity_id": result.activity_id,
+                    "message": result.error,
+                    "kind": "weather",
+                })
             elif result.written:
                 written += 1
     conn.commit()

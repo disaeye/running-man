@@ -15,6 +15,8 @@ from uuid import UUID
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
+
 # 一周有七天。
 WEEK_DAYS: Final = 7
 
@@ -24,27 +26,51 @@ async def week_sessions(
     athlete_id: UUID,
     week_start: date,
     week_end: date,
+    goal_id: UUID | None = None,
 ) -> list[dict[str, object]]:
     """The planned sessions of one week, as plain dicts.
 
     The prescription is returned whole: the page reads its pace range and its
     duration from it, and the adjustment flow rewrites it.
+
+    ``goal_id`` narrows the week to one goal: the sessions that goal owns, plus
+    the sessions the athlete created without a goal. Another goal's sessions
+    are not part of this goal's plan, so the plan page must not report them
+    as this goal's week.
+
+    A session whose goal ended is not part of the plan any more, so it does
+    not appear here.
     """
+    goal_filter = (
+        "(session.plan_goal_id = %s OR session.plan_goal_id IS NULL)"
+        if goal_id is not None
+        else "TRUE"
+    )
     async with conn.cursor() as cur:
         _ = await cur.execute(
-            """
+            f"""
             SELECT event_id, start_time,
                    (start_time AT TIME ZONE (SELECT timezone FROM athletes WHERE id = %s))::date
                        AS local_date,
                    name, training_type, predicted_tss,
                    predicted_distance_m, workout_prescription, done
-            FROM training_calendar
-            WHERE athlete_id = %s AND status <> 'deleted'
-              AND (start_time AT TIME ZONE (SELECT timezone FROM athletes WHERE id = %s))::date
+            FROM training_calendar AS session
+            WHERE session.athlete_id = %s AND session.status <> 'deleted'
+              AND (session.start_time AT TIME ZONE (
+                       SELECT timezone FROM athletes WHERE id = %s))::date
                   BETWEEN %s AND %s
-            ORDER BY start_time
+              AND {goal_filter}
+              AND {IN_PLAN_PREDICATE}
+            ORDER BY session.start_time
             """,
-            (athlete_id, athlete_id, athlete_id, week_start, week_end),
+            (
+                athlete_id,
+                athlete_id,
+                athlete_id,
+                week_start,
+                week_end,
+                *([goal_id] if goal_id is not None else []),
+            ),
         )
         rows = await cur.fetchall()
 

@@ -8,6 +8,7 @@ from typing import Any, cast
 import psycopg
 from psycopg.types.json import Jsonb
 
+from infrastructure.integrations.intervals.sync_laps import upstream_activity_id
 from infrastructure.integrations.intervals.sync_types import (
     ActivityIntervalsClient,
     IntervalProgress,
@@ -52,7 +53,8 @@ async def sync_activity_intervals(
     errors: list[IntervalSyncError] = []
     for activity_id in activity_ids:
         try:
-            remote = await client.get_activity(activity_id, intervals=True)
+            remote_id = upstream_activity_id(conn, athlete_id, activity_id)
+            remote = await client.get_activity(remote_id, intervals=True)
             payload = interval_payload(remote)
             with conn.cursor() as cur:
                 cur.execute(

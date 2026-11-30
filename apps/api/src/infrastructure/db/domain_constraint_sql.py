@@ -65,7 +65,13 @@ ALTER TABLE workout_sets
 
 ALTER TABLE training_calendar
     ADD CONSTRAINT ck_training_calendar_status
-        CHECK (status IN ('planned', 'completed', 'skipped', 'deleted')) NOT VALID;
+        CHECK (status IN ('planned', 'completed', 'skipped', 'cancelled', 'deleted')) NOT VALID;
+ALTER TABLE training_calendar
+    ADD CONSTRAINT ck_training_calendar_deleted_by
+        CHECK (
+            deleted_by IS NULL
+            OR deleted_by IN ('user', 'system', 'goal_terminated')
+        ) NOT VALID;
 ALTER TABLE goals
     ADD CONSTRAINT ck_goals_status
         CHECK (status IN ('active', 'achieved', 'abandoned')) NOT VALID;

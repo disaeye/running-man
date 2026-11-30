@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from contextlib import nullcontext
 from uuid import UUID
+
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
 
 from infrastructure.db.pool import ConnectionContext, get_pool
 
@@ -45,15 +49,36 @@ class UserIntegrationRepo:
         self, athlete_id: UUID, source: str, data: dict[str, object]
     ) -> dict[str, object]:
         credentials = _json(data.get("credentials"))
-        settings = _json(data.get("settings", {}))
+        # An absent ``settings`` keeps what is stored: refreshing the credentials
+        # must not switch the athlete's sync choices back to their defaults.
+        settings = _json(data["settings"]) if "settings" in data else None
         connected = bool(data.get("connected", True))
+        # Connecting again starts a new connection generation. A job created
+        # under the previous one stops at its next boundary afterwards.
+        statement = _CONNECT_SQL if data.get("bump_generation") else _UPSERT_SQL
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
-                _UPSERT_SQL, (athlete_id, source, connected, credentials, settings)
+                statement, (athlete_id, source, connected, credentials, settings)
             )
             row = await cur.fetchone()
         assert row is not None
         return dict(row)
+
+    async def clear_running(
+        self, athlete_id: UUID, source: str, job_id: UUID, reason: str | None
+    ) -> bool:
+        """End the ``running`` marker a replaced job left, when the row is still its own."""
+        async with _connect() as conn, conn.cursor() as cur:
+            _ = await cur.execute(
+                """
+                UPDATE user_integrations
+                SET last_sync_status = 'cancelled', last_sync_error = %s, updated_at = now()
+                WHERE athlete_id = %s AND source = %s AND last_sync_status = 'running'
+                  AND last_sync_detail->>'job_id' = %s
+                """,
+                (reason, athlete_id, source, str(job_id)),
+            )
+            return cur.rowcount > 0
 
     async def delete(self, athlete_id: UUID, source: str) -> bool:
         async with _connect() as conn, conn.cursor() as cur:
@@ -80,8 +105,15 @@ class UserIntegrationRepo:
             row = await cur.fetchone()
             return dict(row) if row else None
 
-    async def clear_sync_state(self, athlete_id: UUID, source: str | None = None) -> int:
-        async with _connect() as conn, conn.cursor() as cur:
+    async def clear_sync_state(
+        self,
+        athlete_id: UUID,
+        source: str | None = None,
+        *,
+        conn: AsyncConnection[DictRow] | None = None,
+    ) -> int:
+        context = nullcontext(conn) if conn is not None else _connect()
+        async with context as connection, connection.cursor() as cur:
             if source is None:
                 _ = await cur.execute(_CLEAR_SYNC_ALL_SQL, (athlete_id,))
             else:
@@ -105,7 +137,21 @@ VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, now())
 ON CONFLICT (athlete_id, source) DO UPDATE SET
     connected = EXCLUDED.connected,
     credentials = EXCLUDED.credentials,
-    settings = COALESCE(EXCLUDED.settings, user_integrations.settings),
+    settings = COALESCE(NULLIF(EXCLUDED.settings, '{}'), user_integrations.settings),
+    last_sync_error = NULL,
+    updated_at = now()
+RETURNING id, athlete_id, source, connected, credentials, settings, last_sync_at,
+          last_sync_status, last_sync_error, last_sync_detail, created_at, updated_at
+"""
+
+_CONNECT_SQL = """
+INSERT INTO user_integrations (athlete_id, source, connected, credentials, settings, updated_at)
+VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, now())
+ON CONFLICT (athlete_id, source) DO UPDATE SET
+    connected = EXCLUDED.connected,
+    credentials = EXCLUDED.credentials,
+    settings = COALESCE(NULLIF(EXCLUDED.settings, '{}'), user_integrations.settings),
+    connection_generation = user_integrations.connection_generation + 1,
     last_sync_error = NULL,
     updated_at = now()
 RETURNING id, athlete_id, source, connected, credentials, settings, last_sync_at,

@@ -5,11 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 
-from application.run_classification.persistence import (
-    persist_classifications,
-    read_classifications,
-)
-from application.run_classification.service import classify_activities
+from application.run_classification.persistence import read_classifications
+from application.run_classification.service import recompute_session_classifications
 from domain.run_classification.schema import ALGORITHM_VERSION
 from infrastructure.auth.models import Athlete
 from infrastructure.db.pool import get_pool
@@ -75,12 +72,11 @@ async def recompute_classifications(
 ) -> RecomputeResponse:
     athlete_id = UUID(str(athlete.id))
     async with get_pool().connection() as conn:
-        results = await classify_activities(conn, athlete_id)
-        persisted = await persist_classifications(conn, athlete_id, results)
+        persisted = await recompute_session_classifications(conn, athlete_id)
         await conn.commit()
     return RecomputeResponse(
         athlete_id=str(athlete.id),
-        activity_count=len(results),
+        activity_count=persisted,
         persisted_count=persisted,
         algorithm_version=ALGORITHM_VERSION,
         computed_at=datetime.now(UTC),

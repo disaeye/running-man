@@ -1,14 +1,9 @@
 from __future__ import annotations
 
-import json
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from psycopg import AsyncConnection
-from psycopg.rows import DictRow
-
-from domain.workout.periodization import Phase
 from domain.workout.plan_evidence import plan_science_payload, work_quality_target
 from domain.workout.plan_generator import PlannedDay
 from domain.workout.prescription import session_distance_m
@@ -118,130 +113,4 @@ def race_event_record(
     }
 
 
-async def replace_future_generated_plan(
-    athlete_id: UUID,
-    goal_id: UUID,
-    now: datetime,
-    today: date,
-    events: list[dict[str, object]],
-    db_conn: AsyncConnection[DictRow],
-) -> None:
-    async with db_conn.cursor() as cur:
-        replacement_ids = [str(event["event_id"]) for event in events]
-        if replacement_ids:
-            _ = await cur.execute(
-                "UPDATE training_calendar SET status = 'deleted' "
-                "WHERE athlete_id = %s AND plan_goal_id = %s AND plan_source = 'generator' "
-                "AND athlete_edited = false AND done = false AND status = 'planned' "
-                "AND start_time > %s AND event_id <> ALL(%s)",
-                (athlete_id, goal_id, now, replacement_ids),
-            )
-        else:
-            _ = await cur.execute(
-                "UPDATE training_calendar SET status = 'deleted' "
-                "WHERE athlete_id = %s AND plan_goal_id = %s AND plan_source = 'generator' "
-                "AND athlete_edited = false AND done = false AND status = 'planned' "
-                "AND start_time > %s",
-                (athlete_id, goal_id, now),
-            )
-        _ = await cur.execute(
-            "UPDATE training_phases SET end_date = %s "
-            "WHERE athlete_id = %s AND goal_id = %s "
-            "AND start_date < %s AND end_date >= %s",
-            (today - timedelta(days=1), athlete_id, goal_id, today, today),
-        )
-        _ = await cur.execute(
-            "DELETE FROM training_phases WHERE athlete_id = %s AND goal_id = %s "
-            "AND start_date >= %s",
-            (athlete_id, goal_id, today),
-        )
-
-
-async def insert_phases(
-    athlete_id: UUID,
-    goal_id: UUID,
-    phases: list[Phase],
-    today: date,
-    db_conn: AsyncConnection[DictRow],
-) -> None:
-    query = """
-    INSERT INTO training_phases (
-        athlete_id, goal_id, name, start_date, end_date, target_weekly_tss,
-        target_weekly_distance_m
-    ) VALUES (%s, %s, %s, %s, %s, NULL, %s)
-    """
-    async with db_conn.cursor() as cur:
-        for phase in phases:
-            if phase.end_date < today:
-                continue
-            _ = await cur.execute(
-                query,
-                (
-                    athlete_id,
-                    goal_id,
-                    phase.name,
-                    max(phase.start_date, today),
-                    phase.end_date,
-                    phase.target_weekly_distance_m,
-                ),
-            )
-
-
-async def insert_events(
-    events: list[dict[str, object]],
-    db_conn: AsyncConnection[DictRow],
-    revision_id: UUID | None = None,
-) -> int:
-    query = """
-    INSERT INTO training_calendar (
-        event_id, athlete_id, start_time, category, sport_type, name, predicted_tss,
-        predicted_distance_m, status, done, plan_goal_id, plan_source, training_type,
-        workout_prescription, athlete_edited, revision_id
-    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'planned', false, %s, %s, %s, %s::jsonb, false, %s)
-    ON CONFLICT (event_id) DO UPDATE SET
-        start_time = EXCLUDED.start_time,
-        sport_type = EXCLUDED.sport_type,
-        name = EXCLUDED.name,
-        predicted_tss = EXCLUDED.predicted_tss,
-        predicted_distance_m = EXCLUDED.predicted_distance_m,
-        category = EXCLUDED.category,
-        plan_goal_id = EXCLUDED.plan_goal_id,
-        plan_source = EXCLUDED.plan_source,
-        training_type = EXCLUDED.training_type,
-        workout_prescription = EXCLUDED.workout_prescription,
-        revision_id = EXCLUDED.revision_id,
-        status = 'planned'
-    WHERE training_calendar.athlete_id = EXCLUDED.athlete_id
-      AND training_calendar.plan_goal_id = EXCLUDED.plan_goal_id
-      AND training_calendar.plan_source = 'generator'
-      AND training_calendar.status = 'planned'
-      AND training_calendar.athlete_edited = false
-      AND training_calendar.done = false
-      AND training_calendar.start_time > now()
-    """
-    inserted = 0
-    async with db_conn.cursor() as cur:
-        for event in events:
-            _ = await cur.execute(
-                query,
-                (
-                    event["event_id"],
-                    event["athlete_id"],
-                    event["start_time"],
-                    event.get("category", "workout"),
-                    event["sport_type"],
-                    event["name"],
-                    event["predicted_tss"],
-                    event.get("predicted_distance_m"),
-                    event["plan_goal_id"],
-                    event["plan_source"],
-                    event["training_type"],
-                    json.dumps(event["workout_prescription"], ensure_ascii=True),
-                    revision_id,
-                ),
-            )
-            inserted += cur.rowcount
-    return inserted
-
-
-# affected_dates 与 phase_preview 已移至 plan_events.py。
+# 计划写入（替换、阶段、课表）已移至 plan_writes.py。

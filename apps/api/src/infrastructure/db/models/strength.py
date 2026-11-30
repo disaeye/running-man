@@ -18,6 +18,18 @@ class ExerciseLibrary(Base):
     instructions = Column(Text, nullable=True)
     common_mistakes = Column(Text, nullable=True)
     difficulty = Column(Text, nullable=True, server_default="intermediate")
+    external_id = Column(Text, nullable=True)
+    body_part = Column(Text, nullable=True)
+    target_muscle = Column(Text, nullable=True)
+    instruction_steps: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    runner_tier = Column(Text, nullable=False, server_default="general")
+    runner_chain = Column(Text, nullable=True)
+    metric_mode = Column(Text, nullable=False, server_default="weight_reps")
+    is_unilateral = Column(Boolean, nullable=False, server_default=text("false"))
+    thumb_path = Column(Text, nullable=True)
+    gif_path = Column(Text, nullable=True)
+    media_attribution = Column(Text, nullable=True)
+    dataset_source = Column(Text, nullable=False, server_default="builtin")
 
 
 class WorkoutExercise(Base):
@@ -60,4 +72,6 @@ class WorkoutSet(Base):
     rest_seconds = Column(Integer, nullable=True)
     completed = Column(Boolean, nullable=True, server_default=text("true"))
     estimated_1rm_kg = Column(Numeric(6, 2), nullable=True)
+    duration_s = Column(Integer, nullable=True)
+    is_per_side = Column(Boolean, nullable=False, server_default=text("false"))
     created_at = Column(TIMESTAMP(timezone=True), nullable=True, server_default=text("now()"))

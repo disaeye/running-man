@@ -23,6 +23,10 @@ from infrastructure.repositories.integrations import UserIntegrationRepo
 
 logger = logging.getLogger(__name__)
 
+
+class SyncBusyError(RuntimeError):
+    """Another sync for the athlete is already queued or running."""
+
 _INTEGRATION_SOURCE = "intervals_icu"
 
 
@@ -34,8 +38,8 @@ async def sync_activities_incremental(athlete_id: str | None, activity_id: str |
     to satisfy :data:`application.webhooks.handler.SyncFn`.
 
     Returns silently when the athlete has no connected ``intervals_icu``
-    integration, when ``athlete_id`` is missing / not a UUID, or when another
-    sync for the same athlete is already queued or running.
+    integration or when ``athlete_id`` is missing / not a UUID. Raises
+    :class:`SyncBusyError` when another sync is already queued or running.
     """
     _ = activity_id
     athlete_uuid = _parse_uuid(athlete_id)
@@ -50,9 +54,11 @@ async def sync_activities_incremental(athlete_id: str | None, activity_id: str |
         job = await create_sync_job(
             athlete_uuid, _INTEGRATION_SOURCE, "incremental", "webhook"
         )
-    except psycopg.errors.UniqueViolation:
-        logger.info("同步任务已在运行，跳过 webhook 触发 athlete=%s", athlete_uuid)
-        return
+    except psycopg.errors.UniqueViolation as error:
+        # The delivery must not be consumed while the running job may still
+        # pick the activity up: it stays claimable until the job has finished.
+        logger.info("同步任务已在运行，webhook 投递等待重领 athlete=%s", athlete_uuid)
+        raise SyncBusyError(f"sync already active for athlete {athlete_uuid}") from error
     _ = await run_sync_job(
         UUID(str(job["id"])), athlete_uuid, _INTEGRATION_SOURCE, credentials
     )

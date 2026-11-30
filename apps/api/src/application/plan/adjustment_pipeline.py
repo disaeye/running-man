@@ -15,8 +15,9 @@ from psycopg.rows import DictRow
 from domain.insights.load_adjustment import detect_adjustment
 from domain.time import today_in_zone
 from infrastructure.db.pool import get_pool, open_pool
+from infrastructure.repositories.plan_adjustment_inputs import detection_inputs
 from infrastructure.repositories.plan_adjustments import PlanAdjustmentRepo
-from presentation.api.plan_adjustment_inputs import detection_inputs
+from infrastructure.repositories.session_effectiveness import PENDING_IN_PLAN_PREDICATE
 from presentation.api.plan_adjustment_rules import scaled_prescription
 
 # 只看未来两天内的课：更远的课离执行还远，等更近的读数更可靠。
@@ -24,15 +25,16 @@ LOOKAHEAD: Final = timedelta(hours=48)
 # 单次检测最多处理的课数，保证查询有界。
 MAX_EVENTS: Final = 7
 
-_FUTURE_EVENTS_SQL = """
+_FUTURE_EVENTS_SQL = f"""
 SELECT event_id, workout_prescription
-FROM training_calendar
-WHERE athlete_id = %s
-  AND status = 'planned'
-  AND done = false
-  AND training_type IN ('easy', 'recovery', 'long', 'tempo', 'intervals')
-  AND start_time BETWEEN %s AND %s
-ORDER BY start_time
+FROM training_calendar AS session
+WHERE session.athlete_id = %s
+  AND session.status = 'planned'
+  AND session.done = false
+  AND session.training_type IN ('easy', 'recovery', 'long', 'tempo', 'intervals')
+  AND session.start_time BETWEEN %s AND %s
+  AND {PENDING_IN_PLAN_PREDICATE}
+ORDER BY session.start_time
 LIMIT %s
 """
 

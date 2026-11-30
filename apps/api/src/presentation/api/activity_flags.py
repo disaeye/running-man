@@ -18,15 +18,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict
 
-from application.activities.ignore import (
+from application.activities.changes import (
     ActivityNotFoundError,
-    list_ignored,
-    list_trashed,
-    restore,
     set_ignored,
     set_ignored_bulk,
+    set_race_flag,
+    soft_delete_activity,
 )
-from application.computation.orchestration import enqueue_activity_recompute
+from application.activities.changes import (
+    restore_activity as restore_soft_deleted,
+)
+from application.activities.ignore import list_ignored, list_trashed
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.activity import ActivityRepo
 from presentation.api.activities import get_activity_repo
@@ -59,11 +61,11 @@ async def update_race_flag(
     activity_id: str,
     payload: RaceFlagUpdate,
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
-    repo: Annotated[ActivityRepo, Depends(get_activity_repo)],
 ) -> RaceFlagResponse:
-    updated = await repo.set_race(athlete.id, activity_id, payload.is_race)
-    if not updated:
-        raise NotFoundError("activity not found")
+    try:
+        await set_race_flag(athlete.id, activity_id, payload.is_race)
+    except ActivityNotFoundError as error:
+        raise NotFoundError("activity not found") from error
     return RaceFlagResponse(activity_id=activity_id, is_race=payload.is_race)
 
 
@@ -94,14 +96,18 @@ async def delete_activity(
     The athlete can restore it and the sync will not re-import it. Derived
     numbers exclude it immediately (they read ``activity_compute``).
     """
-    soft_deleted = await repo.soft_delete(athlete.id, activity_id)
-    if not soft_deleted:
+    # 软删除与「哪些派生数字失效」在同一事务里登记：活动已经退出统计，
+    # 负荷、PMC、分类、目标进度和调整建议都不能再按旧的样子留着。
+    try:
+        await soft_delete_activity(athlete.id, activity_id)
+    except ActivityNotFoundError as error:
         if await repo.exists(activity_id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail="activity belongs to another athlete"
-            )
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="activity not found")
-    await enqueue_activity_recompute(athlete.id, "delete:activity")
+            ) from error
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="activity not found"
+        ) from error
 
 
 @router.post("/{activity_id}/ignore", response_model=IgnoreResult)
@@ -132,17 +138,18 @@ async def restore_activity(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
 ) -> RestoreResult:
     """Undo a soft delete."""
-    if not await restore(athlete.id, activity_id):
+    try:
+        change = await restore_soft_deleted(athlete.id, activity_id)
+    except ActivityNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="activity is not in the trash",
-        )
-    generation = await enqueue_activity_recompute(athlete.id, "restore:activity")
+        ) from error
     return RestoreResult(
         activity_id=activity_id,
         deleted=False,
         recompute_status="queued",
-        recompute_generation=generation,
+        recompute_generation=change.generation,
     )
 
 
@@ -156,27 +163,24 @@ async def ignore_activities_bulk(
     Bulk ignoring is the common case: a sync tends to deliver a batch of walks
     or commutes together, and clearing them one at a time is tedious.
     """
-    updated = await set_ignored_bulk(athlete.id, payload.activity_ids, payload.ignored)
-    generation = await enqueue_activity_recompute(athlete.id, "ignore:bulk") if updated else None
+    change = await set_ignored_bulk(athlete.id, payload.activity_ids, payload.ignored)
+    updated = change.updated
     return BulkIgnoreResult(
         updated=updated,
         ignored=payload.ignored,
-        recompute_status="queued" if generation is not None else None,
-        recompute_generation=generation,
+        recompute_status="queued" if updated else None,
+        recompute_generation=change.generation if updated else None,
     )
 
 
 async def _set_ignored(athlete_id: UUID, activity_id: str, ignored: bool) -> IgnoreResult:
     try:
-        value = await set_ignored(athlete_id, activity_id, ignored)
+        change = await set_ignored(athlete_id, activity_id, ignored)
     except ActivityNotFoundError as error:
         raise NotFoundError("activity not found") from error
-    generation = await enqueue_activity_recompute(
-        athlete_id, "ignore:activity" if value else "unignore:activity"
-    )
     return IgnoreResult(
         activity_id=activity_id,
-        ignored=value,
+        ignored=bool(change.ignored),
         recompute_status="queued",
-        recompute_generation=generation,
+        recompute_generation=change.generation,
     )

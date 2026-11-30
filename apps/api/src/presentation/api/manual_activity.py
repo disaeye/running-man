@@ -8,10 +8,9 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from application.computation.orchestration import enqueue_activity_recompute
+from application.activities.manual import record_manual_activity
 from domain.ingestion import IngestionError, canonical_source, canonical_sport
 from infrastructure.auth.models import Athlete
-from infrastructure.repositories.activity import ActivityRepo
 from presentation.auth.deps import get_current_athlete
 
 router = APIRouter(prefix="/activities", tags=["activities"])
@@ -91,16 +90,16 @@ async def create_manual_activity(
     activity_id = f"manual:{uuid4()}"
     name = payload.name or "手动记录训练"
     raw = {"rpe": payload.rpe, "name": name, "manual": True}
-    repo = ActivityRepo()
     event_link = None
+    local_day = payload.start_time.astimezone(ZoneInfo(athlete.timezone)).date()
     if payload.event_id is not None:
         event_link = {
             "event_id": payload.event_id,
             "timezone": athlete.timezone,
-            "local_day": payload.start_time.astimezone(ZoneInfo(athlete.timezone)).date(),
+            "local_day": local_day,
         }
     try:
-        row = await repo.create_manual_activity(
+        change = await record_manual_activity(
             athlete.id,
             {
                 "activity_id": activity_id,
@@ -116,6 +115,7 @@ async def create_manual_activity(
                 "name": name,
                 "raw_data": raw,
             },
+            local_day,
             event_link,
         )
     except LookupError as exc:
@@ -123,7 +123,8 @@ async def create_manual_activity(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="计划训练不存在",
         ) from exc
-    generation = await _recompute(athlete.id)
+    row = change.row
+    generation = change.generation
     return ManualActivityResponse(
         activity_id=str(row["activity_id"]),
         start_time=cast(datetime, row["start_time"]),
@@ -170,7 +171,3 @@ def _validate_manual_activity(payload: ManualActivityCreate) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="最高心率低于平均心率",
         )
-
-
-async def _recompute(athlete_id: object) -> int:
-    return await enqueue_activity_recompute(athlete_id, "manual_activity")  # type: ignore[arg-type]

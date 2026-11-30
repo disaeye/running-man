@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+import asyncio
+from datetime import date, datetime, time, timedelta
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+
+from domain.generated.metrics import Metric
+from domain.metric_series import MetricSeriesGrain, MetricSeriesQuery
+from domain.time import today_in_zone
+from infrastructure.auth.models import Athlete
+from infrastructure.db.pool import get_pool
+from infrastructure.repositories.activity import ActivityRepo
+from infrastructure.repositories.activity_stats import ActivityStatsRepo
+from infrastructure.repositories.calendar import CalendarRepo
+from infrastructure.repositories.gear import GearRepo
+from infrastructure.repositories.goals import GoalsRepo
+from infrastructure.repositories.integrations import UserIntegrationRepo
+from infrastructure.repositories.metric_series import MetricSeriesRepo
+from infrastructure.repositories.pmc import PmcRepo
+from infrastructure.repositories.strength_kinetic_analytics import StrengthKineticAnalyticsRepo
+from infrastructure.repositories.wellness import WellnessRepo
+from presentation.api.activities import list_activities as read_activities
+from presentation.api.activity_stats import get_activity_stats
+from presentation.api.analytics_analysis_contracts import RacePredictionResponse
+from presentation.api.analytics_health_contracts import WellnessEntryResponse
+from presentation.api.athlete_grade import athlete_grade
+from presentation.api.athletes import me, threshold_history
+from presentation.api.calendar import list_events
+from presentation.api.coach_context import get_coach_context
+from presentation.api.gear import list_shoes
+from presentation.api.goals import list_goals
+from presentation.api.home_summary_schemas import (
+    DatedVo2maxResponse,
+    HomeCoachContextSummary,
+    HomeDataFreshnessSummary,
+    HomeIntegrationSummary,
+    HomeIntensityDistributionPoint,
+    HomeSummaryResponse,
+)
+from presentation.api.insights import (
+    get_intensity_distribution,
+    get_personal_records,
+    get_plan_quality,
+)
+from presentation.api.insights_ability import get_ability_current
+from presentation.api.integrations import get_integration
+from presentation.api.plan_adjustments import list_adjustments
+from presentation.api.plan_state import get_active_plan
+from presentation.api.pmc import get_pmc
+from presentation.api.race import _fetch_running_activities, get_effort_references, get_predict
+from presentation.api.strength_catalog import get_kinetic_chain_analytics
+from presentation.auth.deps import get_current_athlete
+
+router = APIRouter(prefix="/home", tags=["home"])
+
+
+async def _load_wellness_90d(
+    athlete_id: object, start: date, end: date
+) -> list[WellnessEntryResponse]:
+    rows = await WellnessRepo().list_range(UUID(str(athlete_id)), start, end)
+    return [WellnessEntryResponse.model_validate(row) for row in rows]
+
+
+async def _load_latest_vo2max(athlete_id: object, end: date) -> DatedVo2maxResponse | None:
+    records = await MetricSeriesRepo().fetch(
+        MetricSeriesQuery(
+            athlete_id=UUID(str(athlete_id)),
+            metric=Metric.VO2MAX,
+            grain=MetricSeriesGrain.DAILY,
+            start=date(1970, 1, 1),
+            end=end,
+            sport=None,
+        )
+    )
+    for row in reversed(records):
+        if row.value is not None:
+            return DatedVo2maxResponse(value=float(row.value), day=row.period)
+    return None
+
+
+@router.get("/summary", response_model=HomeSummaryResponse)
+async def get_home_summary(
+    athlete: Annotated[Athlete, Depends(get_current_athlete)],
+    target_day: Annotated[date | None, Query(alias="date")] = None,
+) -> HomeSummaryResponse:
+    target = target_day or today_in_zone(athlete.timezone)
+    start_90 = target - timedelta(days=89)
+    start_28 = target - timedelta(days=27)
+    dt_start = datetime.combine(target, time.min)
+    dt_end = datetime.combine(target, time.max)
+    pool = get_pool()
+
+    async def _predict() -> RacePredictionResponse:
+        run_acts, refs = await asyncio.gather(
+            _fetch_running_activities(athlete.id),
+            get_effort_references(athlete),
+        )
+        return await get_predict(run_acts, refs)
+
+    batch_a = asyncio.gather(
+        me(athlete),
+        athlete_grade(athlete),
+        get_activity_stats(None, None, None, athlete, ActivityStatsRepo()),
+        get_integration("intervals_icu", athlete, UserIntegrationRepo(), pool),
+        get_ability_current(athlete),
+        threshold_history(athlete),
+    )
+    batch_b = asyncio.gather(
+        get_personal_records(athlete, None),
+        get_coach_context(target, athlete, PmcRepo(), CalendarRepo(), pool),
+        _load_wellness_90d(athlete.id, start_90, target),
+        _load_latest_vo2max(athlete.id, target),
+        get_pmc(target - timedelta(days=13), target, None, athlete, PmcRepo()),
+        read_activities(target, target, athlete, ActivityRepo()),
+    )
+    batch_c = asyncio.gather(
+        list_events(dt_start, dt_end, athlete, CalendarRepo()),
+        get_intensity_distribution(athlete, start_28, target),
+        get_plan_quality(athlete, start_28, target),
+        get_kinetic_chain_analytics(athlete, StrengthKineticAnalyticsRepo(), 14),
+        list_goals(athlete, GoalsRepo()),
+        get_active_plan(athlete, None),
+    )
+    batch_d = asyncio.gather(
+        _predict(),
+        list_shoes(athlete, GearRepo()),
+        list_adjustments(athlete, None),
+    )
+
+    (
+        (profile, grade, lifetime, raw_integration, ability, thresholds),
+        (records, raw_coach, wellness_90d, latest_vo2max, pmc_14d, today_activities),
+        (today_events, raw_intensity_28d, plan_quality_28d, kinetic_chains_14d, goals, active_plan),
+        (prediction, shoes, adjustments),
+    ) = await asyncio.gather(batch_a, batch_b, batch_c, batch_d)
+
+    integration = HomeIntegrationSummary(
+        connected=raw_integration.connected,
+        last_sync_at=raw_integration.last_sync_at,
+        last_sync_status=raw_integration.last_sync_status,
+    )
+    coach_context = HomeCoachContextSummary(
+        data_freshness=HomeDataFreshnessSummary(
+            activities=raw_coach.data_freshness.get("activities"),
+            wellness=raw_coach.data_freshness.get("wellness"),
+        ),
+        recent_load=raw_coach.recent_load,
+        recovery_signals=raw_coach.recovery_signals,
+        plan_adherence=raw_coach.plan_adherence,
+        missing_data_caveats=raw_coach.missing_data_caveats,
+        recommendation=raw_coach.recommendation,
+        readiness=raw_coach.readiness,
+    )
+    intensity_28d = [
+        HomeIntensityDistributionPoint(
+            bucket=item.bucket,
+            zone_seconds=list(item.zone_seconds),
+            distribution_type=item.distribution_type,
+        )
+        for item in raw_intensity_28d
+    ]
+
+    return HomeSummaryResponse(
+        today=target,
+        profile=profile,
+        grade=grade,
+        lifetime=lifetime,
+        integration=integration,
+        ability=ability,
+        thresholds=thresholds,
+        records=records,
+        coach_context=coach_context,
+        wellness_90d=wellness_90d,
+        latest_vo2max=latest_vo2max,
+        pmc_14d=pmc_14d,
+        today_activities=today_activities,
+        today_events=today_events,
+        intensity_28d=intensity_28d,
+        plan_quality_28d=plan_quality_28d,
+        kinetic_chains_14d=kinetic_chains_14d,
+        goals=goals,
+        active_plan=active_plan,
+        prediction=prediction,
+        shoes=shoes,
+        adjustments=adjustments,
+    )

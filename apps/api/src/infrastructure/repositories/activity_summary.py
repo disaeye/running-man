@@ -1,9 +1,14 @@
 from collections.abc import Sequence
+from uuid import NAMESPACE_URL, uuid5
 
 import psycopg
 
 
 def execute_upsert(cur: psycopg.Cursor[tuple[bool]], params: Sequence[object]) -> bool:
+    # Serialize matching and insertion before taking the write statement's snapshot.
+    identity = f"activity:{params[1]}:{params[18]}:{params[17]}"
+    cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (identity,))
+    local_id = str(uuid5(NAMESPACE_URL, identity))
     _ = cur.execute(
         """
 WITH input AS (
@@ -27,17 +32,17 @@ WITH input AS (
            %s::double precision AS avg_lr_balance_pct,
            %s AS weather_source,
            %s::boolean AS is_race
-), locked AS (
-    SELECT pg_advisory_xact_lock(hashtextextended(athlete_id::text || '|' || source_hash::text, 0))
-    FROM input
 ), existing AS (
     SELECT a.activity_id, a.start_time
-    FROM activity_summary a, input i, locked
-    WHERE a.athlete_id = i.athlete_id AND a.source_hash = i.source_hash
+    FROM activity_summary a, input i
+    WHERE a.athlete_id = i.athlete_id AND a.source = i.source
+      AND (a.external_id = i.external_id OR (
+          a.external_id IS NULL AND a.activity_id = substring(i.external_id from 5)
+      ))
+    ORDER BY (a.external_id IS NOT NULL) DESC, a.start_time DESC, a.activity_id
     LIMIT 1
 ), updated AS (
     UPDATE activity_summary a SET
-        activity_id = i.activity_id,
         start_time = i.start_time,
         sport = i.sport,
         distance_m = i.distance_m,
@@ -90,7 +95,8 @@ WITH input AS (
             ELSE i.is_race
         END
     FROM existing, input i
-    WHERE a.activity_id = existing.activity_id AND a.start_time = existing.start_time
+    WHERE a.athlete_id = i.athlete_id
+      AND a.activity_id = existing.activity_id AND a.start_time = existing.start_time
     RETURNING TRUE AS deduplicated
 ), inserted AS (
     INSERT INTO activity_summary
@@ -115,74 +121,13 @@ WITH input AS (
            name, rpe, trimp, avg_stride_length_m, avg_lr_balance_pct, weather_source, is_race
     FROM input
     WHERE NOT EXISTS (SELECT 1 FROM updated)
-    ON CONFLICT (activity_id, start_time) DO UPDATE SET
-        athlete_id = EXCLUDED.athlete_id,
-        sport = EXCLUDED.sport,
-        distance_m = EXCLUDED.distance_m,
-        duration_s = EXCLUDED.duration_s,
-        avg_hr = EXCLUDED.avg_hr,
-        max_hr = EXCLUDED.max_hr,
-        avg_power = EXCLUDED.avg_power,
-        source_weighted_power_w = EXCLUDED.source_weighted_power_w,
-        icu_ctl = EXCLUDED.icu_ctl,
-        source_training_load = EXCLUDED.source_training_load,
-        avg_cadence = EXCLUDED.avg_cadence,
-        avg_speed = EXCLUDED.avg_speed,
-        elevation_gain_m = EXCLUDED.elevation_gain_m,
-        calories = EXCLUDED.calories,
-        device_name = EXCLUDED.device_name,
-        external_id = EXCLUDED.external_id,
-        source = EXCLUDED.source,
-        file_type = EXCLUDED.file_type,
-        raw_data = EXCLUDED.raw_data,
-        source_hash = EXCLUDED.source_hash,
-        has_gps = EXCLUDED.has_gps,
-        has_hr = EXCLUDED.has_hr,
-        has_power = EXCLUDED.has_power,
-        has_cadence = EXCLUDED.has_cadence,
-        summary_polyline = EXCLUDED.summary_polyline,
-        weather_avg_temp = COALESCE(
-            EXCLUDED.weather_avg_temp, activity_summary.weather_avg_temp),
-        weather_min_temp = COALESCE(
-            EXCLUDED.weather_min_temp, activity_summary.weather_min_temp),
-        weather_max_temp = COALESCE(
-            EXCLUDED.weather_max_temp, activity_summary.weather_max_temp),
-        weather_feels_like = COALESCE(
-            EXCLUDED.weather_feels_like, activity_summary.weather_feels_like),
-        weather_wind_speed = COALESCE(
-            EXCLUDED.weather_wind_speed, activity_summary.weather_wind_speed),
-        weather_wind_gust = COALESCE(
-            EXCLUDED.weather_wind_gust, activity_summary.weather_wind_gust),
-        weather_wind_deg = COALESCE(
-            EXCLUDED.weather_wind_deg, activity_summary.weather_wind_deg),
-        weather_headwind_pct = COALESCE(
-            EXCLUDED.weather_headwind_pct, activity_summary.weather_headwind_pct),
-        weather_tailwind_pct = COALESCE(
-            EXCLUDED.weather_tailwind_pct, activity_summary.weather_tailwind_pct),
-        weather_clouds_pct = COALESCE(
-            EXCLUDED.weather_clouds_pct, activity_summary.weather_clouds_pct),
-        weather_max_rain = COALESCE(EXCLUDED.weather_max_rain, activity_summary.weather_max_rain),
-        weather_max_snow = COALESCE(EXCLUDED.weather_max_snow, activity_summary.weather_max_snow),
-        weather_source = COALESCE(EXCLUDED.weather_source, activity_summary.weather_source),
-        name = COALESCE(EXCLUDED.name, activity_summary.name),
-        rpe = COALESCE(EXCLUDED.rpe, activity_summary.rpe),
-        trimp = COALESCE(EXCLUDED.trimp, activity_summary.trimp),
-        avg_stride_length_m = COALESCE(
-            EXCLUDED.avg_stride_length_m, activity_summary.avg_stride_length_m),
-        avg_lr_balance_pct = COALESCE(
-            EXCLUDED.avg_lr_balance_pct, activity_summary.avg_lr_balance_pct),
-        is_race = CASE
-            WHEN activity_summary.source = 'intervals_icu'
-                 AND EXCLUDED.source = 'intervals_icu' THEN activity_summary.is_race
-            ELSE EXCLUDED.is_race
-        END
     RETURNING FALSE AS deduplicated
 )
 SELECT deduplicated FROM updated
 UNION ALL
 SELECT deduplicated FROM inserted
 """,
-        params,
+        (local_id, *params[1:]),
     )
     row = cur.fetchone()
     return bool(row and row[0])

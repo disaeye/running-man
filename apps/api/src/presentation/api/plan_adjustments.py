@@ -16,12 +16,12 @@ from domain.insights.load_adjustment import detect_adjustment
 from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
 from infrastructure.db.pool import get_pool, open_pool
+from infrastructure.repositories.plan_adjustment_inputs import detection_inputs, session_row
 from infrastructure.repositories.plan_adjustments import (
     APPLIED,
     REVERTED,
     PlanAdjustmentRepo,
 )
-from presentation.api.plan_adjustment_inputs import detection_inputs, session_row
 from presentation.api.plan_adjustment_responses import (
     AdjustmentListResponse,
     DecisionResponse,

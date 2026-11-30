@@ -51,6 +51,21 @@ class ActivitiesClient(Protocol):
     ) -> Sequence[Mapping[str, object]]: ...
 
 
+@dataclass(frozen=True, slots=True)
+class ActivityWindow:
+    activities: Sequence[Mapping[str, object]]
+    complete: bool = False
+
+
+@runtime_checkable
+class ReconciliationClient(Protocol):
+    async def get_activity_window(
+        self, athlete_id: int | str, oldest: str, newest: str
+    ) -> ActivityWindow: ...
+
+    async def activity_is_missing(self, activity_id: str) -> bool: ...
+
+
 @runtime_checkable
 class ActivityFitClient(Protocol):
     async def download_fit(self, activity_id: str) -> bytes: ...
@@ -82,10 +97,12 @@ __all__ = [
     "ActivitiesClient",
     "ActivityFitClient",
     "ActivityIntervalsClient",
+    "ActivityWindow",
     "IncrementalSyncResult",
     "IntervalProgress",
     "IntervalSyncError",
     "IntervalSyncResult",
+    "ReconciliationClient",
     "StreamProgress",
     "StreamSyncError",
     "StreamSyncResult",

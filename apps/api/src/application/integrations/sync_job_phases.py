@@ -24,6 +24,7 @@ from application.integrations.sync_job_support import (
     run_weather_phase,
     set_job_window,
 )
+from domain.derived_scopes import HEALTH_CHANGE_SCOPES
 from infrastructure.integrations.intervals.client import IntervalsClient
 from infrastructure.integrations.intervals.history import resolve_initial_history_window
 from infrastructure.integrations.intervals.sync import (
@@ -98,10 +99,10 @@ async def _run_incremental(
         window[0],
         window[1],
         job_id,
-        StreamReporter(conn, job_id),
+        StreamReporter(conn, job_id, athlete_id),
     )
     errors.extend(
-        {"activity_id": error.activity_id, "message": error.message}
+        {"activity_id": error.activity_id, "message": error.message, "kind": "streams"}
         for error in result.stream_result.errors
     )
     if errors:
@@ -118,6 +119,7 @@ async def _run_incremental(
             ghosts_deleted=result.ghosts_deleted,
             errors_count=len(result.stream_result.errors),
         ),
+        athlete_id=athlete_id,
     )
     set_job_window(conn, job_id, window[0], window[1])
     return {**job, "window_start": window[0], "window_end": window[1]}
@@ -149,6 +151,7 @@ async def _run_backfill(conn: Connection, job: dict[str, object], client: Interv
                 activities_upserted=stats.upserted,
                 activities_deduplicated=stats.deduplicated,
             ),
+            athlete_id=athlete_id,
         )
 
     _ = await backfill_activities(athlete_id, client, conn, start, end, job_id, on_window)
@@ -173,14 +176,20 @@ async def _run_streams_phase(
         client,
         conn,
         activity_ids,
-        on_progress=StreamReporter(conn, job_id),
+        on_progress=StreamReporter(conn, job_id, athlete_id),
     )
     errors.extend(
-        {"activity_id": error.activity_id, "message": error.message} for error in result.errors
+        {"activity_id": error.activity_id, "message": error.message, "kind": "streams"}
+        for error in result.errors
     )
     if errors:
         sync_jobs.store_errors(conn, job_id, errors)
-    progress(conn, job_id, JobProgress(phase="streams", errors_count=len(result.errors)))
+    progress(
+        conn, job_id, JobProgress(phase="streams", errors_count=len(result.errors)),
+        # Zero inserted samples can still mean a stream replacement cleared
+        # old samples or wrote laps/effort. Cover the checkpoint regardless.
+        athlete_id=athlete_id if activity_ids else None,
+    )
 
 
 async def _run_intervals_phase(
@@ -203,11 +212,15 @@ async def _run_intervals_phase(
     progress(conn, job_id, JobProgress(phase="streams"))
     result = await sync_activity_intervals(athlete_id, client, conn, activity_ids)
     errors.extend(
-        {"activity_id": error.activity_id, "message": error.message} for error in result.errors
+        {"activity_id": error.activity_id, "message": error.message, "kind": "intervals"}
+        for error in result.errors
     )
     if errors:
         sync_jobs.store_errors(conn, job_id, errors)
-    progress(conn, job_id, JobProgress(phase="streams", errors_count=len(errors)))
+    progress(
+        conn, job_id, JobProgress(phase="streams", errors_count=len(errors)),
+        athlete_id=athlete_id if result.fetched else None,
+    )
 
 
 async def _run_wellness_phase(
@@ -229,4 +242,7 @@ async def _run_wellness_phase(
         return
     progress(conn, job_id, JobProgress(phase="wellness"))
     days = await sync_wellness(athlete_id, client, conn, oldest.isoformat(), newest.isoformat())
-    progress(conn, job_id, JobProgress(phase="wellness", wellness_days=days))
+    progress(
+        conn, job_id, JobProgress(phase="wellness", wellness_days=days),
+        athlete_id=athlete_id if days else None, scopes=HEALTH_CHANGE_SCOPES,
+    )

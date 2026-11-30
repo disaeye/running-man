@@ -32,6 +32,16 @@ class AccountExportResourceName(StrEnum):
     SESSION_CLASSIFICATIONS = "session_classifications"
     ACTIVITY_INTERVALS = "activity_intervals"
     WORKOUT_TEMPLATES = "workout_templates"
+    ATHLETE_THRESHOLDS = "athlete_thresholds"
+    ZONE_SCHEME = "zone_scheme"
+    ZONE_OVERRIDES = "zone_overrides"
+    PLAN_REVISIONS = "plan_revisions"
+    TRAINING_PHASES = "training_phases"
+    PLAN_ADJUSTMENTS = "plan_adjustments"
+    RACE_RESULTS = "race_results"
+    SOURCE_RECORDS = "source_records"
+    WORKOUT_EXERCISES = "workout_exercises"
+    ACTIVITY_STREAMS = "activity_streams"
 
 
 class AccountExportResourceManifest(BaseModel):

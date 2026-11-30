@@ -26,8 +26,10 @@ from presentation.api import (
     gear,
     goal_result_api,
     goals,
+    home_summary,
     insights,
     insights_ability,
+    integration_jobs,
     integrations,
     manual_activity,
     metrics,
@@ -41,6 +43,9 @@ from presentation.api import (
     run_classifications,
     share,
     strength,
+    strength_catalog,
+    strength_dataset,
+    strength_sessions,
     sync_runs,
     weight,
     wellness,
@@ -119,6 +124,7 @@ app.include_router(calendar.router, prefix=API_V1_PREFIX)
 app.include_router(goals.router, prefix=API_V1_PREFIX)
 app.include_router(goal_result_api.router, prefix=API_V1_PREFIX)
 app.include_router(coach_context.router, prefix=API_V1_PREFIX)
+app.include_router(home_summary.router, prefix=API_V1_PREFIX)
 app.include_router(data_health.router, prefix=API_V1_PREFIX)
 app.include_router(insights_ability.router, prefix=API_V1_PREFIX)
 app.include_router(personal_range.router, prefix=API_V1_PREFIX)
@@ -126,10 +132,14 @@ app.include_router(insights.router, prefix=API_V1_PREFIX)
 app.include_router(zones_router, prefix=API_V1_PREFIX)
 app.include_router(sync_runs.router, prefix=f"{API_V1_PREFIX}/integrations")
 app.include_router(integrations.router, prefix=API_V1_PREFIX)
+app.include_router(integration_jobs.router, prefix=API_V1_PREFIX)
 app.include_router(metrics.router, prefix=API_V1_PREFIX)
 app.include_router(notifications_router, prefix=API_V1_PREFIX)
 app.include_router(workouts.router, prefix=API_V1_PREFIX)
 app.include_router(strength.router, prefix=API_V1_PREFIX)
+app.include_router(strength_catalog.router, prefix=API_V1_PREFIX)
+app.include_router(strength_sessions.router, prefix=API_V1_PREFIX)
+app.include_router(strength_dataset.router, prefix=API_V1_PREFIX)
 app.include_router(strength_analytics_router, prefix=API_V1_PREFIX)
 app.include_router(wellness.router, prefix=API_V1_PREFIX)
 app.include_router(weight.router, prefix=API_V1_PREFIX)

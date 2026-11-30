@@ -30,6 +30,7 @@ PMC_METRIC_UNITS: Final = {
     "acwr": "ratio",
 }
 DAY_BUCKET_VERSION: Final = "tz-aware-day-current-day"
+RESULT_SET_VERSION: Final = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +62,7 @@ async def recompute_pmc_facts(
                 computation_kind=COMPUTATION_KIND,
                 algorithm_version=ALGORITHM_VERSION,
                 input_fingerprint=_fingerprint_daily_tss(daily_tss, athlete_tz, today),
+                input_timezone=athlete_tz,
                 trigger=trigger,
                 input_window_start=(
                     datetime.combine(min(daily_tss), time.min, tzinfo=UTC) if daily_tss else None
@@ -77,10 +79,6 @@ async def recompute_pmc_facts(
     ) -> int:
         _athlete_tz, today, daily_tss = payload
         facts = _pmc_facts_for_daily_tss(daily_tss, today)
-        if not facts:
-            await _delete_pmc_facts(conn, athlete_id)
-            return 0
-        await _delete_stale_pmc_facts(conn, athlete_id, min(daily_tss), today)
         return await _insert_pmc_facts(conn, athlete_id, run_id, facts)
 
     result = await execute_idempotent_computation(
@@ -127,38 +125,12 @@ async def _current_daily_tss(
     return {cast(date, row["day"]): float(row["tss"]) for row in rows}
 
 
-async def _delete_stale_pmc_facts(
-    conn: psycopg.AsyncConnection[DictRow], athlete_id: UUID, first_day: date, today: date
-) -> None:
-    query = """
-    DELETE FROM derived_metric_facts
-    WHERE athlete_id = %s AND subject_type = 'day'
-      AND metric_key IN ('daily_tss', 'ctl', 'atl', 'tsb', 'acwr')
-      AND subject_key ~ '^\\d{4}-\\d{2}-\\d{2}$'
-      AND (subject_key::date < %s OR subject_key::date > %s)
-    """
-    async with conn.cursor() as cur:
-        _ = await cur.execute(query, (athlete_id, first_day, today))
-
-
-async def _delete_pmc_facts(
-    conn: psycopg.AsyncConnection[DictRow], athlete_id: UUID
-) -> None:
-    query = """
-    DELETE FROM derived_metric_facts
-    WHERE athlete_id = %s AND subject_type = 'day'
-      AND metric_key IN ('daily_tss', 'ctl', 'atl', 'tsb', 'acwr')
-      AND subject_key ~ '^\\d{4}-\\d{2}-\\d{2}$'
-    """
-    async with conn.cursor() as cur:
-        _ = await cur.execute(query, (athlete_id,))
-
-
 def _fingerprint_daily_tss(daily_tss: dict[date, float], athlete_tz: str, today: date) -> str:
     payload = [{"day": day.isoformat(), "tss": daily_tss[day]} for day in sorted(daily_tss)]
     encoded = json.dumps(
         {
             "bucket": DAY_BUCKET_VERSION,
+            "result_set": RESULT_SET_VERSION,
             "tz": athlete_tz,
             "today": today.isoformat(),
             "days": payload,
@@ -221,15 +193,6 @@ async def _insert_pmc_facts(
         athlete_id, subject_type, subject_key, metric_key, unit, value,
         effective_at, algorithm_version, computation_run_id, method, confidence
     ) VALUES (%s, 'day', %s, %s, %s, %s, %s, %s, %s, 'pmc_from_activity_tss', 1.0)
-    ON CONFLICT (
-        athlete_id, subject_type, subject_key, metric_key, effective_at, algorithm_version
-    ) DO UPDATE SET
-        unit = EXCLUDED.unit,
-        value = EXCLUDED.value,
-        computation_run_id = EXCLUDED.computation_run_id,
-        method = EXCLUDED.method,
-        confidence = EXCLUDED.confidence,
-        computed_at = now()
     """
     values = [
         (

@@ -53,9 +53,7 @@ async def recompute_after_activity_change(
     """
     _ = await calculate_physiology(athlete_id, recompute_load=False)
     activity = await recompute_activity_load_facts(athlete_id, trigger)
-    await _prune_orphaned_activity_facts(athlete_id)
     pmc = await recompute_pmc_facts(athlete_id, trigger)
-    await _prune_activity_facts_without_history(athlete_id)
     await _recompute_classifications(athlete_id)
     await refresh_active_goal_progress(athlete_id)
     await maybe_detect_adjustments(athlete_id)
@@ -67,34 +65,6 @@ async def _recompute_classifications(athlete_id: UUID) -> None:
     await open_pool()
     async with get_pool().connection() as conn:
         await recompute_session_classifications(conn, athlete_id)
-        await conn.commit()
-
-
-async def _prune_orphaned_activity_facts(athlete_id: UUID) -> None:
-    await open_pool()
-    async with get_pool().connection() as conn, conn.cursor() as cur:
-        _ = await cur.execute(
-            "DELETE FROM derived_metric_facts AS fact "
-            "WHERE fact.athlete_id = %s AND fact.subject_type = 'activity' "
-            "AND NOT EXISTS (SELECT 1 FROM activity_compute AS activity "
-            "WHERE activity.athlete_id = fact.athlete_id "
-            "AND activity.activity_id = fact.subject_key)",
-            (athlete_id,),
-        )
-        await conn.commit()
-
-
-async def _prune_activity_facts_without_history(athlete_id: UUID) -> None:
-    await open_pool()
-    async with get_pool().connection() as conn, conn.cursor() as cur:
-        _ = await cur.execute(
-            "DELETE FROM derived_metric_facts AS fact "
-            "WHERE fact.athlete_id = %s AND fact.subject_type = 'day' "
-            "AND fact.metric_key IN ('daily_tss', 'ctl', 'atl', 'tsb', 'acwr') "
-            "AND NOT EXISTS (SELECT 1 FROM activity_compute AS activity "
-            "WHERE activity.athlete_id = fact.athlete_id)",
-            (athlete_id,),
-        )
         await conn.commit()
 
 

@@ -63,6 +63,10 @@ class Goal(Base):
     race_actual_time_s = Column(Integer, nullable=True)
     race_activity_id = Column(Text, nullable=True)
     status = Column(String, nullable=False, server_default="active")
+    # terminated_at：目标不再有效（放弃、达成、删除），计划随之停止。
+    # deleted_at：目标从列表移除，历史保留。两者可同时存在。
+    terminated_at = Column(TIMESTAMP(timezone=True), nullable=True)
+    deleted_at = Column(TIMESTAMP(timezone=True), nullable=True)
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
     updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
@@ -79,7 +83,7 @@ class PlanAdjustment(Base):
     __tablename__ = "plan_adjustments"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'applied', 'reverted')",
+            "status IN ('pending', 'applied', 'reverted', 'cancelled')",
             name="ck_plan_adjustments_status",
         ),
     )
@@ -155,3 +159,6 @@ class TrainingPhase(Base):
     end_date = Column(Date, nullable=False)
     target_weekly_tss = Column(Double, nullable=True)
     target_weekly_distance_m = Column(Double, nullable=True)
+    # retired_at：阶段退出计划的时刻。阶段被里程碑引用，不能硬删；退休后行仍在，
+    # 里程碑仍能指到它，但阶段不再在计划里，也不再自动核验里程碑。
+    retired_at = Column(TIMESTAMP(timezone=True), nullable=True)

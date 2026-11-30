@@ -20,7 +20,8 @@ async def load_goal(
             SELECT goal_id, athlete_id, type::text AS type, title, target_value,
                    unit::text AS unit, target_date, race_distance_m, race_target_time_s
             FROM goals
-            WHERE athlete_id = %s AND goal_id = %s AND status <> 'abandoned'
+            WHERE athlete_id = %s AND goal_id = %s
+              AND terminated_at IS NULL AND deleted_at IS NULL
             """,
             (athlete_id, goal_id),
         )

@@ -9,6 +9,26 @@ from psycopg import AsyncConnection, AsyncCursor
 from psycopg.rows import DictRow
 
 from domain.run_classification.models import SessionSegment
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
+
+
+async def revoke_missing_classifications(
+    conn: AsyncConnection[DictRow], athlete_id: UUID, activity_ids: list[str]
+) -> None:
+    """Revoke absent results and their mirrors without altering completed-session history."""
+    await conn.execute(
+        "DELETE FROM session_classifications WHERE athlete_id = %s AND activity_id <> ALL(%s)",
+        (athlete_id, activity_ids),
+    )
+    await conn.execute(
+        """
+        UPDATE training_calendar SET execution = NULL, quality = NULL, session_classification = NULL
+        WHERE athlete_id = %s AND linked_activity_id <> ALL(%s)
+          AND session_classification -> 'session_classification' ->> 'activity_id'
+              = linked_activity_id
+        """,
+        (athlete_id, activity_ids),
+    )
 
 
 async def persist_classifications(
@@ -32,8 +52,8 @@ async def persist_classifications(
             if not linked_only:
                 await _upsert_classification(cur, athlete_id, item, summary, evidence)
             await cur.execute(
-                """
-                UPDATE training_calendar SET
+                f"""
+                UPDATE training_calendar AS session SET
                     execution = %s::jsonb,
                     quality = %s::jsonb,
                     session_classification = %s::jsonb,
@@ -42,7 +62,9 @@ async def persist_classifications(
                     completed_avg_hr = %s,
                     completed_rpe = %s,
                     actual_logged_at = COALESCE(actual_logged_at, now())
-                WHERE athlete_id = %s AND linked_activity_id = %s AND status <> 'deleted'
+                WHERE session.athlete_id = %s AND session.linked_activity_id = %s
+                  AND session.status <> 'deleted'
+                  AND {IN_PLAN_PREDICATE}
                 """,
                 (
                     json.dumps(execution, ensure_ascii=True),

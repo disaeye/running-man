@@ -2,12 +2,13 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 
+from application.activities.upload import record_upload
 from application.integrations.sync_jobs import StreamFetchError, refetch_activity_streams
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.activity import ActivityRepo
 from infrastructure.repositories.integrations import UserIntegrationRepo
 from infrastructure.repositories.upload_provenance import finish_upload_run, start_upload_run
-from presentation.api._upload_batch_helpers import process_one_upload, recompute_after_upload
+from presentation.api._upload_batch_helpers import process_one_upload
 from presentation.api._upload_helpers import (
     file_type,
     parse_upload,
@@ -79,12 +80,9 @@ async def upload_activity(
             )
         summary = summary_from_samples(samples, ftype, file.filename, metadata)
         streams = streams_from_samples(samples)
-        row = await repo.upsert_upload(athlete.id, summary, streams)
-        deduplicated = bool(row.get("deduplicated"))
-        if laps and not deduplicated:
-            await repo.upsert_laps(athlete.id, str(row["activity_id"]), laps)
-        activity = ActivitySummary.model_validate(row)
-        job_generation = await recompute_after_upload(athlete.id)
+        change = await record_upload(athlete.id, repo, summary, streams, laps)
+        deduplicated = bool(change.row.get("deduplicated"))
+        activity = ActivitySummary.model_validate(change.row)
     except Exception as error:
         await finish_upload_run(
             run_id,
@@ -108,7 +106,7 @@ async def upload_activity(
     return ActivityUploadResponse(
         **activity.model_dump(),
         recompute_status="queued",
-        recompute_generation=job_generation,
+        recompute_generation=change.generation,
     )
 
 
@@ -131,14 +129,12 @@ async def batch_upload_activities(
         )
 
     run_id = await start_upload_run(athlete.id, files=len(files))
-    results = [await process_one_upload(upload, athlete.id, repo) for upload in files]
+    changes = [await process_one_upload(upload, athlete.id, repo) for upload in files]
+    results = [result for result, _ in changes]
+    generation = max((gen for _, gen in changes if gen is not None), default=None)
     failed = sum(1 for r in results if r.status == "failed")
     duplicates = sum(1 for r in results if r.status == "duplicate")
     succeeded = sum(1 for r in results if r.status == "success")
-    if any(r.status == "success" for r in results):
-        generation = await recompute_after_upload(athlete.id)
-    else:
-        generation = None
     error_messages = [f"{r.filename}: {r.error}" for r in results if r.status == "failed"]
     await finish_upload_run(
         run_id,

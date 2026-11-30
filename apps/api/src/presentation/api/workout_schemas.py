@@ -76,6 +76,17 @@ class ExerciseLibraryItem(BaseModel):
     instructions: str | None = None
     common_mistakes: str | None = None
     difficulty: str | None = None
+    external_id: str | None = None
+    body_part: str | None = None
+    target_muscle: str | None = None
+    instruction_steps: list[str] | None = None
+    runner_tier: str = "general"
+    runner_chain: str | None = None
+    metric_mode: str = "weight_reps"
+    is_unilateral: bool = False
+    thumb_url: str | None = None
+    gif_url: str | None = None
+    media_attribution: str | None = None
 
 
 class WorkoutCreate(BaseModel):
@@ -128,6 +139,8 @@ class WorkoutExerciseResponse(BaseModel):
 class SetCreate(BaseModel):
     weight_kg: float = Field(ge=0)
     reps: int = Field(gt=0)
+    duration_s: int | None = Field(default=None, gt=0)
+    is_per_side: bool = False
     rpe: float | None = Field(default=None, ge=1, le=10)
     set_type: str | None = None
     rest_seconds: int | None = None
@@ -136,6 +149,8 @@ class SetCreate(BaseModel):
 class SetUpdate(BaseModel):
     weight_kg: float | None = Field(default=None, ge=0)
     reps: int | None = Field(default=None, gt=0)
+    duration_s: int | None = Field(default=None, gt=0)
+    is_per_side: bool | None = None
     rpe: float | None = Field(default=None, ge=1, le=10)
     set_type: str | None = None
     rest_seconds: int | None = None
@@ -149,6 +164,8 @@ class SetResponse(BaseModel):
     set_number: int
     weight_kg: float | None = None
     reps: int
+    duration_s: int | None = None
+    is_per_side: bool = False
     rpe: float | None = None
     set_type: str | None = None
     rest_seconds: int | None = None

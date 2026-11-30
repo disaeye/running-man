@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 from statistics import StatisticsError
+from typing import cast
 from uuid import UUID
 
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 
 from application.run_classification.load import load_evidence
-from application.run_classification.persistence import persist_classifications
+from application.run_classification.persistence import (
+    persist_classifications,
+    revoke_missing_classifications,
+)
 from domain.run_classification.analysis import stream_features
 from domain.run_classification.classifier import classify_session
 from domain.run_classification.models import ActivityEvidence
@@ -53,8 +57,17 @@ async def classify_activities(
 async def recompute_session_classifications(
     conn: AsyncConnection[DictRow], athlete_id: UUID
 ) -> int:
-    """Reclassify every running activity and store the reusable result."""
+    """Replace the athlete's classification set after every eligible run succeeds."""
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+        (f"{athlete_id}|session_classification",),
+    )
     results = await classify_activities(conn, athlete_id)
+    activity_ids = [
+        str(cast(dict[str, object], item["session_classification"])["activity_id"])
+        for item in results
+    ]
+    await revoke_missing_classifications(conn, athlete_id, activity_ids)
     return await persist_classifications(conn, athlete_id, results)
 
 

@@ -45,7 +45,7 @@ _GOAL_FIELDS = """
 goal_id, athlete_id, type::text AS type, title, target_value, current_value, unit::text AS unit,
 direction::text AS direction, start_date, sport_key, is_primary, baseline_value,
 target_date, race_distance_m, race_target_time_s, race_actual_time_s, race_activity_id,
-status::text AS status, created_at, updated_at
+status::text AS status, terminated_at, deleted_at, created_at, updated_at
 """
 _MILESTONE_FIELDS = """
 milestone_id, goal_id, phase_id, title, target_date, target_value, unit, result_text,
@@ -58,9 +58,15 @@ phase_id, goal_id, name, start_date, end_date, target_weekly_tss, target_weekly_
 
 class GoalsRepo:
     async def list(self, athlete_id: UUID) -> list[dict[str, object]]:
+        """The goals the athlete still sees.
+
+        A goal the athlete removed (``deleted_at``) leaves the list; an
+        abandoned goal stays, with its progress and milestones, so the athlete
+        can look back at it.
+        """
         query = f"""
         SELECT {_GOAL_FIELDS} FROM goals
-        WHERE athlete_id = %s AND status <> 'abandoned'
+        WHERE athlete_id = %s AND deleted_at IS NULL
         ORDER BY target_date NULLS LAST, created_at DESC
         """
         async with _connect() as conn, conn.cursor() as cur:
@@ -108,9 +114,15 @@ class GoalsRepo:
         return _row(row)
 
     async def get(self, athlete_id: UUID, goal_id: UUID) -> dict[str, object] | None:
+        """One goal of this athlete that is still in their workspace.
+
+        A goal the athlete removed is out of the API surface; its row, its
+        progress and its milestones stay in the database and in the account
+        export, so the history is not lost.
+        """
         query = f"""
         SELECT {_GOAL_FIELDS} FROM goals
-        WHERE athlete_id = %s AND goal_id = %s AND status <> 'abandoned'
+        WHERE athlete_id = %s AND goal_id = %s AND deleted_at IS NULL
         """
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, goal_id))
@@ -134,8 +146,12 @@ class GoalsRepo:
         target_date = CASE WHEN %s::boolean THEN %s::date ELSE target_date END,
         race_distance_m = CASE WHEN %s::boolean THEN %s::double precision ELSE race_distance_m END,
         race_target_time_s = CASE WHEN %s::boolean THEN %s::integer ELSE race_target_time_s END,
-        status = COALESCE(%s::varchar, status), updated_at = now()
-        WHERE athlete_id = %s AND goal_id = %s RETURNING {_GOAL_FIELDS}
+        status = COALESCE(%s::varchar, status),
+        -- terminated_at / deleted_at 只由终止用例写入（application.goals.termination）：
+        -- 只有那里知道课表和待处理建议是否一并撤下或恢复。普通编辑不碰它们。
+        updated_at = now()
+        WHERE athlete_id = %s AND goal_id = %s AND deleted_at IS NULL
+        RETURNING {_GOAL_FIELDS}
         """
         values = (
             data.get("type"),
@@ -184,8 +200,21 @@ class GoalsRepo:
             return _row(row) if row else None
 
     async def delete(self, athlete_id: UUID, goal_id: UUID) -> bool:
+        """Deprecated: terminate a goal through the application use case.
+
+        Terminating a goal also withdraws its unexecuted sessions and closes
+        its pending proposals; that has to be one transaction, which is what
+        :mod:`application.goals.termination` does. This method only moved the
+        goal row, so it is kept solely for the account-deletion path and must
+        not be used to terminate a goal.
+        """
         query = """
-        UPDATE goals SET status = 'abandoned', updated_at = now()
+        UPDATE goals
+        SET status = 'abandoned',
+            terminated_at = COALESCE(terminated_at, now()),
+            deleted_at = now(),
+            is_primary = false,
+            updated_at = now()
         WHERE athlete_id = %s AND goal_id = %s
         """
         async with _connect() as conn, conn.cursor() as cur:

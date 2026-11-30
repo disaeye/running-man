@@ -36,7 +36,7 @@ def _summary_params(athlete_id: UUID, summary: dict[str, object]) -> tuple[objec
         canonical.get("avg_speed"),
         canonical.get("elevation_gain_m"),
         canonical.get("calories"),
-        canonical.get("external_id"),
+        canonical.get("external_id") or f"upload:{canonical['activity_id']}",
         canonical.get("source"),
         canonical.get("file_type"),
         canonical.get("device_name"),
@@ -81,25 +81,17 @@ WITH input AS (
             %s::double precision AS avg_stride_length_m,
             %s::double precision AS avg_lr_balance_pct,
             %s::boolean AS is_race
-), locked AS (
-    SELECT pg_advisory_xact_lock(hashtextextended(athlete_id::text || '|' || source_hash::text, 0))
-    FROM input
 ), existing AS (
     SELECT a.activity_id, a.start_time
-    FROM activity_summary a, input i, locked
-    WHERE a.athlete_id = i.athlete_id
-      AND (
-          a.source_hash = i.source_hash
-          OR (
-              a.source_hash IS NULL
-              AND to_char(a.start_time, 'YYYY-MM-DD HH24:MI') = replace(left(i.start_time::text, 16), 'T', ' ')
-              AND round(coalesce(a.distance_m, 0)::numeric / 200) = round(coalesce(i.distance_m, 0)::numeric / 200)
-          )
-      )
+    FROM activity_summary a, input i
+    WHERE a.athlete_id = i.athlete_id AND a.source = i.source
+      AND (a.external_id = i.external_id OR (
+          a.external_id IS NULL AND a.activity_id = substring(i.external_id from 8)
+      ))
+    ORDER BY (a.external_id IS NOT NULL) DESC, a.start_time DESC, a.activity_id
     LIMIT 1
 ), updated AS (
     UPDATE activity_summary a SET
-        activity_id = i.activity_id,
         start_time = i.start_time,
         sport = i.sport,
         distance_m = i.distance_m,
@@ -120,16 +112,10 @@ WITH input AS (
         summary_polyline = i.summary_polyline,
         avg_stride_length_m = COALESCE(i.avg_stride_length_m, a.avg_stride_length_m),
         avg_lr_balance_pct = COALESCE(i.avg_lr_balance_pct, a.avg_lr_balance_pct),
-         is_race = CASE
-             WHEN a.source = 'intervals_icu' AND i.source = 'intervals_icu' THEN a.is_race
-             WHEN i.source = 'intervals_icu'
-                  AND EXISTS (SELECT 1 FROM race_results r
-                              WHERE r.athlete_id = i.athlete_id
-                                AND r.activity_id = a.activity_id) THEN true
-             ELSE i.is_race
-         END
-     FROM existing, input i
-    WHERE a.activity_id = existing.activity_id AND a.start_time = existing.start_time
+        is_race = a.is_race
+    FROM existing, input i
+    WHERE a.athlete_id = i.athlete_id
+      AND a.activity_id = existing.activity_id AND a.start_time = existing.start_time
     RETURNING a.activity_id, a.start_time, a.sport, a.distance_m, a.duration_s,
               a.avg_hr, a.max_hr, a.avg_power, NULL::double precision AS np,
               a.icu_ctl, NULL::double precision AS intensity_factor,
@@ -148,33 +134,7 @@ WITH input AS (
            avg_stride_length_m, avg_lr_balance_pct, is_race
     FROM input
     WHERE NOT EXISTS (SELECT 1 FROM updated)
-ON CONFLICT (activity_id, start_time) DO UPDATE SET
-    athlete_id = EXCLUDED.athlete_id,
-    sport = EXCLUDED.sport,
-    distance_m = EXCLUDED.distance_m,
-    duration_s = EXCLUDED.duration_s,
-    avg_hr = EXCLUDED.avg_hr,
-    max_hr = EXCLUDED.max_hr,
-    avg_power = EXCLUDED.avg_power,
-    avg_cadence = EXCLUDED.avg_cadence,
-    avg_speed = EXCLUDED.avg_speed,
-    elevation_gain_m = EXCLUDED.elevation_gain_m,
-    calories = EXCLUDED.calories,
-    external_id = EXCLUDED.external_id,
-    source = EXCLUDED.source,
-    file_type = EXCLUDED.file_type,
-    device_name = EXCLUDED.device_name,
-    raw_data = EXCLUDED.raw_data,
-     source_hash = EXCLUDED.source_hash,
-     summary_polyline = EXCLUDED.summary_polyline,
-     avg_stride_length_m = COALESCE(EXCLUDED.avg_stride_length_m, activity_summary.avg_stride_length_m),
-     avg_lr_balance_pct = COALESCE(EXCLUDED.avg_lr_balance_pct, activity_summary.avg_lr_balance_pct),
-     is_race = CASE
-         WHEN activity_summary.source = 'intervals_icu'
-              AND EXCLUDED.source = 'intervals_icu' THEN activity_summary.is_race
-         ELSE EXCLUDED.is_race
-     END
-RETURNING activity_id, start_time, sport, distance_m, duration_s, avg_hr, max_hr,
+    RETURNING activity_id, start_time, sport, distance_m, duration_s, avg_hr, max_hr,
           avg_power, NULL::double precision AS np, icu_ctl,
           NULL::double precision AS intensity_factor, NULL::double precision AS tss,
           avg_cadence, avg_speed, elevation_gain_m, calories, external_id, source, file_type, device_name,

@@ -36,10 +36,11 @@ def bulk_insert(
         return len(params)
 
 
-def has_streams(conn: psycopg.Connection, activity_id: str) -> bool:
+def has_streams(conn: psycopg.Connection, athlete_id: int | str, activity_id: str) -> bool:
     with conn.cursor() as cur:
         _ = cur.execute(
-            "SELECT COUNT(*) FROM activity_streams WHERE activity_id = %s", (activity_id,)
+            "SELECT COUNT(*) FROM activity_streams WHERE athlete_id = %s AND activity_id = %s",
+            (athlete_id, activity_id),
         )
         row = cur.fetchone()
     return bool(row and row[0])

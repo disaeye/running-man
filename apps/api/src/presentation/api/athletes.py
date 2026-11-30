@@ -10,22 +10,21 @@ columns on ``athletes``. The merge below is deliberate about precedence:
   plausible-looking invented threshold silently drives zone boundaries, TSS and
   training advice.
 
-A write to ``PUT /athletes/me`` records a new threshold step dated today,
-leaving the value in force for past activities untouched.
+A write to ``PUT /athletes/me`` records a threshold step on the athlete's
+local day and fills missing thresholds without overwriting earlier readings.
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from application.athletes.profile_changes import update_profile
 from application.thresholds.effective import (
     effective_from_inputs,
     load_threshold_inputs,
 )
 from domain.thresholds.resolver import ThresholdField
-from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
-from infrastructure.repositories.athlete_profiles import AthleteProfileRepo
 from infrastructure.repositories.thresholds import ThresholdRepo
 from presentation.api.schemas import AthleteMe, ThresholdHistoryEntry
 from presentation.api.schemas_core import AthleteProfileUpdate
@@ -93,46 +92,8 @@ async def update_me(
     }
     if notif_prefs is not None:
         profile_values["notification_prefs"] = notif_prefs
-    _ = await AthleteProfileRepo().update(athlete.id, profile_values)
-    _ = await _record_thresholds(athlete.id, body, athlete.timezone)
-    return await me(athlete)
-
-
-async def _record_thresholds(
-    athlete_id: object, body: AthleteProfileUpdate, timezone: str | None = None
-) -> int:
-    """Persist any threshold fields present in the payload as today's step.
-
-    Uses ``exclude_unset`` so an unrelated profile edit (changing a name, say)
-    does not stamp a duplicate threshold row.
-    """
-    # The step is stamped with an effective date, and threshold history is
-    # bucketed on the athlete's calendar day like every other day-keyed fact.
-    # Stamping it on the host's date would make a reading entered at 08:00 in
-    # Shanghai apply only to the previous day's sessions.
-    today = today_in_zone(timezone)
-    supplied: dict[str, object] = {
-        field: value
-        for field in _THRESHOLD_COLS
-        if (value := getattr(body, field, None)) is not None
+    threshold_values: dict[str, object] = {
+        field: supplied[field] for field in _THRESHOLD_COLS if supplied.get(field) is not None
     }
-    if not supplied:
-        return 0
-    repo = ThresholdRepo()
-    _ = await repo.upsert(
-        athlete_id,  # type: ignore[arg-type]
-        today,
-        supplied,
-        source="manual",
-    )
-    # Also fill earlier rows where this threshold is still empty. Without it a
-    # first-ever threshold_pace applies only from today onward, leaving every
-    # past run without pace-based TSS (measured: 28 of 29 runs fell back to
-    # heart-rate TSS for exactly this reason). Existing readings are not
-    # touched, so this widens coverage rather than rewriting history.
-    _ = await repo.backfill_earlier_gaps(
-        athlete_id,  # type: ignore[arg-type]
-        today,
-        supplied,
-    )
-    return len(supplied)
+    await update_profile(athlete.id, profile_values, threshold_values)
+    return await me(athlete)

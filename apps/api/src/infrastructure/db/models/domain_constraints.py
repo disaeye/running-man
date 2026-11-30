@@ -112,8 +112,14 @@ health_wellness_table.append_constraint(
 )
 training_calendar_table.append_constraint(
     CheckConstraint(
-        "status IN ('planned', 'completed', 'skipped', 'deleted')",
+        "status IN ('planned', 'completed', 'skipped', 'cancelled', 'deleted')",
         name="ck_training_calendar_status",
+    )
+)
+training_calendar_table.append_constraint(
+    CheckConstraint(
+        "deleted_by IS NULL OR deleted_by IN ('user', 'system', 'goal_terminated')",
+        name="ck_training_calendar_deleted_by",
     )
 )
 goals_table.append_constraint(

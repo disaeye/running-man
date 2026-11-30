@@ -69,6 +69,15 @@ class AthleteProfileRepo:
             row = await cur.fetchone()
         return _row(row) if row else None
 
+    async def timezone_for_update(self, athlete_id: UUID, conn: ProfileConnection) -> str | None:
+        """Lock the profile while a threshold step is dated in its timezone."""
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "SELECT timezone FROM athletes WHERE id = %s FOR UPDATE", (athlete_id,)
+            )
+            row = await cur.fetchone()
+        return cast(str | None, row["timezone"]) if row is not None else None
+
     async def measured_fallbacks(
         self,
         athlete_id: UUID,
@@ -116,13 +125,19 @@ class AthleteProfileRepo:
         return wellness_row, activity_row
 
     async def update(
-        self, athlete_id: UUID, values: Mapping[str, object]
+        self,
+        athlete_id: UUID,
+        values: Mapping[str, object],
+        conn: ProfileConnection | None = None,
     ) -> dict[str, object] | None:
         """Update only the columns present in ``values``.
 
         A partial update must not blank omitted columns: ``name`` is NOT NULL,
         so sending a payload that only carried ``dob`` used to fail with a
         constraint violation rather than leaving the name alone.
+
+        With ``conn`` the write joins the caller's transaction, so the note
+        about what the change invalidates commits with it.
         """
         if not values:
             return None
@@ -138,7 +153,7 @@ class AthleteProfileRepo:
                       preferred_sport, height_cm, notification_prefs
             """
         ).format(assignments=assignments)
-        async with _scope(None) as connection, connection.cursor() as cur:
+        async with _scope(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(query, (*values.values(), athlete_id))
             row = await cur.fetchone()
         return _row(row) if row else None

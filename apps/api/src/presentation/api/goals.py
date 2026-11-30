@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from application.goals.progress import refresh_goal_progress
+from application.goals.termination import abandon_goal, reactivate_goal, remove_goal
 from infrastructure.auth.models import Athlete
 from infrastructure.db.pool import get_pool
 from infrastructure.repositories.goal_milestone_repo import GoalMilestoneRepo
@@ -83,7 +84,32 @@ async def update_goal(
     repo: Annotated[GoalsRepo, Depends(get_goals_repo)],
 ) -> GoalResponse:
     await _validate_sport_key(payload.sport_key)
-    row = await repo.update(athlete.id, goal_id, payload.model_dump(exclude_unset=True))
+    data = payload.model_dump(exclude_unset=True)
+    requested_status = str(data.pop("status", "") or "")
+    # Abandoning through the form is the same business operation as the delete
+    # button: the goal stops being effective, its unexecuted sessions leave the
+    # plan, and its pending proposals close — in one transaction. Only the list
+    # membership differs, and here the goal stays visible.
+    if requested_status == "abandoned":
+        outcome = await abandon_goal(athlete.id, goal_id)
+        if not outcome.found:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="goal not found")
+        row = await repo.get(athlete.id, goal_id)
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="goal not found")
+        if data:
+            row = await repo.update(athlete.id, goal_id, data)
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="goal not found")
+        return GoalResponse.model_validate(row)
+    if requested_status == "active":
+        # Re-activating an abandoned goal makes it effective again. Its plan is
+        # not restored: the sessions that were withdrawn stay withdrawn, and the
+        # athlete regenerates the plan from the goal page.
+        _ = await reactivate_goal(athlete.id, goal_id)
+    if requested_status:
+        data["status"] = requested_status
+    row = await repo.update(athlete.id, goal_id, data)
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="goal not found")
     return GoalResponse.model_validate(row)
@@ -105,9 +131,16 @@ async def refresh_goal(
 async def delete_goal(
     goal_id: UUID,
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
-    repo: Annotated[GoalsRepo, Depends(get_goals_repo)],
 ) -> Response:
-    if not await repo.delete(athlete.id, goal_id):
+    """Take the goal out of the athlete's list. Its history stays.
+
+    One atomic operation: the goal stops being effective, its unexecuted
+    current and future sessions leave the plan, and its pending load-adjustment
+    proposals are closed. Completed sessions, real activities and plan
+    revision snapshots are untouched.
+    """
+    outcome = await remove_goal(athlete.id, goal_id)
+    if not outcome.found:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="goal not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

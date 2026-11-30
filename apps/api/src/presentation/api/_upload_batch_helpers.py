@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, UploadFile
 
-from application.computation import orchestration
+from application.activities.upload import UploadChange, record_upload
 from infrastructure.parsing.models import FitSample
 from infrastructure.repositories.activity import ActivityRepo
 from presentation.api._upload_helpers import (
@@ -26,20 +26,23 @@ class _BatchError(Exception):
 
 async def process_one_upload(
     upload: UploadFile, athlete_id: UUID, repo: ActivityRepo
-) -> BatchUploadItem:
+) -> tuple[BatchUploadItem, int | None]:
     filename = upload.filename or "unknown"
     try:
-        result = await _attempt_upload(upload, athlete_id, repo)
+        change = await _attempt_upload(upload, athlete_id, repo)
     except _BatchError as failure:
-        return BatchUploadItem(filename=filename, status="failed", error=str(failure))
-    return BatchUploadItem(
-        filename=filename, status=str(result["status"]), activity_id=str(result["activity_id"])
+        return BatchUploadItem(filename=filename, status="failed", error=str(failure)), None
+    result = BatchUploadItem(
+        filename=filename,
+        status="duplicate" if change.row.get("deduplicated") else "success",
+        activity_id=str(change.row["activity_id"]),
     )
+    return result, change.generation
 
 
 async def _attempt_upload(
     upload: UploadFile, athlete_id: UUID, repo: ActivityRepo
-) -> dict[str, object]:
+) -> UploadChange:
     try:
         data = await upload.read()
     except Exception as exc:
@@ -48,19 +51,9 @@ async def _attempt_upload(
     summary = summary_from_samples(samples, ftype, upload.filename, metadata)
     streams = streams_from_samples(samples)
     try:
-        row = await repo.upsert_upload(athlete_id, summary, streams)
+        return await record_upload(athlete_id, repo, summary, streams, laps)
     except Exception as exc:
         raise _BatchError(f"store error: {exc}") from exc
-    if bool(row.get("deduplicated")):
-        return {"status": "duplicate", "activity_id": str(row["activity_id"])}
-    if laps:
-        await repo.upsert_laps(athlete_id, str(row["activity_id"]), laps)
-    return {"status": "success", "activity_id": str(row["activity_id"])}
-
-
-async def recompute_after_upload(athlete_id: UUID) -> int:
-    """Recompute load + PMC facts after upload; mirrors sync/delete paths."""
-    return await orchestration.enqueue_activity_recompute(athlete_id, "upload")
 
 
 def _parse_one(

@@ -27,9 +27,15 @@ from presentation.api.integration_contracts import (
     SyncJobResponse,
 )
 from presentation.api.integration_helpers import (
+    connected_row as _connected_row,
+)
+from presentation.api.integration_helpers import (
     credentials,
     decrypt_credentials,
     public_integration,
+)
+from presentation.api.integration_helpers import (
+    validate_source as _validate_source,
 )
 from presentation.api.integration_settings import (
     update_settings as update_integration_settings,
@@ -37,7 +43,6 @@ from presentation.api.integration_settings import (
 from presentation.auth.deps import get_current_athlete
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
-SOURCES = {"intervals_icu"}
 
 ACTIVE_JOB_CONFLICT = "已有同步任务正在运行，请等待完成或先取消"
 
@@ -100,7 +105,11 @@ async def connect_integration(
     row = await repo.upsert(
         athlete.id,
         source,
-        {"connected": True, "credentials": {"ciphertext": encrypt(integration_credentials)}},
+        {
+            "connected": True,
+            "credentials": {"ciphertext": encrypt(integration_credentials)},
+            "bump_generation": True,
+        },
     )
     return IntegrationResponse.model_validate(public_integration(row))
 
@@ -192,36 +201,6 @@ async def resync_integration(
     return SyncJobResponse.model_validate(job)
 
 
-@router.get("/{source}/jobs/current", response_model=SyncJobResponse | None)
-async def current_sync_job(
-    source: str,
-    athlete: AthleteDep,
-    job_repo: JobRepoDep,
-) -> SyncJobResponse | None:
-    """Latest job for this source, running or finished."""
-    _validate_source(source)
-    _ = await job_repo.sweep_stale(athlete.id, source)
-    row = await job_repo.get_current(athlete.id, source)
-    return None if row is None else SyncJobResponse.model_validate(row)
-
-
-@router.post("/{source}/jobs/{job_id}/cancel", response_model=SyncJobResponse)
-async def cancel_sync_job(
-    source: str,
-    job_id: UUID,
-    athlete: AthleteDep,
-    job_repo: JobRepoDep,
-) -> SyncJobResponse:
-    """Ask a running job to stop; the runner honours it at the next phase boundary."""
-    _validate_source(source)
-    row = await job_repo.request_cancel(athlete.id, job_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="没有可取消的同步任务"
-        )
-    return SyncJobResponse.model_validate(row)
-
-
 @router.get("/{source}/coverage", response_model=SourceCoverageResponse)
 async def source_coverage(
     source: str, athlete: AthleteDep, activity_repo: ActivityRepoDep
@@ -237,17 +216,6 @@ async def source_coverage(
         last_activity_date=last_day,
         activity_count=int(cast(int, row.get("total") or 0)),
     )
-
-
-async def _connected_row(
-    repo: UserIntegrationRepo, athlete_id: UUID, source: str
-) -> dict[str, object]:
-    row = await repo.get(athlete_id, source)
-    if row is None or not row.get("connected"):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="integration not connected"
-        )
-    return row
 
 
 async def _queue_job(
@@ -287,8 +255,3 @@ async def _data_as_of(athlete_id: UUID, db_pool: Any) -> datetime | None:
     if db_pool is None or getattr(db_pool, "closed", False):
         return None
     return await compute_activity_data_as_of(athlete_id, db_pool)
-
-
-def _validate_source(source: str) -> None:
-    if source not in SOURCES:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="source not found")

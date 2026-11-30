@@ -15,6 +15,7 @@ from application.computation.runs import (
     ComputationRunSpec,
 )
 from infrastructure.db.pool import get_pool, open_pool
+from infrastructure.repositories.metric_publication import publish_metric_results
 
 T = TypeVar("T")
 
@@ -52,7 +53,7 @@ async def execute_idempotent_computation(
         )
         try:
             prepared = await execution.prepare(conn)
-            existing_run_id = await execution.repository.successful_run_id(conn, prepared.spec)
+            existing_run_id = await execution.repository.reusable_publication(conn, prepared.spec)
             if existing_run_id is not None:
                 run_id = await execution.repository.insert_run(conn, prepared.spec, "skipped")
                 await conn.commit()
@@ -63,14 +64,18 @@ async def execute_idempotent_computation(
             try:
                 rows_affected = await execution.write(conn, run_id, prepared.payload)
                 await execution.repository.finish_run(conn, run_id, "success", rows_affected)
+                await publish_metric_results(conn, run_id)
                 await conn.commit()
                 return ComputationRunResult(run_id, "success", rows_affected)
-            except psycopg.Error:
+            except Exception:
                 await conn.rollback()
                 await execution.repository.finish_run(conn, run_id, "failed", 0)
                 await conn.commit()
                 raise
         finally:
+            # A failed prepare may have aborted the transaction holding the
+            # session-level lock. Roll back before issuing the unlock SQL.
+            await conn.rollback()
             await execution.repository.release_kind_lock(
                 conn, execution.athlete_id, execution.computation_kind
             )

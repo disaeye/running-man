@@ -7,9 +7,17 @@ from datetime import datetime
 from typing import cast
 from uuid import UUID
 
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
 from infrastructure.db.pool import ConnectionContext, get_pool
 
 _COLUMNS = "revision_id, goal_id, reason, events, phases, created_at"
+
+_INSERT_SQL = (
+    "INSERT INTO plan_revisions (athlete_id, goal_id, reason, events, phases) "
+    "VALUES (%s, %s, %s, %s::jsonb, %s::jsonb) RETURNING revision_id"
+)
 
 
 def _connect() -> ConnectionContext:
@@ -24,20 +32,29 @@ class PlanRevisionRepo:
         reason: str,
         events: list[dict[str, object]],
         phases: list[dict[str, object]],
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> UUID:
-        """写入一次生成的快照，返回版本号。"""
-        async with _connect() as conn, conn.cursor() as cur:
-            await cur.execute(
-                "INSERT INTO plan_revisions (athlete_id, goal_id, reason, events, phases) "
-                "VALUES (%s, %s, %s, %s::jsonb, %s::jsonb) RETURNING revision_id",
-                (
-                    athlete_id,
-                    goal_id,
-                    reason,
-                    json.dumps(events, ensure_ascii=True),
-                    json.dumps(phases, ensure_ascii=True),
-                ),
-            )
+        """写入一次生成的快照，返回版本号。
+
+        ``conn`` makes the write part of the caller's transaction. A plan
+        revision that records a plan nobody has is worse than no revision at
+        all: the version list would promise a plan that was never written.
+        """
+        values = (
+            athlete_id,
+            goal_id,
+            reason,
+            json.dumps(events, ensure_ascii=True),
+            json.dumps(phases, ensure_ascii=True),
+        )
+        if conn is not None:
+            async with conn.cursor() as cur:
+                await cur.execute(_INSERT_SQL, values)
+                row = await cur.fetchone()
+            assert row is not None
+            return cast(UUID, row["revision_id"])
+        async with _connect() as own_conn, own_conn.cursor() as cur:
+            await cur.execute(_INSERT_SQL, values)
             row = await cur.fetchone()
         assert row is not None
         return cast(UUID, row["revision_id"])

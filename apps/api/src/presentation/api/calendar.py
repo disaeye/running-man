@@ -87,6 +87,30 @@ async def delete_event(
     athlete: Athlete = Depends(get_current_athlete),
     repo: CalendarRepo = Depends(get_calendar_repo),
 ) -> Response:
+    """The athlete deletes a session.
+
+    The delete is recorded as the athlete's own, so the next plan generation
+    leaves it alone instead of scheduling it again.
+    """
     if not await repo.delete(athlete.id, event_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="event not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{event_id}/restore", response_model=CalendarEvent)
+async def restore_event(
+    event_id: str,
+    athlete: Athlete = Depends(get_current_athlete),
+    repo: CalendarRepo = Depends(get_calendar_repo),
+) -> CalendarEvent:
+    """Bring back a session the athlete deleted.
+
+    This is a state transition on the existing row, not a new session: the
+    old "re-create with the same id" flow failed on the primary key and lost
+    the session's history. A session the plan called off, or one that left
+    with its goal, is not restored here.
+    """
+    row = await repo.restore(athlete.id, event_id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="event not found")
+    return CalendarEvent.model_validate(row)

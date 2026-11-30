@@ -1,10 +1,13 @@
 from collections.abc import Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, cast
 from uuid import UUID
 
-from domain.time import local_day_sql
+from psycopg import AsyncConnection, sql
+from psycopg.rows import DictRow
+
 from domain.time.partition_bounds import coarse_utc_bounds_for_instant
 from infrastructure.db.pool import ConnectionContext, get_pool
 from infrastructure.repositories.activity_manual import create_manual_activity
@@ -21,8 +24,8 @@ from infrastructure.repositories.activity_sql import (
 __all__ = ["ActivityRepo", "ActivitySyncStats", "compute_source_hash"]
 
 
-def _connect() -> ConnectionContext:
-    return get_pool().connection()
+def _connect(conn: AsyncConnection[DictRow] | None = None) -> ConnectionContext:
+    return nullcontext(conn) if conn is not None else get_pool().connection()
 
 
 @dataclass(frozen=True)
@@ -45,8 +48,10 @@ class ActivityRepo:
         athlete_id: UUID,
         summary: dict[str, object],
         streams: Sequence[dict[str, object]],
+        *,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> dict[str, object]:
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             params = _summary_params(athlete_id, summary)
             _ = await cur.execute(_UPSERT_UPLOAD_SQL, params)
             row = await cur.fetchone()
@@ -123,6 +128,8 @@ class ActivityRepo:
         athlete_id: UUID,
         activity_id: str,
         laps: list[dict[str, object]],
+        *,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> int:
         """Replace device-defined laps for an activity.
 
@@ -131,7 +138,7 @@ class ActivityRepo:
         """
         if not laps:
             return 0
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(
                 "DELETE FROM activity_laps WHERE athlete_id = %s AND activity_id = %s",
                 (athlete_id, activity_id),
@@ -158,7 +165,6 @@ class ActivityRepo:
                 """,
                 values,
             )
-            await conn.commit()
         return len(values)
 
     async def delete(self, athlete_id: UUID, activity_id: str) -> bool:
@@ -195,9 +201,11 @@ class ActivityRepo:
             _ = await cur.execute(query, (athlete_id, activity_id))
             return await cur.fetchone() is not None
 
-    async def delete_by_source(self, athlete_id: UUID, source: str) -> int:
+    async def delete_by_source(
+        self, athlete_id: UUID, source: str, *, conn: AsyncConnection[DictRow] | None = None
+    ) -> int:
         """Delete all activities from a given source (+ streams/laps). Returns deleted count."""
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(
                 """
                 WITH deleted AS (
@@ -232,29 +240,27 @@ class ActivityRepo:
         The day key resolves against the athlete's zone, so a late-evening run
         does not report the previous day as the start of the range.
         """
-        day = local_day_sql("ath.timezone", column="a.start_time")
+        day = sql.SQL("(a.start_time AT TIME ZONE ath.timezone)::date")
         source_filter = "" if source is None else " AND a.source = %s"
-        params: list[object] = [athlete_id]
-        if source is not None:
-            params.append(source)
+        params = (athlete_id,) if source is None else (athlete_id, source)
+        query = sql.SQL("""
+            SELECT min({day}) AS first_day, max({day}) AS last_day, count(*) AS total
+            FROM activity_summary a
+            JOIN athletes ath ON ath.id = a.athlete_id
+            WHERE a.athlete_id = %s AND a.deleted_at IS NULL{source_filter}
+        """).format(day=day, source_filter=sql.SQL(source_filter))
         async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                f"""
-                SELECT min({day}) AS first_day, max({day}) AS last_day, count(*) AS total
-                FROM activity_summary a
-                JOIN athletes ath ON ath.id = a.athlete_id
-                WHERE a.athlete_id = %s AND a.deleted_at IS NULL{source_filter}
-                """,
-                tuple(params),
-            )
+            _ = await cur.execute(query, params)
             row = await cur.fetchone()
         if row is None:
             return {"first_day": None, "last_day": None, "total": 0}
         return dict(row)
 
-    async def delete_all(self, athlete_id: UUID) -> int:
+    async def delete_all(
+        self, athlete_id: UUID, *, conn: AsyncConnection[DictRow] | None = None
+    ) -> int:
         """Delete all activities for an athlete (+ streams/laps). Returns 0 remaining."""
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(
                 """
                 WITH deleted AS (

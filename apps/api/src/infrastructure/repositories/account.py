@@ -107,6 +107,57 @@ _RESOURCE_QUERIES: Final[Sequence[_ExportResourceQuery]] = (
         "SELECT * FROM workout_templates WHERE athlete_id = %s "
         "OR source = 'builtin' ORDER BY goal_type",
     ),
+    _ExportResourceQuery(
+        AccountExportResourceName.ATHLETE_THRESHOLDS,
+        "athlete_thresholds",
+        "SELECT * FROM athlete_thresholds WHERE athlete_id = %s ORDER BY effective_from",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.ZONE_SCHEME,
+        "athlete_zone_scheme",
+        "SELECT * FROM athlete_zone_scheme WHERE athlete_id = %s ORDER BY effective_from",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.ZONE_OVERRIDES,
+        "zone_overrides",
+        "SELECT * FROM zone_overrides WHERE athlete_id = %s ORDER BY metric, zone",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.PLAN_REVISIONS,
+        "plan_revisions",
+        "SELECT * FROM plan_revisions WHERE athlete_id = %s ORDER BY created_at",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.TRAINING_PHASES,
+        "training_phases",
+        "SELECT * FROM training_phases WHERE athlete_id = %s ORDER BY start_date",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.PLAN_ADJUSTMENTS,
+        "plan_adjustments",
+        "SELECT * FROM plan_adjustments WHERE athlete_id = %s ORDER BY created_at",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.RACE_RESULTS,
+        "race_results",
+        "SELECT * FROM race_results WHERE athlete_id = %s ORDER BY race_date",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.SOURCE_RECORDS,
+        "source_records",
+        "SELECT * FROM source_records WHERE athlete_id = %s ORDER BY entity_type, source_record_id",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.WORKOUT_EXERCISES,
+        "workout_exercises",
+        "SELECT * FROM workout_exercises WHERE athlete_id = %s ORDER BY created_at",
+    ),
+    _ExportResourceQuery(
+        AccountExportResourceName.ACTIVITY_STREAMS,
+        "activity_streams",
+        "SELECT * FROM activity_streams WHERE athlete_id = %s "
+        "ORDER BY activity_id, sample_time, metric_type",
+    ),
 )
 
 

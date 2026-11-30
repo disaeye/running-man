@@ -100,7 +100,8 @@ async def _get_goal(
     query = f"""
     SELECT {_GOAL_FIELDS} FROM goals g
     JOIN athletes ath ON ath.id = g.athlete_id
-    WHERE g.athlete_id = %s AND g.goal_id = %s AND g.status <> 'abandoned'
+    WHERE g.athlete_id = %s AND g.goal_id = %s
+      AND g.terminated_at IS NULL AND g.deleted_at IS NULL
     """
     async with db_conn.cursor() as cur:
         _ = await cur.execute(query, (athlete_id, goal_id))

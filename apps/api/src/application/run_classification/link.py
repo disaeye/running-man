@@ -8,6 +8,7 @@ from uuid import UUID
 from application.run_classification.persistence import persist_classifications
 from application.run_classification.service import classify_activities
 from infrastructure.db.pool import get_pool, open_pool
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
 
 
 async def link_plan_to_activity(athlete_id: UUID, event_id: str, activity_id: str) -> bool:
@@ -17,16 +18,22 @@ async def link_plan_to_activity(athlete_id: UUID, event_id: str, activity_id: st
     same ``training_calendar.workout_prescription`` the event will serve. All
     work shares one connection, keeping the link and its derived payloads in
     one transaction.
+
+    A session whose goal ended is not part of the plan any more, so it cannot
+    be linked: the athlete does not get credit for a session that no longer
+    exists, and the plan must not be rebuilt around it.
     """
     await open_pool()
     async with get_pool().connection() as conn:
         async with conn.cursor() as cur:
             await cur.execute(
-                """
-                UPDATE training_calendar
+                f"""
+                UPDATE training_calendar AS session
                 SET linked_activity_id = %s
-                WHERE athlete_id = %s AND event_id = %s AND status <> 'deleted'
-                RETURNING event_id
+                WHERE session.athlete_id = %s AND session.event_id = %s
+                  AND session.status <> 'deleted'
+                  AND {IN_PLAN_PREDICATE}
+                RETURNING session.event_id
                 """,
                 (activity_id, athlete_id, event_id),
             )

@@ -8,6 +8,7 @@ import psycopg
 from psycopg.rows import DictRow
 
 from infrastructure.db.pool import get_pool, open_pool
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
 
 
 async def _connect() -> AbstractAsyncContextManager[psycopg.AsyncConnection[DictRow]]:
@@ -25,19 +26,26 @@ class CalendarRepo:
     async def list(
         self, athlete_id: UUID, start: datetime, end: datetime
     ) -> list[dict[str, object]]:
+        """The sessions in a window, minus the ones that left the plan.
+
+        A session that was withdrawn because its goal ended is not part of the
+        plan any more, so it does not show up as something to do. Completed and
+        missed sessions stay: they are history.
+        """
         async with await _connect() as conn, conn.cursor() as cur:
             await cur.execute(
-                """
+                f"""
                 SELECT event_id, start_time, category, sport_type, name, workout_xml,
                        predicted_tss, predicted_distance_m, external_id, status, done,
                        plan_goal_id, plan_source, training_type, workout_prescription,
                        athlete_edited, linked_activity_id, completed_distance_m,
                        completed_duration_s, completed_avg_hr, completed_rpe,
                        actual_logged_at, execution, quality, session_classification
-                FROM training_calendar
-                WHERE athlete_id = %s AND start_time BETWEEN %s AND %s
-                  AND status <> 'deleted'
-                ORDER BY start_time
+                FROM training_calendar AS session
+                WHERE session.athlete_id = %s AND session.start_time BETWEEN %s AND %s
+                  AND session.status <> 'deleted'
+                  AND {IN_PLAN_PREDICATE}
+                ORDER BY session.start_time
                 """,
                 (athlete_id, start, end),
             )
@@ -161,13 +169,48 @@ class CalendarRepo:
             return await cur.fetchone()
 
     async def delete(self, athlete_id: UUID, event_id: str) -> bool:
+        """The athlete deletes a session.
+
+        The delete source is recorded: a session the athlete deleted is not
+        the same as one the plan replaced, and the next regeneration must not
+        bring it back.
+        """
         async with await _connect() as conn, conn.cursor() as cur:
             await cur.execute(
-                "UPDATE training_calendar SET status = 'deleted' "
-                "WHERE athlete_id = %s AND event_id = %s",
+                "UPDATE training_calendar SET status = 'deleted', deleted_by = 'user' "
+                "WHERE athlete_id = %s AND event_id = %s AND status <> 'deleted'",
                 (athlete_id, event_id),
             )
             return cur.rowcount > 0
+
+    async def restore(self, athlete_id: UUID, event_id: str) -> dict[str, object] | None:
+        """Bring back a session the athlete deleted.
+
+        Only a session the athlete deleted can be restored this way: a session
+        the plan called off is replaced by the next generation, and a session
+        that left with its goal is not the athlete's to restore.
+        """
+        async with await _connect() as conn, conn.cursor() as cur:
+            await cur.execute(
+                """
+                UPDATE training_calendar
+                SET status = 'planned',
+                    deleted_by = NULL,
+                    done = false
+                WHERE athlete_id = %s AND event_id = %s
+                  AND status = 'deleted'
+                  AND deleted_by = 'user'
+                RETURNING event_id, start_time, category, sport_type, name,
+                          workout_xml, predicted_tss, predicted_distance_m, external_id,
+                          status, done, plan_goal_id, plan_source, training_type,
+                          workout_prescription, athlete_edited, linked_activity_id,
+                          completed_distance_m, completed_duration_s, completed_avg_hr,
+                          completed_rpe, actual_logged_at, execution, quality,
+                          session_classification
+                """,
+                (athlete_id, event_id),
+            )
+            return await cur.fetchone()
 
     async def get_by_id(self, athlete_id: UUID, event_id: str) -> dict[str, object] | None:
         async with await _connect() as conn, conn.cursor() as cur:

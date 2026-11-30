@@ -1,11 +1,13 @@
 """计算任务与阈值历史：活动补算队列和按日期版本的运动员阈值。"""
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Column,
     Date,
     Double,
     ForeignKey,
+    Index,
     Integer,
     PrimaryKeyConstraint,
     Text,
@@ -38,6 +40,45 @@ class ActivityRecomputeJob(Base):
     claimed_at = Column(TIMESTAMP(timezone=True), nullable=True)
     finished_at = Column(TIMESTAMP(timezone=True), nullable=True)
     last_error = Column(Text, nullable=True)
+
+
+class DerivedDirtyRange(Base):
+    """Which derived numbers a raw change invalidated.
+
+    Written inside the change's own transaction, so a committed change always
+    leaves the note behind and a rolled-back change never does.
+    """
+
+    __tablename__ = "derived_dirty_ranges"
+    __table_args__ = (
+        CheckConstraint(
+            "scope IN ('activity_load', 'physiology', 'classification', "
+            "'goal_progress', 'plan_adjustment')",
+            name="ck_derived_dirty_scope",
+        ),
+        CheckConstraint(
+            "day_from IS NULL OR day_to IS NULL OR day_from <= day_to",
+            name="ck_derived_dirty_range",
+        ),
+        Index("idx_derived_dirty_athlete", "athlete_id", "scope"),
+        Index(
+            "uq_derived_dirty_range", "athlete_id", "scope", "day_from", "day_to",
+            unique=True, postgresql_where=text("day_from IS NOT NULL AND day_to IS NOT NULL"),
+        ),
+        Index(
+            "uq_derived_dirty_unbounded", "athlete_id", "scope",
+            unique=True, postgresql_where=text("day_from IS NULL OR day_to IS NULL"),
+        ),
+    )
+
+    dirty_id = Column(BigInteger, primary_key=True, autoincrement=True)
+    athlete_id = Column(
+        UUID(as_uuid=True), ForeignKey("athletes.id", ondelete="CASCADE"), nullable=False
+    )
+    scope = Column(Text, nullable=False)
+    day_from = Column(Date, nullable=True)
+    day_to = Column(Date, nullable=True)
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
 
 
 class AthleteThreshold(Base):

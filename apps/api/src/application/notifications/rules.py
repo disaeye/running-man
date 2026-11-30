@@ -7,6 +7,10 @@ from uuid import UUID
 
 from domain.time import UTC as _FALLBACK_TIMEZONE
 from domain.time import today_in_zone
+from infrastructure.repositories.session_effectiveness import (
+    IN_PLAN_PREDICATE,
+    PENDING_IN_PLAN_PREDICATE,
+)
 
 RECOVERY_RISK_THRESHOLD = 30
 PLAN_DEVIATION_THRESHOLD = 0.30
@@ -176,10 +180,17 @@ async def _latest_failed_sync(
 
 
 async def _planned_tss(conn: AsyncDbConnection, athlete_id: UUID, start: date, end: date) -> float:
+    """The planned load of a window, counting only sessions still in the plan."""
     start_dt = datetime.combine(start, time.min, tzinfo=UTC)
     end_dt = datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC)
     async with conn.cursor() as cur:
-        query = "SELECT COALESCE(SUM(predicted_tss), 0) AS tss FROM training_calendar WHERE athlete_id = %s AND start_time >= %s AND start_time < %s AND status <> 'deleted'"
+        query = f"""
+        SELECT COALESCE(SUM(predicted_tss), 0) AS tss
+        FROM training_calendar AS session
+        WHERE session.athlete_id = %s AND session.start_time >= %s AND session.start_time < %s
+          AND session.status <> 'deleted'
+          AND {IN_PLAN_PREDICATE}
+        """
         _ = await cur.execute(query, (athlete_id, start_dt, end_dt))
         row = await cur.fetchone()
     return _float(row.get("tss") if row else None)
@@ -201,10 +212,22 @@ async def _actual_tss(conn: AsyncDbConnection, athlete_id: UUID, start: date, en
 async def _today_unfinished_event(
     conn: AsyncDbConnection, athlete_id: UUID, day: date
 ) -> dict[str, object] | None:
+    """Today's session the athlete still has to do, if there is one.
+
+    A session whose goal ended is not something to do any more, and a session
+    the athlete skipped is not unfinished either.
+    """
     start_dt = datetime.combine(day, time.min, tzinfo=UTC)
     end_dt = datetime.combine(day + timedelta(days=1), time.min, tzinfo=UTC)
     async with conn.cursor() as cur:
-        query = "SELECT event_id, name, predicted_tss FROM training_calendar WHERE athlete_id = %s AND start_time >= %s AND start_time < %s AND status <> 'deleted' AND done = false ORDER BY start_time LIMIT 1"
+        query = f"""
+        SELECT event_id, name, predicted_tss
+        FROM training_calendar AS session
+        WHERE session.athlete_id = %s AND session.start_time >= %s AND session.start_time < %s
+          AND session.status <> 'deleted' AND session.done = false
+          AND {PENDING_IN_PLAN_PREDICATE}
+        ORDER BY session.start_time LIMIT 1
+        """
         _ = await cur.execute(query, (athlete_id, start_dt, end_dt))
         row = await cur.fetchone()
     return dict(row) if row else None

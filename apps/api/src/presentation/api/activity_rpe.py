@@ -11,8 +11,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
+from application.activities.changes import ActivityNotFoundError, set_reported_rpe
 from infrastructure.auth.models import Athlete
-from infrastructure.repositories.activity_manual import set_activity_rpe
 from presentation.auth.deps import get_current_athlete
 from presentation.errors import NotFoundError
 
@@ -39,7 +39,8 @@ async def update_rpe(
     payload: RpeUpdate,
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
 ) -> RpeResponse:
-    updated = await set_activity_rpe(athlete.id, activity_id, payload.rpe)
-    if not updated:
-        raise NotFoundError("activity not found")
+    try:
+        await set_reported_rpe(athlete.id, activity_id, payload.rpe)
+    except ActivityNotFoundError as error:
+        raise NotFoundError("activity not found") from error
     return RpeResponse(activity_id=activity_id, rpe=payload.rpe)

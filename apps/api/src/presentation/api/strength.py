@@ -3,6 +3,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from application.strength import relative_media_url
+from application.strength.session_changes import create_strength_workout, delete_strength_workout
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.strength import StrengthRepo
 from presentation.api.strength_dependencies import get_strength_repo
@@ -34,6 +36,17 @@ async def list_strength_activities(
     return [StrengthActivityResponse.model_validate(row) for row in rows]
 
 
+def _with_media_urls(row: dict[str, object]) -> dict[str, object]:
+    enriched = dict(row)
+    thumb = enriched.get("thumb_path")
+    gif = enriched.get("gif_path")
+    if isinstance(thumb, str) and "thumb_url" not in enriched:
+        enriched["thumb_url"] = relative_media_url(thumb)
+    if isinstance(gif, str) and "gif_url" not in enriched:
+        enriched["gif_url"] = relative_media_url(gif)
+    return enriched
+
+
 @router.get("/exercises", response_model=list[ExerciseLibraryItem])
 async def list_exercises(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
@@ -43,7 +56,7 @@ async def list_exercises(
 ) -> list[ExerciseLibraryItem]:
     _ = athlete
     rows = await repo.list_exercises(category, query)
-    return [ExerciseLibraryItem.model_validate(row) for row in rows]
+    return [ExerciseLibraryItem.model_validate(_with_media_urls(row)) for row in rows]
 
 
 @router.get("/exercises/{exercise_id}", response_model=ExerciseLibraryItem)
@@ -56,7 +69,7 @@ async def get_exercise(
     row = await repo.get_exercise(exercise_id)
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="exercise not found")
-    return ExerciseLibraryItem.model_validate(row)
+    return ExerciseLibraryItem.model_validate(_with_media_urls(row))
 
 
 @router.post("/workouts", response_model=WorkoutCreateResponse, status_code=status.HTTP_201_CREATED)
@@ -65,7 +78,7 @@ async def create_workout(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
     repo: Annotated[StrengthRepo, Depends(get_strength_repo)],
 ) -> WorkoutCreateResponse:
-    activity_id = await repo.create_workout(athlete.id, payload.date, payload.name)
+    activity_id = await create_strength_workout(athlete.id, repo, payload.date, payload.name)
     return WorkoutCreateResponse(activity_id=activity_id)
 
 
@@ -201,6 +214,6 @@ async def delete_workout(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
     repo: Annotated[StrengthRepo, Depends(get_strength_repo)],
 ) -> Response:
-    if not await repo.delete_workout(activity_id, athlete.id):
+    if not await delete_strength_workout(athlete.id, repo, activity_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="workout not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

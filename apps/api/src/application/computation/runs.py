@@ -24,6 +24,7 @@ class ComputationRunSpec:
     trigger: str
     input_window_start: datetime | None = None
     input_window_end: datetime | None = None
+    input_timezone: str = "UTC"
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,62 +53,27 @@ class ComputationRunRepository:
                 (f"{athlete_id}|{kind}", _LOCK_SEED),
             )
 
-    async def successful_run_id(
+    async def reusable_publication(
         self, conn: psycopg.AsyncConnection[DictRow], spec: ComputationRunSpec
     ) -> UUID | None:
-        """The run whose result this input fingerprint can reuse, if any.
-
-        A matching run is not enough on its own. Raw data can be cleared and
-        re-imported unchanged, which empties the derived rows while leaving the
-        fingerprint identical; trusting the run row then skipped the rebuild
-        and left the athlete with no load facts at all. A skip therefore also
-        requires that the previous run's product still exists.
-
-        A run that wrote no rows is trusted as-is: there is nothing to lose by
-        skipping, and re-running it on every pass would rebuild nothing.
-        """
-        query = """
-        SELECT id, rows_affected
-        FROM computation_runs
-        WHERE athlete_id = %s AND computation_kind = %s
-          AND algorithm_version = %s AND input_fingerprint = %s AND status = 'success'
-        LIMIT 1
-        """
-        async with conn.cursor() as cur:
-            _ = await cur.execute(
-                query,
-                (
-                    spec.athlete_id,
-                    spec.computation_kind,
-                    spec.algorithm_version,
-                    spec.input_fingerprint,
-                ),
-            )
-            row = await cur.fetchone()
-        if row is None:
-            return None
-        run_id = cast(UUID, row["id"])
-        if int(cast(int, row["rows_affected"] or 0)) > 0 and not await self.run_products_present(
-            conn, run_id
-        ):
-            return None
-        return run_id
-
-    async def run_products_present(
-        self, conn: psycopg.AsyncConnection[DictRow], run_id: UUID
-    ) -> bool:
-        """Whether any stored result still points at this computation run."""
-        query = """
-        SELECT (
-            EXISTS (SELECT 1 FROM derived_metric_facts WHERE computation_run_id = %s)
-            OR EXISTS (SELECT 1 FROM athlete_thresholds WHERE computation_run_id = %s)
-            OR EXISTS (SELECT 1 FROM athletes WHERE physiology_computation_run_id = %s)
-        ) AS present
-        """
-        async with conn.cursor() as cur:
-            _ = await cur.execute(query, (run_id, run_id, run_id))
-            row = await cur.fetchone()
-        return bool(row and row["present"])
+        """Only reuse the active publication with exactly the expected number of facts."""
+        cur = await conn.execute(
+            """
+            SELECT r.id FROM published_metric_results p
+            JOIN computation_runs r ON r.id = p.computation_run_id
+            WHERE p.athlete_id = %s AND p.computation_kind = %s
+              AND r.algorithm_version = %s AND r.input_fingerprint = %s
+              AND r.input_timezone = %s AND r.status = 'success'
+              AND r.rows_affected = (
+                  SELECT count(*) FROM derived_metric_facts f
+                  WHERE f.computation_run_id = r.id AND f.athlete_id = r.athlete_id
+              )
+            """,
+            (spec.athlete_id, spec.computation_kind, spec.algorithm_version,
+             spec.input_fingerprint, spec.input_timezone),
+        )
+        row = await cur.fetchone()
+        return cast(UUID, row["id"]) if row is not None else None
 
     async def insert_run(
         self,
@@ -121,8 +87,8 @@ class ComputationRunRepository:
         INSERT INTO computation_runs (
             athlete_id, computation_kind, algorithm_version, input_fingerprint,
             trigger, input_window_start, input_window_end, status, rows_affected,
-            finished_at, detail
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+            finished_at, detail, input_timezone
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)
         RETURNING id
         """
         finished_at = datetime.now(UTC) if status != "running" else None
@@ -142,6 +108,7 @@ class ComputationRunRepository:
                     rows_affected,
                     finished_at,
                     payload,
+                    spec.input_timezone,
                 ),
             )
             row = await cur.fetchone()

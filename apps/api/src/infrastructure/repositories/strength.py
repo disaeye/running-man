@@ -5,6 +5,9 @@ from datetime import date
 from typing import cast
 from uuid import UUID, uuid4
 
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
 from infrastructure.repositories.strength_analytics import StrengthAnalyticsRepo
 from infrastructure.repositories.strength_repository_helpers import (
     connect as _connect,
@@ -23,9 +26,11 @@ def _e1rm(weight_kg: float | None, reps: int | None) -> float | None:
 
 
 _EXERCISE_FIELDS = """id, name_cn, name_en, category, primary_muscles,
-secondary_muscles, equipment, movement_pattern, instructions, common_mistakes, difficulty"""
+secondary_muscles, equipment, movement_pattern, instructions, common_mistakes, difficulty,
+external_id, body_part, target_muscle, instruction_steps, runner_tier, runner_chain,
+metric_mode, is_unilateral, thumb_path, gif_path, media_attribution"""
 _SET_FIELDS = """id, workout_exercise_id, athlete_id, set_number, weight_kg, reps,
-rpe, set_type, rest_seconds, completed, estimated_1rm_kg, created_at"""
+duration_s, is_per_side, rpe, set_type, rest_seconds, completed, estimated_1rm_kg, created_at"""
 
 
 class StrengthRepo(StrengthAnalyticsRepo):
@@ -79,7 +84,10 @@ class StrengthRepo(StrengthAnalyticsRepo):
             row = await cur.fetchone()
             return _row(row) if row else None
 
-    async def create_workout(self, athlete_id: UUID, day: date, name: str | None) -> str:
+    async def create_workout(
+        self, athlete_id: UUID, day: date, name: str | None,
+        *, conn: AsyncConnection[DictRow] | None = None,
+    ) -> str:
         activity_id = f"strength-{uuid4()}"
         raw_data = {"name": name or "Strength Workout"}
         query = """
@@ -87,7 +95,7 @@ class StrengthRepo(StrengthAnalyticsRepo):
         VALUES (%s, %s, %s::date, 'weight_training', 'manual', %s::jsonb)
         RETURNING activity_id
         """
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(query, (activity_id, athlete_id, day, json.dumps(raw_data)))
             row = await cur.fetchone()
         assert row is not None
@@ -225,8 +233,11 @@ class StrengthRepo(StrengthAnalyticsRepo):
             )
             return cur.rowcount > 0
 
-    async def delete_workout(self, activity_id: str, athlete_id: UUID) -> bool:
-        async with _connect() as conn, conn.cursor() as cur:
+    async def delete_workout(
+        self, activity_id: str, athlete_id: UUID,
+        *, conn: AsyncConnection[DictRow] | None = None,
+    ) -> bool:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(
                 "DELETE FROM workout_exercises WHERE activity_id = %s AND athlete_id = %s",
                 (activity_id, athlete_id),

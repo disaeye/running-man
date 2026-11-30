@@ -87,7 +87,9 @@ async def get_active_plan(
     week_end = week_start + timedelta(days=WEEK_DAYS - 1)
     await open_pool()
     async with get_pool().connection() as conn:
-        sessions = await week_sessions(conn, athlete.id, week_start, week_end)
+        sessions = await week_sessions(
+            conn, athlete.id, week_start, week_end, goal_id=goal_id_value
+        )
         activities = await week_activities(conn, athlete.id, week_start, week_end)
         loads = await week_loads(conn, athlete.id, week_start, week_end)
         history = await training_pace_history(

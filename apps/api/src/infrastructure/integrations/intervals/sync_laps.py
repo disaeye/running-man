@@ -24,13 +24,29 @@ def activity_ids_in_window(
         _ = cur.execute(
             f"""
             SELECT activity_id FROM activity_summary
-            WHERE athlete_id = %s AND {day} BETWEEN %s AND %s
+            WHERE athlete_id = %s AND source = 'intervals_icu'
+              AND deleted_at IS NULL AND {day} BETWEEN %s AND %s
             ORDER BY start_time DESC
             """,
             (athlete_id, zone, oldest, newest),
         )
         rows = cast(Sequence[Sequence[object]], cur.fetchall())
         return [str(row[0]) for row in rows]
+
+
+def upstream_activity_id(
+    conn: psycopg.Connection, athlete_id: int | str, activity_id: str
+) -> str:
+    """Resolve the provider ID without using another athlete's activity."""
+    row = conn.execute(
+        "SELECT external_id FROM activity_summary WHERE athlete_id = %s AND activity_id = %s "
+        "AND source = 'intervals_icu' AND deleted_at IS NULL ORDER BY start_time DESC LIMIT 1",
+        (athlete_id, activity_id),
+    ).fetchone()
+    if row is None:
+        raise LookupError("Intervals.icu activity not found")
+    external_id = row[0]
+    return str(external_id).removeprefix("app:") if external_id else activity_id
 
 
 def upsert_laps_sync(

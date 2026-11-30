@@ -56,14 +56,8 @@ class ComputationRun(Base):
             "computation_kind",
             text("started_at DESC"),
         ),
-        Index(
-            "uq_computation_runs_success_fingerprint",
-            "athlete_id",
-            "computation_kind",
-            "algorithm_version",
-            "input_fingerprint",
-            unique=True,
-            postgresql_where=text("status = 'success'"),
+        UniqueConstraint(
+            "athlete_id", "computation_kind", "id", name="uq_computation_run_owner_kind"
         ),
     )
 
@@ -79,6 +73,7 @@ class ComputationRun(Base):
     trigger = Column(Text, nullable=False)
     input_window_start = Column(TIMESTAMP(timezone=True), nullable=True)
     input_window_end = Column(TIMESTAMP(timezone=True), nullable=True)
+    input_timezone = Column(Text, nullable=True)
     status = Column(Text, nullable=False, server_default="running")
     rows_affected = Column(Integer, nullable=False, server_default="0")
     started_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
@@ -86,6 +81,25 @@ class ComputationRun(Base):
     detail = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
     updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class PublishedMetricResult(Base):
+    __tablename__ = "published_metric_results"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["athlete_id", "computation_kind", "computation_run_id"],
+            [
+                "computation_runs.athlete_id", "computation_runs.computation_kind",
+                "computation_runs.id",
+            ],
+            name="fk_published_metric_run",
+            ondelete="CASCADE",
+        ),
+    )
+
+    athlete_id = Column(UUID(as_uuid=True), primary_key=True)
+    computation_kind = Column(Text, primary_key=True)
+    computation_run_id = Column(UUID(as_uuid=True), nullable=False)
 
 
 class MetricDefinition(Base):
@@ -146,13 +160,12 @@ class DerivedMetricFact(Base):
     __tablename__ = "derived_metric_facts"
     __table_args__ = (
         UniqueConstraint(
-            "athlete_id",
+            "computation_run_id",
             "subject_type",
             "subject_key",
             "metric_key",
             "effective_at",
-            "algorithm_version",
-            name="uq_derived_metric_fact_version",
+            name="uq_derived_metric_fact_run",
         ),
         ForeignKeyConstraint(
             ["metric_key", "unit"],

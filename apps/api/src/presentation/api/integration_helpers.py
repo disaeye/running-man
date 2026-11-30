@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import cast
+from uuid import UUID
 
 from fastapi import HTTPException, status
 
 from domain.integrations.crypto import decrypt
+from infrastructure.repositories.integrations import UserIntegrationRepo
 from presentation.api.staleness import staleness_bucket
 
 
@@ -48,3 +50,23 @@ def public_integration(
         "data_as_of": data_as_of,
         "staleness_bucket": staleness_bucket(data_as_of, datetime.now(timezone.utc).date()),
     }
+
+
+SOURCES = {"intervals_icu"}
+
+
+async def connected_row(
+    repo: UserIntegrationRepo, athlete_id: UUID, source: str
+) -> dict[str, object]:
+    """The athlete's connected integration row, or 404 when there is none to use."""
+    row = await repo.get(athlete_id, source)
+    if row is None or not row.get("connected"):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="integration not connected"
+        )
+    return row
+
+
+def validate_source(source: str) -> None:
+    if source not in SOURCES:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="source not found")

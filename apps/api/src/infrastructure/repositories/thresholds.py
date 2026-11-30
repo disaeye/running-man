@@ -14,7 +14,7 @@ from datetime import date
 from typing import cast
 from uuid import UUID
 
-from psycopg import AsyncConnection
+from psycopg import AsyncConnection, sql
 from psycopg.rows import DictRow
 
 from domain.thresholds.resolver import ThresholdStep, threshold_from_row
@@ -72,11 +72,15 @@ class ThresholdRepo:
         *,
         source: str = "manual",
         algorithm_version: str | None = None,
+        conn: ThresholdConnection | None = None,
     ) -> ThresholdStep:
         """Record thresholds in force from ``effective_from``.
 
         Only the keys present in ``values`` are written, so a single-threshold
         edit does not blank out the others already recorded for that date.
+
+        With ``conn`` the write joins the caller's transaction, so the note
+        about what the threshold invalidates commits with it.
         """
         write_values: dict[str, object] = {"source": source, **values}
         if algorithm_version is not None and "algorithm_version" not in write_values:
@@ -85,21 +89,37 @@ class ThresholdRepo:
         required = ("hr_max", "resting_hr", "lthr", "threshold_pace")
         if not any(col in write_values for col in required):
             raise ValueError("no threshold values supplied")
-        insert_columns = ", ".join(("athlete_id", "effective_from", *columns))
-        placeholders = ", ".join(["%s"] * (2 + len(columns)))
-        updates = ", ".join(f"{column} = EXCLUDED.{column}" for column in columns)
-        query = f"""
-        INSERT INTO athlete_thresholds ({insert_columns})
-        VALUES ({placeholders})
-        ON CONFLICT (athlete_id, effective_from) DO UPDATE SET {updates}
-        RETURNING {_SELECT_COLUMNS}
-        """
+        # The column names come from the fixed _COLUMNS tuple and the values
+        # the caller passed, so they are composed as identifiers rather than
+        # pasted into the statement.
+        insert_columns = sql.SQL(", ").join(
+            sql.SQL("{column}").format(column=sql.Identifier(column))
+            for column in ("athlete_id", "effective_from", *columns)
+        )
+        placeholders = sql.SQL(", ").join(sql.SQL("%s") for _ in range(2 + len(columns)))
+        updates = sql.SQL(", ").join(
+            sql.SQL("{column} = EXCLUDED.{column}").format(column=sql.Identifier(column))
+            for column in columns
+        )
+        query = sql.SQL(
+            """
+            INSERT INTO athlete_thresholds ({insert_columns})
+            VALUES ({placeholders})
+            ON CONFLICT (athlete_id, effective_from) DO UPDATE SET {updates}
+            RETURNING {returning}
+            """
+        ).format(
+            insert_columns=insert_columns,
+            placeholders=placeholders,
+            updates=updates,
+            returning=sql.SQL(_SELECT_COLUMNS),
+        )
         params = (
             athlete_id,
             effective_from,
             *(write_values[column] for column in columns),
         )
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(query, params)
             row = await cur.fetchone()
         assert row is not None
@@ -110,6 +130,7 @@ class ThresholdRepo:
         athlete_id: UUID,
         effective_from: date,
         values: Mapping[str, object],
+        conn: ThresholdConnection | None = None,
     ) -> int:
         """Fill earlier rows where a threshold has no value yet.
 
@@ -127,15 +148,24 @@ class ThresholdRepo:
         columns = [column for column in _COLUMNS if column in values]
         if not columns:
             return 0
-        assignments = ", ".join(f"{column} = %s" for column in columns)
-        query = f"""
-        UPDATE athlete_thresholds
-        SET {assignments}
-        WHERE athlete_id = %s AND effective_from < %s
-          AND {" AND ".join(f"{column} IS NULL" for column in columns)}
-        """
+        assignments = sql.SQL(", ").join(
+            sql.SQL("{column} = %s").format(column=sql.Identifier(column))
+            for column in columns
+        )
+        empties = sql.SQL(" AND ").join(
+            sql.SQL("{column} IS NULL").format(column=sql.Identifier(column))
+            for column in columns
+        )
+        query = sql.SQL(
+            """
+            UPDATE athlete_thresholds
+            SET {assignments}
+            WHERE athlete_id = %s AND effective_from < %s
+              AND {empties}
+            """
+        ).format(assignments=assignments, empties=empties)
         params = (*(values[column] for column in columns), athlete_id, effective_from)
-        async with _connect() as conn, conn.cursor() as cur:
+        async with _connect(conn) as connection, connection.cursor() as cur:
             _ = await cur.execute(query, params)
             # Some drivers expose rowcount as None for UPDATE without RETURNING;
             # the count is informational, so treat unknown as zero.

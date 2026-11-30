@@ -43,7 +43,7 @@ def record_secondary_duplicate(
 ) -> int:
     distance = activity.get("icu_distance", activity.get("distance"))
     start_time = str(activity.get("start_date") or activity.get("start_date_local"))
-    message = "secondary activity source duplicate rejected"
+    message = "possible duplicate across activity sources; both records retained"
     source_hash = compute_source_hash(str(athlete_id), start_time, _float_or_none(distance))
     source_record_id = str(activity.get("id") or activity_id)
     persisted = record_rejection(
@@ -56,6 +56,7 @@ def record_secondary_duplicate(
             source_record_id=source_record_id,
             raw_payload=activity,
             error_code="secondary_source_duplicate",
+            status="active",
             message=f"{message}: {source_hash}",
             activity_id=activity_id,
         ),

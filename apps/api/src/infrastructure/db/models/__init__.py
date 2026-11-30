@@ -18,10 +18,12 @@ from infrastructure.db.models.derived_metrics import (
     ComputationRun,
     DerivedMetricFact,
     MetricDefinition,
+    PublishedMetricResult,
 )
 from infrastructure.db.models.job_models import (
     ActivityRecomputeJob,
     AthleteThreshold,
+    DerivedDirtyRange,
 )
 from infrastructure.db.models.plan_entities import (
     Goal,
@@ -71,6 +73,7 @@ __all__ = [
     "Notification",
     "NotificationRule",
     "PlanAdjustment",
+    "PublishedMetricResult",
     "RevokedToken",
     "SessionClassification",
     "ShareToken",

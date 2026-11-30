@@ -9,10 +9,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 
 from application.webhooks.athlete_lookup import resolve_athlete
 from application.webhooks.handler import WebhookHandler
+from application.webhooks.reclaim import claim_deliveries, run_delivery
 from infrastructure.webhooks.repo import WebhookEventStore
 from infrastructure.webhooks.settings import settings
 
-from .schemas import WebhookAckResponse, WebhookPayload, event_key
+from .schemas import WebhookAckResponse, WebhookPayload
 
 logger = logging.getLogger(__name__)
 
@@ -65,9 +66,9 @@ async def receive_webhook(
             )
             return WebhookAckResponse()
 
-    inserted = await store.insert_once(
-        event_key(payload), payload.type, str(athlete_id) if athlete_id is not None else None
-    )
-    if inserted:
-        background_tasks.add_task(handler.handle, payload, athlete_id)
+    # This delivery runs now, and so does every earlier one for the athlete that
+    # never completed: a failed or busy handling must not consume it.
+    deliveries = await claim_deliveries(store, payload, athlete_id)
+    for event_key, delivery, owner in deliveries:
+        background_tasks.add_task(run_delivery, store, handler, event_key, delivery, owner)
     return WebhookAckResponse()

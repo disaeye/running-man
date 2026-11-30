@@ -225,7 +225,17 @@
           "sync_runs",
           "session_classifications",
           "activity_intervals",
-          "workout_templates"
+          "workout_templates",
+          "athlete_thresholds",
+          "zone_scheme",
+          "zone_overrides",
+          "plan_revisions",
+          "training_phases",
+          "plan_adjustments",
+          "race_results",
+          "source_records",
+          "workout_exercises",
+          "activity_streams"
         ],
         "title": "AccountExportResourceName",
         "type": "string"
@@ -4519,6 +4529,185 @@
         "title": "DataQualityResponse",
         "type": "object"
       },
+      "DatasetImportRequestBody": {
+        "properties": {
+          "include_media": {
+            "default": false,
+            "title": "Include Media",
+            "type": "boolean"
+          },
+          "local_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Path"
+          },
+          "run_async": {
+            "default": false,
+            "title": "Run Async",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "github",
+            "enum": [
+              "github",
+              "local"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "DatasetImportRequestBody",
+        "type": "object"
+      },
+      "DatasetImportResponse": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "imported_count": {
+            "title": "Imported Count",
+            "type": "integer"
+          },
+          "include_media": {
+            "title": "Include Media",
+            "type": "boolean"
+          },
+          "media_synced_count": {
+            "title": "Media Synced Count",
+            "type": "integer"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DatasetStatusResponse"
+          }
+        },
+        "required": [
+          "state",
+          "include_media",
+          "imported_count",
+          "media_synced_count",
+          "status"
+        ],
+        "title": "DatasetImportResponse",
+        "type": "object"
+      },
+      "DatasetStatusResponse": {
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "cached_media_bytes": {
+            "title": "Cached Media Bytes",
+            "type": "integer"
+          },
+          "cached_media_files": {
+            "title": "Cached Media Files",
+            "type": "integer"
+          },
+          "dataset_exercises": {
+            "title": "Dataset Exercises",
+            "type": "integer"
+          },
+          "import_state": {
+            "title": "Import State",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_imported_count": {
+            "title": "Last Imported Count",
+            "type": "integer"
+          },
+          "last_media_synced_count": {
+            "title": "Last Media Synced Count",
+            "type": "integer"
+          },
+          "runner_exercises": {
+            "title": "Runner Exercises",
+            "type": "integer"
+          },
+          "total_exercises": {
+            "title": "Total Exercises",
+            "type": "integer"
+          },
+          "with_media_count": {
+            "title": "With Media Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_exercises",
+          "runner_exercises",
+          "dataset_exercises",
+          "with_media_count",
+          "cached_media_files",
+          "cached_media_bytes",
+          "import_state",
+          "last_imported_count",
+          "last_media_synced_count",
+          "attribution"
+        ],
+        "title": "DatasetStatusResponse",
+        "type": "object"
+      },
+      "DatedVo2maxResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "day"
+        ],
+        "title": "DatedVo2maxResponse",
+        "type": "object"
+      },
       "DecisionResponse": {
         "additionalProperties": false,
         "properties": {
@@ -4730,8 +4919,149 @@
         "title": "EffortDescriptorPayload",
         "type": "object"
       },
+      "ExerciseCatalogItem": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "equipment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment"
+          },
+          "has_media": {
+            "default": false,
+            "title": "Has Media",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_unilateral": {
+            "default": false,
+            "title": "Is Unilateral",
+            "type": "boolean"
+          },
+          "metric_mode": {
+            "default": "weight_reps",
+            "title": "Metric Mode",
+            "type": "string"
+          },
+          "name_cn": {
+            "title": "Name Cn",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "primary_muscles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Primary Muscles",
+            "type": "array"
+          },
+          "runner_chain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runner Chain"
+          },
+          "runner_tier": {
+            "default": "general",
+            "title": "Runner Tier",
+            "type": "string"
+          },
+          "target_muscle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Muscle"
+          }
+        },
+        "required": [
+          "id",
+          "name_cn",
+          "name_en",
+          "category",
+          "primary_muscles"
+        ],
+        "title": "ExerciseCatalogItem",
+        "type": "object"
+      },
+      "ExerciseCatalogResponse": {
+        "properties": {
+          "all_count": {
+            "title": "All Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseCatalogItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "runner_count": {
+            "title": "Runner Count",
+            "type": "integer"
+          },
+          "total_matching": {
+            "title": "Total Matching",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total_matching",
+          "runner_count",
+          "all_count",
+          "offset",
+          "limit"
+        ],
+        "title": "ExerciseCatalogResponse",
+        "type": "object"
+      },
       "ExerciseLibraryItem": {
         "properties": {
+          "body_part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Part"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -4769,9 +5099,45 @@
             ],
             "title": "Equipment"
           },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "gif_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gif Url"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "instruction_steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instruction Steps"
           },
           "instructions": {
             "anyOf": [
@@ -4783,6 +5149,27 @@
               }
             ],
             "title": "Instructions"
+          },
+          "is_unilateral": {
+            "default": false,
+            "title": "Is Unilateral",
+            "type": "boolean"
+          },
+          "media_attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Attribution"
+          },
+          "metric_mode": {
+            "default": "weight_reps",
+            "title": "Metric Mode",
+            "type": "string"
           },
           "movement_pattern": {
             "anyOf": [
@@ -4810,6 +5197,22 @@
             "title": "Primary Muscles",
             "type": "array"
           },
+          "runner_chain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runner Chain"
+          },
+          "runner_tier": {
+            "default": "general",
+            "title": "Runner Tier",
+            "type": "string"
+          },
           "secondary_muscles": {
             "anyOf": [
               {
@@ -4823,6 +5226,28 @@
               }
             ],
             "title": "Secondary Muscles"
+          },
+          "target_muscle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Muscle"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
           }
         },
         "required": [
@@ -4833,6 +5258,100 @@
           "primary_muscles"
         ],
         "title": "ExerciseLibraryItem",
+        "type": "object"
+      },
+      "ExerciseProgressionPoint": {
+        "properties": {
+          "best_1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best 1Rm Kg"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "max_duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Duration S"
+          },
+          "max_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Weight Kg"
+          },
+          "sets": {
+            "title": "Sets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "sets"
+        ],
+        "title": "ExerciseProgressionPoint",
+        "type": "object"
+      },
+      "ExerciseProgressionSeries": {
+        "properties": {
+          "exercise_id": {
+            "title": "Exercise Id",
+            "type": "integer"
+          },
+          "metric_mode": {
+            "title": "Metric Mode",
+            "type": "string"
+          },
+          "name_cn": {
+            "title": "Name Cn",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseProgressionPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "runner_chain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runner Chain"
+          }
+        },
+        "required": [
+          "exercise_id",
+          "name_cn",
+          "metric_mode",
+          "points"
+        ],
+        "title": "ExerciseProgressionSeries",
         "type": "object"
       },
       "FlaggedActivity": {
@@ -5630,6 +6149,287 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "HomeCoachContextSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "data_freshness": {
+            "$ref": "#/components/schemas/HomeDataFreshnessSummary"
+          },
+          "missing_data_caveats": {
+            "items": {
+              "$ref": "#/components/schemas/CoachCaveatResponse"
+            },
+            "title": "Missing Data Caveats",
+            "type": "array"
+          },
+          "plan_adherence": {
+            "$ref": "#/components/schemas/CoachPlanAdherenceResponse"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/CoachContextReadinessResponse"
+          },
+          "recent_load": {
+            "$ref": "#/components/schemas/CoachRecentLoadResponse"
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/CoachRecommendationResponse"
+          },
+          "recovery_signals": {
+            "$ref": "#/components/schemas/CoachRecoverySignalsResponse"
+          }
+        },
+        "required": [
+          "data_freshness",
+          "recent_load",
+          "recovery_signals",
+          "plan_adherence",
+          "missing_data_caveats",
+          "recommendation",
+          "readiness"
+        ],
+        "title": "HomeCoachContextSummary",
+        "type": "object"
+      },
+      "HomeDataFreshnessSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachFreshnessEntryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wellness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachFreshnessEntryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "HomeDataFreshnessSummary",
+        "type": "object"
+      },
+      "HomeIntegrationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "last_sync_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync Status"
+          }
+        },
+        "required": [
+          "connected"
+        ],
+        "title": "HomeIntegrationSummary",
+        "type": "object"
+      },
+      "HomeIntensityDistributionPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "format": "date",
+            "title": "Bucket",
+            "type": "string"
+          },
+          "distribution_type": {
+            "title": "Distribution Type",
+            "type": "string"
+          },
+          "zone_seconds": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Zone Seconds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bucket",
+          "zone_seconds",
+          "distribution_type"
+        ],
+        "title": "HomeIntensityDistributionPoint",
+        "type": "object"
+      },
+      "HomeSummaryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ability": {
+            "$ref": "#/components/schemas/AbilitySnapshotResponse"
+          },
+          "active_plan": {
+            "$ref": "#/components/schemas/ActivePlanResponse"
+          },
+          "adjustments": {
+            "$ref": "#/components/schemas/AdjustmentListResponse"
+          },
+          "coach_context": {
+            "$ref": "#/components/schemas/HomeCoachContextSummary"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalResponse"
+            },
+            "title": "Goals",
+            "type": "array"
+          },
+          "grade": {
+            "$ref": "#/components/schemas/AthleteGradeResponse"
+          },
+          "integration": {
+            "$ref": "#/components/schemas/HomeIntegrationSummary"
+          },
+          "intensity_28d": {
+            "items": {
+              "$ref": "#/components/schemas/HomeIntensityDistributionPoint"
+            },
+            "title": "Intensity 28D",
+            "type": "array"
+          },
+          "kinetic_chains_14d": {
+            "$ref": "#/components/schemas/KineticChainAnalyticsResponse"
+          },
+          "latest_vo2max": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatedVo2maxResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifetime": {
+            "$ref": "#/components/schemas/ActivityStatsResponse"
+          },
+          "plan_quality_28d": {
+            "$ref": "#/components/schemas/PlanQualityResponse"
+          },
+          "pmc_14d": {
+            "items": {
+              "$ref": "#/components/schemas/PmcPointResponse"
+            },
+            "title": "Pmc 14D",
+            "type": "array"
+          },
+          "prediction": {
+            "$ref": "#/components/schemas/RacePredictionResponse"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/AthleteMe"
+          },
+          "records": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RunPersonalRecordResponse"
+                },
+                {
+                  "$ref": "#/components/schemas/RidePersonalRecordResponse"
+                }
+              ]
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "shoes": {
+            "items": {
+              "$ref": "#/components/schemas/ShoeResponse"
+            },
+            "title": "Shoes",
+            "type": "array"
+          },
+          "thresholds": {
+            "items": {
+              "$ref": "#/components/schemas/ThresholdHistoryEntry"
+            },
+            "title": "Thresholds",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "today_activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivitySummary"
+            },
+            "title": "Today Activities",
+            "type": "array"
+          },
+          "today_events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent-Output"
+            },
+            "title": "Today Events",
+            "type": "array"
+          },
+          "wellness_90d": {
+            "items": {
+              "$ref": "#/components/schemas/WellnessEntryResponse"
+            },
+            "title": "Wellness 90D",
+            "type": "array"
+          }
+        },
+        "required": [
+          "today",
+          "profile",
+          "grade",
+          "lifetime",
+          "integration",
+          "ability",
+          "thresholds",
+          "records",
+          "coach_context",
+          "wellness_90d",
+          "pmc_14d",
+          "today_activities",
+          "today_events",
+          "intensity_28d",
+          "plan_quality_28d",
+          "kinetic_chains_14d",
+          "goals",
+          "active_plan",
+          "prediction",
+          "shoes",
+          "adjustments"
+        ],
+        "title": "HomeSummaryResponse",
+        "type": "object"
+      },
       "HrMaxEstimateResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6296,6 +7096,78 @@
             "type": "null"
           }
         ]
+      },
+      "KineticChainAnalyticsResponse": {
+        "properties": {
+          "chains": {
+            "items": {
+              "$ref": "#/components/schemas/KineticChainMetricItem"
+            },
+            "title": "Chains",
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseProgressionSeries"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "total_hard_sets": {
+            "title": "Total Hard Sets",
+            "type": "integer"
+          },
+          "total_volume_kg": {
+            "title": "Total Volume Kg",
+            "type": "number"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "total_hard_sets",
+          "total_volume_kg",
+          "chains",
+          "exercises"
+        ],
+        "title": "KineticChainAnalyticsResponse",
+        "type": "object"
+      },
+      "KineticChainMetricItem": {
+        "properties": {
+          "hard_sets": {
+            "title": "Hard Sets",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "target_sets": {
+            "title": "Target Sets",
+            "type": "integer"
+          },
+          "volume_kg": {
+            "title": "Volume Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "hard_sets",
+          "target_sets",
+          "volume_kg"
+        ],
+        "title": "KineticChainMetricItem",
+        "type": "object"
       },
       "LapResponse": {
         "properties": {
@@ -8989,6 +9861,103 @@
         "title": "PredictRequest",
         "type": "object"
       },
+      "PresetTemplateExerciseItem": {
+        "properties": {
+          "default_duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Duration S"
+          },
+          "default_reps": {
+            "title": "Default Reps",
+            "type": "integer"
+          },
+          "default_rpe": {
+            "title": "Default Rpe",
+            "type": "number"
+          },
+          "default_sets": {
+            "title": "Default Sets",
+            "type": "integer"
+          },
+          "default_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Weight Kg"
+          },
+          "equipment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment"
+          },
+          "exercise_id": {
+            "title": "Exercise Id",
+            "type": "integer"
+          },
+          "is_per_side": {
+            "default": false,
+            "title": "Is Per Side",
+            "type": "boolean"
+          },
+          "is_unilateral": {
+            "default": false,
+            "title": "Is Unilateral",
+            "type": "boolean"
+          },
+          "metric_mode": {
+            "default": "weight_reps",
+            "title": "Metric Mode",
+            "type": "string"
+          },
+          "name_cn": {
+            "title": "Name Cn",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "runner_chain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runner Chain"
+          }
+        },
+        "required": [
+          "exercise_id",
+          "name_cn",
+          "name_en",
+          "default_sets",
+          "default_reps",
+          "default_rpe"
+        ],
+        "title": "PresetTemplateExerciseItem",
+        "type": "object"
+      },
       "PublicActivityResponse": {
         "properties": {
           "date": {
@@ -10826,6 +11795,145 @@
         "title": "SessionExecutionPayload",
         "type": "object"
       },
+      "SessionExerciseDetail": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "equipment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment"
+          },
+          "exercise_id": {
+            "title": "Exercise Id",
+            "type": "integer"
+          },
+          "has_media": {
+            "default": false,
+            "title": "Has Media",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_unilateral": {
+            "default": false,
+            "title": "Is Unilateral",
+            "type": "boolean"
+          },
+          "metric_mode": {
+            "default": "weight_reps",
+            "title": "Metric Mode",
+            "type": "string"
+          },
+          "name_cn": {
+            "title": "Name Cn",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "order_index": {
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "runner_chain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runner Chain"
+          },
+          "runner_tier": {
+            "default": "general",
+            "title": "Runner Tier",
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSetDetail"
+            },
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "exercise_id",
+          "order_index",
+          "name_cn",
+          "name_en",
+          "category",
+          "sets"
+        ],
+        "title": "SessionExerciseDetail",
+        "type": "object"
+      },
+      "SessionExercisePayload": {
+        "properties": {
+          "exercise_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Exercise Id",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "order_index": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSetPayload"
+            },
+            "minItems": 1,
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "exercise_id",
+          "sets"
+        ],
+        "title": "SessionExercisePayload",
+        "type": "object"
+      },
       "SessionMeasured": {
         "properties": {
           "avg_hr": {
@@ -11206,6 +12314,187 @@
         "title": "SessionQualityPayload",
         "type": "object"
       },
+      "SessionSetDetail": {
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "estimated_1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated 1Rm Kg"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_per_side": {
+            "default": false,
+            "title": "Is Per Side",
+            "type": "boolean"
+          },
+          "reps": {
+            "title": "Reps",
+            "type": "integer"
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Seconds"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "set_number": {
+            "title": "Set Number",
+            "type": "integer"
+          },
+          "set_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Type"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          }
+        },
+        "required": [
+          "id",
+          "set_number",
+          "reps",
+          "completed"
+        ],
+        "title": "SessionSetDetail",
+        "type": "object"
+      },
+      "SessionSetPayload": {
+        "properties": {
+          "completed": {
+            "default": true,
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "is_per_side": {
+            "default": false,
+            "title": "Is Per Side",
+            "type": "boolean"
+          },
+          "reps": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Reps",
+            "type": "integer"
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Seconds"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "set_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Type"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          }
+        },
+        "title": "SessionSetPayload",
+        "type": "object"
+      },
       "SessionTarget": {
         "properties": {
           "anchor_model": {
@@ -11357,6 +12646,23 @@
       },
       "SetCreate": {
         "properties": {
+          "duration_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "is_per_side": {
+            "default": false,
+            "title": "Is Per Side",
+            "type": "boolean"
+          },
           "reps": {
             "exclusiveMinimum": 0.0,
             "title": "Reps",
@@ -11426,6 +12732,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
           "estimated_1rm_kg": {
             "anyOf": [
               {
@@ -11440,6 +12757,11 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "is_per_side": {
+            "default": false,
+            "title": "Is Per Side",
+            "type": "boolean"
           },
           "reps": {
             "title": "Reps",
@@ -11522,6 +12844,29 @@
               }
             ],
             "title": "Completed"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "is_per_side": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Per Side"
           },
           "reps": {
             "anyOf": [
@@ -12322,6 +13667,279 @@
         "title": "StrengthActivityResponse",
         "type": "object"
       },
+      "StrengthSessionDetailResponse": {
+        "properties": {
+          "activity_id": {
+            "title": "Activity Id",
+            "type": "string"
+          },
+          "avg_hr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Hr"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/SessionExerciseDetail"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_training_load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Training Load"
+          },
+          "sport": {
+            "title": "Sport",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "date-time",
+            "title": "Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity_id",
+          "start_time",
+          "sport",
+          "source",
+          "exercises"
+        ],
+        "title": "StrengthSessionDetailResponse",
+        "type": "object"
+      },
+      "StrengthSessionSaveRequest": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 86400.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/SessionExercisePayload"
+            },
+            "minItems": 1,
+            "title": "Exercises",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          }
+        },
+        "required": [
+          "date",
+          "exercises"
+        ],
+        "title": "StrengthSessionSaveRequest",
+        "type": "object"
+      },
+      "StrengthSessionSaveResponse": {
+        "properties": {
+          "activity_id": {
+            "title": "Activity Id",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "exercise_count": {
+            "title": "Exercise Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "total_sets": {
+            "title": "Total Sets",
+            "type": "integer"
+          },
+          "total_volume_kg": {
+            "title": "Total Volume Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "activity_id",
+          "date",
+          "name",
+          "exercise_count",
+          "total_sets",
+          "total_volume_kg"
+        ],
+        "title": "StrengthSessionSaveResponse",
+        "type": "object"
+      },
+      "StrengthTemplateItem": {
+        "properties": {
+          "estimated_minutes": {
+            "title": "Estimated Minutes",
+            "type": "integer"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PresetTemplateExerciseItem"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "focus_chains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Focus Chains",
+            "type": "array"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "template_key": {
+            "title": "Template Key",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_key",
+          "title",
+          "subtitle",
+          "focus_chains",
+          "estimated_minutes",
+          "exercises"
+        ],
+        "title": "StrengthTemplateItem",
+        "type": "object"
+      },
+      "StrengthTemplatesResponse": {
+        "properties": {
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/StrengthTemplateItem"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "templates"
+        ],
+        "title": "StrengthTemplatesResponse",
+        "type": "object"
+      },
       "SubjectiveEvidencePayload": {
         "properties": {
           "rpe": {
@@ -12362,11 +13980,22 @@
         "type": "object"
       },
       "SyncJobError": {
-        "description": "One activity whose streams could not be fetched, for the retry action.",
+        "description": "One item a sync phase could not finish, tagged with the phase for the retry.",
         "properties": {
           "activity_id": {
             "title": "Activity Id",
             "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           },
           "message": {
             "title": "Message",
@@ -12553,6 +14182,65 @@
           "created_at"
         ],
         "title": "SyncJobResponse",
+        "type": "object"
+      },
+      "SyncJobRetryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "kind": {
+            "enum": [
+              "streams",
+              "intervals",
+              "weather"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SyncJobRetryRequest",
+        "type": "object"
+      },
+      "SyncJobRetryResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "streams",
+              "intervals",
+              "weather"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "retried": {
+            "title": "Retried",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "retried",
+          "failed"
+        ],
+        "title": "SyncJobRetryResponse",
         "type": "object"
       },
       "SyncRunResponse": {
@@ -16761,6 +18449,7 @@
     },
     "/api/v1/calendar/{event_id}": {
       "delete": {
+        "description": "The athlete deletes a session.\n\nThe delete is recorded as the athlete's own, so the next plan generation\nleaves it alone instead of scheduling it again.",
         "operationId": "delete_event_api_v1_calendar_event_id_delete",
         "parameters": [
           {
@@ -16890,6 +18579,49 @@
           }
         },
         "summary": "Link Event",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/v1/calendar/{event_id}/restore": {
+      "post": {
+        "description": "Bring back a session the athlete deleted.\n\nThis is a state transition on the existing row, not a new session: the\nold \"re-create with the same id\" flow failed on the primary key and lost\nthe session's history. A session the plan called off, or one that left\nwith its goal, is not restored here.",
+        "operationId": "restore_event_api_v1_calendar_event_id_restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Event",
         "tags": [
           "calendar"
         ]
@@ -17476,6 +19208,7 @@
     },
     "/api/v1/goals/{goal_id}": {
       "delete": {
+        "description": "Take the goal out of the athlete's list. Its history stays.\n\nOne atomic operation: the goal stops being effective, its unexecuted\ncurrent and future sessions leave the plan, and its pending load-adjustment\nproposals are closed. Completed sessions, real activities and plan\nrevision snapshots are untouched.",
         "operationId": "delete_goal_api_v1_goals_goal_id_delete",
         "parameters": [
           {
@@ -17901,6 +19634,56 @@
         "summary": "Record Race Result",
         "tags": [
           "goals"
+        ]
+      }
+    },
+    "/api/v1/home/summary": {
+      "get": {
+        "operationId": "get_home_summary_api_v1_home_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Home Summary",
+        "tags": [
+          "home"
         ]
       }
     },
@@ -19126,6 +20909,59 @@
         ]
       }
     },
+    "/api/v1/integrations/{source}/jobs/{job_id}": {
+      "get": {
+        "description": "The job a trigger returned, so progress is followed by id rather than by \"current\".",
+        "operationId": "sync_job_by_id_api_v1_integrations_source_jobs_job_id_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Job By Id",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
     "/api/v1/integrations/{source}/jobs/{job_id}/cancel": {
       "post": {
         "description": "Ask a running job to stop; the runner honours it at the next phase boundary.",
@@ -19174,6 +21010,69 @@
           }
         },
         "summary": "Cancel Sync Job",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/{source}/jobs/{job_id}/retry": {
+      "post": {
+        "description": "Retry only the items of one error type that a finished job left behind.",
+        "operationId": "retry_sync_job_api_v1_integrations_source_jobs_job_id_retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncJobRetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncJobRetryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Sync Job",
         "tags": [
           "integrations"
         ]
@@ -20468,6 +22367,51 @@
         ]
       }
     },
+    "/api/v1/strength/analytics/kinetic-chains": {
+      "get": {
+        "operationId": "get_kinetic_chain_analytics_api_v1_strength_analytics_kinetic-chains_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 28,
+              "maximum": 365,
+              "minimum": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KineticChainAnalyticsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Kinetic Chain Analytics",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
     "/api/v1/strength/analytics/muscle-volume": {
       "get": {
         "operationId": "muscle_volume_api_v1_strength_analytics_muscle-volume_get",
@@ -20534,6 +22478,224 @@
           }
         },
         "summary": "Muscle Volume",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/catalog": {
+      "get": {
+        "operationId": "search_exercise_catalog_api_v1_strength_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "runner",
+              "pattern": "^(runner|all)$",
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipment",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "chain",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Chain"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 40,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseCatalogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Exercise Catalog",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/dataset/import": {
+      "post": {
+        "operationId": "import_exercise_dataset_api_v1_strength_dataset_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetImportRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetImportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Exercise Dataset",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/dataset/media": {
+      "delete": {
+        "operationId": "clear_exercise_dataset_media_api_v1_strength_dataset_media_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Exercise Dataset Media",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/dataset/status": {
+      "get": {
+        "operationId": "get_dataset_status_api_v1_strength_dataset_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Dataset Status",
         "tags": [
           "strength"
         ]
@@ -20645,6 +22807,68 @@
           }
         },
         "summary": "Get Exercise",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/sessions": {
+      "post": {
+        "operationId": "create_strength_session_api_v1_strength_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrengthSessionSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthSessionSaveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Strength Session",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/templates": {
+      "get": {
+        "operationId": "list_strength_templates_api_v1_strength_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthTemplatesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Strength Templates",
         "tags": [
           "strength"
         ]
@@ -21137,6 +23361,98 @@
           }
         },
         "summary": "Add Workout Exercise",
+        "tags": [
+          "strength"
+        ]
+      }
+    },
+    "/api/v1/strength/workouts/{activity_id}/session": {
+      "get": {
+        "operationId": "get_strength_session_detail_api_v1_strength_workouts_activity_id_session_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "activity_id",
+            "required": true,
+            "schema": {
+              "title": "Activity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthSessionDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Strength Session Detail",
+        "tags": [
+          "strength"
+        ]
+      },
+      "put": {
+        "operationId": "replace_strength_session_api_v1_strength_workouts_activity_id_session_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "activity_id",
+            "required": true,
+            "schema": {
+              "title": "Activity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrengthSessionSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthSessionSaveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace Strength Session",
         "tags": [
           "strength"
         ]

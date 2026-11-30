@@ -42,6 +42,7 @@ _COLUMN_NAMES = (
     "finished_at",
     "heartbeat_at",
     "created_at",
+    "connection_generation",
 )
 
 _COLUMNS = ", ".join(_COLUMN_NAMES)
@@ -138,13 +139,34 @@ def is_cancel_requested(conn: psycopg.Connection, job_id: UUID) -> bool:
     return bool(row[0])
 
 
+def connection_replaced(conn: psycopg.Connection, job_id: UUID) -> bool:
+    """Whether the connection this job was created under has since been replaced.
+
+    A job created before generations were recorded (NULL) is never replaced.
+    """
+    with conn.cursor() as cur:
+        _ = cur.execute(
+            """
+            SELECT j.connection_generation IS NOT NULL
+               AND COALESCE(u.connection_generation, -1) <> j.connection_generation
+            FROM integration_sync_jobs j
+            LEFT JOIN user_integrations u
+              ON u.athlete_id = j.athlete_id AND u.source = j.source
+            WHERE j.id = %s
+            """,
+            (job_id,),
+        )
+        row = cur.fetchone()
+    return bool(row and row[0])
+
+
 def finish_job(
     conn: psycopg.Connection,
     job_id: UUID,
     status: str,
     error: str | None = None,
 ) -> None:
-    if status not in {"success", "failed", "cancelled"}:
+    if status not in {"success", "partial", "failed", "cancelled"}:
         raise ValueError(f"invalid terminal status: {status}")
     with conn.cursor() as cur:
         _ = cur.execute(

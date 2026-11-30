@@ -4,11 +4,37 @@ from dataclasses import dataclass
 from typing import cast
 from uuid import UUID, uuid4
 
+from psycopg import AsyncConnection, Connection
 from psycopg.rows import DictRow
 
 from infrastructure.db.pool import get_pool, open_pool
 
 LEASE_SECONDS = 120
+
+# The request for a recompute, as one statement. A change to the raw data
+# writes this row in the same transaction as the change itself, so the request
+# cannot be lost when the process dies between the change and the ask.
+_ENQUEUE_SQL = """
+INSERT INTO activity_recompute_jobs (
+    athlete_id, status, trigger, generation, requested_at, available_at, attempts
+) VALUES (%s, 'pending', %s, 1, now(), now(), 0)
+ON CONFLICT (athlete_id) DO UPDATE SET
+    status = CASE WHEN activity_recompute_jobs.status = 'running'
+        THEN 'running' ELSE 'pending' END,
+    trigger = EXCLUDED.trigger,
+    generation = activity_recompute_jobs.generation + 1,
+    requested_at = now(),
+    available_at = now(),
+    attempts = CASE WHEN activity_recompute_jobs.status = 'running'
+        THEN activity_recompute_jobs.attempts ELSE 0 END,
+    claimed_at = CASE WHEN activity_recompute_jobs.status = 'running'
+        THEN activity_recompute_jobs.claimed_at ELSE NULL END,
+    claimed_generation = CASE WHEN activity_recompute_jobs.status = 'running'
+        THEN activity_recompute_jobs.claimed_generation ELSE NULL END,
+    finished_at = NULL,
+    last_error = NULL
+RETURNING generation
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,37 +47,47 @@ class RecomputeJob:
     claimed_token: UUID
 
 
+def _generation(row: DictRow | None) -> int:
+    if row is None:
+        raise RuntimeError("recompute job enqueue returned no generation")
+    return int(row["generation"])
+
+
+def enqueue_recompute_sync(conn: Connection, athlete_id: UUID, trigger: str) -> int:
+    """Use the same queue SQL from a synchronous writer's transaction."""
+    with conn.cursor() as cur:
+        cur.execute(_ENQUEUE_SQL, (athlete_id, trigger[:200]))
+        row = cur.fetchone()
+    if row is None:
+        raise RuntimeError("recompute job enqueue returned no generation")
+    return int(row[0])
+
+
 class RecomputeJobRepo:
-    async def enqueue(self, athlete_id: UUID, trigger: str) -> int:
-        await open_pool()
-        query = """
-        INSERT INTO activity_recompute_jobs (
-            athlete_id, status, trigger, generation, requested_at, available_at, attempts
-        ) VALUES (%s, 'pending', %s, 1, now(), now(), 0)
-        ON CONFLICT (athlete_id) DO UPDATE SET
-            status = CASE WHEN activity_recompute_jobs.status = 'running'
-                THEN 'running' ELSE 'pending' END,
-            trigger = EXCLUDED.trigger,
-            generation = activity_recompute_jobs.generation + 1,
-            requested_at = now(),
-            available_at = now(),
-            attempts = CASE WHEN activity_recompute_jobs.status = 'running'
-                THEN activity_recompute_jobs.attempts ELSE 0 END,
-            claimed_at = CASE WHEN activity_recompute_jobs.status = 'running'
-                THEN activity_recompute_jobs.claimed_at ELSE NULL END,
-            claimed_generation = CASE WHEN activity_recompute_jobs.status = 'running'
-                THEN activity_recompute_jobs.claimed_generation ELSE NULL END,
-            finished_at = NULL,
-            last_error = NULL
-        RETURNING generation
+    async def enqueue(
+        self,
+        athlete_id: UUID,
+        trigger: str,
+        conn: AsyncConnection[DictRow] | None = None,
+    ) -> int:
+        """Ask for a recompute, and return the generation that request carries.
+
+        With ``conn`` the request is written on the caller's connection and
+        takes part in its transaction: the request exists exactly when the
+        change it belongs to exists. Without it, the request is written and
+        committed on its own.
         """
-        async with get_pool().connection() as conn, conn.cursor() as cur:
-            _ = await cur.execute(query, (athlete_id, trigger[:200]))
+        if conn is not None:
+            async with conn.cursor() as cur:
+                _ = await cur.execute(_ENQUEUE_SQL, (athlete_id, trigger[:200]))
+                row = await cur.fetchone()
+            return _generation(row)
+        await open_pool()
+        async with get_pool().connection() as own_conn, own_conn.cursor() as cur:
+            _ = await cur.execute(_ENQUEUE_SQL, (athlete_id, trigger[:200]))
             row = await cur.fetchone()
-            await conn.commit()
-        if row is None:
-            raise RuntimeError("recompute job enqueue returned no generation")
-        return int(row["generation"])
+            await own_conn.commit()
+        return _generation(row)
 
     async def claim_next(self, athlete_id: UUID | None = None) -> RecomputeJob | None:
         await open_pool()

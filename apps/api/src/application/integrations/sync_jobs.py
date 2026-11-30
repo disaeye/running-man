@@ -20,9 +20,11 @@ from uuid import UUID
 import anyio
 from anyio.to_thread import run_sync as run_sync_in_worker_thread
 
-from application.computation.queue_worker import enqueue_activity_recompute
+from application.computation.invalidation import record_invalidation_sync
 from application.integrations.sync_job_details import finish_job_detail, running_detail
 from application.integrations.sync_job_phases import SyncCancelledError, run_phases
+from application.integrations.sync_job_support import ConnectionReplacedError
+from domain.derived_scopes import ACTIVITY_CHANGE_SCOPES
 from infrastructure.db.pool import get_sync_pool
 from infrastructure.integrations.intervals.client import IntervalsClient
 from infrastructure.integrations.intervals.sync import sync_activity_streams
@@ -41,6 +43,8 @@ class JobOutcome:
     status: str
     error: str | None
     detail: dict[str, object]
+    # A job from a replaced connection ends without writing the integration row.
+    superseded: bool = False
 
 
 async def create_sync_job(
@@ -73,9 +77,18 @@ async def run_sync_job(
     """Run one job to a terminal state and mirror the result onto the integration row."""
     repo = UserIntegrationRepo()
     started_at = monotonic()
-    await repo.update_sync_status(athlete_id, source, "running", None, running_detail(started_at))
+    await repo.update_sync_status(
+        athlete_id, source, "running", None, running_detail(started_at, job_id)
+    )
     outcome = await run_sync_in_worker_thread(execute_job, job_id, credentials)
-    await repo.update_sync_status(athlete_id, source, outcome.status, outcome.error, outcome.detail)
+    if not outcome.superseded:
+        await repo.update_sync_status(
+            athlete_id, source, outcome.status, outcome.error, outcome.detail
+        )
+    else:
+        # The marker names this job: the row stops saying "running", so the
+        # scheduler sees the athlete again, while a job of the new connection is untouched.
+        await repo.clear_running(athlete_id, source, job_id, outcome.error)
     return outcome
 
 
@@ -108,6 +121,7 @@ async def _refetch_streams(
         if result.errors:
             conn.rollback()
             raise StreamFetchError(result.errors[0].message)
+        record_invalidation_sync(conn, athlete_id, ACTIVITY_CHANGE_SCOPES, "sync:streams")
         conn.commit()
     return result.inserted
 
@@ -134,27 +148,18 @@ async def _execute_job(job_id: UUID, credentials: dict[str, object]) -> JobOutco
             conn.rollback()
             detail = finish_job_detail(conn, job_id, "cancelled", "已取消", errors, started_at)
             return JobOutcome(status="cancelled", error="已取消", detail=detail)
+        except ConnectionReplacedError:
+            conn.rollback()
+            reason = "连接已更换，旧连接的任务终止"
+            detail = finish_job_detail(conn, job_id, "cancelled", reason, errors, started_at)
+            return JobOutcome(status="cancelled", error=reason, detail=detail, superseded=True)
         except Exception as error:
             conn.rollback()
             message = f"{type(error).__name__}: {error}"
             logger.exception("同步任务失败 job=%s", job_id)
             detail = finish_job_detail(conn, job_id, "failed", message, errors, started_at)
             return JobOutcome(status="failed", error=message, detail=detail)
-        detail = finish_job_detail(conn, job_id, "success", None, errors, started_at)
-        outcome = JobOutcome(status="success", error=None, detail=detail)
-    # Imported activities are inputs; the derived facts they feed do not exist
-    # until something recomputes them. Nothing did: a fresh import left the
-    # athlete with 20 activities and zero load facts until someone pressed the
-    # recompute button by hand.
-    await _enqueue_recompute(job)
-    return outcome
-
-
-async def _enqueue_recompute(job: dict[str, object]) -> None:
-    athlete_id = job.get("athlete_id")
-    if not isinstance(athlete_id, UUID):
-        return
-    try:
-        await enqueue_activity_recompute(athlete_id, "sync")
-    except Exception:
-        logger.exception("同步完成后排队重算失败 athlete=%s", athlete_id)
+        # Item-level failures do not undo the phases that completed.
+        status = "partial" if errors else "success"
+        detail = finish_job_detail(conn, job_id, status, None, errors, started_at)
+        return JobOutcome(status=status, error=None, detail=detail)

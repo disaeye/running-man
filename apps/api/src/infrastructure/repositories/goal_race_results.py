@@ -32,11 +32,33 @@ ORDER BY a.start_time
 
 _SPORT_EXISTS_SQL = "SELECT 1 FROM sport_definitions WHERE sport_key = %s"
 
+# 结案即终止：目标不再有效，它生成但从未执行的课随之退出计划。比赛已经结束，
+# 这些课不能再被推荐、提醒或计入计划负荷。撤课与结案在同一事务里完成，
+# 目标与它的计划因此不可能对「计划是否还有效」各说各话。
 _RECORD_RESULT_SQL = f"""
 UPDATE goals SET status = 'achieved', race_actual_time_s = %s,
-race_activity_id = %s, updated_at = now()
+race_activity_id = %s, terminated_at = now(), updated_at = now()
 WHERE athlete_id = %s AND goal_id = %s AND status <> 'abandoned'
 RETURNING {_GOAL_FIELDS}
+"""
+
+_WITHDRAW_SESSIONS_SQL = """
+WITH withdrawn AS (
+    UPDATE training_calendar AS session
+    SET status = 'cancelled',
+        deleted_by = 'goal_terminated'
+    WHERE session.athlete_id = %s
+      AND session.plan_goal_id = %s
+      AND session.status = 'planned'
+      AND session.done = false
+      AND (
+        session.start_time AT TIME ZONE (SELECT timezone FROM athletes WHERE id = %s)
+      )::date >= (
+        now() AT TIME ZONE (SELECT timezone FROM athletes WHERE id = %s)
+      )::date
+    RETURNING session.event_id
+)
+SELECT count(*)::int AS withdrawn FROM withdrawn
 """
 
 
@@ -75,13 +97,18 @@ class GoalRaceRepo:
         finish_time_s: int | None,
         activity_id: str | None,
     ) -> dict[str, object] | None:
-        """写入实际完赛成绩并结案目标。"""
+        """写入实际完赛成绩并结案目标，同时撤下目标尚未执行的课。"""
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
                 _RECORD_RESULT_SQL, (finish_time_s, activity_id, athlete_id, goal_id)
             )
             row = await cur.fetchone()
-        return _row(row) if row else None
+            if row is None:
+                return None
+            _ = await cur.execute(
+                _WITHDRAW_SESSIONS_SQL, (athlete_id, goal_id, athlete_id, athlete_id)
+            )
+        return _row(row)
 
 
 def race_repo_connect() -> ConnectionContext:

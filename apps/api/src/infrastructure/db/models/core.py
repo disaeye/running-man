@@ -229,3 +229,4 @@ class TrainingCalendar(Base):
     revision_id = Column(
         UUID(as_uuid=True), ForeignKey("plan_revisions.revision_id"), nullable=True
     )
+    deleted_by = Column(Text, nullable=True)

@@ -1,3 +1,7 @@
+import json
+
+from psycopg.rows import dict_row
+
 from infrastructure.db.pool import ConnectionContext, get_pool
 from presentation.webhooks.schemas import CalendarEvent, DeletedEvent
 
@@ -7,14 +11,43 @@ def _connect() -> ConnectionContext:
 
 
 class WebhookEventStore:
-    async def insert_once(self, event_key: str, event_type: str, athlete_id: str | None) -> bool:
+    async def insert_once(
+        self, event_key: str, event_type: str, athlete_id: str | None, payload: dict[str, object]
+    ) -> bool:
+        """Record a delivery. True when it must be handled now.
+
+        A key seen before is claimed again only while it is still pending.
+        """
         query = """
-        INSERT INTO webhook_events (event_key, event_type, athlete_id) VALUES (%s, %s, %s)
-        ON CONFLICT (event_key) DO NOTHING RETURNING event_key
+        INSERT INTO webhook_events (event_key, event_type, athlete_id, payload)
+        VALUES (%s, %s, %s, %s::jsonb)
+        ON CONFLICT (event_key) DO UPDATE
+        SET payload = EXCLUDED.payload, received_at = now()
+        WHERE webhook_events.status = 'pending'
+        RETURNING event_key
         """
         async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(query, (event_key, event_type, athlete_id))
+            _ = await cur.execute(
+                query, (event_key, event_type, athlete_id, json.dumps(payload))
+            )
             return await cur.fetchone() is not None
+
+    async def mark_done(self, event_key: str) -> None:
+        async with _connect() as conn, conn.cursor() as cur:
+            _ = await cur.execute(
+                "UPDATE webhook_events SET status = 'done', handled_at = now() "
+                "WHERE event_key = %s",
+                (event_key,),
+            )
+
+    async def pending_for(self, athlete_id: str | None) -> list[dict[str, object]]:
+        query = """
+        SELECT event_key, payload FROM webhook_events
+        WHERE athlete_id::text = %s AND status = 'pending' ORDER BY received_at
+        """
+        async with _connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            _ = await cur.execute(query, (athlete_id,))
+            return [dict(row) for row in await cur.fetchall()]
 
 
 class WebhookEffectRepo:

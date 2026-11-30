@@ -2,7 +2,11 @@ import json
 from typing import cast
 from uuid import UUID
 
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
 from infrastructure.db.pool import ConnectionContext, get_pool
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
 
 
 def _connect() -> ConnectionContext:
@@ -13,7 +17,14 @@ async def create_manual_activity(
     athlete_id: UUID,
     activity: dict[str, object],
     event_link: dict[str, object] | None = None,
+    conn: AsyncConnection[DictRow] | None = None,
 ) -> dict[str, object]:
+    """Store a hand-written activity.
+
+    With ``conn`` the write runs on the caller's connection and takes part in
+    the caller's transaction, so the activity and the note about what it
+    invalidates commit together. Without it, the write commits on its own.
+    """
     query = """
     INSERT INTO activity_summary (
         activity_id, athlete_id, start_time, sport, distance_m, duration_s,
@@ -40,7 +51,23 @@ async def create_manual_activity(
         json.dumps(activity["raw_data"], ensure_ascii=True),
         activity.get("avg_hr") is not None,
     )
-    async with _connect() as conn, conn.cursor() as cur:
+    if conn is not None:
+        return await _write_on(conn, athlete_id, activity, event_link, query, values)
+    async with _connect() as own_conn:
+        result = await _write_on(own_conn, athlete_id, activity, event_link, query, values)
+        await own_conn.commit()
+        return result
+
+
+async def _write_on(
+    conn: AsyncConnection[DictRow],
+    athlete_id: UUID,
+    activity: dict[str, object],
+    event_link: dict[str, object] | None,
+    query: str,
+    values: tuple[object, ...],
+) -> dict[str, object]:
+    async with conn.cursor() as cur:
         _ = await cur.execute(query, values)
         row = await cur.fetchone()
         if row is None:
@@ -48,15 +75,17 @@ async def create_manual_activity(
         if event_link is not None:
             raw_data = cast(dict[str, object], activity["raw_data"])
             _ = await cur.execute(
-                """
-                UPDATE training_calendar SET done = true, status = 'completed',
+                f"""
+                UPDATE training_calendar AS session SET done = true, status = 'completed',
                     linked_activity_id = %s, completed_distance_m = %s,
                     completed_duration_s = %s, completed_avg_hr = %s,
                     completed_rpe = %s, actual_logged_at = now()
-                WHERE athlete_id = %s AND event_id = %s
-                  AND (start_time AT TIME ZONE %s)::date = %s
-                  AND status = 'planned' AND done = false AND linked_activity_id IS NULL
-                RETURNING event_id
+                WHERE session.athlete_id = %s AND session.event_id = %s
+                  AND (session.start_time AT TIME ZONE %s)::date = %s
+                  AND session.status = 'planned' AND session.done = false
+                  AND session.linked_activity_id IS NULL
+                  AND {IN_PLAN_PREDICATE}
+                RETURNING session.event_id
                 """,
                 (
                     activity["activity_id"],
@@ -72,7 +101,6 @@ async def create_manual_activity(
             )
             if await cur.fetchone() is None:
                 raise LookupError("计划训练不存在")
-        await conn.commit()
         return dict(row)
 
 

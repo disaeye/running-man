@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from application.goals.progress import refresh_active_goal_progress
+from application.athletes.changes import clear_weight, record_weight
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.weight import WeightRepo
 from presentation.api.analytics_health_contracts import (
@@ -55,10 +55,10 @@ async def upsert_weight(
     repo: Annotated[WeightRepo, Depends(get_weight_repo)],
 ) -> WeightEntryResponse:
     """Create or update a weight entry for the authenticated athlete on a given day."""
-    entry = await repo.upsert_entry(athlete.id, body.date, body.weight_kg)
-    # 体重是 weight 目标的进度来源，写入后立即刷新目标。
-    await refresh_active_goal_progress(athlete.id)
-    return WeightEntryResponse.model_validate(entry)
+    change = await record_weight(athlete.id, body.date, body.weight_kg, repo)
+    if change.row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="weight entry not found")
+    return WeightEntryResponse.model_validate(change.row)
 
 
 @router.delete("/{target_date}", response_model=WeightDeleteResponse)
@@ -68,7 +68,7 @@ async def delete_weight(
     repo: Annotated[WeightRepo, Depends(get_weight_repo)],
 ) -> WeightDeleteResponse:
     """Delete (nullify) weight for a given date."""
-    deleted = await repo.delete_entry(athlete.id, target_date)
-    if not deleted:
+    change = await clear_weight(athlete.id, target_date, repo)
+    if change.row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="weight entry not found")
     return WeightDeleteResponse(status="deleted")

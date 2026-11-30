@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -74,9 +75,11 @@ class BackfillRequest(IntegrationRequestModel):
 
 
 class SyncJobError(BaseModel):
-    """One activity whose streams could not be fetched, for the retry action."""
+    """One item a sync phase could not finish, tagged with the phase for the retry."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
+
+    kind: str | None = None
 
     activity_id: str
     message: str
@@ -143,3 +146,19 @@ class SyncRunResponse(BaseModel):
     errors_count: int = 0
     error_summary: str | None = None
     detail: JsonDocument | None = None
+
+
+SyncRetryKind = Literal["streams", "intervals", "weather"]
+
+
+class SyncJobRetryRequest(IntegrationRequestModel):
+    kind: SyncRetryKind
+    activity_id: str | None = None
+
+
+class SyncJobRetryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: SyncRetryKind
+    retried: int
+    failed: int

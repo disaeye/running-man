@@ -31,7 +31,8 @@ async def wellness_series(
     async with conn.cursor() as cur:
         _ = await cur.execute(
             """
-            SELECT day, resting_hr, hrv, sleep_secs, weight, body_fat_pct, vo2max
+            SELECT day, resting_hr, hrv, sleep_secs, COALESCE(weight_manual, weight) AS weight,
+                   body_fat_pct, vo2max
             FROM health_wellness
             WHERE athlete_id = %s AND day BETWEEN %s AND %s
             ORDER BY day

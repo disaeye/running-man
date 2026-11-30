@@ -3,9 +3,10 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
+from application.athletes.changes import record_soreness
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.wellness import WellnessRepo
 from presentation.api.analytics_health_contracts import (
@@ -48,8 +49,12 @@ async def update_wellness_rating(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
     repo: Annotated[WellnessRepo, Depends(get_wellness_repo)],
 ) -> WellnessEntryResponse:
-    row = await repo.update_soreness(athlete.id, payload.day, payload.soreness)
-    return WellnessEntryResponse.model_validate(row)
+    change = await record_soreness(athlete.id, payload.day, payload.soreness, repo)
+    if change.row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="wellness entry not found"
+        )
+    return WellnessEntryResponse.model_validate(change.row)
 
 
 async def _fetch_sleep_data(athlete_id: UUID, start: date, end: date) -> list[dict[str, object]]:

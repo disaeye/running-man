@@ -49,10 +49,10 @@ WHERE a.athlete_id = %(athlete_id)s
 """
 
 _LATEST_WEIGHT_SQL = """
-SELECT weight AS raw_value
+SELECT COALESCE(weight_manual, weight) AS raw_value
 FROM health_wellness
 WHERE athlete_id = %(athlete_id)s
-  AND weight IS NOT NULL
+  AND COALESCE(weight_manual, weight) IS NOT NULL
   AND day BETWEEN %(start)s AND %(end)s
 ORDER BY day DESC
 LIMIT 1

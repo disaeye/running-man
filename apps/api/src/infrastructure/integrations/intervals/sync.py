@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 from typing import cast
 from uuid import UUID
@@ -31,7 +30,9 @@ from infrastructure.integrations.intervals.sync_streams import sync_activity_str
 from infrastructure.integrations.intervals.sync_types import (
     ActivitiesClient,
     ActivityFitClient,
+    ActivityWindow,
     IncrementalSyncResult,
+    ReconciliationClient,
     StreamProgress,
     StreamSyncError,
     StreamSyncResult,
@@ -102,17 +103,12 @@ async def sync_incremental_window(
     on_stream_progress: StreamProgress | None = None,
 ) -> IncrementalSyncResult:
     """Fetch one incremental window, reconcile ghosts, then backfill streams."""
-    stats, remote_activities = await sync_activity_window(
-        athlete_id, client, db_conn, oldest, newest, job_id
-    )
-
-    ghosts_deleted = reconcile_ghosts(
-        db_conn,
-        str(athlete_id),
-        oldest,
-        newest,
-        list(remote_activities),
-    )
+    stats, window = await sync_activity_window(athlete_id, client, db_conn, oldest, newest, job_id)
+    ghosts_deleted = 0
+    if isinstance(client, ReconciliationClient):
+        ghosts_deleted = await reconcile_ghosts(
+            db_conn, str(athlete_id), oldest, newest, window, client
+        )
 
     stream_result = StreamSyncResult()
     if isinstance(client, ActivityFitClient):
@@ -173,13 +169,12 @@ async def backfill_activities(
 
     stats = ActivitySyncStats()
     for oldest, newest in monthly_windows(start, end):
-        window_stats, remote_activities = await sync_activity_window(
+        window_stats, window = await sync_activity_window(
             athlete_id, client, db_conn, oldest, newest, job_id
         )
         stats += window_stats
-        # Reconcile against the window just listed so edits and deletions
-        # upstream are picked up by a full-history re-import as well.
-        reconcile_ghosts(db_conn, str(athlete_id), oldest, newest, remote_activities)
+        if isinstance(client, ReconciliationClient):
+            await reconcile_ghosts(db_conn, str(athlete_id), oldest, newest, window, client)
         if on_window is not None:
             on_window(oldest, newest, window_stats)
     return stats
@@ -192,12 +187,17 @@ async def sync_activity_window(
     oldest: date,
     newest: date,
     job_id: UUID | None = None,
-) -> tuple[ActivitySyncStats, Sequence[Mapping[str, object]]]:
+) -> tuple[ActivitySyncStats, ActivityWindow]:
     if oldest > newest:
-        return ActivitySyncStats(), ()
+        return ActivitySyncStats(), ActivityWindow(())
 
     sync_run_id = start_sync_run(db_conn, athlete_id, "intervals_icu", oldest, newest, job_id)
-    activities = await client.get_activities(athlete_id, oldest.isoformat(), newest.isoformat())
+    args = (athlete_id, oldest.isoformat(), newest.isoformat())
+    if isinstance(client, ReconciliationClient):
+        window = await client.get_activity_window(*args)
+    else:
+        window = ActivityWindow(await client.get_activities(*args))
+    activities = window.activities
     if not activities:
         finish_sync_run(
             db_conn,
@@ -208,7 +208,7 @@ async def sync_activity_window(
             activities_deduplicated=0,
             errors_count=0,
         )
-        return ActivitySyncStats(), activities
+        return ActivitySyncStats(), window
 
     upserted = 0
     deduplicated = 0
@@ -224,10 +224,10 @@ async def sync_activity_window(
                 continue
             source_hash = cast(str, params[21])
             if secondary_duplicate_exists(db_conn, athlete_id, "intervals_icu", source_hash):
-                errors_count += record_secondary_duplicate(
+                record_secondary_duplicate(
                     db_conn, athlete_id, sync_run_id, activity, cast(str, params[0])
                 )
-                continue
+                # The hash is a review hint, never an identity or rejection rule.
             if activity_summary.execute_upsert(cur, params):
                 deduplicated += 1
             else:
@@ -241,4 +241,6 @@ async def sync_activity_window(
         activities_deduplicated=deduplicated,
         errors_count=errors_count,
     )
-    return ActivitySyncStats(upserted, deduplicated, len(activities)), activities
+    return ActivitySyncStats(upserted, deduplicated, len(activities)), ActivityWindow(
+        activities, complete=window.complete and errors_count == 0
+    )

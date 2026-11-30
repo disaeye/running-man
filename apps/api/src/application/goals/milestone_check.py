@@ -23,6 +23,8 @@ WHERE g.athlete_id = %s
   AND m.phase_id IS NOT NULL
   AND m.target_value IS NOT NULL
   AND p.end_date < %s
+  -- 只核验仍在役的阶段：退休的阶段不再自动判定里程碑达成。
+  AND p.retired_at IS NULL
 """
 
 _ACHIEVE_SQL = """

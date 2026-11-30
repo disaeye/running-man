@@ -8,6 +8,7 @@ from domain.time.partition_bounds import (
     coarse_utc_bounds_for_activities,
 )
 from infrastructure.db.pool import ConnectionContext, get_pool
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
 
 
 def _bounds_from(rows: list[dict[str, object]]) -> tuple[datetime, datetime] | None:
@@ -42,21 +43,27 @@ class InsightReadRepo:
     async def planned_events(
         self, athlete_id: UUID, start: date, end: date
     ) -> list[dict[str, object]]:
+        """The planned sessions of a window, minus the ones that left the plan.
+
+        A session whose goal ended is no longer planned work, so the plan
+        quality and the intensity distribution must not count it.
+        """
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
-                """
+                f"""
                 SELECT event_id, start_time, category, sport_type, name, predicted_tss,
                        status, done, plan_goal_id, plan_source, training_type,
                        workout_prescription, athlete_edited, linked_activity_id,
                        completed_distance_m, completed_duration_s, completed_avg_hr,
                        completed_rpe, actual_logged_at, predicted_distance_m
-                FROM training_calendar
-                WHERE athlete_id = %s
-                  AND (start_time AT TIME ZONE (
+                FROM training_calendar AS session
+                WHERE session.athlete_id = %s
+                  AND (session.start_time AT TIME ZONE (
                            SELECT timezone FROM athletes WHERE id = %s))::date
                       BETWEEN %s AND %s
-                  AND status <> 'deleted'
-                ORDER BY start_time
+                  AND session.status <> 'deleted'
+                  AND {IN_PLAN_PREDICATE}
+                ORDER BY session.start_time
                 """,
                 (athlete_id, athlete_id, start, end),
             )
@@ -69,13 +76,15 @@ class InsightReadRepo:
         recent_bounds = coarse_utc_bounds(recent_start, target_day)
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
-                """
-                SELECT COALESCE(SUM(predicted_tss), 0) AS value FROM training_calendar
-                WHERE athlete_id = %s
-                  AND (start_time AT TIME ZONE (
+                f"""
+                SELECT COALESCE(SUM(predicted_tss), 0) AS value
+                FROM training_calendar AS session
+                WHERE session.athlete_id = %s
+                  AND (session.start_time AT TIME ZONE (
                            SELECT timezone FROM athletes WHERE id = %s))::date
                       BETWEEN %s AND %s
-                  AND status <> 'deleted'
+                  AND session.status <> 'deleted'
+                  AND {IN_PLAN_PREDICATE}
                 """,
                 (athlete_id, athlete_id, start, end),
             )

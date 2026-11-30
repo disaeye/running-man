@@ -5,12 +5,23 @@ body_fat_pct is accepted by the API but not persisted (column TBD).
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
 from domain.time import today_in_zone
-from infrastructure.db.pool import get_pool
+from infrastructure.db.pool import ConnectionContext, get_pool
+
+
+def _scope(conn: AsyncConnection[DictRow] | None = None) -> ConnectionContext:
+    """The caller's connection when there is one, a pooled one otherwise."""
+    if conn is not None:
+        return cast(ConnectionContext, nullcontext(conn))
+    return get_pool().connection()
 
 MIN_FOR_TREND = 2
 
@@ -38,10 +49,10 @@ class WeightRepo:
         end: date,
     ) -> list[dict[str, Any]]:
         query = """
-            SELECT day, weight
+            SELECT day, COALESCE(weight_manual, weight) AS weight
             FROM health_wellness
             WHERE athlete_id = %s AND day BETWEEN %s AND %s
-              AND weight IS NOT NULL
+              AND COALESCE(weight_manual, weight) IS NOT NULL
             ORDER BY day
         """
         async with get_pool().connection() as conn:
@@ -58,17 +69,22 @@ class WeightRepo:
         athlete_id: UUID,
         day: date,
         weight_kg: float,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> dict[str, Any]:
-        """Insert or update weight for a given athlete + day. Returns the saved entry."""
+        """Insert or update weight for a given athlete + day. Returns the saved entry.
+
+        With ``conn`` the write joins the caller's transaction, so the note
+        about what the weight invalidates commits with it.
+        """
         query = """
-            INSERT INTO health_wellness (day, athlete_id, weight)
+            INSERT INTO health_wellness (day, athlete_id, weight_manual)
             VALUES (%s, %s, %s)
             ON CONFLICT (day, athlete_id)
-            DO UPDATE SET weight = EXCLUDED.weight
-            RETURNING day, weight
+            DO UPDATE SET weight_manual = EXCLUDED.weight_manual
+            RETURNING day, COALESCE(weight_manual, weight) AS weight
         """
-        async with get_pool().connection() as conn:
-            cur = conn.cursor()
+        async with _scope(conn) as connection:
+            cur = connection.cursor()
             await cur.execute(query, (day, athlete_id, weight_kg))
             r = await cur.fetchone()
         if r is None:
@@ -76,15 +92,20 @@ class WeightRepo:
             return {"date": str(day), "weight_kg": weight_kg, "body_fat_pct": None}
         return {"date": str(r["day"]), "weight_kg": float(r["weight"]), "body_fat_pct": None}
 
-    async def delete_entry(self, athlete_id: UUID, day: date) -> bool:
+    async def delete_entry(
+        self,
+        athlete_id: UUID,
+        day: date,
+        conn: AsyncConnection[DictRow] | None = None,
+    ) -> bool:
         """Set weight to NULL for the given athlete + day. Returns True if a row was affected."""
         query = """
             UPDATE health_wellness
-            SET weight = NULL
+            SET weight_manual = NULL
             WHERE athlete_id = %s AND day = %s
         """
-        async with get_pool().connection() as conn:
-            cur = conn.cursor()
+        async with _scope(conn) as connection:
+            cur = connection.cursor()
             await cur.execute(query, (athlete_id, day))
             return cur.rowcount > 0
 
@@ -100,9 +121,9 @@ class WeightRepo:
         today = today_in_zone(await self._timezone(athlete_id))
         thirty_days_ago = today - timedelta(days=30)
         query = """
-            SELECT day, weight
+            SELECT day, COALESCE(weight_manual, weight) AS weight
             FROM health_wellness
-            WHERE athlete_id = %s AND day >= %s AND weight IS NOT NULL
+            WHERE athlete_id = %s AND day >= %s AND COALESCE(weight_manual, weight) IS NOT NULL
             ORDER BY day DESC
         """
         async with get_pool().connection() as conn:

@@ -10,6 +10,7 @@ from typing import Protocol, Self, cast, final
 import httpx
 
 from .rate_limiter import rate_limiter_from_env, retry_delay
+from .sync_types import ActivityWindow
 
 Json = None | bool | int | float | str | list["Json"] | dict[str, "Json"]
 JsonObject = dict[str, Json]
@@ -18,6 +19,7 @@ JsonObject = dict[str, Json]
 _MAX_ATTEMPTS = 4
 _LAST_ATTEMPT = _MAX_ATTEMPTS - 1
 _RATE_LIMIT_STATUS = 429
+_ACTIVITY_WINDOW_LIMIT = 200
 
 
 class RateLimiter(Protocol):
@@ -93,6 +95,38 @@ class IntervalsClient:
         external_id = self.athlete_id or athlete_id
         data = await self._request_json("GET", f"/athlete/{external_id}/activities", params)
         return _as_list(data)
+
+    async def get_activity_window(
+        self, athlete_id: int | str, oldest: str, newest: str
+    ) -> ActivityWindow:
+        # Ask for an explicit documented limit; a bare list has no total count.
+        params = {"oldest": oldest, "newest": newest, "limit": str(_ACTIVITY_WINDOW_LIMIT)}
+        external_id = self.athlete_id or athlete_id
+        data = await self._request_json("GET", f"/athlete/{external_id}/activities", params)
+        rows = _as_list(data)
+        ids = [row.get("id") for row in rows]
+        complete = (
+            isinstance(data, list)
+            and len(data) == len(rows) < _ACTIVITY_WINDOW_LIMIT
+            and all(isinstance(id_, str) and id_ for id_ in ids)
+            and len(set(cast(list[str], ids))) == len(ids)
+        )
+        if len(rows) >= _ACTIVITY_WINDOW_LIMIT:
+            # Do not impose the reconciliation probe's cap on ingestion itself.
+            return ActivityWindow(await self.get_activities(athlete_id, oldest, newest))
+        return ActivityWindow(rows, complete)
+
+    async def activity_is_missing(self, activity_id: str) -> bool:
+        # Absence from the list can also mean the activity moved outside the window.
+        try:
+            await self.get_activity(activity_id)
+        except IntervalsClientError as exc:
+            cause = exc.__cause__
+            return (
+                isinstance(cause, httpx.HTTPStatusError)
+                and cause.response.status_code == httpx.codes.NOT_FOUND
+            )
+        return False
 
     async def get_activity(self, activity_id: str, *, intervals: bool = False) -> JsonObject:
         params = {"intervals": "true"} if intervals else None

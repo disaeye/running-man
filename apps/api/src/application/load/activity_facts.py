@@ -222,7 +222,9 @@ def _fact(
     )
 
 
-def fingerprint_inputs(activities: Sequence[ActivityLoadInput]) -> str:
+def fingerprint_inputs(
+    activities: Sequence[ActivityLoadInput], *, result_set_version: int = 0
+) -> str:
     """Stable hash of everything that can change an activity's computed facts.
 
     Anything omitted here becomes a change the recompute will not notice. The
@@ -251,6 +253,9 @@ def fingerprint_inputs(activities: Sequence[ActivityLoadInput]) -> str:
         for activity in activities
     ]
     encoded = json.dumps(payload, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+    if result_set_version:
+        # A run from the old upsert-only writer cannot certify a complete set.
+        encoded = f"result-set:{result_set_version}:{encoded}"
     return hashlib.sha256(encoded.encode()).hexdigest()
 
 

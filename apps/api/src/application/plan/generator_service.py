@@ -19,11 +19,8 @@ from application.plan.plan_context_io import (
 )
 from application.plan.plan_events import affected_dates, phase_preview, planned_events
 from application.plan.plan_inputs import athlete_settings, recent_weekly_run_distance
-from application.plan.plan_records import (
-    insert_events,
-    insert_phases,
-    replace_future_generated_plan,
-)
+from application.plan.plan_phases import sync_phases
+from application.plan.plan_writes import insert_events, replace_future_generated_plan
 from application.plan.training_paces import (
     TrainingPaceStep,
     goal_training_paces,
@@ -98,7 +95,7 @@ async def generate_plan(
             {
                 "date": _iso_day(row["day"]),
                 "name": str(row["name"] or ""),
-                "reason": "done" if row["done"] else "athlete_edited",
+                "reason": _preserved_reason(row),
             }
             for row in preserved
         ],
@@ -107,17 +104,20 @@ async def generate_plan(
         result.update(_preview_payload(context, writable))
         return result
 
+    # 版本快照与课表写入在同一个事务里：要么都成，要么都不成。
+    # 旧代码用独立连接写版本，后面失败时会留下一个「记录了却没落地」的版本。
     revision_id = await insert_plan_revision(
         athlete_id,
         goal_id,
         "generate",
         cast(list[dict[str, object]], [event["preview"] for event in writable]),
         [phase_preview(phase) for phase in context.phases],
+        db_conn,
     )
     await replace_future_generated_plan(
         athlete_id, goal_id, context.now, context.today, writable, db_conn
     )
-    await insert_phases(athlete_id, goal_id, context.phases, context.today, db_conn)
+    await sync_phases(athlete_id, goal_id, context.phases, context.today, db_conn)
     inserted = await insert_events(writable, db_conn, revision_id)
     await db_conn.commit()
     return {
@@ -152,14 +152,23 @@ async def _preserved_future_rows(
     now: datetime,
     db_conn: AsyncConnection[DictRow],
 ) -> list[dict[str, object]]:
-    """该目标未来已被手动修改或已完成的课表行，重生成时保留。"""
+    """该目标未来不能被重生成覆盖的课表行。
+
+    三种：已完成、手动改过、运动员自己删掉的。前两种保留原样，第三种保持删除
+    —— 运动员删掉的课不会因为重排计划而回来。
+    """
     query = """
-    SELECT event_id, name, done, athlete_edited,
+    SELECT event_id, name, done, athlete_edited, deleted_by,
            (start_time AT TIME ZONE (SELECT timezone FROM athletes WHERE id = athlete_id))::date
                AS day
     FROM training_calendar
-    WHERE athlete_id = %s AND plan_goal_id = %s AND status <> 'deleted'
-      AND start_time > %s AND (athlete_edited OR done)
+    WHERE athlete_id = %s AND plan_goal_id = %s
+      AND start_time > %s
+      AND (
+            athlete_edited
+            OR done
+            OR (status = 'deleted' AND deleted_by = 'user')
+          )
     ORDER BY start_time
     """
     async with db_conn.cursor() as cur:
@@ -168,15 +177,30 @@ async def _preserved_future_rows(
     return [dict(row) for row in rows]
 
 
+def _preserved_reason(row: dict[str, object]) -> str:
+    """为什么这节课保留。"""
+    if bool(row.get("done")):
+        return "done"
+    if bool(row.get("athlete_edited")):
+        return "athlete_edited"
+    return "deleted"
+
+
 async def insert_plan_revision(
     athlete_id: UUID,
     goal_id: UUID,
     reason: str,
     events: list[dict[str, object]],
     phases: list[dict[str, object]],
+    db_conn: AsyncConnection[DictRow] | None = None,
 ) -> UUID:
-    """写入本次生成的完整快照。"""
-    return await PlanRevisionRepo().insert(athlete_id, goal_id, reason, events, phases)
+    """写入本次生成的完整快照。
+
+    传入 ``db_conn`` 时快照属于调用方的事务，与课表写入同生共死。
+    """
+    return await PlanRevisionRepo().insert(
+        athlete_id, goal_id, reason, events, phases, db_conn
+    )
 
 
 async def _plan_context(

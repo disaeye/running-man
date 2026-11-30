@@ -24,6 +24,7 @@ from application.physiology.threshold_projection import (
 from domain.algorithms import algorithm_contract
 from domain.generated.algorithms import Algorithm
 from domain.generated.metrics import Metric
+from infrastructure.repositories.metric_publication import computation_timezone
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,11 +72,7 @@ async def persist_physiology_facts(
     caller uses it to widen coverage over earlier activities; an empty mapping
     means the rows were left alone and nothing needs backfilling.
 
-    Runs through the shared idempotent computation, which keys a successful run
-    on its input fingerprint: estimating twice from unchanged data must not
-    insert a second success for the same inputs, because a partial unique index
-    forbids it and the repeat would fail with a unique violation instead of
-    returning the same answer.
+    An unchanged current publication is reused; previous attempts do not block a rebuild.
     """
     contract = algorithm_contract(Algorithm.PHYSIOLOGY)
     candidates = _fact_candidates(results)
@@ -89,7 +86,8 @@ async def persist_physiology_facts(
                 athlete_id=athlete_id,
                 computation_kind="physiology",
                 algorithm_version=contract.version,
-                input_fingerprint=_fingerprint(input_payload),
+                input_fingerprint=_fingerprint({**input_payload, "effective_from": effective_from}),
+                input_timezone=await computation_timezone(_conn, athlete_id),
                 trigger="manual",
                 input_window_start=window.start,
                 input_window_end=window.end,
@@ -146,15 +144,6 @@ async def _insert_fact(
             effective_at, algorithm_version, computation_run_id, method,
             confidence, metadata
         ) VALUES (%s, 'athlete', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
-        ON CONFLICT (
-            athlete_id, subject_type, subject_key, metric_key, effective_at, algorithm_version
-        ) DO UPDATE SET
-            value = EXCLUDED.value,
-            computation_run_id = EXCLUDED.computation_run_id,
-            method = EXCLUDED.method,
-            confidence = EXCLUDED.confidence,
-            metadata = EXCLUDED.metadata,
-            computed_at = now()
         """,
         (
             athlete_id,

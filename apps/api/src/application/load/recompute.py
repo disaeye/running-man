@@ -27,6 +27,7 @@ from domain.thresholds.resolver import (
     resolve_all,
     threshold_from_row,
 )
+from infrastructure.repositories.metric_publication import computation_timezone
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +54,8 @@ async def recompute_activity_load_facts(
                 athlete_id=athlete_id,
                 computation_kind="activity_load",
                 algorithm_version=ALGORITHM_VERSION,
-                input_fingerprint=fingerprint_inputs(activities),
+                input_fingerprint=fingerprint_inputs(activities, result_set_version=1),
+                input_timezone=await computation_timezone(conn, athlete_id),
                 trigger=trigger,
             ),
             payload=activities,
@@ -67,9 +69,6 @@ async def recompute_activity_load_facts(
         facts = tuple(
             fact for activity in activities for fact in compute_activity_metric_facts(activity)
         )
-        await _delete_orphaned_activity_facts(
-            conn, athlete_id, {activity.activity_id for activity in activities}
-        )
         return await _insert_facts(conn, athlete_id, run_id, facts)
 
     result = await execute_idempotent_computation(
@@ -81,19 +80,6 @@ async def recompute_activity_load_facts(
         )
     )
     return _activity_result(result)
-
-
-async def _delete_orphaned_activity_facts(
-    conn: psycopg.AsyncConnection[DictRow], athlete_id: UUID, activity_ids: set[str]
-) -> None:
-    query = """
-    DELETE FROM derived_metric_facts
-    WHERE athlete_id = %s AND subject_type = 'activity'
-      AND (%s::text[] IS NULL OR subject_key <> ALL(%s))
-    """
-    ids = sorted(activity_ids) if activity_ids else None
-    async with conn.cursor() as cur:
-        _ = await cur.execute(query, (athlete_id, ids, ids))
 
 
 async def _threshold_history(
@@ -229,11 +215,7 @@ async def _insert_facts(
     query = (
         "INSERT INTO derived_metric_facts (athlete_id, subject_type, subject_key, metric_key, "
         "unit, value, effective_at, algorithm_version, computation_run_id, method, confidence) "
-        "VALUES (%s, 'activity', %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (athlete_id, "
-        "subject_type, subject_key, metric_key, effective_at, algorithm_version) DO UPDATE SET "
-        "unit = EXCLUDED.unit, value = EXCLUDED.value, computation_run_id = "
-        "EXCLUDED.computation_run_id, method = EXCLUDED.method, confidence = "
-        "EXCLUDED.confidence, computed_at = now()"
+        "VALUES (%s, 'activity', %s, %s, %s, %s, %s, %s, %s, %s, %s)"
     )
     async with conn.cursor() as cur:
         for fact in facts:

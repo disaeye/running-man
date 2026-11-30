@@ -83,9 +83,15 @@ class GoalMilestoneRepo:
             return _row(row) if row else None
 
     async def list_training_phases(self, athlete_id: UUID, goal_id: UUID) -> GoalList:
+        """The phases of a goal that are still in force.
+
+        A retired phase keeps its row (a milestone may still point at it) but
+        it is no longer part of the plan, so it does not show here.
+        """
         query = f"""
         SELECT {_PHASE_FIELDS} FROM training_phases
-        WHERE athlete_id = %s AND goal_id = %s ORDER BY start_date
+        WHERE athlete_id = %s AND goal_id = %s AND retired_at IS NULL
+        ORDER BY start_date
         """
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, goal_id))

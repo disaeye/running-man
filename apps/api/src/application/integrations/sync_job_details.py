@@ -62,11 +62,14 @@ def job_detail(
     }
 
 
-def running_detail(started_at: float) -> dict[str, object]:
-    """Initial status before any work has completed."""
-    return {
+def running_detail(started_at: float, job_id: UUID | None = None) -> dict[str, object]:
+    """Initial status before any work has completed, tagged with the job that set it."""
+    detail: dict[str, object] = {
         "counts": dict(_EMPTY_COUNTS),
         "duration_ms": int((monotonic() - started_at) * 1000),
         "stages": [{"name": "sync", "status": "running"}],
         "errors": [],
     }
+    if job_id is not None:
+        detail["job_id"] = str(job_id)
+    return detail

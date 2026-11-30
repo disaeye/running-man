@@ -11,6 +11,7 @@ from psycopg.rows import DictRow
 from application.run_classification.evidence_values import metrics_from, threshold_at
 from application.run_classification.subjective import subjective_rpe
 from domain.run_classification.models import ActivityEvidence
+from infrastructure.repositories.session_effectiveness import IN_PLAN_PREDICATE
 
 METRICS = ("speed", "distance", "heart_rate", "altitude", "cadence")
 
@@ -120,9 +121,8 @@ async def _thresholds(conn: AsyncConnection[DictRow], athlete_id: UUID) -> list[
 async def _facts(conn: AsyncConnection[DictRow], athlete_id: UUID) -> dict[str, dict[str, float]]:
     async with conn.cursor() as cur:
         await cur.execute(
-            "SELECT DISTINCT ON (subject_key, metric_key) subject_key, metric_key, value "
-            "FROM derived_metric_facts WHERE athlete_id = %s AND subject_type = 'activity' "
-            "ORDER BY subject_key, metric_key, computed_at DESC",
+            "SELECT subject_key, metric_key, value FROM current_activity_facts "
+            "WHERE athlete_id = %s",
             (athlete_id,),
         )
         rows = [dict(row) for row in await cur.fetchall()]
@@ -204,11 +204,18 @@ async def _intervals(
 
 
 async def _plans(conn: AsyncConnection[DictRow], athlete_id: UUID) -> dict[str, dict[str, object]]:
+    """The prescriptions of the sessions that are still linked to an activity.
+
+    A session whose goal ended is not a plan any more, so its prescription
+    must not be offered as the thing the activity is compared against.
+    """
     async with conn.cursor() as cur:
         await cur.execute(
-            "SELECT linked_activity_id, workout_prescription FROM training_calendar "
-            "WHERE athlete_id = %s AND linked_activity_id IS NOT NULL "
-            "AND workout_prescription IS NOT NULL",
+            f"SELECT session.linked_activity_id, session.workout_prescription "
+            "FROM training_calendar AS session "
+            "WHERE session.athlete_id = %s AND session.linked_activity_id IS NOT NULL "
+            "AND session.workout_prescription IS NOT NULL "
+            f"AND {IN_PLAN_PREDICATE}",
             (athlete_id,),
         )
         rows = [dict(row) for row in await cur.fetchall()]
