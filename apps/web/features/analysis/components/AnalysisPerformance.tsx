@@ -85,7 +85,6 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       tone: "sleep",
       value: profile?.hr_max != null ? String(profile.hr_max) : null,
       unit: "bpm",
-      delta: profile?.hr_max != null ? "个人心率上限" : null,
     },
   ];
 
@@ -113,7 +112,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
 
       <PageGrid>
         <GridSpan span={6}>
-          <PageCard title="阈值配速趋势" indicatorTone="strain" subtitle="配速越快越靠上" className="h-full">
+          <PageCard title="阈值配速趋势" indicatorTone="strain" className="h-full">
             <TelemetryChart
               height={220}
               invertY
@@ -135,7 +134,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
         </GridSpan>
 
         <GridSpan span={6}>
-          <PageCard title="有氧效率系数 EF" indicatorTone="strain" subtitle="单位心率移动速度 (m/beat)" className="h-full">
+          <PageCard title="有氧效率系数 EF" indicatorTone="strain" className="h-full">
             <TelemetryChart
               height={220}
               yScale
@@ -160,7 +159,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
         highlight={focus === "endurance" || focus === "aerobic"}
       />
 
-      <PageCard title="近期跑步参考活动">
+      <PageCard title="近期跑步">
         {activitiesQuery.loading ? (
           <p className="text-caption1 text-text-muted" role="status">正在加载近期跑步记录…</p>
         ) : activitiesQuery.error ? (

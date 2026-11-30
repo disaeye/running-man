@@ -21,13 +21,6 @@ const TABS: readonly { value: AnalysisTabId; label: string }[] = [
   { value: "body", label: "身体基线" },
 ];
 
-const TAB_PILLAR_BRIDGE: Record<AnalysisTabId, string> = {
-  performance: "对应首页「有氧跑力 VDOT · 长距离耐力保留率」：查看阈值配速、效率 EF 与四距耐力衰减",
-  load: "对应首页「强度极化 80/20 · 计划执行依从度」：查看训练负荷 CTL/ATL/TSB 与周期执行质量",
-  strength: "对应首页「力量均衡 · 14 天动力链」：查看五大跑者动力链组数覆盖与重点动作进展",
-  body: "对应「睡眠恢复与身体基线」：查看 HRV、静息心率、睡眠时长与晨起体重走势",
-};
-
 const FOCUS_LABEL: Record<string, string> = {
   aerobic: "有氧跑力 · VDOT",
   endurance: "长距离耐力 · 保留率",
@@ -129,10 +122,11 @@ export function AnalysisContent() {
         </div>
       </div>
 
-      <p className="rounded-xl bg-surface-subtle px-3.5 py-2 text-caption1 text-text-secondary">
-        {focusName ? <span className="mr-1.5 font-semibold text-accent-strong">聚焦「{focusName}」·</span> : null}
-        <span>{TAB_PILLAR_BRIDGE[tab]}</span>
-      </p>
+      {focusName ? (
+        <p className="text-caption1 font-medium text-accent-strong">
+          聚焦：{focusName}
+        </p>
+      ) : null}
 
       <div key={tab} className="view-swap space-y-4">
         {tab === "load" ? (

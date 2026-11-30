@@ -115,7 +115,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
 
       <PageGrid>
         <GridSpan span={6}>
-          <PageCard title="跑者五大动力链有效组数" indicatorTone="recovery" subtitle="各动力链已完成组数 vs 周建议目标" className="h-full" testId="kinetic-chain-matrix">
+          <PageCard title="跑者五大动力链有效组数" indicatorTone="recovery" className="h-full" testId="kinetic-chain-matrix">
             {chains.length > 0 ? (
               <div className="space-y-3">
                 {chains.map((chain) => {
@@ -203,7 +203,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
               </div>
             ) : (
               <p className="py-8 text-center text-subheadline text-text-muted">
-                该周期尚无力量动作组数记录，可在力量工作台套用跑者模板开始。
+                暂无力量动作记录
               </p>
             )}
           </PageCard>
@@ -233,7 +233,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
             ))}
           </div>
         ) : (
-          <p className="py-6 text-center text-subheadline text-text-muted">该时间窗内无力量课程。</p>
+          <p className="py-6 text-center text-subheadline text-text-muted">暂无力量课程</p>
         )}
       </PageCard>
     </div>

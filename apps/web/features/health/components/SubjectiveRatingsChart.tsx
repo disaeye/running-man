@@ -64,7 +64,7 @@ export function SubjectiveRatingsChart({ data }: SubjectiveRatingsChartProps) {
       <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid="wellness-subjective-chart" />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
-          <EmptyState title={EMPTY_LABEL} description="记录每日主观感受后，这里将展示各项等级趋势" />
+          <EmptyState title={EMPTY_LABEL} />
         </div>
       )}
     </div>

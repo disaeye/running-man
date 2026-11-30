@@ -9,7 +9,7 @@ export function WeeklyDistanceCard({ from, to }: { readonly from: string; readon
   const weekly = useWeeklyProgress(from, to);
 
   return (
-    <PageCard title="周跑量对比" subtitle="实际完成距离 (km)" className="h-full">
+    <PageCard title="周跑量对比" className="h-full">
       <TelemetryChart
         height={220}
         labels={weekly.weeks.map((week) => week.week.slice(5))}

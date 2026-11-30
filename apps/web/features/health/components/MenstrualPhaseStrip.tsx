@@ -27,7 +27,7 @@ export function MenstrualPhaseStrip({ data }: MenstrualPhaseStripProps) {
   if (points.length === 0 || latest == null) {
     return (
       <div className="py-6">
-        <EmptyState title={EMPTY_LABEL} description="Intervals.icu 返回生理周期数据后，这里将展示阶段编号" />
+        <EmptyState title={EMPTY_LABEL} />
       </div>
     );
   }
@@ -59,7 +59,7 @@ export function MenstrualPhaseStrip({ data }: MenstrualPhaseStripProps) {
         })}
       </ol>
       <p className="mt-2 text-caption1 text-text-muted">
-        颜色按 Intervals.icu 阶段编号区分；阶段编号含义以 Intervals.icu 为准。
+        阶段编号以 Intervals.icu 为准
       </p>
     </div>
   );

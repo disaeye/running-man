@@ -62,10 +62,10 @@ export function AnalysisEnduranceRetentionCard({
           </div>
           <p className="mt-0.5 text-caption1 text-text-muted">
             {retentionPct == null
-              ? "需同时包含短距离（5K/10K）与长距离（半马/全马）实测对照才可计算保留率"
+              ? "需短距离 (5K/10K) 与长距离 (半马/全马) 实测才可计算"
               : retentionPct < 92
-                ? "长距离实测跑力明显低于短距离基准，提示有氧糖原/肌耐力储备可重点加强"
-                : "长短距离实测跑力衰减正常，耐力结构均衡"}
+                ? "长距离耐力弱于短距离速度"
+                : "短长距离耐力均衡"}
           </p>
         </div>
       </div>
@@ -77,12 +77,12 @@ export function AnalysisEnduranceRetentionCard({
             className="grid min-h-12 grid-cols-[3.5rem_1fr_auto] items-center gap-2 py-2.5 text-subheadline"
           >
             <span className="font-semibold text-text-primary">{row.label}</span>
-            <div className="min-w-0">
-              <span className="num font-semibold text-text-primary">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+              <span className="num whitespace-nowrap font-semibold text-text-primary">
                 {row.equivalentTimeS != null ? formatClock(row.equivalentTimeS) : NO_VALUE}
               </span>
               {row.equivalentPaceS != null ? (
-                <span className="num ml-1.5 text-caption1 text-text-muted">
+                <span className="num whitespace-nowrap text-caption1 text-text-muted">
                   {formatPaceFromSeconds(row.equivalentPaceS)}/km
                 </span>
               ) : null}

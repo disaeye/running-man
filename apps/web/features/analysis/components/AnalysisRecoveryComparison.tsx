@@ -56,7 +56,7 @@ export function AnalysisRecoveryComparison({
   ];
 
   return (
-    <DisclosureCard title="负荷 × 恢复对照" summary="展开对比每日 TSS、HRV、静息心率与睡眠趋势">
+    <DisclosureCard title="负荷 × 恢复对照" summary="每日 TSS · HRV · 静息心率 · 睡眠">
       {loading ? (
         <p className="py-4 text-caption1 text-text-muted" role="status">正在加载负荷与恢复数据…</p>
       ) : error ? (

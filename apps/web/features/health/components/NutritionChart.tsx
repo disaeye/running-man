@@ -8,7 +8,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import { useChartConfig, type ChartConfig } from "@shared/hooks/useChartConfig";
 import { useECharts } from "@shared/hooks/useECharts";
 import { EmptyState } from "@shared/ui/EmptyState";
-import { EMPTY_LABEL } from "@shared/lib/use-data-state";
+import { EMPTY_LABEL, NO_VALUE } from "@shared/lib/use-data-state";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
@@ -56,14 +56,14 @@ export function NutritionChart({ data }: NutritionChartProps) {
           营养摄入
         </h3>
         <span className="text-caption1 text-text-muted">
-          {last?.kcal_consumed != null ? `${last.kcal_consumed} kcal` : "--"}
+          {last?.kcal_consumed != null ? `${last.kcal_consumed} kcal` : NO_VALUE}
           {last?.protein_g != null && <span className="ml-2">蛋白质 {last.protein_g} g</span>}
         </span>
       </div>
       <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid="wellness-nutrition-chart" />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
-          <EmptyState title={EMPTY_LABEL} description="记录每日摄入后，这里将展示热量与宏量营养素趋势" />
+          <EmptyState title={EMPTY_LABEL} />
         </div>
       )}
     </div>

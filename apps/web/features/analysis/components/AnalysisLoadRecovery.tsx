@@ -167,7 +167,6 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
       <PageCard
         title="训练负荷趋势 (PMC)"
         indicatorTone="strain"
-        subtitle="慢性体能 CTL、急性疲劳 ATL 与状态余额 TSB"
       >
         {pmc.loading ? (
           <p className="py-10 text-caption1 text-text-muted" role="status">正在计算负荷曲线…</p>
@@ -197,14 +196,13 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
           <PageCard
             title="强度分布 · 心率区间"
             indicatorTone="strain"
-            subtitle="Z1–Z2 有氧与高强度占比对照"
             className="h-full"
             action={<Badge dot variant={lowPct >= 75 ? "success" : "neutral"}>低强度 Z1–Z2 {hasIntensity ? `${lowPct}%` : NO_VALUE}</Badge>}
           >
             {intensity.loading ? (
               <p className="py-6 text-caption1 text-text-muted">正在读取心率区间分布…</p>
             ) : !hasIntensity ? (
-              <p className="py-6 text-caption1 text-text-muted">所选时间范围内暂无包含心率流量的活动数据。</p>
+              <p className="py-6 text-caption1 text-text-muted">暂无心率区间数据</p>
             ) : (
               <div className="pt-2">
                 <ProportionBar

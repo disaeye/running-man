@@ -10,7 +10,7 @@ import { useECharts } from "@shared/hooks/useECharts";
 import { Card } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
 import { EmptyState } from "@shared/ui/EmptyState";
-import { EMPTY_LABEL } from "@shared/lib/use-data-state";
+import { EMPTY_LABEL, NO_VALUE } from "@shared/lib/use-data-state";
 import { formatDuration } from "@shared/lib/format";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
 import { SLEEP_TARGET_SECS, cumulativeSleepDebt, avg } from "./recovery";
@@ -32,7 +32,7 @@ function buildOption(data: WellnessPoint[], chartConfig: ChartConfig): echarts.E
   const scores = recent.map((p) => (p.sleep_score != null ? Math.round(p.sleep_score) : null));
   return {
     legend: { data: ["睡眠时长", "睡眠评分"], top: 0, textStyle: { color: c.textSecondary, fontSize: 11 } },
-    grid: { left: 6, right: 8, top: 34, bottom: 8, containLabel: true },
+    grid: { left: 6, right: 8, top: 44, bottom: 8, containLabel: true },
     xAxis: {
       data: days,
       axisLabel: { hideOverlap: true, fontSize: 10 },
@@ -137,33 +137,39 @@ export function SleepAnalysis({ data, className = "" }: SleepAnalysisProps) {
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4">
         <SleepStat
           label="昨晚睡眠"
-          value={stats.last?.sleep_secs != null ? formatDuration(stats.last.sleep_secs) : "--"}
-          hint={stats.last ? stats.last.day.slice(5) : "暂无"}
+          value={stats.last?.sleep_secs != null ? formatDuration(stats.last.sleep_secs) : NO_VALUE}
+          hint={stats.last ? stats.last.day.slice(5) : undefined}
         />
         <SleepStat
           label="7日均值"
-          value={stats.avgSecs != null ? formatDuration(stats.avgSecs) : "--"}
+          value={stats.avgSecs != null ? formatDuration(stats.avgSecs) : NO_VALUE}
           hint="最近7日"
         />
         <SleepStat
           label="睡眠评分"
-          value={stats.lastScore?.sleep_score != null ? `${Math.round(stats.lastScore.sleep_score)}` : "--"}
-          hint={stats.avgScore != null ? `7日均 ${Math.round(stats.avgScore)}` : "暂无"}
+          value={stats.lastScore?.sleep_score != null ? `${Math.round(stats.lastScore.sleep_score)}` : NO_VALUE}
+          hint={stats.avgScore != null ? `7日均 ${Math.round(stats.avgScore)}` : undefined}
         />
         <div className="flex flex-col gap-1">
           <span className="text-caption1 text-text-secondary">7日睡眠负债</span>
-          <div className="flex items-baseline gap-2">
-            <span className="font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">
-              {stats.debtNights > 0 ? debtHours.toFixed(1) : "--"}
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="whitespace-nowrap font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">
+              {stats.debtNights > 0 ? debtHours.toFixed(1) : NO_VALUE}
+              {stats.debtNights > 0 ? (
+                <span className="ml-1 font-sans text-caption1 font-normal text-text-muted">h</span>
+              ) : null}
             </span>
-            {stats.debtNights > 0 ? <span className="text-caption1 text-text-muted">h</span> : null}
-            <Badge variant={stats.debtNights > 0 ? debtVariant : "neutral"} className="ml-auto">
-              {stats.debtNights > 0 ? (debtHours >= 4 ? "高" : debtHours >= 2 ? "中" : "低") : "暂无"}
-            </Badge>
+            {stats.debtNights > 0 ? (
+              <Badge variant={debtVariant} className="ml-auto shrink-0">
+                {debtHours >= 4 ? "高" : debtHours >= 2 ? "中" : "低"}
+              </Badge>
+            ) : null}
           </div>
-          <span className="text-caption1 text-text-muted">
-            {stats.debtNights > 0 ? `平均 ${debtPerNight.toFixed(1)}h / 夜` : "暂无有效睡眠"}
-          </span>
+          {stats.debtNights > 0 ? (
+            <span className="text-caption1 text-text-muted">
+              平均 {debtPerNight.toFixed(1)}h / 夜
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -171,10 +177,7 @@ export function SleepAnalysis({ data, className = "" }: SleepAnalysisProps) {
         <div ref={containerRef} className="mt-3 h-[175px] w-full sm:mt-4 sm:h-[190px]" data-testid="sleep-trend-chart" />
         {!hasData && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
-            <EmptyState
-              title={EMPTY_LABEL}
-              description="记录睡眠后，这里将展示时长与评分趋势"
-            />
+            <EmptyState title={EMPTY_LABEL} />
           </div>
         )}
       </div>
@@ -182,12 +185,12 @@ export function SleepAnalysis({ data, className = "" }: SleepAnalysisProps) {
   );
 }
 
-function SleepStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function SleepStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-caption1 text-text-secondary">{label}</span>
       <span className="font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">{value}</span>
-      <span className="text-caption1 text-text-muted">{hint}</span>
+      {hint ? <span className="text-caption1 text-text-muted">{hint}</span> : null}
     </div>
   );
 }

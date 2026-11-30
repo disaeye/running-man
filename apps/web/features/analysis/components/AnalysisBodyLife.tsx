@@ -63,7 +63,7 @@ export function AnalysisBodyLife({ from, to }: { from: string; to: string }) {
 
       <PageGrid>
         <GridSpan span={6}>
-          <PageCard title="体重趋势" indicatorTone="strain" subtitle="每日晨起称重记录" action={<Badge dot variant="sleep">健康日志</Badge>} className="h-full">
+          <PageCard title="体重趋势" indicatorTone="strain" action={<Badge dot variant="sleep">健康日志</Badge>} className="h-full">
             <TelemetryChart
               height={230}
               yScale
@@ -97,7 +97,7 @@ export function AnalysisBodyLife({ from, to }: { from: string; to: string }) {
               onClick={() => setShowMoreMetrics((prev) => !prev)}
               aria-expanded={showMoreMetrics}
             >
-              <span>更多已记录生理与主观指标</span>
+              <span>更多指标</span>
               {showMoreMetrics ? <ChevronUp className="size-4" aria-hidden="true" /> : <ChevronDown className="size-4" aria-hidden="true" />}
             </Button>
           </div>

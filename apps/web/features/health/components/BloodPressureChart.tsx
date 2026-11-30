@@ -8,7 +8,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import { useChartConfig, type ChartConfig } from "@shared/hooks/useChartConfig";
 import { useECharts } from "@shared/hooks/useECharts";
 import { EmptyState } from "@shared/ui/EmptyState";
-import { EMPTY_LABEL } from "@shared/lib/use-data-state";
+import { EMPTY_LABEL, NO_VALUE } from "@shared/lib/use-data-state";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
 
 echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
@@ -46,13 +46,13 @@ export function BloodPressureChart({ data }: BloodPressureChartProps) {
         <span className="text-caption1 text-text-muted">
           {last?.systolic_bp != null && last?.diastolic_bp != null
             ? `${last.systolic_bp}/${last.diastolic_bp} mmHg`
-            : "--"}
+            : NO_VALUE}
         </span>
       </div>
       <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid="wellness-bp-chart" />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
-          <EmptyState title={EMPTY_LABEL} description="记录血压后，这里将展示收缩压与舒张压趋势" />
+          <EmptyState title={EMPTY_LABEL} />
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import { useChartConfig, type ChartConfig } from "@shared/hooks/useChartConfig";
 import { useECharts } from "@shared/hooks/useECharts";
 import { EmptyState } from "@shared/ui/EmptyState";
-import { EMPTY_LABEL } from "@shared/lib/use-data-state";
+import { EMPTY_LABEL, NO_VALUE } from "@shared/lib/use-data-state";
 import { METRIC_REGISTRY, type MetricKey } from "@shared/config/generated/metric-registry";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
 import { hasZones, zoneFor, type ZoneTone } from "@shared/lib/metric-zone";
@@ -82,7 +82,7 @@ export function WellnessMetricChart({
           {zone ? <Badge variant={ZONE_BADGE[zone.tone]}>{zone.shortLabel}</Badge> : null}
         </div>
         <span className="text-caption1 text-text-muted">
-          {lastValue != null ? `${formatValue(lastValue, definition.ui_precision)} ${definition.display_unit}` : "--"}
+          {lastValue != null ? `${formatValue(lastValue, definition.ui_precision)} ${definition.display_unit}` : NO_VALUE}
           {avg7 != null && (
             <span className="ml-2">7日均 {formatValue(avg7, definition.ui_precision)}</span>
           )}
@@ -93,7 +93,7 @@ export function WellnessMetricChart({
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
           <EmptyState
             title={EMPTY_LABEL}
-            description={emptyDescription ?? `记录${definition.display_name}后，这里将展示趋势`}
+            description={emptyDescription}
           />
         </div>
       )}
