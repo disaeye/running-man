@@ -85,12 +85,12 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
       }
     >
       {pending.length > 1 ? (
-        <div className="mb-2 flex items-center justify-end gap-2 text-caption1">
+        <div className="mb-2 flex items-center justify-end gap-1.5 text-caption1">
           <button
             type="button"
             disabled={index <= 0 || busy}
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
-            className="text-accent-strong disabled:opacity-40"
+            className="focus-ring tactile inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium text-accent-strong hover:bg-surface-overlay disabled:opacity-40 lg:min-h-10"
           >
             上一条
           </button>
@@ -98,7 +98,7 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
             type="button"
             disabled={index >= pending.length - 1 || busy}
             onClick={() => setIndex((i) => Math.min(pending.length - 1, i + 1))}
-            className="text-accent-strong disabled:opacity-40"
+            className="focus-ring tactile inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium text-accent-strong hover:bg-surface-overlay disabled:opacity-40 lg:min-h-10"
           >
             下一条
           </button>
@@ -121,23 +121,13 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
               <span className="text-text-secondary">{row.label}</span>
               <span className="num font-mono tabular-nums">
                 <span className="text-text-muted line-through">{row.before}</span>
-                <span className="mx-1.5 text-text-muted">→</span>
+                <span className="mx-2 text-text-muted">→</span>
                 <span className="font-semibold text-text-primary">{row.after}</span>
               </span>
             </div>
           ))}
         </div>
-        {first.triggers.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {first.triggers.map((trigger) => (
-              <Badge key={trigger.key} variant="neutral">
-                {trigger.label} · {trigger.detail}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
       </div>
-      <p className="mt-2 text-caption1 text-muted-foreground">确认应用后将更新对应日程课表。</p>
       <div className="mt-3 flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => void decide("accept")}>
           {busy ? "处理中…" : "应用调整"}

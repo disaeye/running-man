@@ -162,17 +162,17 @@ export default function GoalsPage() {
         <PageCard>
           <div className="py-6 text-center">
             <Target className="mx-auto size-8 text-text-muted" aria-hidden />
-            <h2 className="mt-3 text-title3 font-semibold text-text-primary">还没有赛季目标</h2>
+            <h2 className="mt-3 text-title3 font-semibold text-text-primary">还没有目标</h2>
             <p className="mt-1.5 text-subheadline text-text-secondary">
-              设定赛事或阶段目标后，首页将自动换算完赛预测与本周课表节奏。
+              设定赛事或训练目标，生成备赛周期与课表。
             </p>
             <div className="mt-4 flex justify-center">
               <Button type="button" size="lg" onClick={openCreate}>
-                创建我的第一个赛季目标
+                创建目标
               </Button>
             </div>
             <div className="mt-5 border-t border-border-subtle pt-4">
-              <p className="text-caption1 text-text-muted">或从常见完赛目标一键填入：</p>
+              <p className="text-caption1 text-text-muted">快速预设：</p>
               <div className="mt-2.5 flex flex-wrap justify-center gap-2">
                 {[
                   { label: "全马破 3:30", title: "全程马拉松破 3:30", race_distance_m: 42195, race_target_time_s: 12600 },

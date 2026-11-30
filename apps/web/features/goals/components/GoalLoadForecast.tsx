@@ -72,12 +72,11 @@ export function GoalLoadForecast({ today, targetDate, timezone }: { today: strin
   return (
     <PageCard
       title="预计负荷走势"
-      subtitle="历史体能/状态与未来计划推演"
       className="h-full"
       action={<Badge variant="warning">规划预测</Badge>}
     >
       {!pmc.data.length ? (
-        <p className="py-10 text-subheadline text-text-muted">尚无负荷记录，无法推演。</p>
+        <p className="py-10 text-subheadline text-text-muted">暂无负荷记录</p>
       ) : (
         <div className="space-y-3">
           <TelemetryChart
@@ -91,8 +90,8 @@ export function GoalLoadForecast({ today, targetDate, timezone }: { today: strin
             ]}
           />
           <p className="text-caption1 text-text-muted">
-            {future.length ? "虚线按已保存计划的预计 TSS 计算，未安排日期按休息处理。" : "尚无未来计划负荷，当前仅展示历史记录。"}
-            {missingTss ? " 部分课表未估算负荷，推演偏低。" : ""}
+            {future.length ? "虚线按已排课表预计 TSS 推演" : "暂无未来计划，仅显示历史负荷"}
+            {missingTss ? " · 部分课表未估算负荷" : ""}
           </p>
           <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-2.5 text-caption1">
             <Badge variant={plannedTssDays > 0 ? "accent" : "neutral"}>

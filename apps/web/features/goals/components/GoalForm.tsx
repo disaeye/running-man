@@ -171,7 +171,7 @@ function GoalFormFields({ editingGoal, initialPreset, onClose, onSubmit, submitt
 
       <label className="flex items-center gap-3 rounded-xl border border-border-default p-3">
         <input type="checkbox" checked={form.is_primary} onChange={(e) => update({ is_primary: e.target.checked })} className="size-4" />
-        <span className="text-caption1 text-text-secondary">设为主目标（计划与首页按它编排；同时最多一个）</span>
+        <span className="text-caption1 text-text-secondary">设为主目标</span>
       </label>
 
       {editingGoal ? (

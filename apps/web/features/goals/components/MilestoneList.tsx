@@ -67,9 +67,6 @@ export function MilestoneList({
         <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border-default bg-surface-overlay/45 px-4 py-6 text-center">
           <Flag className="mb-2 size-5 text-domain-warm" aria-hidden="true" />
           <p className="text-subheadline font-medium text-text-primary">还没有里程碑</p>
-          <p className="mt-1 max-w-[24ch] text-caption1 text-text-muted">
-            添加阶段测试赛、周跑量节点或配速检验目标，跟踪备赛进程。
-          </p>
           <Button
             variant="secondary"
             size="sm"

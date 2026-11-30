@@ -171,7 +171,7 @@ export function PlanGenerateDialog({
         <DialogHeader>
           <DialogTitle>从目标生成训练计划</DialogTitle>
           <DialogDescription>
-            先查看覆盖范围，再确认写入。预览不会修改现有计划。
+            预览确认后再写入日程
           </DialogDescription>
         </DialogHeader>
 

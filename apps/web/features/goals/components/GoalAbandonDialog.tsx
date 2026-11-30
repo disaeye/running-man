@@ -45,8 +45,7 @@ export function GoalAbandonDialog({
           <DialogTitle>确认移除目标？</DialogTitle>
         </DialogHeader>
         <p className="text-subheadline text-text-secondary">
-          目标「{goalTitle}」将离开目标列表，历史进度、里程碑和已完成的训练会保留。
-          它生成且尚未执行的训练课会同时退出计划。
+          移除「{goalTitle}」后，未执行的计划课表将退出日程；历史进度与已完成训练保留。
         </p>
         {error ? <p role="alert" className="text-caption1 text-error">{error}</p> : null}
         <div className="flex justify-end gap-3">

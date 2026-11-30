@@ -142,7 +142,7 @@ export function RaceReadinessCard({ goal, daysOverride }: RaceReadinessCardProps
         </p>
       ) : (
         <p className="mt-3 text-caption1 leading-relaxed text-text-muted">
-          近期恢复样本不足，持续同步健康与训练数据后将显示准备度建议。
+          恢复样本不足
         </p>
       )}
 

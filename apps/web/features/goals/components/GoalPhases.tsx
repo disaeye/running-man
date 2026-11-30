@@ -48,7 +48,7 @@ export function GoalPhases({
         <p role="alert" className="text-subheadline text-error">{error.message}</p>
       ) : phases.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-subheadline text-text-muted">尚未生成训练阶段。生成周期计划后将在此展示各阶段周次与跑量分配。</p>
+          <p className="text-subheadline text-text-muted">尚未生成训练阶段</p>
           {onGenerate ? (
             <Button type="button" variant="secondary" size="sm" onClick={onGenerate}>
               生成训练计划
