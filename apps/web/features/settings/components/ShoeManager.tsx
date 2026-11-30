@@ -3,7 +3,6 @@
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
-import { Bar } from "@shared/ui/MetricBar";
 import { DisclosureCard } from "@shared/ui/DisclosureCard";
 import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
@@ -55,7 +54,7 @@ function shoePayload(draft: ShoeDraft) {
   };
 }
 
-export function ShoeManager() {
+export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: boolean } = {}) {
   const { mutate: globalMutate } = useSWRConfig();
   const { toast } = useToast();
   const { data: shoes = [], isLoading: loading, error: swrError, mutate } = useSWR<Shoe[]>(
@@ -122,7 +121,8 @@ export function ShoeManager() {
     <>
       <DisclosureCard
         title="跑鞋与装备"
-      summary={summaryText}
+        defaultOpen={defaultOpen}
+        summary={summaryText}
       badge={alertCount > 0 ? <Badge variant="warning">建议更换</Badge> : undefined}
       action={
         <Button
@@ -166,7 +166,12 @@ export function ShoeManager() {
                     {[shoe.purchase_date ? `购于 ${shoe.purchase_date}` : null, shoe.notes].filter(Boolean).join(" · ")}
                   </p>
                 ) : null}
-                <Bar value={shoe.mileage_m / 1000} max={RETIREMENT_KM} tone={shoe.retirement_alert ? "bg-warn" : "bg-primary"} className="mt-2" />
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-overlay">
+                  <div
+                    className={`h-full rounded-full ${shoe.retirement_alert ? "bg-fill-warm" : "bg-primary"}`}
+                    style={{ width: `${Math.min(100, Math.round((shoe.mileage_m / 1000 / RETIREMENT_KM) * 100))}%` }}
+                  />
+                </div>
               </div>
               {!shoe.retired_at && (
                 <Button

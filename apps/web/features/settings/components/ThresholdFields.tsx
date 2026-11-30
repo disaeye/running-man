@@ -181,7 +181,11 @@ export function ThresholdFields({ draft, onChange, restingNote, weightNote }: Pr
         <label className="flex flex-col gap-1">
           <FieldLabel text="出生日期" source="manual" />
           <Input
-            type="date"
+            type="text"
+            inputMode="numeric"
+            pattern="\d{4}-\d{2}-\d{2}"
+            placeholder="YYYY-MM-DD"
+            className="num"
             value={draft.dob}
             onChange={(event) => onChange({ dob: event.target.value })}
           />

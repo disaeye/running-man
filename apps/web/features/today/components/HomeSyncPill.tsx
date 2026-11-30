@@ -60,7 +60,7 @@ export function HomeSyncPill({
       </span>
       {isAlert ? (
         <Link
-          href="/settings?section=data"
+          href="/me?section=data"
           className="focus-ring tactile inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-2.5 font-medium text-text-primary hover:bg-surface-active"
         >
           检查数据源

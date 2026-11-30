@@ -62,7 +62,7 @@ export function ProfileDataSources() {
           </button>
         ) : (
           <Link
-            href="/settings?section=data"
+            href="/me?section=data"
             className="inline-flex min-h-10 items-center rounded-full bg-secondary px-3 text-xs font-medium text-accent-strong hover:bg-secondary/80"
           >
             去连接
@@ -91,7 +91,7 @@ export function ProfileDataSources() {
             导入 FIT/GPX/TCX
           </button>
           <Link
-            href="/settings?section=data"
+            href="/me?section=data"
             className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-secondary px-2 text-xs"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />

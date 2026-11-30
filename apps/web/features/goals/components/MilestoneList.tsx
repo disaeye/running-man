@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Circle, Pencil, Plus } from "lucide-react";
+import { Check, Circle, Flag, Pencil, Plus } from "lucide-react";
 import { Button } from "@shared/ui/button";
 import { formatDate } from "@shared/lib/format";
 import type { Milestone } from "@shared/types/goals";
@@ -62,14 +62,32 @@ export function MilestoneList({
   });
 
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-end">
-        <Button variant="ghost" size="sm" disabled={saving} onClick={() => { setCreating(true); setEditingId(null); setError(null); }}>
-          <Plus aria-hidden="true" className="size-4" />添加
-        </Button>
-      </div>
+    <div className="flex h-full flex-col">
+      {ordered.length === 0 && !creating ? (
+        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border-default bg-surface-overlay/45 px-4 py-6 text-center">
+          <Flag className="mb-2 size-5 text-domain-warm" aria-hidden="true" />
+          <p className="text-subheadline font-medium text-text-primary">还没有里程碑</p>
+          <p className="mt-1 max-w-[24ch] text-caption1 text-text-muted">
+            添加阶段测试赛、周跑量节点或配速检验目标，跟踪备赛进程。
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={saving}
+            className="mt-3"
+            onClick={() => { setCreating(true); setEditingId(null); setError(null); }}
+          >
+            <Plus aria-hidden="true" className="size-4" />添加
+          </Button>
+        </div>
+      ) : (
+        <div className="mb-3 flex items-center justify-end">
+          <Button variant="ghost" size="sm" disabled={saving} onClick={() => { setCreating(true); setEditingId(null); setError(null); }}>
+            <Plus aria-hidden="true" className="size-4" />添加
+          </Button>
+        </div>
+      )}
       {error ? <p role="alert" className="mb-2 text-caption1 text-error">{error}</p> : null}
-      {ordered.length === 0 && !creating ? <p className="text-caption1 text-text-muted">还没有里程碑</p> : null}
       {creating ? (
         <MilestoneEditor
           goalId={goalId}

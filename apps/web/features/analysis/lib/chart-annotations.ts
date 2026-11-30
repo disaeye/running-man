@@ -1,5 +1,12 @@
-import type { ChartAnnotation } from "@shared/ui/LovableChart";
 import type { ActivitySummary } from "@shared/types/activity";
+
+export interface ChartAnnotation {
+  readonly index: number;
+  readonly label: string;
+  readonly detail?: string;
+  readonly href?: string;
+  readonly tone?: "accent" | "warn" | "info";
+}
 
 const MAX_ANNOTATIONS = 3;
 const BREAKTHROUGH_TSS_THRESHOLD = 90;

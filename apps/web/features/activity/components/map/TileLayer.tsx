@@ -26,21 +26,27 @@ interface TileView {
 /** 平铺当前视口覆盖的瓦片，经度方向环绕取模；显示尺寸按 scale 放大。 */
 export function TileLayer({ zoom, scale, originX, originY, width, height, onTileError }: TileLayerProps) {
   const tiles = buildTiles(zoom, scale, originX, originY, width, height);
+  const tilePx = Math.ceil(TILE_SIZE * scale) + 1;
   return (
     <>
       {tiles.map((tile) => (
         <img
           key={tile.key}
           src={tile.src}
-          width={Math.ceil(TILE_SIZE * scale)}
-          height={Math.ceil(TILE_SIZE * scale)}
+          width={tilePx}
+          height={tilePx}
           alt=""
           draggable={false}
-          loading="lazy"
           decoding="async"
           onError={onTileError}
-          className="pointer-events-none absolute select-none"
-          style={{ left: tile.left, top: tile.top }}
+          className="pointer-events-none absolute max-w-none select-none"
+          style={{
+            left: Math.floor(tile.left),
+            top: Math.floor(tile.top),
+            width: tilePx,
+            height: tilePx,
+            maxWidth: "none",
+          }}
         />
       ))}
     </>

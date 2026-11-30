@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@shared/ui/dialog";
 import { Button } from "@shared/ui/button";
+import { DateInput } from "@shared/ui/DateInput";
 import { Input } from "@shared/ui/input";
 import { apiFetch } from "@shared/lib/api";
 import type { Goal, GoalType } from "@shared/types/goals";
@@ -10,15 +11,17 @@ import { EventFields, WeightFields, AccumulationFields, TypeSelector, typePatch,
 
 export type { GoalFormData } from "./goal-form-fields";
 
-interface GoalFormProps {  open: boolean;
+interface GoalFormProps {
+  open: boolean;
   onClose: () => void;
   onSubmit: (data: GoalFormData) => Promise<void>;
   editingGoal?: Goal | null;
+  initialPreset?: Partial<GoalFormData> | null;
   submitting?: boolean;
   submitError?: string | null;
 }
 
-export function GoalForm({ open, onClose, onSubmit, editingGoal, submitting, submitError }: GoalFormProps) {
+export function GoalForm({ open, onClose, onSubmit, editingGoal, initialPreset, submitting, submitError }: GoalFormProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next && !submitting) onClose(); }}>
       <DialogContent className="sm:max-w-xl" mobileSheet>
@@ -27,8 +30,9 @@ export function GoalForm({ open, onClose, onSubmit, editingGoal, submitting, sub
         </DialogHeader>
         {open ? (
           <GoalFormFields
-            key={editingGoal?.goal_id ?? "create"}
+            key={editingGoal?.goal_id ?? initialPreset?.title ?? "create"}
             editingGoal={editingGoal ?? null}
+            initialPreset={initialPreset ?? null}
             onClose={onClose}
             onSubmit={onSubmit}
             submitting={submitting ?? false}
@@ -60,8 +64,10 @@ function fromGoal(goal: Goal): GoalFormData {
   };
 }
 
-function GoalFormFields({ editingGoal, onClose, onSubmit, submitting, submitError }: Omit<GoalFormProps, "open"> & { submitting: boolean; submitError: string | null }) {
-  const [form, setForm] = useState<GoalFormData>(editingGoal ? fromGoal(editingGoal) : defaults());
+function GoalFormFields({ editingGoal, initialPreset, onClose, onSubmit, submitting, submitError }: Omit<GoalFormProps, "open"> & { submitting: boolean; submitError: string | null }) {
+  const [form, setForm] = useState<GoalFormData>(
+    editingGoal ? fromGoal(editingGoal) : { ...defaults(), ...initialPreset },
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [latestWeight, setLatestWeight] = useState<number | null>(null);
 
@@ -155,7 +161,11 @@ function GoalFormFields({ editingGoal, onClose, onSubmit, submitting, submitErro
 
       <label className="flex flex-col gap-1">
         <span className="text-subheadline font-medium text-text-secondary">{form.type === "event" ? "比赛日期" : "目标日期"}</span>
-        <Input type="date" value={form.target_date ?? ""} onChange={(e) => update({ target_date: e.target.value || null })} />
+        <DateInput
+          aria-label={form.type === "event" ? "比赛日期" : "目标日期"}
+          value={form.target_date ?? ""}
+          onChange={(next) => update({ target_date: next || null })}
+        />
         {errors.date && <span className="text-caption1 text-error">{errors.date}</span>}
       </label>
 

@@ -2,7 +2,7 @@
 
 import { useRef, useMemo } from "react";
 import * as echarts from "echarts/core";
-import { LineChart } from "echarts/charts";
+import { BarChart, LineChart } from "echarts/charts";
 import { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { useChartConfig, type ChartConfig } from "@shared/hooks/useChartConfig";
@@ -15,24 +15,27 @@ import { formatDuration } from "@shared/lib/format";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
 import { SLEEP_TARGET_SECS, cumulativeSleepDebt, avg } from "./recovery";
 
-echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, MarkLineComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, MarkLineComponent, CanvasRenderer]);
 
 interface SleepAnalysisProps {
   /** Wellness points for at least the last 7 days (older points used for the trend). */
   data: WellnessPoint[];
+  className?: string;
 }
 
-/** Build mini ECharts option for sleep duration + score dual-axis trend. */
+/** Build mini ECharts option for sleep duration + score dual-axis trend (last 28 days for readability). */
 function buildOption(data: WellnessPoint[], chartConfig: ChartConfig): echarts.EChartsCoreOption {
   const c = chartConfig.colors;
-  const days = data.map((p) => p.day.slice(5));
-  const hours = data.map((p) => (p.sleep_secs ? +(p.sleep_secs / 3600).toFixed(1) : null));
-  const scores = data.map((p) => (p.sleep_score != null ? Math.round(p.sleep_score) : null));
+  const recent = data.slice(-28);
+  const days = recent.map((p) => p.day.slice(5));
+  const hours = recent.map((p) => (p.sleep_secs ? +(p.sleep_secs / 3600).toFixed(1) : null));
+  const scores = recent.map((p) => (p.sleep_score != null ? Math.round(p.sleep_score) : null));
   return {
     legend: { data: ["睡眠时长", "睡眠评分"], top: 0, textStyle: { color: c.textSecondary, fontSize: 11 } },
-    grid: { left: 40, right: 44, top: 44, bottom: 24 },
+    grid: { left: 6, right: 8, top: 34, bottom: 8, containLabel: true },
     xAxis: {
       data: days,
+      axisLabel: { hideOverlap: true, fontSize: 10 },
     },
     yAxis: [
       {
@@ -54,12 +57,10 @@ function buildOption(data: WellnessPoint[], chartConfig: ChartConfig): echarts.E
     series: [
       {
         name: "睡眠时长",
-        type: "line",
+        type: "bar",
+        barMaxWidth: 10,
         data: hours,
-        smooth: true,
-        showSymbol: false,
-        lineStyle: { width: 2, color: c.sleep },
-        itemStyle: { color: c.sleep },
+        itemStyle: { color: c.sleep, borderRadius: [3, 3, 0, 0] },
         markLine: {
           silent: true,
           symbol: "none",
@@ -67,7 +68,7 @@ function buildOption(data: WellnessPoint[], chartConfig: ChartConfig): echarts.E
           data: [
             {
               yAxis: +(SLEEP_TARGET_SECS / 3600).toFixed(1),
-              label: { formatter: "目标 7h", color: c.textMuted, fontSize: 10, position: "insideEndTop" },
+              label: { formatter: "目标 7h", color: c.textMuted, fontSize: 10, position: "insideStartTop" },
             },
           ],
         },
@@ -78,8 +79,9 @@ function buildOption(data: WellnessPoint[], chartConfig: ChartConfig): echarts.E
         yAxisIndex: 1,
         data: scores,
         smooth: true,
+        connectNulls: true,
         showSymbol: false,
-        lineStyle: { width: 1.5, color: c.success, opacity: 0.6 },
+        lineStyle: { width: 1.5, color: c.success, opacity: 0.75 },
         itemStyle: { color: c.success },
       },
     ],
@@ -90,7 +92,7 @@ function buildOption(data: WellnessPoint[], chartConfig: ChartConfig): echarts.E
  * Sleep analysis section: last night + 7-day baseline + cumulative sleep debt
  * + small dual-axis trend chart (duration + score).
  */
-export function SleepAnalysis({ data }: SleepAnalysisProps) {
+export function SleepAnalysis({ data, className = "" }: SleepAnalysisProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartConfig = useChartConfig();
   const sortedData = useMemo(() => [...data].sort((a, b) => a.day.localeCompare(b.day)), [data]);
@@ -123,15 +125,16 @@ export function SleepAnalysis({ data }: SleepAnalysisProps) {
   const hasData = data.some((p) => (p.sleep_secs != null && p.sleep_secs > 0) || p.sleep_score != null);
 
   return (
-    <Card padding="md">
+    <Card padding="md" className={className}>
       <header className="mb-4 flex items-baseline justify-between">
-        <h3 className="text-caption1 font-semibold text-text-secondary">
-          睡眠分析
+        <h3 className="flex items-center gap-2 text-caption1 font-semibold text-text-secondary">
+          <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-sleep" />
+          <span>睡眠分析</span>
         </h3>
         <span className="text-caption1 text-text-muted">目标 {SLEEP_TARGET_SECS / 3600}h / 夜</span>
       </header>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4">
         <SleepStat
           label="昨晚睡眠"
           value={stats.last?.sleep_secs != null ? formatDuration(stats.last.sleep_secs) : "--"}
@@ -150,7 +153,7 @@ export function SleepAnalysis({ data }: SleepAnalysisProps) {
         <div className="flex flex-col gap-1">
           <span className="text-caption1 text-text-secondary">7日睡眠负债</span>
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-title1 font-bold tabular-nums text-text-primary">
+            <span className="font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">
               {stats.debtNights > 0 ? debtHours.toFixed(1) : "--"}
             </span>
             {stats.debtNights > 0 ? <span className="text-caption1 text-text-muted">h</span> : null}
@@ -165,7 +168,7 @@ export function SleepAnalysis({ data }: SleepAnalysisProps) {
       </div>
 
       <div className="relative">
-        <div ref={containerRef} className="mt-4 min-h-[200px] w-full lg:h-[180px]" data-testid="sleep-trend-chart" />
+        <div ref={containerRef} className="mt-3 h-[175px] w-full sm:mt-4 sm:h-[190px]" data-testid="sleep-trend-chart" />
         {!hasData && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
             <EmptyState
@@ -183,7 +186,7 @@ function SleepStat({ label, value, hint }: { label: string; value: string; hint:
   return (
     <div className="flex flex-col gap-1">
       <span className="text-caption1 text-text-secondary">{label}</span>
-      <span className="font-mono text-title1 font-bold tabular-nums text-text-primary">{value}</span>
+      <span className="font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">{value}</span>
       <span className="text-caption1 text-text-muted">{hint}</span>
     </div>
   );

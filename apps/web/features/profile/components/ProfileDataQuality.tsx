@@ -86,7 +86,7 @@ export function ProfileDataQuality() {
         <p className="text-caption1 text-muted-foreground">当前检查未发现异常</p>
       )}
       <Link
-        href="/settings?section=data"
+        href="/me?section=data"
         className="inline-flex min-h-11 items-center text-caption1 font-medium text-accent-strong hover:underline"
       >
         前往数据设置处理 →

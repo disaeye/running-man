@@ -66,11 +66,14 @@ function buildOption(data: IntensityPoint[], chartConfig: ChartConfig): echarts.
       },
     },
     legend: {
+      type: "scroll",
+      top: 0,
       data: [...ZONE_NAMES],
     },
-    grid: { bottom: 16 },
+    grid: { left: 6, right: 10, top: 34, bottom: 8, containLabel: true },
     xAxis: {
       data: buckets,
+      axisLabel: { hideOverlap: true, fontSize: 10 },
     },
     yAxis: {
       name: "分钟",

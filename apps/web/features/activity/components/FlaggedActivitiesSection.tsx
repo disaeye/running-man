@@ -7,6 +7,7 @@ import { DisclosureCard } from "@shared/ui/DisclosureCard";
 import { Badge } from "@shared/ui/Badge";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { formatDate, formatDistance, formatDuration } from "@shared/lib/format";
+import { activityDetailUrl } from "@shared/config/training-nav";
 import { getSportConfig } from "@shared/config/sport-config";
 import { callOrvalValidated } from "@shared/api/orval-adapter";
 import {
@@ -142,7 +143,7 @@ function FlaggedList({
                 </span>
                 {mode === "ignored" ? (
                   <Link
-                    href={`/activities/${item.activityId}`}
+                    href={activityDetailUrl(item.activityId, "/me?section=data")}
                     className="text-caption1 font-medium text-text-secondary hover:text-accent-strong hover:underline"
                   >
                     {formatDate(item.startTime)} {item.startTime.slice(11, 16)}

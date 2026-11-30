@@ -1,0 +1,168 @@
+"use client";
+
+import type { TermKey } from "@shared/config/terms";
+import type { ProfileSectionId } from "@shared/config/canonical-routes";
+import { NO_VALUE } from "@shared/lib/use-data-state";
+import { Badge, type BadgeVariant } from "@shared/ui/Badge";
+import { PageCard } from "@shared/ui/Card";
+import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
+import { ThemeModeSelector } from "@shared/ui/ThemeToggle";
+import { ExerciseDatasetSourceCard } from "@features/data/components/ExerciseDatasetSourceCard";
+import { NoticeStrip } from "@features/profile/components/NoticeStrip";
+import { ProfilePbGrid, ProfilePendingSetup } from "@features/profile/components/ProfilePortraitCards";
+import { ProfileZonesCard } from "@features/profile/components/ProfileZonesCard";
+import type { ParameterSource, PhysiologyParameter } from "@features/profile/lib/physiology-parameters";
+import type { UserProfile } from "@shared/lib/auth";
+import type { HrScheme, ZoneOverride, ZonesResponseView } from "@features/settings/hooks/useZoneOverrides";
+import { SettingsTrainingParams } from "@features/settings/components/SettingsTrainingParams";
+import { SettingsZones } from "@features/settings/components/SettingsZones";
+import { SettingsDataSection } from "@features/settings/components/SettingsDataSection";
+import { ShoeManager } from "@features/settings/components/ShoeManager";
+import { RaceResultsSection } from "@features/settings/components/RaceResultsSection";
+import { SettingsProfile } from "@features/settings/components/SettingsProfile";
+import { SettingsPreferences } from "@features/settings/components/SettingsPreferences";
+import { SettingsNotifications } from "@features/settings/components/SettingsNotifications";
+import { SettingsSignOut } from "@features/settings/components/SettingsSignOut";
+
+const PROFILE_PARAM_TERMS: Record<string, TermKey> = {
+  vo2max: "VO2MAX",
+  lthr: "LTHR",
+  threshold_pace: "THRESHOLD_PACE",
+  resting_hr: "RHR",
+};
+
+const SOURCE_VIEW: Record<ParameterSource, { label: string; variant: BadgeVariant }> = {
+  device: { label: "设备同步", variant: "info" },
+  manual: { label: "人工设置", variant: "neutral" },
+  estimate: { label: "系统估算", variant: "warning" },
+};
+
+interface ProfileSectionContentProps {
+  readonly section: ProfileSectionId;
+  readonly profile: UserProfile | null;
+  readonly parameters: readonly PhysiologyParameter[];
+  readonly zones: ZonesResponseView | null;
+  readonly zonesLoading: boolean;
+  readonly zonesSaving: boolean;
+  readonly onSaveOverrides: (overrides: ZoneOverride[]) => Promise<boolean>;
+  readonly onResetZones: () => Promise<boolean>;
+  readonly onSelectScheme: (scheme: HrScheme) => Promise<boolean>;
+  readonly onSaved: () => void;
+}
+
+export function ProfileSectionContent({
+  section,
+  profile,
+  parameters,
+  zones,
+  zonesLoading,
+  zonesSaving,
+  onSaveOverrides,
+  onResetZones,
+  onSelectScheme,
+  onSaved,
+}: ProfileSectionContentProps) {
+  return (
+    <div className="max-w-3xl space-y-4" data-testid={`profile-section-${section}`}>
+      <ProfilePendingSetup />
+
+      {section === "training" ? (
+        <>
+          <ProfilePbGrid />
+
+          <PageCard title="生理参数">
+            <div className="divide-y divide-border-subtle">
+              {parameters.map((parameter) => (
+                <ParameterRow key={parameter.key} parameter={parameter} />
+              ))}
+            </div>
+          </PageCard>
+
+          {profile ? (
+            <>
+              <div id="thresholds" className="scroll-mt-20">
+                <SettingsTrainingParams profile={profile} onSaved={onSaved} />
+              </div>
+              <div id="pace-zones" className="scroll-mt-20">
+                <SettingsZones
+                  hrZones={zones?.hr_zones ?? []}
+                  paceZones={zones?.pace_zones ?? null}
+                  thresholdPace={zones?.threshold_pace ?? profile.threshold_pace ?? null}
+                  hrScheme={zones?.hr_scheme ?? "hrmax"}
+                  hrSchemeOptions={zones?.hr_scheme_options ?? []}
+                  hrSchemeCitation={zones?.hr_scheme_citation ?? null}
+                  unavailableRequirements={zones?.unavailable_requirements ?? []}
+                  hrMax={zones?.hr_max ?? null}
+                  hrMaxEstimated={zones?.hr_max_estimated ?? false}
+                  lthr={zones?.lthr ?? null}
+                  restingHr={zones?.resting_hr ?? null}
+                  hasOverrides={zones?.has_overrides ?? false}
+                  loading={zonesLoading}
+                  saving={zonesSaving}
+                  onSave={async (hrOverrides: ZoneOverride[]) => onSaveOverrides(hrOverrides)}
+                  onReset={async () => onResetZones()}
+                  onSelectScheme={onSelectScheme}
+                />
+              </div>
+            </>
+          ) : (
+            <div id="pace-zones" className="scroll-mt-20">
+              <ProfileZonesCard zones={zones} fallbackThresholdPace={null} />
+            </div>
+          )}
+        </>
+      ) : null}
+
+      {section === "data" ? (
+        <>
+          <NoticeStrip />
+          <SettingsDataSection />
+          <ExerciseDatasetSourceCard />
+        </>
+      ) : null}
+
+      {section === "gear" ? (
+        <>
+          <ShoeManager defaultOpen />
+          <RaceResultsSection defaultOpen />
+        </>
+      ) : null}
+
+      {section === "account" ? (
+        <>
+          <PageCard title="外观主题" subtitle="默认柔和浅色画布，支持切换夜间模式或跟随系统">
+            <ThemeModeSelector />
+          </PageCard>
+          {profile ? (
+            <>
+              <SettingsProfile profile={profile} onSaved={onSaved} />
+              <SettingsPreferences profile={profile} onSaved={onSaved} />
+              <SettingsNotifications profile={profile} onSaved={onSaved} />
+            </>
+          ) : null}
+          <SettingsSignOut />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ParameterRow({ parameter }: { parameter: PhysiologyParameter }) {
+  const termKey = PROFILE_PARAM_TERMS[parameter.key];
+  const src = parameter.source ? SOURCE_VIEW[parameter.source] : null;
+  return (
+    <div className="flex items-center justify-between gap-2 py-2.5" data-testid={`physiology-${parameter.key}`}>
+      <div className="min-w-0">
+        <div className="flex items-center text-subheadline font-medium text-text-primary">
+          <span className="whitespace-nowrap">{parameter.label}</span>
+          {termKey ? <MetricInlineDisclosure termKey={termKey} /> : null}
+        </div>
+        <div className="text-caption1 text-text-muted">{parameter.dateLabel ?? "尚未记录"}</div>
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        <span className="num text-callout font-semibold text-text-primary">{parameter.value ?? NO_VALUE}</span>
+        {src ? <Badge variant={src.variant}>{src.label}</Badge> : null}
+      </div>
+    </div>
+  );
+}

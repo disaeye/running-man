@@ -59,7 +59,7 @@ export function DayActivitySummary({ activity, returnTo }: Props) {
       </div>
       <Link
         href={activityDetailUrl(activity.activity_id, returnTo)}
-        className="focus-ring inline-flex items-center gap-1 self-start rounded-full bg-accent px-4 py-2 text-subheadline font-semibold text-accent-foreground transition-colors hover:bg-accent/90"
+        className="focus-ring inline-flex min-h-10 items-center gap-1 self-start rounded-lg bg-primary px-4 py-2 text-subheadline font-semibold text-on-primary transition-colors hover:bg-primary/90"
       >
         查看完整分析
       </Link>

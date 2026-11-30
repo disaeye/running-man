@@ -20,7 +20,7 @@ import { RaceResultForm } from "@features/settings/components/RaceResultForm";
  * 有哪些成绩，以及让「没有成绩」这件事有下一步——空态写的不是「暂无数据」，
  * 而是登记之后才会出现等级。
  */
-export function RaceResultsSection() {
+export function RaceResultsSection({ defaultOpen = false }: { readonly defaultOpen?: boolean } = {}) {
   const { toast } = useToast();
   const { data, loading, error, create, remove, reload } = useRaceResults();
   const [formOpen, setFormOpen] = useState(false);
@@ -42,7 +42,7 @@ export function RaceResultsSection() {
     }
   };
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const latest = data[0] ?? null;
   const summaryText = loading
     ? "正在读取比赛成绩…"
@@ -136,7 +136,7 @@ export function RaceResultsSection() {
                   }}
                   disabled={removingId !== null}
                   aria-label={`删除 ${row.event_name}`}
-                  className="focus-ring grid size-11 place-items-center rounded-full text-text-muted transition-colors hover:text-error disabled:opacity-50"
+                  className="focus-ring grid min-h-10 min-w-10 place-items-center rounded-lg text-text-muted transition-colors hover:bg-surface-overlay hover:text-error disabled:opacity-50"
                 >
                   {removingId === row.id ? (
                     <Loader2 className="size-4 animate-spin" aria-hidden />

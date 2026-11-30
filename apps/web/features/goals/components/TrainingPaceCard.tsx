@@ -53,7 +53,7 @@ export function TrainingPaceCard({ goalId }: { goalId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">还没有可用的配速区间：目标里未填比赛成绩，且尚未标定阈值配速。</p>
           <Link
-            href="/settings?section=training"
+            href="/me#thresholds"
             className="tactile inline-flex min-h-11 items-center rounded-full border border-border-default px-3.5 text-caption1 font-medium text-accent-strong hover:bg-secondary"
           >
             去设置阈值配速
@@ -112,13 +112,13 @@ export function TrainingPaceCard({ goalId }: { goalId: string }) {
           label="课表靶配速"
           explanation={{
             summary: "Daniels 离散课表靶配速：各档按 %VO₂max 锚定。",
-            note: "各档之间留白，避免落入低收益的过渡区间；它与「我的」页按阈值配速连续划分的 Z1–Z5 配速分区是两套口径。",
+            note: "各档之间留白，避免落入低收益的过渡区间；它与「设置」页按阈值配速连续划分的 Z1–Z5 配速分区是两套口径。",
           }}
         />
       </div>
       <div className="mt-1 flex flex-wrap gap-3">
-        <TextLink href="/profile" arrow>查看连续配速分区</TextLink>
-        <TextLink href="/settings?section=training" arrow>{zones?.threshold_pace != null ? "调整阈值" : "设置阈值"}</TextLink>
+        <TextLink href="/me#pace-zones" arrow>查看连续配速分区</TextLink>
+        <TextLink href="/me#thresholds" arrow>{zones?.threshold_pace != null ? "调整阈值" : "设置阈值"}</TextLink>
       </div>
     </PageCard>
   );

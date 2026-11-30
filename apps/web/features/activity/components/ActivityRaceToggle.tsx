@@ -20,7 +20,7 @@ export function ActivityRaceToggle({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border-default px-3 text-caption1 text-text-secondary">
+      <label className="inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-overlay px-3 text-caption1 text-text-secondary">
         <input
           aria-label="比赛活动"
           className="size-5 accent-accent"

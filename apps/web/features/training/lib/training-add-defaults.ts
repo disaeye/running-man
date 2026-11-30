@@ -27,7 +27,7 @@ export function useTrainingAddDefaults(): TrainingAddDefaults {
   const params = new URLSearchParams(searchParams.toString());
   const sport = defaultSportForFamily(parseSportFamilyParam(params.get("sport")));
   const explicit = parseCalendarDateParam(params.get("date"));
-  if (pathname !== "/calendar") return { date: explicit ?? today, sport };
+  if (pathname !== "/training" && pathname !== "/calendar") return { date: explicit ?? today, sport };
 
   const anchor = explicit ?? today;
   if (!anchor) return { date: "", sport };

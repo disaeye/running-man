@@ -10,8 +10,15 @@ import { useECharts } from "@shared/hooks/useECharts";
 import { EmptyState } from "@shared/ui/EmptyState";
 import { EMPTY_LABEL } from "@shared/lib/use-data-state";
 import { METRIC_REGISTRY, type MetricKey } from "@shared/config/generated/metric-registry";
-import { hasZones } from "@shared/lib/metric-zone";
-import { ZoneMeter } from "@shared/ui/ZoneMeter";
+import { Badge, type BadgeVariant } from "@shared/ui/Badge";
+import { hasZones, zoneFor, type ZoneTone } from "@shared/lib/metric-zone";
+
+const ZONE_BADGE: Readonly<Record<ZoneTone, BadgeVariant>> = {
+  safe: "success",
+  caution: "warning",
+  danger: "error",
+  neutral: "neutral",
+};
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
@@ -63,12 +70,17 @@ export function WellnessMetricChart({
   const avg7 = valid7.length > 0 ? valid7.reduce((a, b) => a + b, 0) / valid7.length : null;
   const hasData = values.some((v) => v != null);
 
+  const zone = hasZones(metricKey) && lastValue != null ? zoneFor(metricKey, lastValue) : null;
+
   return (
     <div className="relative">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h3 className="text-caption1 font-semibold text-text-secondary">
-          {definition.display_name}
-        </h3>
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-caption1 font-semibold text-text-secondary">
+            {definition.display_name}
+          </h3>
+          {zone ? <Badge variant={ZONE_BADGE[zone.tone]}>{zone.shortLabel}</Badge> : null}
+        </div>
         <span className="text-caption1 text-text-muted">
           {lastValue != null ? `${formatValue(lastValue, definition.ui_precision)} ${definition.display_unit}` : "--"}
           {avg7 != null && (
@@ -76,15 +88,7 @@ export function WellnessMetricChart({
           )}
         </span>
       </div>
-      <div ref={containerRef} className="min-h-[200px] w-full lg:h-[180px]" data-testid={`wellness-${metricKey}-chart`} />
-      {hasZones(metricKey) && lastValue != null && (
-        <ZoneMeter
-          metricKey={metricKey}
-          value={lastValue}
-          precision={definition.ui_precision}
-          className="mt-1"
-        />
-      )}
+      <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid={`wellness-${metricKey}-chart`} />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
           <EmptyState
@@ -108,8 +112,8 @@ function buildOption(
   const days = points.map((p) => p.day.slice(5));
   const values = points.map((p) => p[field]);
   return {
-    grid: { left: 48, right: 16, top: 32, bottom: 24 },
-    xAxis: { data: days },
+    grid: { left: 6, right: 10, top: 32, bottom: 8, containLabel: true },
+    xAxis: { data: days, axisLabel: { hideOverlap: true, fontSize: 10 } },
     yAxis: {
       name: unit,
       nameTextStyle: { color: c.textMuted, fontSize: 10 },

@@ -60,7 +60,7 @@ export function NutritionChart({ data }: NutritionChartProps) {
           {last?.protein_g != null && <span className="ml-2">蛋白质 {last.protein_g} g</span>}
         </span>
       </div>
-      <div ref={containerRef} className="min-h-[200px] w-full lg:h-[180px]" data-testid="wellness-nutrition-chart" />
+      <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid="wellness-nutrition-chart" />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
           <EmptyState title={EMPTY_LABEL} description="记录每日摄入后，这里将展示热量与宏量营养素趋势" />
@@ -78,8 +78,8 @@ function buildOption(
   const days = points.map((p) => p.day.slice(5));
   return {
     legend: { type: "scroll", top: 0, textStyle: { color: c.textSecondary, fontSize: 11 } },
-    grid: { left: 56, right: 44, top: 44, bottom: 24 },
-    xAxis: { data: days },
+    grid: { left: 6, right: 10, top: 36, bottom: 8, containLabel: true },
+    xAxis: { data: days, axisLabel: { hideOverlap: true, fontSize: 10 } },
     yAxis: [
       {
         type: "value",

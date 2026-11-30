@@ -1,11 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { PageCard } from "@shared/ui/Card";
-import { Stat } from "@shared/ui/StatCell";
-import { CountUp } from "@shared/ui/CountUp";
-import { MetricHelpTip } from "@shared/ui/MetricHelpTip";
+import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { formatDuration, formatPaceFromSeconds } from "@shared/lib/format";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 
@@ -19,12 +14,12 @@ interface ActivityHeroStatsProps {
   readonly elevationGain: string;
   readonly caloriesVal: string;
   readonly cadenceSpm: number | null;
+  readonly tss?: number | null;
   readonly isRun: boolean;
 }
 
 /**
- * 活动详情 Hero 指标卡（对标 Garmin Connect / COROS 单次训练核心面板）：
- * L1 突出核心 4 项读数（距离焦点大字 + 用时 + 平均配速 + 平均心率），其余次级指标按需展开。
+ * 活动详情顶部双层指标带：上层深曜石核心产出 4 格 + 下层日光生理效率 4 格。
  */
 export function ActivityHeroStats({
   distanceM,
@@ -36,78 +31,80 @@ export function ActivityHeroStats({
   elevationGain,
   caloriesVal,
   cadenceSpm,
+  tss,
   isRun,
 }: ActivityHeroStatsProps) {
-  const [moreStatsOpen, setMoreStatsOpen] = useState(false);
+  const primaryItems: readonly StatItem[] = [
+    {
+      key: "distance",
+      label: "距离",
+      tone: "strain",
+      value: distanceM != null ? (distanceM / 1000).toFixed(2) : null,
+      unit: "km",
+    },
+    {
+      key: "duration",
+      label: "用时",
+      tone: "sleep",
+      value: durationS != null ? formatDuration(durationS) : null,
+    },
+    {
+      key: "pace",
+      label: "平均配速",
+      tone: "strain",
+      value: paceSec ? formatPaceFromSeconds(Math.round(paceSec)) : null,
+      unit: "/km",
+    },
+    {
+      key: "load",
+      label: tss != null ? "训练负荷 rTSS" : "消耗热量",
+      tone: "warm",
+      value: tss != null ? String(Math.round(tss)) : caloriesVal !== NO_VALUE ? caloriesVal : null,
+      unit: tss != null ? undefined : "kcal",
+      delta: tss != null && caloriesVal !== NO_VALUE ? `${caloriesVal} kcal` : null,
+      termKey: tss != null ? "TSS" : undefined,
+    },
+  ];
+
+  const secondaryItems: readonly StatItem[] = [
+    {
+      key: "gap",
+      label: "等效配速 GAP",
+      tone: "strain",
+      value: gapPaceSec ? formatPaceFromSeconds(Math.round(gapPaceSec)) : null,
+      unit: "/km",
+      termKey: "GAP",
+    },
+    {
+      key: "hr",
+      label: "平均 / 最高心率",
+      tone: "warm",
+      value: avgHr != null ? String(Math.round(avgHr)) : null,
+      unit: "bpm",
+      delta: maxHr != null ? `峰值 ${Math.round(maxHr)} bpm` : null,
+    },
+    {
+      key: "cadence",
+      label: isRun ? "平均步频" : "平均踏/划频",
+      tone: "recovery",
+      value: cadenceSpm != null ? String(Math.round(cadenceSpm)) : null,
+      unit: isRun ? "spm" : "rpm",
+    },
+    {
+      key: "elevation",
+      label: "累计爬升",
+      tone: "sleep",
+      value: elevationGain !== NO_VALUE ? elevationGain : null,
+      unit: "m",
+    },
+  ];
 
   return (
-    <PageCard hero={true} className="h-full">
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2">
-        <div className="rounded-xl bg-surface-overlay p-3">
-          <Stat
-            label="距离"
-            value={distanceM != null ? <CountUp value={distanceM / 1000} decimals={2} /> : NO_VALUE}
-            unit={distanceM != null ? "km" : undefined}
-            focal
-          />
-        </div>
-        <div className="rounded-xl bg-surface-overlay p-3">
-          <Stat label="用时" value={durationS != null ? formatDuration(durationS) : NO_VALUE} />
-        </div>
-        <div className="rounded-xl bg-surface-overlay p-3">
-          <Stat label="平均配速" value={paceSec ? formatPaceFromSeconds(Math.round(paceSec)) : NO_VALUE} unit="/km" />
-        </div>
-        <div className="rounded-xl bg-surface-overlay p-3">
-          <Stat
-            label="平均心率"
-            value={avgHr != null ? <CountUp value={Math.round(avgHr)} /> : NO_VALUE}
-            unit="bpm"
-          />
-        </div>
+    <div className="space-y-3">
+      <StatStrip items={primaryItems} columns={4} />
+      <div className="rounded-2xl border border-border-subtle bg-surface-card p-3 sm:p-4">
+        <StatStrip items={secondaryItems} columns={4} compact bordered={false} />
       </div>
-
-      <div className="mt-3 border-t border-border-subtle pt-2">
-        <button
-          type="button"
-          aria-expanded={moreStatsOpen}
-          onClick={() => setMoreStatsOpen((prev) => !prev)}
-          className="focus-ring flex min-h-11 w-full items-center justify-between gap-2 rounded-lg py-1.5 text-left text-caption1 text-text-muted hover:text-text-primary"
-        >
-          <span className="break-words">
-            {moreStatsOpen
-              ? "收起次级指标"
-              : `更多指标（GAP · 爬升 · 最高心率 · ${isRun ? "步频" : "踏/划频"} · 卡路里）`}
-          </span>
-          <ChevronDown className={`size-4 shrink-0 transition-transform ${moreStatsOpen ? "rotate-180" : ""}`} aria-hidden />
-        </button>
-        {moreStatsOpen ? (
-          <div className="mt-2.5 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 lg:grid-cols-3">
-              <div className="rounded-xl bg-surface-overlay p-2.5">
-                <Stat label="GAP" termKey="GAP" value={gapPaceSec ? formatPaceFromSeconds(Math.round(gapPaceSec)) : NO_VALUE} unit="/km" />
-              </div>
-              <div className="rounded-xl bg-surface-overlay p-2.5">
-                <Stat label="爬升" value={elevationGain} unit="m" />
-              </div>
-              <div className="rounded-xl bg-surface-overlay p-2.5">
-                <Stat label="最高心率" value={maxHr != null ? Math.round(maxHr) : NO_VALUE} unit="bpm" />
-              </div>
-              <div className="rounded-xl bg-surface-overlay p-2.5">
-                <Stat label={isRun ? "步频" : "踏/划频"} value={cadenceSpm != null ? Math.round(cadenceSpm) : NO_VALUE} unit={isRun ? "spm" : "rpm"} />
-              </div>
-              <div className="rounded-xl bg-surface-overlay p-2.5">
-                <Stat label="卡路里" value={caloriesVal} unit="kcal" />
-              </div>
-            </div>
-            {isRun ? (
-              <div className="flex items-start gap-1 text-caption1 text-muted-foreground">
-                <span>GAP 为坡度修正配速，步频为双脚合计</span>
-                <MetricHelpTip label="步频与 GAP" text="GAP 将上下坡折算为平路等效配速；跑步步频已按双脚总步频统一展示。" />
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </PageCard>
+    </div>
   );
 }

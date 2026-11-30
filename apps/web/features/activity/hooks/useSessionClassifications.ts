@@ -20,9 +20,10 @@ export function useSessionClassifications(
   to?: string,
   enabled = true,
 ): UseSessionClassificationsResult {
-  const params = { from, to };
+  const hasRange = from === undefined && to === undefined ? true : Boolean(from && to);
+  const params = from && to ? { from, to } : undefined;
   const { data, error, isLoading, mutate } = useSWR(
-    enabled ? ["/activities/classifications", from ?? "", to ?? ""] : null,
+    enabled && hasRange ? ["/activities/classifications", from ?? "", to ?? ""] : null,
     {
       fetcher: () =>
         callOrvalValidated(
@@ -39,7 +40,7 @@ export function useSessionClassifications(
   }
   return {
     byActivityId,
-    loading: isLoading,
+    loading: enabled && hasRange && isLoading,
     error: error?.message ?? null,
     reload: () => void mutate(),
   };

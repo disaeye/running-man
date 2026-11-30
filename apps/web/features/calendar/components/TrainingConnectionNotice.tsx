@@ -18,7 +18,7 @@ export function TrainingConnectionNotice() {
       <p className="mt-1 text-caption1 text-text-muted">
         连接 Intervals.icu 后，训练计划和已完成的运动会自动出现在这里。
       </p>
-      <Link href="/settings?section=data" className="mt-2 inline-flex min-h-11 items-center text-caption1 text-accent-strong hover:underline">
+      <Link href="/me?section=data" className="mt-2 inline-flex min-h-11 items-center text-caption1 text-accent-strong hover:underline">
         去连接
       </Link>
     </PageCard>

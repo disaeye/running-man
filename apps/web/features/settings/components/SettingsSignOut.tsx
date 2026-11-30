@@ -7,7 +7,7 @@ import { Card } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
 import { apiErrorMessage } from "@shared/lib/api";
-import { logout } from "@shared/lib/auth";
+import { signOut } from "@features/auth/lib/sign-out";
 
 /**
  * Sign-out control.
@@ -25,8 +25,7 @@ export function SettingsSignOut() {
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
-      await logout();
-      await mutate(() => true, undefined, { revalidate: false });
+      await signOut(mutate);
       window.location.assign("/login");
     } catch (err: unknown) {
       toast(apiErrorMessage(err, "退出登录失败，请稍后重试"), "error");

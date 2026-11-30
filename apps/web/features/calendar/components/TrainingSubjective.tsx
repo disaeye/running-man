@@ -192,10 +192,10 @@ export function TrainingSubjective({
                     setPendingRpe(undefined);
                   }}
                   aria-pressed={targetActivity?.activity_id === act.activity_id}
-                  className={`tactile min-h-11 rounded-full border px-3 text-caption1 ${
+                  className={`tactile focus-ring min-h-10 rounded-lg border px-3 text-caption1 font-medium transition-colors ${
                     targetActivity?.activity_id === act.activity_id
-                      ? "border-primary bg-primary/15 text-accent-strong"
-                      : "border-border-default text-text-muted"
+                      ? "border-primary/40 bg-primary/10 text-accent-strong"
+                      : "border-border-subtle bg-surface-overlay text-text-muted hover:text-text-primary"
                   }`}
                 >
                   {act.name?.trim() || getSportConfig(act.sport).label}
@@ -232,7 +232,7 @@ export function TrainingSubjective({
   if (compact) return content;
   return (
     <div className="surface p-4" data-testid="training-subjective">
-      <div className="eyebrow mb-2">今日主观状态</div>
+      <div className="mb-2 text-caption1 font-semibold text-text-muted">今日主观状态</div>
       {content}
     </div>
   );

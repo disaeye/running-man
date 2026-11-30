@@ -18,8 +18,9 @@ interface GoalAbandonDialogProps {
 }
 
 /**
- * 放弃目标的二次确认。删除连同历史进度与里程碑一起生效，
- * 确认后有 5 秒撤销窗口（goals 页的 toast 通道），所以确认前必须过这一层。
+ * 删除目标的二次确认。删除后目标离开目标列表，但历史进度、里程碑和已经
+ * 完成的训练都会保留；它生成且尚未执行的课会一起退出计划。确认后有 5 秒
+ * 撤销窗口（goals 页的 toast 通道），所以确认前必须过这一层。
  *
  * 请求在途时弹层不关闭：此时结果还没回来，关掉会让界面看起来像没发生。
  */
@@ -41,10 +42,11 @@ export function GoalAbandonDialog({
     >
       <DialogContent mobileSheet>
         <DialogHeader>
-          <DialogTitle>确认删除目标？</DialogTitle>
+          <DialogTitle>确认移除目标？</DialogTitle>
         </DialogHeader>
         <p className="text-subheadline text-text-secondary">
-          目标「{goalTitle}」及其历史进度和里程碑将被永久删除，如需保留记录可改为编辑状态为「已放弃」。
+          目标「{goalTitle}」将离开目标列表，历史进度、里程碑和已完成的训练会保留。
+          它生成且尚未执行的训练课会同时退出计划。
         </p>
         {error ? <p role="alert" className="text-caption1 text-error">{error}</p> : null}
         <div className="flex justify-end gap-3">
@@ -64,7 +66,7 @@ export function GoalAbandonDialog({
             data-testid="abandon-goal-confirm"
             className="bg-error text-text-inverse hover:bg-error/90"
           >
-            {abandoning ? "正在删除…" : "确认删除"}
+            {abandoning ? "正在移除…" : "确认移除"}
           </Button>
         </div>
       </DialogContent>

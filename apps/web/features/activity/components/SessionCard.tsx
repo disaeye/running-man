@@ -22,7 +22,7 @@ export function SessionCard({
   classification,
   returnTo,
   onClick,
-  showRoute = false,
+  showRoute: _showRoute = false,
 }: SessionCardProps) {
   const { byActivityId } = useSessionClassifications(undefined, undefined, classification === undefined);
   const stored = classification !== undefined ? classification : byActivityId.get(activity.activity_id);
@@ -34,7 +34,6 @@ export function SessionCard({
         classification={stored}
         href={activityDetailUrl(activity.activity_id, returnTo)}
         onClick={onClick}
-        showRoute={showRoute}
       />
     </div>
   );

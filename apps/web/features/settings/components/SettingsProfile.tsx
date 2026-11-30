@@ -15,6 +15,7 @@ import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { timezoneOptions } from "@shared/config/timezones";
+import { timezoneDisplayLabel } from "@features/profile/lib/timezone-label";
 import type { UserProfile } from "@shared/lib/auth";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 
@@ -106,7 +107,7 @@ export function SettingsProfile({ profile, onSaved }: Props) {
             <SelectContent>
               {timezoneOptions(timezone).map((zone) => (
                 <SelectItem key={zone} value={zone}>
-                  {zone}
+                  {timezoneDisplayLabel(zone)}
                 </SelectItem>
               ))}
             </SelectContent>

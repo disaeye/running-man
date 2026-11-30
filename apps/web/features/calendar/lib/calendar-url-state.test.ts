@@ -33,26 +33,26 @@ describe("parseSportFamilyParam", () => {
 
 describe("buildCalendarUrl", () => {
   it("周历是默认视图，不带 view 参数", () => {
-    expect(buildCalendarUrl(new URLSearchParams("view=month"), { view: "week" })).toBe("/calendar");
+    expect(buildCalendarUrl(new URLSearchParams("view=month"), { view: "week" })).toBe("/training");
   });
 
   it("月历写入 view=month，并保留其他参数", () => {
     expect(
       buildCalendarUrl(new URLSearchParams("sport=strength&date=2026-11-04"), { view: "month" }),
-    ).toBe("/calendar?sport=strength&date=2026-11-04&view=month");
+    ).toBe("/training?sport=strength&date=2026-11-04&view=month");
   });
 
   it("跑步筛选写入 sport=run", () => {
-    expect(buildCalendarUrl(new URLSearchParams(), { family: "running" })).toBe("/calendar?sport=run");
+    expect(buildCalendarUrl(new URLSearchParams(), { family: "running" })).toBe("/training?sport=run");
   });
 
   it("家族回全部时移除 sport 参数", () => {
-    expect(buildCalendarUrl(new URLSearchParams("sport=strength"), { family: "all" })).toBe("/calendar");
+    expect(buildCalendarUrl(new URLSearchParams("sport=strength"), { family: "all" })).toBe("/training");
   });
 
   it("锚点写为 date，null 清除锚点回到今天；未提及的参数原样保留", () => {
-    expect(buildCalendarUrl(new URLSearchParams(), { date: "2026-10-28" })).toBe("/calendar?date=2026-10-28");
-    expect(buildCalendarUrl(new URLSearchParams("date=2026-10-28"), { date: null })).toBe("/calendar");
-    expect(buildCalendarUrl(new URLSearchParams("date=2026-10-28&view=month"), { date: null })).toBe("/calendar?view=month");
+    expect(buildCalendarUrl(new URLSearchParams(), { date: "2026-10-28" })).toBe("/training?date=2026-10-28");
+    expect(buildCalendarUrl(new URLSearchParams("date=2026-10-28"), { date: null })).toBe("/training");
+    expect(buildCalendarUrl(new URLSearchParams("date=2026-10-28&view=month"), { date: null })).toBe("/training?view=month");
   });
 });

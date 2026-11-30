@@ -20,14 +20,10 @@ export function PlanRevisionsEntry({ goalId }: { goalId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-default px-3.5 text-caption1 text-text-secondary hover:bg-secondary"
-      >
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
         <History className="size-3.5" aria-hidden />
         计划版本
-      </button>
+      </Button>
       {open ? <PlanRevisionsDialog goalId={goalId} onClose={() => setOpen(false)} /> : null}
     </>
   );

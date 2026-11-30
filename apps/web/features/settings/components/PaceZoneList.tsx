@@ -55,7 +55,7 @@ export function PaceZoneList({
         </div>
       ) : null}
 
-      <ul className={bare ? "space-y-2" : "mt-3 space-y-2"}>
+      <ul className={`${bare ? "" : "mt-3"} divide-y divide-border-subtle border-y border-border-subtle`}>
         {paceZones.map((z) => {
           const meta = PACE_ZONE_META[z.zone] ?? {
             label: `Z${z.zone} ${z.name}`,
@@ -67,11 +67,11 @@ export function PaceZoneList({
           return (
             <li
               key={z.zone}
-              className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-overlay/55 px-3.5 py-2.5"
+              className="flex items-center gap-3 py-2.5"
             >
               <span
                 aria-hidden="true"
-                className={`h-8 w-1.5 shrink-0 rounded-full ${meta.barClass}`}
+                className={`size-2.5 shrink-0 rounded-full ${meta.barClass}`}
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -83,7 +83,7 @@ export function PaceZoneList({
                 <div className="mt-1.5 flex items-center gap-2.5">
                   <div
                     aria-hidden="true"
-                    className="h-1.5 max-w-[10rem] flex-1 overflow-hidden rounded-full bg-surface-sunken"
+                    className="h-1.5 max-w-[10rem] flex-1 overflow-hidden rounded-full bg-surface-overlay"
                   >
                     <div
                       className={`h-full rounded-full ${meta.barClass}`}

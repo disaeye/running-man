@@ -61,7 +61,7 @@ export function SubjectiveRatingsChart({ data }: SubjectiveRatingsChartProps) {
         </h3>
         <span className="text-caption1 text-text-muted">Intervals.icu 1–4 等级</span>
       </div>
-      <div ref={containerRef} className="min-h-[200px] w-full lg:h-[180px]" data-testid="wellness-subjective-chart" />
+      <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid="wellness-subjective-chart" />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
           <EmptyState title={EMPTY_LABEL} description="记录每日主观感受后，这里将展示各项等级趋势" />
@@ -79,8 +79,8 @@ function buildOption(
   const days = points.map((p) => p.day.slice(5));
   return {
     legend: { type: "scroll", top: 0, textStyle: { color: c.textSecondary, fontSize: 10 } },
-    grid: { left: 40, right: 16, top: 38, bottom: 24 },
-    xAxis: { data: days },
+    grid: { left: 6, right: 10, top: 34, bottom: 8, containLabel: true },
+    xAxis: { data: days, axisLabel: { hideOverlap: true, fontSize: 10 } },
     yAxis: {
       min: 1,
       max: 4,

@@ -80,7 +80,7 @@ function TimeAxis({ domain, hoverTimeSec }: { domain: { start: number; end: numb
       <div className="relative flex justify-between text-caption1 text-muted-foreground">
         {ticks.map((tick) => <span key={tick.key} className="num">{formatElapsed(tick.seconds)}</span>)}
         {hoverRatio != null ? (
-          <span className="num pointer-events-none absolute top-0 -translate-x-1/2 rounded-full bg-primary px-1.5 py-0.5 text-caption1 text-primary-foreground shadow-sm" style={{ left: `${Math.min(0.96, Math.max(0.04, hoverRatio)) * 100}%` }}>
+          <span className="num pointer-events-none absolute top-0 -translate-x-1/2 rounded-md bg-primary px-1.5 py-0.5 text-caption1 text-on-primary shadow-sm" style={{ left: `${Math.min(0.96, Math.max(0.04, hoverRatio)) * 100}%` }}>
             {formatElapsed(elapsed ?? 0)}
           </span>
         ) : null}

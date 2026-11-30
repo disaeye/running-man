@@ -20,7 +20,7 @@ interface ActivityMapProps {
   hoverTimeSec?: number | null;
 }
 
-const MAP_HEIGHT = 300;
+const FALLBACK_HEIGHT = 220;
 const FIT_PAD = 16;
 
 export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) {
@@ -39,22 +39,24 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
     [streams],
   );
 
+  const mapHeight = Math.max(180, Math.round(size?.height || FALLBACK_HEIGHT));
+
   const view = useMemo(() => {
     if (!size || samples.length < 2) return null;
     const bounds = geoBounds(samples.map((s) => s.point));
     if (!bounds) return null;
-    const zoom = fitZoom(bounds, size.width, MAP_HEIGHT, FIT_PAD);
+    const zoom = fitZoom(bounds, size.width, mapHeight, FIT_PAD);
     const { tileZoom, scale } = tileZoomScale(zoom);
     const topLeft = lonLatToWorldPixel(bounds.minLon, bounds.maxLat, zoom);
     const bottomRight = lonLatToWorldPixel(bounds.maxLon, bounds.minLat, zoom);
     const originX = (topLeft.x + bottomRight.x) / 2 - size.width / 2;
-    const originY = (topLeft.y + bottomRight.y) / 2 - MAP_HEIGHT / 2;
+    const originY = (topLeft.y + bottomRight.y) / 2 - mapHeight / 2;
     const px = samples.map((s) => {
       const world = lonLatToWorldPixel(s.point.lon, s.point.lat, zoom);
       return { x: world.x - originX, y: world.y - originY };
     });
     return { zoom, tileZoom, scale, originX, originY, px };
-  }, [samples, size]);
+  }, [samples, size, mapHeight]);
 
   const cumKm = useMemo(() => cumulativeDistancesKm(samples.map((s) => s.point)), [samples]);
 
@@ -77,7 +79,7 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row" data-testid="gps-map">
-      <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-secondary/20">
+      <div className="relative min-w-0 flex-1 overflow-clip rounded-2xl border border-border-subtle bg-secondary/20">
         <div
           ref={ref}
           role="button"
@@ -90,7 +92,7 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
               playback.toggle();
             }
           }}
-          className="relative block h-[300px] w-full cursor-pointer"
+          className="relative block h-[220px] w-full cursor-pointer sm:h-[300px]"
         >
           {view ? (
             <>
@@ -100,14 +102,14 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
                 originX={view.originX}
                 originY={view.originY}
                 width={Math.ceil(size?.width ?? 0)}
-                height={MAP_HEIGHT}
+                height={mapHeight}
                 onTileError={() => setTilesFailed(true)}
               />
               <RouteOverlay
                 samples={samples}
                 px={view.px}
                 width={size?.width ?? 0}
-                height={MAP_HEIGHT}
+                height={mapHeight}
                 headIdx={headIdx}
                 hoverIdx={hoverIdx}
               />

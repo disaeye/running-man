@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { PageCard } from "@shared/ui/Card";
-import { Tag } from "@shared/ui/Badge";
+import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
 import { invalidatePlanDependents } from "@features/data/lib/invalidate-after-sync";
@@ -79,8 +79,8 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
       title="计划调整建议"
       action={
         <div className="flex items-center gap-1.5">
-          <Tag tone="muted">{pctLabel}</Tag>
-          <Tag tone="warn">待确认{pending.length > 1 ? ` · 第 ${Math.min(index + 1, pending.length)}/${pending.length} 条` : ""}</Tag>
+          <Badge variant="neutral">{pctLabel}</Badge>
+          <Badge variant="warning">待确认{pending.length > 1 ? ` · 第 ${Math.min(index + 1, pending.length)}/${pending.length} 条` : ""}</Badge>
         </div>
       }
     >
@@ -130,9 +130,9 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
         {first.triggers.length > 0 ? (
           <div className="flex flex-wrap gap-1.5 pt-1">
             {first.triggers.map((trigger) => (
-              <span key={trigger.key} className="rounded-full bg-surface-card px-2 py-0.5 text-caption1 text-text-secondary">
+              <Badge key={trigger.key} variant="neutral">
                 {trigger.label} · {trigger.detail}
-              </span>
+              </Badge>
             ))}
           </div>
         ) : null}

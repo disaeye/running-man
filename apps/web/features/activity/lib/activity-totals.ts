@@ -1,6 +1,6 @@
-import type { Reading } from "@shared/ui/ReadingStrip";
+import type { StatItem } from "@shared/ui/StatStrip";
 import { NO_VALUE } from "@shared/lib/use-data-state";
-import { formatDistance, formatDuration, formatHeartRate } from "@shared/lib/format";
+import { formatDuration } from "@shared/lib/format";
 import type { ActivitySummary } from "@shared/types/activity";
 
 function average(values: readonly number[]): number | null {
@@ -8,30 +8,40 @@ function average(values: readonly number[]): number | null {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-/** The four numbers that describe whatever the current filter selects. */
-export function buildActivityTotals(activities: readonly ActivitySummary[]): Reading[] {
-  const distance = activities.reduce((sum, item) => sum + (item.distance_m ?? 0), 0);
-  const duration = activities.reduce((sum, item) => sum + (item.duration_s ?? 0), 0);
+/** 当前筛选条件下的四项汇总指标（使用主文字色 + 缺值隐藏单位）。 */
+export function buildActivityTotals(activities: readonly ActivitySummary[]): StatItem[] {
+  const count = activities.length;
+  const distanceKm = activities.reduce((sum, item) => sum + (item.distance_m ?? 0), 0) / 1000;
+  const durationS = activities.reduce((sum, item) => sum + (item.duration_s ?? 0), 0);
+  const avgHr = average(activities.flatMap((item) => (item.avg_hr == null ? [] : [item.avg_hr])));
 
   return [
     {
-      label: "次数",
-      value: activities.length > 0 ? String(activities.length) : "0",
+      key: "count",
+      label: "活动次数",
+      tone: "strain",
+      value: String(count),
       unit: "次",
     },
     {
-      label: "距离",
-      value: activities.length > 0 ? formatDistance(distance) : NO_VALUE,
+      key: "distance",
+      label: "累计距离",
+      tone: "strain",
+      value: count > 0 ? distanceKm.toFixed(1) : NO_VALUE,
+      unit: "km",
     },
     {
-      label: "时长",
-      value: activities.length > 0 ? formatDuration(duration) : NO_VALUE,
+      key: "duration",
+      label: "累计时长",
+      tone: "warm",
+      value: count > 0 ? formatDuration(durationS) : NO_VALUE,
     },
     {
+      key: "avg_hr",
       label: "平均心率",
-      value: activities.length > 0
-        ? formatHeartRate(average(activities.flatMap((item) => item.avg_hr == null ? [] : [item.avg_hr])))
-        : NO_VALUE,
+      tone: "warm",
+      value: avgHr != null ? String(Math.round(avgHr)) : NO_VALUE,
+      unit: "bpm",
     },
   ];
 }

@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSWRConfig } from "swr";
 import { SlidersHorizontal } from "lucide-react";
-import { PageCard } from "@shared/ui/Card";
-import { Tag } from "@shared/ui/Badge";
+import { Card } from "@shared/ui/Card";
+import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
@@ -49,44 +49,35 @@ export function HomePendingAdjustmentBanner({
   const pctLabel = `${pctRounded > 0 ? "+" : ""}${pctRounded}% 负荷`;
 
   return (
-    <PageCard
-      testId="home-pending-adjustment"
-      title={
-        <span className="inline-flex items-center gap-1.5">
-          <SlidersHorizontal className="size-3.5 text-warn" aria-hidden="true" />
-          <span>待确认课表调整</span>
-        </span>
-      }
-      action={
-        <div className="flex items-center gap-1.5">
-          <Tag tone="warn">{pctLabel}</Tag>
-          {pending.length > 1 ? <Tag tone="outline">共 {pending.length} 条</Tag> : null}
+    <Card padding="sm" data-testid="home-pending-adjustment" className="gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <SlidersHorizontal className="size-4 shrink-0 text-warning" aria-hidden="true" />
+          <Badge variant="warning">{pctLabel}</Badge>
+          <span className="truncate text-subheadline font-medium text-text-primary">
+            {first.event_date ? `${formatDate(first.event_date)} · ` : ""}
+            {first.event_title ?? "近期训练课表"}
+          </span>
+          <span className="truncate text-caption1 text-text-secondary">
+            {first.triggers.map((t) => t.detail).join("；") || first.trigger_summary}
+          </span>
         </div>
-      }
-    >
-      <div className="space-y-2.5">
-        <p className="text-subheadline font-medium text-text-primary">
-          {first.event_date ? `${formatDate(first.event_date)} · ` : ""}
-          {first.event_title ?? "近期训练课表"}
-        </p>
-        <p className="text-caption1 leading-relaxed text-text-secondary">
-          {first.triggers.map((trigger) => trigger.detail).join("；") || first.trigger_summary}
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={busy} onClick={() => void decide("accept")}>
-              {busy ? "处理中…" : "采纳调整"}
-            </Button>
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void decide("keep")}>
-              保持原计划
-            </Button>
-          </div>
-          <Link href="/goals" className="inline-flex min-h-11 items-center text-caption1 font-medium text-accent-strong hover:underline">
-            前往目标页查看
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button size="sm" disabled={busy} onClick={() => void decide("accept")}>
+            {busy ? "处理中" : "采纳调整"}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void decide("keep")}>
+            保持原计划
+          </Button>
+          <Link
+            href="/goals"
+            className="inline-flex min-h-11 items-center px-2 text-caption1 font-medium text-accent-strong hover:underline"
+          >
+            查看目标
           </Link>
         </div>
-        {error ? <p role="alert" className="text-caption1 text-error">{error}</p> : null}
       </div>
-    </PageCard>
+      {error ? <p role="alert" className="text-caption1 text-error">{error}</p> : null}
+    </Card>
   );
 }

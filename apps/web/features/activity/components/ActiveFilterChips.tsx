@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { getSportConfig } from "@shared/config/sport-config";
-import { INTENSITY_LABELS, type ActivityFilterState } from "./ActivityFilters";
+import { INTENSITY_LABELS, type ActivityFilterState } from "@features/activity/components/ActivityFilters";
 
 const RACE_LABELS: Record<"race" | "training", string> = {
   race: "比赛",
@@ -78,7 +78,7 @@ export function ActiveFilterChips({
           type="button"
           onClick={chip.onRemove}
           aria-label={`移除筛选 ${chip.label}`}
-          className="tactile focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-default bg-surface-card px-3 text-caption1 text-text-primary hover:bg-surface-active"
+          className="tactile focus-ring inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-caption1 text-text-primary hover:bg-surface-active"
         >
           <span>{chip.label}</span>
           <X className="size-3.5 text-text-muted" aria-hidden="true" />
@@ -87,7 +87,7 @@ export function ActiveFilterChips({
       <button
         type="button"
         onClick={onReset}
-        className="tactile focus-ring inline-flex min-h-10 items-center rounded-full px-2.5 text-caption1 font-medium text-accent-strong hover:underline"
+        className="tactile focus-ring inline-flex min-h-10 items-center rounded-lg px-2.5 text-caption1 font-medium text-accent-strong hover:bg-surface-overlay"
       >
         清空全部
       </button>

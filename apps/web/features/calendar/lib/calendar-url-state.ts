@@ -31,6 +31,7 @@ export function buildCalendarUrl(
     /** `null` 清除锚点，回到今天所在的周或月。 */
     readonly date?: string | null;
   },
+  pathname = "/training",
 ): string {
   const next = new URLSearchParams(searchParams.toString());
   if (patch.view !== undefined) {
@@ -46,7 +47,7 @@ export function buildCalendarUrl(
     else next.set("date", patch.date);
   }
   const query = next.toString();
-  return query ? `/calendar?${query}` : "/calendar";
+  return query ? `${pathname}?${query}` : pathname;
 }
 
 export function dailyTss(

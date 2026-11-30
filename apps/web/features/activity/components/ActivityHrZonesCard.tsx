@@ -1,5 +1,5 @@
 import { PageCard } from "@shared/ui/Card";
-import { Tag } from "@shared/ui/Badge";
+import { Badge } from "@shared/ui/Badge";
 import { ProportionBar } from "@shared/ui/ProportionBar";
 import { largestRemainderPercent } from "@shared/lib/format";
 import type { ZoneResidence } from "@features/activity/hooks/useActivityAnalysis";
@@ -39,10 +39,6 @@ function zoneBarClass(zone: number): string {
   }
 }
 
-/**
- * 心率区间分布（对标 Garmin Connect / COROS 区间分布条）：
- * 顶部总览占比条 + Z1–Z5 语义名（恢复/有氧/节奏/阈值/无氧）与主区间高亮。
- */
 export function ActivityHrZonesCard({
   zones,
   thresholdDate,
@@ -52,22 +48,30 @@ export function ActivityHrZonesCard({
 }) {
   const pcts = largestRemainderPercent(zones.map((zone) => zone.seconds));
   const maxPct = pcts.length > 0 ? Math.max(...pcts) : 0;
+  const lowPct = zones.reduce(
+    (sum, zone, index) => (zone.zone <= 2 ? sum + (pcts[index] ?? 0) : sum),
+    0,
+  );
 
   return (
     <PageCard
       title="心率区间分布"
+      className="h-full"
       action={
-        <Tag>{thresholdDate ? `阈值自 ${thresholdDate}` : "活动发生时阈值"}</Tag>
+        <div className="flex items-center gap-1.5">
+          {zones.length > 0 ? <Badge variant="neutral">Z1–Z2 {lowPct}%</Badge> : null}
+          <Badge variant="neutral">{thresholdDate ? `阈值自 ${thresholdDate}` : "活动阈值"}</Badge>
+        </div>
       }
     >
       {zones.length ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <ProportionBar
             showGrid={false}
-            ariaLabel="活动心率区间占比"
+            ariaLabel="活动心率区间分布比例"
             segments={zones.map((zone, index) => ({
               key: `Z${zone.zone}`,
-              label: `Z${zone.zone}`,
+              label: `Z${zone.zone} ${ZONE_NAMES[zone.zone] ?? ""}`,
               pct: pcts[index] ?? 0,
               colorClass: zoneBarClass(zone.zone),
               subLabel: formatZoneDuration(zone.seconds),
@@ -82,30 +86,26 @@ export function ActivityHrZonesCard({
               return (
                 <div
                   key={zone.zone}
-                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs ${
+                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-caption1 ${
                     isDominant ? "bg-surface-overlay" : ""
                   }`}
                 >
                   <span className="w-28 shrink-0 whitespace-nowrap font-medium text-text-primary">
                     Z{zone.zone} {zoneLabel}
                     {rangeText ? (
-                      <span className="ml-1 font-mono font-normal tabular-nums text-text-muted">
-                        {rangeText}
-                      </span>
+                      <span className="num ml-1 font-normal text-text-muted">{rangeText}</span>
                     ) : null}
                   </span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-active/70">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-overlay">
                     <div
                       className={`h-full rounded-full ${zoneBarClass(zone.zone)}`}
-                      style={{
-                        width: `${pct > 0 ? Math.max(2, pct) : 0}%`,
-                      }}
+                      style={{ width: `${pct > 0 ? Math.max(2, pct) : 0}%` }}
                     />
                   </div>
-                  <span className="num w-10 shrink-0 whitespace-nowrap text-right font-mono tabular-nums text-text-primary">
+                  <span className="num w-10 shrink-0 whitespace-nowrap text-right text-text-primary">
                     {formatZoneDuration(zone.seconds)}
                   </span>
-                  <span className="num w-10 shrink-0 whitespace-nowrap text-right font-mono tabular-nums text-text-muted">
+                  <span className="num w-10 shrink-0 whitespace-nowrap text-right text-text-muted">
                     {pct}%
                   </span>
                 </div>
@@ -114,7 +114,7 @@ export function ActivityHrZonesCard({
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">暂无区间数据</p>
+        <p className="text-caption1 text-text-muted">该活动没有心率数据，暂无区间分布。</p>
       )}
     </PageCard>
   );

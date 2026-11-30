@@ -29,7 +29,7 @@ const METERS = [
  */
 export function TrackMeters({ samples, headIdx, hoverIdx }: TrackMetersProps) {
   const series = useMemo(() => {
-    const pace = samples.map((s) => (s.speed != null && s.speed > 0.5 ? 1000 / s.speed : null));
+    const pace = samples.map((s) => (s.speed != null && s.speed > 1.2 ? 1000 / s.speed : null));
     const hr = samples.map((s) => (s.hr != null && s.hr > 30 ? s.hr : null));
     return { pace: smooth(pace, 5), hr: smooth(hr, 3) };
   }, [samples]);
@@ -100,17 +100,16 @@ function Meter({
 
   return (
     <div className="min-w-0 flex-1 rounded-2xl border border-border-default bg-surface-card/95 p-2">
-      <div className="flex items-baseline justify-between text-caption1 text-muted-foreground">
-        <span>{label}</span>
-        <span className="num text-caption1 text-text-primary">
-          {current != null ? format(current) : NO_VALUE}
+      <div className="flex items-baseline justify-between gap-1 text-caption1 text-muted-foreground">
+        <span className="shrink-0">{label}</span>
+        <span className="num truncate text-caption1 text-text-primary">
+          {current != null ? `${format(current)} ${unit}` : NO_VALUE}
         </span>
       </div>
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="mt-1 h-10 w-full" preserveAspectRatio="none" aria-label={`${label}曲线`}>
+      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="mt-1 h-9 w-full" preserveAspectRatio="none" aria-label={`${label}曲线`}>
         <path d={path} fill="none" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         {headPoint ? <circle cx={headPoint.x} cy={headPoint.y} r="1.6" fill={color} vectorEffect="non-scaling-stroke" /> : null}
       </svg>
-      <div className="text-right text-caption1 text-muted-foreground">{unit}</div>
     </div>
   );
 }

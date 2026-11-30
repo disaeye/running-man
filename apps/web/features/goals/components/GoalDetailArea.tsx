@@ -1,19 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { Sparkles } from "lucide-react";
 import { invalidateGoalDependents } from "@features/data/lib/invalidate-after-sync";
-import { PageCard } from "@shared/ui/Card";
-import { Segmented } from "@shared/ui/SegmentedControl";
-import { Tag } from "@shared/ui/Badge";
-import { DisclosureCard } from "@shared/ui/DisclosureCard";
+import { Card, PageCard } from "@shared/ui/Card";
+import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
+import { Badge } from "@shared/ui/Badge";
+import { Button } from "@shared/ui/button";
 import { RaceResultEntry } from "@features/goals/components/RaceResultEntry";
 import { GoalHeroSummary } from "@features/goals/components/GoalHeroSummary";
 import { GoalPhases } from "@features/goals/components/GoalPhases";
 import { GoalProgress } from "@features/goals/components/GoalProgress";
-import { RaceReadinessCard } from "@features/goals/components/RaceReadinessCard";
-import { TrainingPaceCard } from "@features/goals/components/TrainingPaceCard";
 import { GoalsPageSkeleton } from "@features/goals/components/GoalsPageSkeleton";
 import { MilestoneList } from "@features/goals/components/MilestoneList";
 import { GoalLoadForecast } from "@features/goals/components/GoalLoadForecast";
@@ -24,7 +21,6 @@ import { usePlanAdjustments } from "@features/goals/hooks/usePlanAdjustments";
 import { useAthleteTimezone, athleteToday } from "@shared/lib/training-day";
 import { GOAL_TYPES, type Goal } from "@shared/types/goals";
 
-/** 目标详情区：按类型分叉渲染。比赛走阶段与配速，其他类型走进度环；编辑与删除在「管理全部」抽屉里。 */
 export function GoalDetailArea({ goalId, onGenerate }: {
   goalId: string;
   onGenerate: () => void;
@@ -34,7 +30,6 @@ export function GoalDetailArea({ goalId, onGenerate }: {
   const timezone = useAthleteTimezone();
   const adjustments = usePlanAdjustments();
   const { refreshGoal, loading: refreshLoading, error: refreshError } = useGoalRefresh();
-  const [detailTab, setDetailTab] = useState<"plan" | "forecast">("plan");
   const pendingAdjustments = adjustments.data.filter((item) => item.status === "pending").length;
   const today = athleteToday(timezone);
   const days = goal?.target_date
@@ -48,133 +43,125 @@ export function GoalDetailArea({ goalId, onGenerate }: {
   const canGenerate = isEvent && goal.status === "active" && goal.target_date != null && goal.race_distance_m != null;
   const racePassed = isEvent && goal.status === "active" && goal.target_date != null && goal.target_date < today;
 
+  const milestonesCard = (
+    <PageCard title="里程碑" className={pendingAdjustments === 0 && milestones.length > 0 ? "h-full" : ""}>
+      <MilestoneList
+        milestones={milestones}
+        goalId={goalId}
+        goalUnit={goal.unit}
+        onToggle={async (id) => {
+          await toggleMilestone(goalId, id, !milestones.find((m) => m.milestone_id === id)?.achieved);
+          await refresh();
+        }}
+        onSave={async (id, draft) => {
+          if (id) await updateMilestone(goalId, id, draft);
+          else await createMilestone(goalId, draft);
+          await refresh();
+        }}
+      />
+    </PageCard>
+  );
+
   return (
     <div className="content-swap space-y-4">
       {isEvent ? (
-        <PageCard hero>
-          <GoalHeroSummary goal={goal} days={days} today={today} />
-          <DetailActions
-            onGenerate={canGenerate ? onGenerate : undefined}
-            onRecordResult={
-              racePassed
-                ? () => void Promise.all([refresh(), invalidateGoalDependents(mutate, goalId)])
-                : undefined
-            }
-            goalForResult={racePassed ? goal : null}
-          />
-        </PageCard>
-      ) : (
-        <PageCard hero>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="eyebrow">训练目标 · {(GOAL_TYPES[goal.type] ?? GOAL_TYPES.event).label}</div>
-              <h2 className="num mt-1 text-3xl font-bold">{goal.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {goal.target_date ? `目标日期 ${goal.target_date}` : "未设置目标日期"}
-                {goal.start_date ? ` · 起算 ${goal.start_date}` : ""}
-              </p>
-            </div>
-            {goal.is_primary ? <Tag tone="primary">主目标</Tag> : null}
-          </div>
-        </PageCard>
-      )}
-
-      {isEvent ? (
         <>
-          {pendingAdjustments > 0 ? (
-            <GoalAdjustments adjustments={adjustments.data} onDecided={adjustments.reload} />
-          ) : null}
-          <RaceReadinessCard goal={goal} daysOverride={days} />
-          <Segmented
-            options={[
-              { value: "plan" as const, label: "备赛计划与配速" },
-              {
-                value: "forecast" as const,
-                label: pendingAdjustments > 0 ? `负荷推演与调整 (${pendingAdjustments})` : "负荷推演与调整",
-              },
-            ]}
-            value={detailTab}
-            onChange={setDetailTab}
-          />
-          {detailTab === "plan" ? (
-            <div className="view-swap space-y-4">
-              {goal.target_date ? <GoalPhases goalId={goalId} today={today} onGenerate={canGenerate ? onGenerate : undefined} /> : null}
-              <TrainingPaceCard goalId={goalId} />
-              <PageCard title="里程碑">
-                <MilestoneList
-                  milestones={milestones}
-                  goalId={goalId}
-                  goalUnit={goal.unit}
-                  onToggle={async (id) => {
-                    await toggleMilestone(goalId, id, !milestones.find((m) => m.milestone_id === id)?.achieved);
-                    await refresh();
-                  }}
-                  onSave={async (id, draft) => {
-                    if (id) await updateMilestone(goalId, id, draft);
-                    else await createMilestone(goalId, draft);
-                    await refresh();
-                  }}
+          <PageGrid>
+            <GridSpan span={5}>
+              <Card tone="dark" className="h-full justify-between gap-4">
+                <GoalHeroSummary goal={goal} days={days} today={today} />
+                <DetailActions
+                  dark
+                  onGenerate={canGenerate ? onGenerate : undefined}
+                  onRecordResult={
+                    racePassed
+                      ? () => void Promise.all([refresh(), invalidateGoalDependents(mutate, goalId)])
+                      : undefined
+                  }
+                  goalForResult={racePassed ? goal : null}
                 />
-              </PageCard>
-            </div>
-          ) : (
-            <div className="view-swap space-y-4">
+              </Card>
+            </GridSpan>
+            <GridSpan span={7}>
               <GoalLoadForecast today={today} targetDate={goal.target_date} timezone={timezone} />
-            </div>
-          )}
+            </GridSpan>
+          </PageGrid>
+
+          <PageGrid>
+            <GridSpan span={7}>
+              {goal.target_date ? (
+                <GoalPhases goalId={goalId} today={today} onGenerate={canGenerate ? onGenerate : undefined} />
+              ) : (
+                <PageCard title="训练阶段" className="h-full">
+                  <p className="text-subheadline text-text-muted">请先设置目标比赛日期以生成周期训练阶段。</p>
+                </PageCard>
+              )}
+            </GridSpan>
+            <GridSpan span={5} className="space-y-4">
+              {pendingAdjustments > 0 ? (
+                <GoalAdjustments adjustments={adjustments.data} onDecided={adjustments.reload} />
+              ) : null}
+              {milestonesCard}
+            </GridSpan>
+          </PageGrid>
         </>
       ) : (
         <>
-          <GoalProgress
-            goal={goal}
-            onRefresh={() =>
-              void refreshGoal(goalId)
-                .then(() => Promise.all([refresh(), invalidateGoalDependents(mutate, goalId)]))
-                .catch(() => undefined)
-            }
-            refreshLoading={refreshLoading}
-            refreshError={refreshError}
-          />
-          <PageCard title="里程碑">
-            <MilestoneList
-              milestones={milestones}
-              goalId={goalId}
-              goalUnit={goal.unit}
-              onToggle={async (id) => {
-                await toggleMilestone(goalId, id, !milestones.find((m) => m.milestone_id === id)?.achieved);
-                await refresh();
-              }}
-              onSave={async (id, draft) => {
-                if (id) await updateMilestone(goalId, id, draft);
-                else await createMilestone(goalId, draft);
-                await refresh();
-              }}
-            />
-          </PageCard>
-          <DisclosureCard
-            title="预计负荷走势"
-            summary="按当前训练状态与未来课表推演体能趋势"
-          >
-            <GoalLoadForecast today={today} targetDate={goal.target_date} timezone={timezone} />
-          </DisclosureCard>
+          <Card variant="action">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-caption1 font-medium text-text-muted">
+                  训练目标 · {(GOAL_TYPES[goal.type] ?? GOAL_TYPES.event).label}
+                </div>
+                <h2 className="mt-1 text-title2 font-semibold text-text-primary">{goal.title}</h2>
+                <p className="mt-1 text-subheadline text-text-muted">
+                  {goal.target_date ? `目标日期 ${goal.target_date}` : "未设置目标日期"}
+                  {goal.start_date ? ` · 起算 ${goal.start_date}` : ""}
+                </p>
+              </div>
+              {goal.is_primary ? <Badge variant="accent">主目标</Badge> : null}
+            </div>
+          </Card>
+
+          <PageGrid>
+            <GridSpan span={5}>
+              <GoalProgress
+                goal={goal}
+                onRefresh={() =>
+                  void refreshGoal(goalId)
+                    .then(() => Promise.all([refresh(), invalidateGoalDependents(mutate, goalId)]))
+                    .catch(() => undefined)
+                }
+                refreshLoading={refreshLoading}
+                refreshError={refreshError}
+              />
+            </GridSpan>
+            <GridSpan span={7}>
+              <GoalLoadForecast today={today} targetDate={goal.target_date} timezone={timezone} />
+            </GridSpan>
+          </PageGrid>
+
+          {milestonesCard}
         </>
       )}
     </div>
   );
 }
 
-export function DetailActions({ onGenerate, onRecordResult, goalForResult }: {
+export function DetailActions({ dark = false, onGenerate, onRecordResult, goalForResult }: {
+  dark?: boolean;
   onGenerate?: () => void;
   onRecordResult?: () => void;
   goalForResult?: Goal | null;
 }) {
+  if (!onGenerate && !(onRecordResult && goalForResult)) return null;
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-3">
+    <div className={`flex flex-wrap items-center justify-end gap-2 border-t pt-3 ${dark ? "border-border-dark" : "border-border-subtle"}`}>
       {onGenerate ? (
-        <button type="button" onClick={onGenerate} className="tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-default px-3.5 text-caption1 font-medium text-text-primary hover:bg-secondary">
-          <Sparkles className="h-3.5 w-3.5 text-accent-strong" aria-hidden />
+        <Button type="button" variant={dark ? "default" : "secondary"} size="sm" onClick={onGenerate}>
+          <Sparkles className={`size-3.5 ${dark ? "" : "text-accent-strong"}`} aria-hidden />
           生成 / 调整训练计划
-        </button>
+        </Button>
       ) : null}
       {onRecordResult && goalForResult ? (
         <RaceResultEntry goal={goalForResult} onRecorded={onRecordResult} />

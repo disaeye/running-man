@@ -1,9 +1,9 @@
 "use client";
 
-import { Tag } from "@shared/ui/Badge";
+import { Badge } from "@shared/ui/Badge";
 import type { Goal } from "@shared/types/goals";
 
-/** 目标切换条：换行铺开，按传入顺序（页面已排序：主目标优先）。 */
+/** 目标切换条：8px 圆角分段控件风格，主目标优先展示。 */
 export function GoalSelector({ goals, selectedId, onSelect }: {
   goals: Goal[];
   selectedId: string | null;
@@ -11,25 +11,28 @@ export function GoalSelector({ goals, selectedId, onSelect }: {
 }) {
   return (
     <div className="flex flex-wrap gap-2" data-testid="goal-selector">
-      {goals.map((goal) => (
-        <button
-          key={goal.goal_id}
-          type="button"
-          onClick={() => onSelect(goal.goal_id)}
-          className={`
-            focus-ring tactile flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5
-            text-subheadline
-            ${selectedId === goal.goal_id
-              ? "border-accent bg-accent/15 text-accent-strong"
-              : "border-border-default bg-surface-card text-text-secondary hover:bg-secondary hover:text-text-primary"
-            }
-          `.trim()}
-        >
-          <span className="max-w-40 truncate">{goal.title}</span>
-          {goal.is_primary ? <Tag tone="primary">主</Tag> : null}
-          {goal.status !== "active" ? <Tag tone="muted">{goal.status === "achieved" ? "已达成" : "已放弃"}</Tag> : null}
-        </button>
-      ))}
+      {goals.map((goal) => {
+        const selected = selectedId === goal.goal_id;
+        return (
+          <button
+            key={goal.goal_id}
+            type="button"
+            onClick={() => onSelect(goal.goal_id)}
+            aria-pressed={selected}
+            className={`focus-ring tactile flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-subheadline transition-colors ${
+              selected
+                ? "border-primary/40 bg-primary/10 font-semibold text-accent-strong"
+                : "border-border-subtle bg-surface-overlay text-text-secondary hover:bg-surface-active hover:text-text-primary"
+            }`}
+          >
+            <span className="max-w-40 truncate">{goal.title}</span>
+            {goal.is_primary ? <Badge variant="accent">主</Badge> : null}
+            {goal.status !== "active" ? (
+              <Badge variant="neutral">{goal.status === "achieved" ? "已达成" : "已放弃"}</Badge>
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { Badge } from "@shared/ui/Badge";
 import { PageCard } from "@shared/ui/Card";
-import { Segmented } from "@shared/ui/SegmentedControl";
-import { TextLink } from "@shared/ui/TextLink";
+import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
 import { PaceZoneList } from "@features/settings/components/PaceZoneList";
 import { buildHeartRateZones } from "@features/profile/lib/heart-rate-zones";
 import type { ZonesResponseView } from "@features/settings/hooks/useZoneOverrides";
@@ -28,7 +27,6 @@ interface ProfileZonesCardProps {
   readonly fallbackThresholdPace: number | null;
 }
 
-/** 我的页面训练区间卡片：采用「心率区间 | 配速区间」分段切换，避免双区间同屏拉长页面。 */
 export function ProfileZonesCard({ zones, fallbackThresholdPace }: ProfileZonesCardProps) {
   const [tab, setTab] = useState<ZoneTab>("hr");
   const heartRateZones = buildHeartRateZones(zones?.hr_zones ?? null);
@@ -43,7 +41,7 @@ export function ProfileZonesCard({ zones, fallbackThresholdPace }: ProfileZonesC
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {tab === "hr" && zones?.has_overrides ? <Badge variant="info">已自定义心率边界</Badge> : null}
           {tab === "hr" && zones?.hr_max_estimated ? <Badge variant="neutral">最大心率按年龄估算</Badge> : null}
-          <span className="num text-caption1 text-muted-foreground">
+          <span className="num text-caption1 text-text-muted">
             {tab === "hr"
               ? (zones?.hr_scheme_label ?? "按当前生理阈值划分")
               : thresholdPace != null
@@ -54,29 +52,23 @@ export function ProfileZonesCard({ zones, fallbackThresholdPace }: ProfileZonesC
       }
     >
       <div className="mb-3">
-        <Segmented options={ZONE_TABS} value={tab} onChange={setTab} />
+        <SegmentedTabs asTabs ariaLabel="区间类型" options={ZONE_TABS} value={tab} onChange={setTab} />
       </div>
 
       {tab === "hr" ? (
         heartRateZones.length > 0 ? (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border-subtle border-y border-border-subtle">
             {heartRateZones.map((zone) => (
               <li
                 key={zone.zone}
-                className="grid grid-cols-[0.375rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border-subtle bg-surface-overlay/55 px-3 py-2 text-subheadline sm:grid-cols-[0.375rem_minmax(0,1fr)_5rem_7.25rem]"
+                className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-subheadline sm:grid-cols-[0.625rem_minmax(0,1fr)_5rem_7.25rem]"
               >
-                <span className={`h-6 w-1.5 rounded-full ${zone.color}`} aria-hidden />
+                <span className={`size-2.5 rounded-full ${zone.color}`} aria-hidden />
                 <span className="min-w-0 truncate font-medium text-text-primary">{zone.name}</span>
-                <div
-                  aria-hidden="true"
-                  className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-surface-sunken sm:block"
-                >
-                  <div
-                    className={`h-full rounded-full ${zone.color}`}
-                    style={{ width: `${Math.min(100, zone.zone * 20)}%` }}
-                  />
+                <div aria-hidden="true" className="hidden h-2 w-20 overflow-hidden rounded-full bg-surface-overlay sm:block">
+                  <div className={`h-full rounded-full ${zone.color}`} style={{ width: `${Math.min(100, zone.zone * 20)}%` }} />
                 </div>
-                <span className="num w-full text-right font-mono text-subheadline font-semibold tabular-nums text-text-primary">
+                <span className="num w-full text-right text-subheadline font-semibold text-text-primary">
                   {zone.range}
                 </span>
               </li>
@@ -92,12 +84,10 @@ export function ProfileZonesCard({ zones, fallbackThresholdPace }: ProfileZonesC
       ) : paceZones.length > 0 ? (
         <PaceZoneList paceZones={paceZones} thresholdPace={thresholdPace} bare />
       ) : (
-        <p className="rounded-lg border border-border-subtle bg-surface-overlay/40 px-3 py-2 text-caption1 text-muted-foreground">
+        <p className="rounded-lg border border-border-subtle bg-surface-overlay/40 px-3 py-2 text-caption1 text-text-muted">
           尚无配速区间，请先在训练参数中填写或估算阈值配速。
         </p>
       )}
-
-      <TextLink href="/settings?section=training" className="mt-2">调整训练区间</TextLink>
     </PageCard>
   );
 }

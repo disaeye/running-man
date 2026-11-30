@@ -1,9 +1,8 @@
 "use client";
 
 import { Card } from "@shared/ui/Card";
-import { MetricStrip, type MetricStripItem } from "@shared/ui/MetricStrip";
+import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { formatClock } from "@shared/lib/format";
-import { NO_VALUE } from "@shared/lib/use-data-state";
 
 export function StrengthSessionMetrics({
   durationS,
@@ -16,17 +15,19 @@ export function StrengthSessionMetrics({
   readonly avgHeartRate: number | null;
   readonly rpe: number | null;
 }) {
-  const readings: MetricStripItem[] = [
-    { label: "训练时长", value: durationS == null ? NO_VALUE : formatClock(durationS) },
-    { label: "平均心率", value: avgHeartRate == null ? NO_VALUE : String(Math.round(avgHeartRate)), unit: avgHeartRate == null ? undefined : "BPM" },
-    { label: "热量消耗", value: calories == null ? NO_VALUE : String(Math.round(calories)), unit: calories == null ? undefined : "KCAL" },
-    { label: "自感用力度", value: rpe == null ? NO_VALUE : rpe.toFixed(1), unit: rpe == null ? undefined : "/10" },
+  const items: readonly StatItem[] = [
+    { key: "duration", label: "训练时长", value: durationS == null ? null : formatClock(durationS) },
+    { key: "hr", label: "平均心率", value: avgHeartRate == null ? null : String(Math.round(avgHeartRate)), unit: "bpm" },
+    { key: "kcal", label: "热量消耗", value: calories == null ? null : String(Math.round(calories)), unit: "kcal" },
+    { key: "rpe", label: "自感用力度", value: rpe == null ? null : rpe.toFixed(1), unit: "/10" },
   ];
 
   return (
-    <Card padding="md" data-testid="strength-session-metrics">
-      <h2 className="mb-3 text-caption1 font-semibold text-text-secondary">本次训练摘要</h2>
-      <MetricStrip columns={4} items={readings} />
+    <Card padding="none" data-testid="strength-session-metrics">
+      <div className="border-b border-border-subtle px-4 py-3">
+        <h2 className="text-subheadline font-semibold text-text-primary">本次训练摘要</h2>
+      </div>
+      <StatStrip items={items} columns={4} bordered={false} />
     </Card>
   );
 }

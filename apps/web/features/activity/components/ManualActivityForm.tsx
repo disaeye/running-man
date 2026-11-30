@@ -204,7 +204,7 @@ export function ManualActivityForm({ onSaved, initialDate, eventId, onStrengthNa
     <form onSubmit={submit} className="flex flex-col gap-4" aria-label="手动记录训练">
       {sport === "Workout" ? (
         <Link
-          href={strengthLogUrl(/^\d{4}-\d{2}-\d{2}/.test(startTime) ? startTime.slice(0, 10) : null)}
+          href={strengthLogUrl(/^\d{4}-\d{2}-\d{2}/.test(startTime) ? startTime.slice(0, 10) : null, null, "/training")}
           onClick={onStrengthNavigate}
           data-testid="manual-strength-hint"
           className="tactile flex min-h-11 items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2.5 text-caption1 text-text-secondary hover:bg-accent/15"

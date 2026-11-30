@@ -11,6 +11,7 @@ import { callOrval, callOrvalValidated } from "@shared/api/orval-adapter";
 import {
   createEventApiV1CalendarPost,
   deleteEventApiV1CalendarEventIdDelete,
+  restoreEventApiV1CalendarEventIdRestorePost,
   updateEventApiV1CalendarEventIdPut,
 } from "@shared/api/generated/clients";
 import * as Generated from "@shared/api/generated/model";
@@ -130,16 +131,15 @@ export function WorkoutBuilderV2({
         `训练计划「${event.name}」已删除。`,
         "warning",
         {
-          label: "重录恢复",
+          label: "撤销删除",
           onClick: async () => {
             try {
-              const snapshot = {
-                event_id: event.event_id, start_time: event.start_time, category: event.category,
-                name: event.name, sport_type: event.sport_type, training_type: event.training_type,
-                predicted_tss: event.predicted_tss ?? null, predicted_distance_m: event.predicted_distance_m ?? null,
-                workout_prescription: event.workout_prescription ?? null, workout_xml: event.workout_xml ?? null,
-              };
-              await callOrvalValidated((f) => createEventApiV1CalendarPost(snapshot, {}, f), Generated.CalendarEventOutput);
+              // 恢复是状态转换，不是新建：用原 ID 再 POST 会撞主键，
+              // 而且丢掉这节课已有的历史。
+              await callOrvalValidated(
+                (f) => restoreEventApiV1CalendarEventIdRestorePost(event.event_id, {}, f),
+                Generated.CalendarEventOutput,
+              );
               onSave?.();
               toast("已恢复，训练计划重新入列", "success");
             } catch {

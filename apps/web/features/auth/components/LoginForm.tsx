@@ -133,7 +133,7 @@ export function LoginForm() {
         </div>
       )}
 
-      <Button type="submit" className="mt-1 w-full rounded-full" disabled={loading}>
+      <Button type="submit" className="mt-1 w-full" disabled={loading}>
         {loading ? "登录中…" : "登录"}
       </Button>
 

@@ -5,7 +5,7 @@ import { useSWRConfig } from "swr";
 import { ChevronDown } from "lucide-react";
 import type { TermKey } from "@shared/config/terms";
 import { PageCard } from "@shared/ui/Card";
-import { Tag } from "@shared/ui/Badge";
+import { Badge } from "@shared/ui/Badge";
 import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
 import { useToast } from "@shared/ui/Toast";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
@@ -71,7 +71,7 @@ export function ActivityLoadLevels({
   }
 
   return (
-    <PageCard title="强度与负荷" action={<Tag>按来源与自评</Tag>}>
+    <PageCard title="强度与负荷" action={<Badge variant="neutral">按来源与自评</Badge>}>
       <div className="space-y-4">
         <Level
           label="IF 强度系数"
@@ -109,10 +109,10 @@ export function ActivityLoadLevels({
               type="button"
               aria-expanded={rpeOpen}
               onClick={() => setRpeOpen((prev) => !prev)}
-              className="focus-ring tactile flex min-h-10 items-center gap-2 rounded-lg text-left text-xs font-medium text-text-secondary hover:text-text-primary"
+              className="focus-ring tactile flex min-h-11 items-center gap-2 rounded-lg text-left text-xs font-medium text-text-secondary hover:text-text-primary lg:min-h-10"
             >
               <span>RPE 主观用力</span>
-              <span className="num rounded-full bg-secondary px-2 py-0.5 text-caption1 font-semibold tabular-nums text-text-primary">
+              <span className="num rounded-md bg-surface-overlay px-2 py-0.5 text-caption1 font-semibold text-text-primary">
                 {shownRpe != null ? `${shownRpe} / 10` : "未记录"}
               </span>
               <span className="text-caption1 text-accent-strong">{rpeOpen ? "收起" : shownRpe != null ? "修改" : "记录"}</span>
@@ -190,7 +190,7 @@ function Level({
           {value != null ? `${format(value)} · ${grade?.label ?? ""}` : NO_VALUE}
         </span>
       </div>
-      <div className="relative h-2 rounded-full bg-secondary">
+      <div className="relative h-2 rounded-full bg-surface-overlay">
         {ratio != null ? (
           <div
             className="absolute -top-1 h-4 w-1 rounded-full bg-primary"
@@ -199,7 +199,7 @@ function Level({
           />
         ) : null}
       </div>
-      <div className="flex justify-between text-caption2 text-muted-foreground">
+      <div className="flex justify-between text-caption1 text-text-muted">
         <span className="num">{min}</span>
         <span className="num">{max}</span>
       </div>

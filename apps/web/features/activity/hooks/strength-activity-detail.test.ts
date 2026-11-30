@@ -18,6 +18,7 @@ const set: SetResponseOutput = {
   athlete_id: "00000000-0000-0000-0000-000000000001",
   set_number: 1,
   reps: 8,
+  is_per_side: false,
   completed: true,
   created_at: "2026-09-20T08:00:00Z",
 };

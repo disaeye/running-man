@@ -127,7 +127,7 @@ export function ZoneEditor({
       {editable && (
         <p className="mb-2 text-caption1 text-text-muted">调整各区间占比 (%)，右侧同步预览区间范围</p>
       )}
-      <ul className="space-y-2">
+      <ul className="divide-y divide-border-subtle border-y border-border-subtle">
         {zones.map((z, i) => {
           const d = drafts[i];
           if (!d) return null;
@@ -151,10 +151,10 @@ export function ZoneEditor({
           return (
             <li
               key={z.zone}
-              className={`rounded-xl border bg-surface-overlay/55 px-3.5 py-2.5 ${error ? "border-error/60" : "border-border-subtle"}`}
+              className="py-2.5"
             >
               <div className="flex items-center gap-3">
-                <span aria-hidden="true" className={`h-8 w-1.5 shrink-0 rounded-full ${barClass}`} />
+                <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${barClass}`} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-subheadline font-semibold text-text-primary">
@@ -165,7 +165,7 @@ export function ZoneEditor({
                   <div className="mt-1.5 flex items-center gap-2.5">
                     <div
                       aria-hidden="true"
-                      className="h-1.5 max-w-[10rem] flex-1 overflow-hidden rounded-full bg-surface-sunken"
+                      className="h-1.5 max-w-[10rem] flex-1 overflow-hidden rounded-full bg-surface-overlay"
                     >
                       <div
                         className={`h-full rounded-full ${barClass}`}

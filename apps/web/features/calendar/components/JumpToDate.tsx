@@ -4,10 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarSearch } from "lucide-react";
 
 /**
- * 「跳到日期」：原生日期输入放在弹出面板里，确认后把完整日期交给调用方。
- * 面板外的点击与 Esc 都收起；输入为空时不触发。
+ * 「跳到日期」弹出面板，统一 8px 圆角与 >= 40px 触控尺寸。
  */
-export function JumpToDate({ onJump, defaultDate = "" }: { onJump: (day: string) => void; defaultDate?: string }) {
+export function JumpToDate({
+  onJump,
+  defaultDate = "",
+}: {
+  readonly onJump: (day: string) => void;
+  readonly defaultDate?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(defaultDate);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -45,13 +50,13 @@ export function JumpToDate({ onJump, defaultDate = "" }: { onJump: (day: string)
           if (!open && !value && defaultDate) setValue(defaultDate);
           setOpen((prev) => !prev);
         }}
-        className="tactile flex h-11 items-center gap-1 rounded-full px-2 text-caption1 text-text-muted hover:bg-secondary"
+        className="tactile focus-ring inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-caption1 font-medium text-text-secondary hover:bg-surface-overlay hover:text-text-primary lg:min-h-10 lg:min-w-10"
       >
-        <CalendarSearch className="h-4 w-4" aria-hidden />
+        <CalendarSearch className="size-4" aria-hidden="true" />
         <span className="hidden sm:inline">跳到</span>
       </button>
       {open ? (
-        <div className="absolute right-0 top-12 z-20 flex items-center gap-2 rounded-2xl border border-border-default bg-surface-card p-3 shadow-elevated">
+        <div className="absolute right-0 top-12 z-20 flex items-center gap-2 rounded-2xl border border-border-default bg-surface-raised p-3 shadow-elevated">
           <input
             type="date"
             autoFocus
@@ -60,14 +65,14 @@ export function JumpToDate({ onJump, defaultDate = "" }: { onJump: (day: string)
             onKeyDown={(event) => {
               if (event.key === "Enter") confirm();
             }}
-            className="min-h-11 rounded-lg border border-border-default bg-surface-card px-2 text-subheadline text-text-primary"
+            className="min-h-10 rounded-lg border border-border-default bg-surface-card px-2.5 text-subheadline text-text-primary"
             aria-label="选择日期"
           />
           <button
             type="button"
             onClick={confirm}
             disabled={!value}
-            className="tactile min-h-11 rounded-full bg-primary px-3 text-caption1 font-medium text-primary-foreground disabled:opacity-50"
+            className="tactile focus-ring min-h-10 rounded-lg bg-primary px-3 text-caption1 font-medium text-on-primary disabled:opacity-50"
           >
             前往
           </button>

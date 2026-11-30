@@ -1,6 +1,6 @@
 "use client";
 
-import { MetricStrip, type MetricStripItem } from "@shared/ui/MetricStrip";
+import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { PlanActualDeltaGrid, type PlanActualRowItem } from "@shared/ui/PlanActualDeltaGrid";
 import {
   buildPlanActualDeltas,
@@ -20,25 +20,18 @@ import { getSportConfig } from "@shared/config/sport-config";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 
-const UNRECORDED = "未记录";
-
 interface DayPlanActualProps {
   readonly event: CalendarEventDTO | undefined;
   readonly activities: readonly ActivitySummary[];
 }
 
-/**
- * 同一天的「计划与实际」对照：四列对齐展示指标 / 计划 / 实际 / 偏差 Δ 徽章。
- */
 export function DayPlanActual({ event, activities }: DayPlanActualProps) {
   if (!event || activities.length === 0) return null;
 
   const prescription = event.workout_prescription ?? null;
   const planPace =
     prescription?.pace_min_s_km != null && prescription.pace_max_s_km != null
-      ? `${formatPaceFromSeconds(prescription.pace_min_s_km)}–${formatPaceFromSeconds(
-          prescription.pace_max_s_km,
-        )} /km`
+      ? `${formatPaceFromSeconds(prescription.pace_min_s_km)}–${formatPaceFromSeconds(prescription.pace_max_s_km)} /km`
       : null;
 
   const family = plannedFamily(event);
@@ -49,30 +42,16 @@ export function DayPlanActual({ event, activities }: DayPlanActualProps) {
 
   const distanceM = sumRecorded(compared, (activity) => activity.distance_m);
   const durationS = sumRecorded(compared, (activity) => activity.duration_s);
-  const avgPace =
-    distanceM != null && durationS != null && durationS > 0
-      ? `${formatPace(distanceM / durationS)} /km`
-      : null;
+  const avgPace = distanceM != null && durationS != null && durationS > 0 ? `${formatPace(distanceM / durationS)} /km` : null;
   const avgHr = weightedRecorded(compared, (activity) => activity.avg_hr);
   const cadence = weightedRecorded(compared, (activity) => activity.avg_cadence);
 
-  const note = othersLine(
-    others,
-    compared.length,
-    event.sport_type ? getSportConfig(event.sport_type).label : null,
-  );
-
-  const effectiveRpe =
-    compared.find((activity) => activity.rpe != null)?.rpe ??
-    event.completed_rpe ??
-    null;
-  const stripItems: MetricStripItem[] = [
-    {
-      label: "RPE",
-      value: effectiveRpe == null ? UNRECORDED : String(effectiveRpe),
-      note: effectiveRpe == null ? "没有记录 RPE" : undefined,
-    },
+  const note = othersLine(others, compared.length, event.sport_type ? getSportConfig(event.sport_type).label : null);
+  const effectiveRpe = compared.find((activity) => activity.rpe != null)?.rpe ?? event.completed_rpe ?? null;
+  const stripItems: readonly StatItem[] = [
+    { key: "rpe", label: "RPE", value: effectiveRpe == null ? null : String(effectiveRpe) },
   ];
+
   const quality = event.session_classification?.quality ?? null;
   const execution = event.session_classification?.execution ?? null;
   const deltas = buildPlanActualDeltas({
@@ -128,14 +107,10 @@ export function DayPlanActual({ event, activities }: DayPlanActualProps) {
 
   return (
     <div className="flex flex-col gap-3" data-testid="day-plan-actual">
-      <PlanActualDeltaGrid
-        rows={rows}
-        summaryBadges={deltas}
-        footnote={note}
-      />
-
-      <MetricStrip items={stripItems} columns={3} testId="day-plan-actual-metrics" />
-
+      <PlanActualDeltaGrid rows={rows} summaryBadges={deltas} footnote={note} />
+      <div data-testid="day-plan-actual-metrics">
+        <StatStrip items={stripItems} columns={2} compact />
+      </div>
       {quality ? <SegmentQuality quality={quality} workDistanceM={execution?.work_distance_m ?? null} /> : null}
     </div>
   );
@@ -150,22 +125,14 @@ function SegmentQuality({
 }) {
   const distanceMatch = quality?.work_distance_match ?? null;
   const durationMatch = quality?.work_duration_match ?? null;
-  const items: MetricStripItem[] = [
-    {
-      label: "课表距离达成",
-      value: distanceMatch == null ? UNRECORDED : `${Math.round(distanceMatch * 100)}%`,
-      note: distanceMatch == null ? "没有对比数据" : undefined,
-    },
-    {
-      label: "课表时长达成",
-      value: durationMatch == null ? UNRECORDED : `${Math.round(durationMatch * 100)}%`,
-      note: durationMatch == null ? "没有对比数据" : undefined,
-    },
-    {
-      label: "质量段距离",
-      value: workDistanceM == null ? UNRECORDED : formatDistance(workDistanceM),
-      note: workDistanceM == null ? "未记录" : undefined,
-    },
+  const items: readonly StatItem[] = [
+    { key: "dist_match", label: "课表距离达成", value: distanceMatch == null ? null : `${Math.round(distanceMatch * 100)}%` },
+    { key: "dur_match", label: "课表时长达成", value: durationMatch == null ? null : `${Math.round(durationMatch * 100)}%` },
+    { key: "work_dist", label: "质量段距离", value: workDistanceM == null ? null : formatDistance(workDistanceM) },
   ];
-  return <MetricStrip items={items} columns={3} testId="day-plan-actual-quality" />;
+  return (
+    <div data-testid="day-plan-actual-quality">
+      <StatStrip items={items} columns={3} compact />
+    </div>
+  );
 }

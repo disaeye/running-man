@@ -77,12 +77,31 @@ export function SettingsZones({
 }: SettingsZonesProps) {
   const [hrDraft, setHrDraft] = useState<DraftRow[]>([]);
   const [editing, setEditing] = useState(false);
-  const [zoneTab, setZoneTab] = useState<"hr" | "pace">("hr");
+  const [zoneTab, setZoneTab] = useState<"hr" | "pace">(() =>
+    typeof window !== "undefined" && window.location.hash === "#pace-zones" ? "pace" : "hr",
+  );
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const { toast } = useToast();
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setHrDraft(zonesToDrafts(hrZones)); }, [hrZones]);
+
+  useEffect(() => {
+    const scrollToZones = () => {
+      document.getElementById("pace-zones")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    if (!loading && window.location.hash === "#pace-zones") {
+      scrollToZones();
+    }
+    const onHashChange = () => {
+      if (window.location.hash === "#pace-zones") {
+        setZoneTab("pace");
+        scrollToZones();
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [loading]);
 
   const hrErrors = useMemo(() => validateZones(hrDraft), [hrDraft]);
   const hrDirty = useMemo(() => {
@@ -134,7 +153,7 @@ export function SettingsZones({
             <h2 className="text-caption1 font-semibold text-text-secondary">心率与配速区间</h2>
             {zoneTab === "hr" && hasOverrides && <Badge variant="info">已自定义边界</Badge>}
             {zoneTab === "pace" && thresholdPace != null && (
-              <span className="rounded-full bg-surface-overlay px-2 py-0.5 font-mono text-caption1 tabular-nums text-text-primary">
+              <span className="rounded-md bg-surface-overlay px-2 py-0.5 font-mono text-caption1 tabular-nums text-text-primary">
                 阈值基准 {formatPaceFromSeconds(thresholdPace)} /km
               </span>
             )}

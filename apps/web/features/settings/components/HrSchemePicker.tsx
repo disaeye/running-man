@@ -48,7 +48,7 @@ const REQUIREMENT_LABEL: Record<string, string> = {
 export function HrSchemePicker({ current, options, saving, citation, onSelect }: Props) {
   return (
     <div data-testid="hr-scheme-picker">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-1.5 rounded-xl bg-surface-overlay p-1 sm:grid-cols-3">
         {options.map((option) => {
           const active = option.key === current;
           return (
@@ -59,12 +59,12 @@ export function HrSchemePicker({ current, options, saving, citation, onSelect }:
               aria-pressed={active}
               data-testid={`hr-scheme-${option.key}`}
               onClick={() => void onSelect(option.key)}
-              className={`focus-ring min-h-11 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+              className={`focus-ring min-h-11 rounded-lg px-3 py-2.5 text-left transition-colors ${
                 active
-                  ? "border-primary bg-primary/10"
+                  ? "bg-tint-strain"
                   : option.available
-                    ? "border-border-default bg-surface-card hover:bg-surface-overlay"
-                    : "cursor-not-allowed border-border-subtle bg-surface-sunken/50 opacity-60"
+                    ? "bg-surface-card hover:bg-surface-overlay"
+                    : "cursor-not-allowed bg-surface-sunken/50 opacity-60"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -90,7 +90,7 @@ export function HrSchemePicker({ current, options, saving, citation, onSelect }:
           className="mt-2 text-caption1 text-text-muted"
           data-testid="hr-scheme-citation"
         >
-          <summary className="cursor-pointer text-text-secondary">依据与出处</summary>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center py-2 text-text-secondary">依据与出处</summary>
           <p className="mt-1.5 leading-relaxed">{citation}</p>
         </details>
       )}

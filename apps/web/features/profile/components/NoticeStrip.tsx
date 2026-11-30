@@ -87,7 +87,7 @@ export function NoticeStrip() {
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="focus-ring tactile rounded-full px-2 text-subheadline text-text-muted hover:text-text-primary"
+            className="focus-ring tactile min-h-10 rounded-lg px-2.5 text-caption1 text-text-muted hover:bg-surface-overlay hover:text-text-primary"
           >
             {expanded ? "收起其余提醒" : `展开其余 ${hiddenCount} 条未读提醒`}
           </button>

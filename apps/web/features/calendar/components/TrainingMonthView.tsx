@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageCard } from "@shared/ui/Card";
+import { Button } from "@shared/ui/button";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import { dayKeyOffset, weekdayIndex } from "@shared/lib/training-day";
@@ -12,9 +13,9 @@ import { JumpToDate } from "@features/calendar/components/JumpToDate";
 
 const STATUS_DOT: Record<string, string> = {
   empty: "bg-transparent",
-  planned: "bg-fitness",
-  completed: "bg-success",
-  mixed: "bg-accent",
+  planned: "bg-fill-warm",
+  completed: "bg-fill-recovery",
+  mixed: "bg-primary",
 };
 
 const STATUS_TEXT: Record<string, string> = {
@@ -24,17 +25,6 @@ const STATUS_TEXT: Record<string, string> = {
   mixed: "完成 + 计划",
 };
 
-function quantileLegend(thresholds: readonly number[]): string {
-  const sorted = [...thresholds].filter((value) => value > 0).sort((a, b) => a - b);
-  if (sorted.length < 4) return "档位按近 8 周固定分位";
-  const cut = (ratio: number): number =>
-    Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * ratio))] ?? 0);
-  const b1 = cut(0.25);
-  const b2 = cut(0.5);
-  const b3 = cut(0.75);
-  return `档位按近 8 周固定分位（1档 ≤${b1} · 2档 ≤${b2} · 3档 ≤${b3} · 4档 >${b3} TSS）`;
-}
-
 export function TrainingMonthView({
   activities,
   events,
@@ -42,20 +32,17 @@ export function TrainingMonthView({
   today,
   anchor,
   scaleDays,
-  viewControl,
   onAnchorChange,
   onSelectDate,
 }: {
-  activities: readonly ActivitySummary[];
-  events: readonly CalendarEventDTO[];
-  timezone: string;
-  today: string;
-  /** 当前月份内的一天；翻月时按它位移。 */
-  anchor: string;
-  scaleDays: readonly number[];
-  viewControl: React.ReactNode;
-  onAnchorChange: (anchor: string | null) => void;
-  onSelectDate: (day: string) => void;
+  readonly activities: readonly ActivitySummary[];
+  readonly events: readonly CalendarEventDTO[];
+  readonly timezone: string;
+  readonly today: string;
+  readonly anchor: string;
+  readonly scaleDays: readonly number[];
+  readonly onAnchorChange: (anchor: string | null) => void;
+  readonly onSelectDate: (day: string) => void;
 }) {
   const monthKey = anchor.slice(0, 7);
   const monthLabel = Number(monthKey.slice(5));
@@ -84,27 +71,54 @@ export function TrainingMonthView({
 
   return (
     <PageCard
-      title={`${monthLabel} 月训练日历`}
+      title={`${monthKey.slice(0, 4)} 年 ${monthLabel} 月训练日历`}
       action={
-        <div className="sticky top-0 z-20 -mt-1 flex flex-wrap items-center gap-1 bg-surface-card py-1">
-          <span data-testid="calendar-view-switch">{viewControl}</span>
-          <button type="button" onClick={() => onAnchorChange(null)} aria-label="回到今天" data-testid="month-back-to-today" disabled={isCurrentMonth} className="tactile flex h-11 items-center rounded-full px-2 text-caption1 text-text-muted hover:bg-secondary disabled:opacity-40">今天</button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            data-testid="month-back-to-today"
+            disabled={isCurrentMonth}
+            onClick={() => onAnchorChange(null)}
+          >
+            本月
+          </Button>
           <JumpToDate onJump={onAnchorChange} defaultDate={today} />
-          <button type="button" onClick={() => onAnchorChange(shiftAnchorMonth(anchor, -1))} aria-label="上一月" className="tactile flex h-11 w-11 items-center justify-center rounded-full text-text-muted hover:bg-secondary"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" onClick={() => onAnchorChange(shiftAnchorMonth(anchor, 1))} aria-label="下一月" className="tactile flex h-11 w-11 items-center justify-center rounded-full text-text-muted hover:bg-secondary"><ChevronRight className="h-4 w-4" /></button>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            aria-label="上一月"
+            onClick={() => onAnchorChange(shiftAnchorMonth(anchor, -1))}
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            aria-label="下一月"
+            onClick={() => onAnchorChange(shiftAnchorMonth(anchor, 1))}
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Button>
         </div>
       }
     >
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption1 text-text-muted" data-testid="month-legend">
-        <span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-success" />已完成</span>
-        <span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-fitness" />已计划</span>
-        <span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-accent" />完成 + 计划</span>
-        <span className="ml-auto" title={quantileLegend(scaleDays)}>颜色深浅代表相对负荷</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-fill-recovery" />已完成</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-fill-warm" />已计划</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-primary" />完成 + 计划</span>
+        <span className="text-text-secondary">日内 4 格＝当日 TSS 负荷档</span>
+        <span className="ml-auto">点击日期查看或排课</span>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-caption1 text-text-muted">
+
+      <div className="grid grid-cols-7 gap-0.5 text-center text-caption1 text-text-muted sm:gap-1.5">
         {"一二三四五六日".split("").map((day) => <span key={day}>{day}</span>)}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1" data-testid="plan-month-grid">
+
+      <div className="-mx-1.5 mt-1.5 grid grid-cols-7 gap-0.5 sm:mx-0 sm:gap-1.5" data-testid="plan-month-grid">
         {days.map((iso) => {
           const items = grouped.get(iso);
           const status = trainingDayStatus(items);
@@ -114,7 +128,8 @@ export function TrainingMonthView({
           const count = (items?.activities.length ?? 0) + (items?.events.length ?? 0);
           const inMonth = iso.slice(0, 7) === monthKey;
           const tssLabel = !info.known ? "，TSS 未记录" : tss ? `，TSS ${Math.round(tss)}，负荷 ${level} 档` : "";
-          const label = `${iso}，${STATUS_TEXT[status]}${count ? `，${count} 项` : ""}${tssLabel}，点击查看详情或编排`;
+          const label = `${iso}，${STATUS_TEXT[status]}${count ? `，${count} 项` : ""}${tssLabel}`;
+
           return (
             <button
               type="button"
@@ -126,25 +141,25 @@ export function TrainingMonthView({
               title={label}
               aria-label={label}
               onClick={() => onSelectDate(iso)}
-              className={`tactile relative aspect-square min-h-11 overflow-hidden rounded-lg bg-surface-overlay/40 ${inMonth ? "" : "opacity-40"} ${iso === today ? "ring-1 ring-primary" : ""}`}
+              className={`tactile focus-ring relative flex min-h-14 flex-col justify-between rounded-lg border p-2 text-left transition-colors hover:bg-surface-overlay ${
+                inMonth ? "border-border-subtle bg-surface-card" : "border-border-subtle/50 bg-surface-overlay/40 opacity-50"
+              } ${iso === today ? "ring-1 ring-primary" : ""}`}
             >
-              <span className="absolute inset-x-1 top-1 flex justify-end" aria-hidden>
-                <i className={`size-1.5 rounded-full ${STATUS_DOT[status]}`} />
-              </span>
-              <span className="absolute inset-x-1 bottom-4 flex items-end gap-0.5" aria-hidden>
+              <div className="flex items-center justify-between">
+                <span className={`num text-caption1 font-semibold ${iso === today ? "text-accent-strong" : "text-text-primary"}`}>
+                  {Number(iso.slice(8))}
+                </span>
+                <i className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />
+              </div>
+              <div className="mt-2 flex items-center gap-1" aria-hidden="true">
                 {[1, 2, 3, 4].map((step) => (
-                  <i key={step} className={`h-1 flex-1 rounded-sm ${step <= level ? "bg-primary" : "bg-border-subtle"}`} />
+                  <i key={step} className={`h-1.5 flex-1 rounded-full ${step <= level ? "bg-primary" : "bg-surface-overlay"}`} />
                 ))}
-              </span>
-              <span className="num absolute inset-x-0 bottom-0.5 text-center text-caption1">{Number(iso.slice(8))}</span>
+              </div>
             </button>
           );
         })}
       </div>
-      <p className="mt-3 text-caption1 text-text-muted">
-        点击任意日期查看当天的回顾、补录或编排。
-        {isCurrentMonth ? "" : " 当前显示的不是本月，可点「今天」返回。"}
-      </p>
     </PageCard>
   );
 }

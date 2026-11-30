@@ -49,7 +49,7 @@ export function BloodPressureChart({ data }: BloodPressureChartProps) {
             : "--"}
         </span>
       </div>
-      <div ref={containerRef} className="min-h-[200px] w-full lg:h-[180px]" data-testid="wellness-bp-chart" />
+      <div ref={containerRef} className="h-[175px] w-full sm:h-[190px]" data-testid="wellness-bp-chart" />
       {!hasData && (
         <div className="absolute inset-0 flex items-center justify-center bg-surface-card">
           <EmptyState title={EMPTY_LABEL} description="记录血压后，这里将展示收缩压与舒张压趋势" />
@@ -67,8 +67,8 @@ function buildOption(
   const days = points.map((p) => p.day.slice(5));
   return {
     legend: { data: ["收缩压", "舒张压"], top: 0, textStyle: { color: c.textSecondary, fontSize: 11 } },
-    grid: { left: 48, right: 16, top: 42, bottom: 24 },
-    xAxis: { data: days },
+    grid: { left: 6, right: 10, top: 34, bottom: 8, containLabel: true },
+    xAxis: { data: days, axisLabel: { hideOverlap: true, fontSize: 10 } },
     yAxis: {
       name: "mmHg",
       nameTextStyle: { color: c.textMuted, fontSize: 10 },

@@ -57,6 +57,7 @@ export function shiftAnchorMonth(anchor: string, deltaMonths: number): string {
  * 翻周或翻月时锚点随之变化，SWR 按区间缓存。
  */
 export function viewRange(view: CalendarView, anchor: string): ViewRange {
+  if (view === "log" || !anchor) return { from: "", to: "" };
   return view === "week" ? weekRangeOf(anchor) : monthGridRangeOf(anchor.slice(0, 7));
 }
 

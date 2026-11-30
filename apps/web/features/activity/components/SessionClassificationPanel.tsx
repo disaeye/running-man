@@ -2,6 +2,7 @@
 
 import { Card } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
+import { DisclosureCard } from "@shared/ui/DisclosureCard";
 import { useSessionClassifications } from "@features/activity/hooks/useSessionClassifications";
 import { qualityMetrics } from "@features/activity/lib/classification-metrics";
 
@@ -32,6 +33,10 @@ interface SessionClassificationPanelProps {
   activityId: string;
 }
 
+function normalizePaceCopy(line: string): string {
+  return line.replace(/(\d+):(\d{2})\/km/g, (_, min, sec) => `${min}'${sec}"/km`);
+}
+
 export function SessionClassificationPanel({
   activityId,
   originalName = null,
@@ -50,23 +55,40 @@ export function SessionClassificationPanel({
   const summary = item.session_classification;
   const structureLabel = STRUCTURE_LABELS[summary.structure] ?? summary.structure;
   const stimulusLabel = STIMULUS_LABELS[summary.primary_stimulus] ?? summary.primary_stimulus;
+  const normalizedLine = normalizePaceCopy(summary.display_line);
+
   return (
     <Card padding="sm" data-testid="session-classification-panel">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="neutral">{summary.display_name}</Badge>
         <span className="text-caption1 text-text-muted">
-          {structureLabel} · {stimulusLabel} · 证据 {summary.evidence_grade}
+          {structureLabel} · {stimulusLabel}
         </span>
       </div>
-      <p className="mt-2 text-caption1 leading-relaxed text-text-primary" data-testid="session-display-line">
-        {summary.display_line}
+      <p className="mt-1.5 text-caption1 leading-relaxed text-text-primary" data-testid="session-display-line">
+        {normalizedLine}
       </p>
-      {originalName ? <p className="mt-2 text-caption1 text-text-muted">来源活动名称：{originalName}</p> : null}
-      <div
-        className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-caption1 text-text-secondary"
-        data-testid="session-quality-metrics"
-      >
-        {qualityMetrics(item).map((text) => <span key={text}>{text}</span>)}
+      <div className="mt-3" data-testid="session-classification-disclosure">
+        <DisclosureCard
+          title="识别依据与校验指标"
+          summary={`证据等级 ${summary.evidence_grade}`}
+        >
+          <div className="space-y-2">
+            {originalName ? (
+              <p className="text-caption1 text-text-muted">来源活动名称：{originalName}</p>
+            ) : null}
+            <div
+              className="flex flex-wrap gap-1.5 font-mono text-caption1 text-text-secondary"
+              data-testid="session-quality-metrics"
+            >
+              {qualityMetrics(item).map((text) => (
+                <span key={text} className="rounded-md bg-surface-overlay px-1.5 py-0.5">
+                  {text}
+                </span>
+              ))}
+            </div>
+          </div>
+        </DisclosureCard>
       </div>
     </Card>
   );

@@ -21,14 +21,10 @@ export function RaceResultEntry({ goal, onRecorded }: { goal: Goal; onRecorded: 
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-default px-3.5 text-caption1 font-medium text-text-primary hover:bg-secondary"
-      >
-        <Medal className="h-3.5 w-3.5 text-accent-strong" aria-hidden />
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Medal className="size-3.5 text-accent-strong" aria-hidden />
         记录比赛结果
-      </button>
+      </Button>
       {open ? (
         <RaceResultDialog goal={goal} onClose={() => setOpen(false)} onRecorded={onRecorded} />
       ) : null}

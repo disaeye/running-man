@@ -3,6 +3,7 @@ import type { SettingsSectionId } from "@shared/config/canonical-routes";
 const SETTINGS_SECTIONS: readonly { readonly id: SettingsSectionId; readonly label: string }[] = [
   { id: "training", label: "生理与区间" },
   { id: "data", label: "数据源与同步" },
+  { id: "gear", label: "跑鞋与赛事" },
   { id: "account", label: "账户与偏好" },
 ];
 
@@ -16,7 +17,7 @@ export function SettingsSectionTabs({
 }) {
   return (
     <div
-      className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-surface-overlay p-1"
+      className="grid w-full grid-cols-4 gap-1 rounded-2xl bg-surface-overlay p-1"
       role="group"
       aria-label="设置分类"
     >

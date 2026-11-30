@@ -1,13 +1,17 @@
-import type { MetricStripItem } from "@shared/ui/MetricStrip";
 import type { WeekSummary } from "./build-week-summary";
 
+export interface WeekSummaryMetricItem {
+  readonly label: string;
+  readonly value: string;
+  readonly unit?: string;
+  readonly note?: string;
+  readonly ratio?: number;
+}
+
 /**
- * A week summary as the three cells of the page's `MetricStrip`.
- *
- * 完成率 has no honest value before the week plans anything, so it says 未记录
- * rather than 0% — a zero would read as "planned and missed".
+ * 周总结的三格核心读数。未规划课次时完成率返回 `未记录`。
  */
-export function weekSummaryMetrics(summary: WeekSummary): MetricStripItem[] {
+export function weekSummaryMetrics(summary: WeekSummary): WeekSummaryMetricItem[] {
   const rate =
     summary.total > 0 ? Math.round((summary.completed / summary.total) * 100) : null;
 
