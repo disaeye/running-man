@@ -9,19 +9,20 @@ export const REQUIRED_PUBLIC_IDENTITIES = ["public-login", "public-register", "p
 export const REQUIRED_SHARE_IDENTITIES = ["share-ready", "share-expired", "share-not-found", "share-network-error"] as const;
 export const REQUIRED_ACTIVITY_IDENTITIES = ["activity-valid", "activity-not-found", "activity-partial-streams"] as const;
 export const REQUIRED_STRENGTH_ACTIVITY_IDENTITIES = ["activity-strength-valid", "activity-strength-empty"] as const;
-export const REQUIRED_CALENDAR_IDENTITIES = ["calendar-week", "calendar-month"] as const;
-export const REQUIRED_TRAINING_IDENTITIES = ["training-activities", "training-strength"] as const;
+export const REQUIRED_CALENDAR_IDENTITIES = ["calendar-month"] as const;
+export const REQUIRED_TRAINING_IDENTITIES = ["training-home", "training-activities", "training-strength"] as const;
 export const REQUIRED_ANALYSIS_IDENTITIES = [
-  "analysis-load",
   "analysis-performance",
+  "analysis-load",
+  "analysis-strength",
   "analysis-body",
 ] as const;
 export const REQUIRED_SETTINGS_IDENTITIES = [
-  "settings-data",
   "settings-training",
+  "settings-data",
+  "settings-gear",
   "settings-account",
 ] as const;
-export const REQUIRED_PROFILE_IDENTITIES = ["dashboard-profile"] as const;
 
 export type RequiredIdentity =
   | (typeof REQUIRED_PUBLIC_IDENTITIES)[number]
@@ -32,7 +33,6 @@ export type RequiredIdentity =
   | (typeof REQUIRED_TRAINING_IDENTITIES)[number]
   | (typeof REQUIRED_ANALYSIS_IDENTITIES)[number]
   | (typeof REQUIRED_SETTINGS_IDENTITIES)[number]
-  | (typeof REQUIRED_PROFILE_IDENTITIES)[number]
   | "today-home"
   | "goals";
 
@@ -66,7 +66,6 @@ const REQUIRED_IDENTITIES = [
   ...REQUIRED_TRAINING_IDENTITIES,
   ...REQUIRED_ANALYSIS_IDENTITIES,
   ...REQUIRED_SETTINGS_IDENTITIES,
-  ...REQUIRED_PROFILE_IDENTITIES,
   "today-home",
   "goals",
 ] as const satisfies readonly RequiredIdentity[];
@@ -86,15 +85,15 @@ const SHARE_ROUTES = [
 
 const DASHBOARD_ROUTES = [
   route("dashboard-today", "dashboard", "today-home", "/", ["ready", "empty", "error"]),
-  route("calendar-week", "dashboard", "calendar-week", "/calendar?view=week", ["week", "empty", "error"]),
-  route("calendar-month", "dashboard", "calendar-month", "/calendar?view=month", ["month", "empty", "error"]),
-  route("training-activities", "dashboard", "training-activities", "/activities", ["ready", "empty", "error"]),
+  route("dashboard-training", "dashboard", "training-home", "/training", ["ready", "empty", "error"]),
+  route("calendar-month", "dashboard", "calendar-month", "/training?view=month", ["month", "empty", "error"]),
+  route("training-activities", "dashboard", "training-activities", "/training?view=log", ["ready", "empty", "error"]),
   route("training-strength", "dashboard", "training-strength", "/strength", ["ready", "empty", "error"]),
+  route("analysis-performance", "dashboard", "analysis-performance", "/analysis", ["performance", "sparse", "error"]),
   route("analysis-load", "dashboard", "analysis-load", "/analysis?tab=load", ["load", "sparse", "error"]),
-  route("analysis-performance", "dashboard", "analysis-performance", "/analysis?tab=performance", ["performance", "sparse", "error"]),
+  route("analysis-strength", "dashboard", "analysis-strength", "/analysis?tab=strength", ["strength", "sparse", "error"]),
   route("analysis-body", "dashboard", "analysis-body", "/analysis?tab=body", ["body", "sparse", "error"]),
   route("dashboard-goals", "dashboard", "goals", "/goals", ["ready", "empty", "error", "edit"]),
-  route("dashboard-profile", "dashboard", "dashboard-profile", "/profile", ["ready", "empty", "error"]),
 ] as const;
 
 const ACTIVITY_ROUTES = [
@@ -106,24 +105,30 @@ const ACTIVITY_ROUTES = [
 ] as const;
 
 const SETTINGS_ROUTES = [
-  route("settings-data", "settings", "settings-data", "/settings?section=data", ["data", "ready", "error"]),
-  route("settings-training", "settings", "settings-training", "/settings?section=training", ["training", "ready", "error"]),
-  route("settings-account", "settings", "settings-account", "/settings?section=account", ["account", "ready", "error"]),
+  route("me-training", "settings", "settings-training", "/me", ["training", "ready", "error"]),
+  route("me-data", "settings", "settings-data", "/me?section=data", ["data", "ready", "error"]),
+  route("me-gear", "settings", "settings-gear", "/me?section=gear", ["gear", "ready", "error"]),
+  route("me-account", "settings", "settings-account", "/me?section=account", ["account", "ready", "error"]),
 ] as const;
 
 const REDIRECT_ALIASES = [
-  alias("alias-calendar-list", "/calendar?view=list", "training-activities", "/activities"),
+  alias("alias-calendar-root", "/calendar", "training-home", "/training"),
+  alias("alias-calendar-list", "/calendar?view=list", "training-activities", "/training?view=log"),
+  alias("alias-activities-root", "/activities", "training-activities", "/training?view=log"),
   alias("alias-strength-view", "/calendar?view=strength", "training-strength", "/strength"),
   alias("alias-settings-strength", "/settings?section=strength", "training-strength", "/strength"),
-  alias("alias-plan", "/plan", "calendar-week", "/calendar"),
-  alias("alias-calendar-full", "/calendar/full", "calendar-week", "/calendar"),
+  alias("alias-settings-root", "/settings", "settings-training", "/me"),
+  alias("alias-profile-root", "/profile", "settings-training", "/me"),
+  alias("alias-profile-data", "/profile?drawer=data", "settings-data", "/me?section=data"),
+  alias("alias-plan", "/plan", "training-home", "/training"),
+  alias("alias-calendar-full", "/calendar/full", "training-home", "/training"),
   alias("alias-health", "/health", "analysis-load", "/analysis?tab=load"),
   alias("alias-trends", "/trends", "analysis-load", "/analysis?tab=load"),
-  alias("alias-data", "/data", "settings-data", "/settings?section=data"),
-  alias("alias-export", "/export", "settings-data", "/settings?section=data"),
-  alias("alias-performance", "/performance", "analysis-performance", "/analysis?tab=performance"),
-  alias("alias-gear", "/gear", "settings-account", "/settings?section=account"),
-  alias("alias-library", "/library", "settings-account", "/settings?section=account"),
+  alias("alias-data", "/data", "settings-data", "/me?section=data"),
+  alias("alias-export", "/export", "settings-data", "/me?section=data"),
+  alias("alias-performance", "/performance", "analysis-performance", "/analysis"),
+  alias("alias-gear", "/gear", "settings-gear", "/me?section=gear"),
+  alias("alias-library", "/library", "settings-data", "/me?section=data"),
 ] as const;
 
 export const PRODUCT_ROUTE_MATRIX = [

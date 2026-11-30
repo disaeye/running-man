@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Smoke", () => {
-  test("login → dashboard → logout @smoke", async ({ page }) => {
+  test("login → cockpit → settings logout @smoke", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "今天", exact: true })).toBeVisible();
+    await expect(page.getByTestId("athlete-home-page")).toBeVisible();
+    await expect(page.getByTestId("home-readiness-hero")).toBeVisible();
 
     await page.goto("/settings?section=account");
 

@@ -134,7 +134,7 @@ test.describe("auth", () => {
   }) => {
     await context.clearCookies();
     // The requested protected route remains in the login URL so sign-in can return here.
-    await page.goto("/profile");
+    await page.goto("/settings");
     await page.waitForURL(/\/login(\?|$)/);
     await expect(page.locator('input[name="email"]')).toBeVisible();
   });

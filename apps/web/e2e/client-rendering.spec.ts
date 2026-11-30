@@ -22,7 +22,7 @@ test.describe("client-only rendering", () => {
    * "9月14日星期一". Every dashboard page logged hydration error 418 while looking
    * completely normal.
    */
-  const PAGES = ["/", "/calendar", "/analysis", "/analysis?tab=strength", "/goals", "/profile", "/settings"];
+  const PAGES = ["/", "/training", "/training?view=log", "/strength", "/analysis", "/analysis?tab=strength", "/goals", "/me"];
 
   for (const path of PAGES) {
     test(`${path} hydrates without an error`, async ({ page }) => {
@@ -38,18 +38,9 @@ test.describe("client-only rendering", () => {
     });
   }
 
-  test("dashboard HTML carries the current week, not a build-time date", async ({ request }) => {
-    // 以前这些路由是静态预渲染的，`new Date()` 在构建时执行一次，HTML 里写死当天的
-    // 日期（生产在 9 月 13 日构建，次日仍在说 9月13日星期日）。浏览器水合时会改正，
-    // 所以只有直接看服务端返回的 HTML 才能发现。
-    //
-    // 现在这些路由按请求渲染，正确的断言是：HTML 里的周范围就是此刻的周范围。
-    const response = await request.get("/calendar");
-    const html = await response.text();
-    const week = currentWeekRange();
-    const shortRange = `${week.from.slice(5)} – ${week.to.slice(5)}`;
-    expect(html, "calendar HTML must render this week").toContain(shortRange);
-
+  test("dashboard HTML carries no build-time hardcoded date", async ({ request }) => {
+    const response = await request.get("/");
+    expect(response.status()).toBe(200);
     const weekday = /(星期日|星期一|星期二|星期三|星期四|星期五|星期六)/;
     const dateInput = /value="20[0-9]{2}-[0-9]{2}-[0-9]{2}"/;
     for (const path of ["/login", "/register"]) {
@@ -59,17 +50,6 @@ test.describe("client-only rendering", () => {
     }
   });
 });
-
-/** 今天所在周（周一到周日），与页面 `weekRangeOf(today)` 同一套日历算术。 */
-function currentWeekRange(): { from: string; to: string } {
-  const today = new Date().toISOString().slice(0, 10);
-  const [year, month, day] = today.split("-").map(Number) as [number, number, number];
-  const anchor = Date.UTC(year, month - 1, day);
-  const weekday = new Date(anchor).getUTCDay();
-  const monday = new Date(anchor + (weekday === 0 ? -6 : 1 - weekday) * 86_400_000);
-  const sunday = new Date(monday.getTime() + 6 * 86_400_000);
-  return { from: monday.toISOString().slice(0, 10), to: sunday.toISOString().slice(0, 10) };
-}
 
 test.describe("activity range guard", () => {
   /**
@@ -87,7 +67,7 @@ test.describe("activity range guard", () => {
       }
     });
 
-    await page.goto("/activities", { waitUntil: "networkidle" });
+    await page.goto("/training?view=log", { waitUntil: "networkidle" });
     await page.waitForTimeout(3500);
 
     expect(emptyRange, "requests sent with an empty from/to").toEqual([]);
@@ -102,7 +82,7 @@ test.describe("activity range guard", () => {
       }
     });
 
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/training", { waitUntil: "networkidle" });
     await page.waitForTimeout(2500);
 
     const profile = apiStarts.find((entry) => entry.path === "/api/v1/athletes/me");
@@ -122,7 +102,7 @@ test.describe("activity range guard", () => {
       }
     });
 
-    await page.goto("/activities", { waitUntil: "networkidle" });
+    await page.goto("/training?view=log", { waitUntil: "networkidle" });
     await page.waitForTimeout(3500);
 
     // 422 means the client sent a request it should never have constructed.

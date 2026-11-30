@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Share Flow", () => {
   test("share button exists on activity page", async ({ page }) => {
-    await page.goto("/activities");
+    await page.goto("/training?view=log");
 
     // Wait for the activity list to leave its loading state.
     await expect(page.getByRole("status")).not.toBeVisible({ timeout: 15000 });
@@ -21,7 +21,7 @@ test.describe("Share Flow", () => {
   });
 
   test("share dialog opens and shows share options", async ({ page }) => {
-    await page.goto("/activities");
+    await page.goto("/training?view=log");
 
     await expect(page.getByRole("status")).not.toBeVisible({ timeout: 15000 });
 

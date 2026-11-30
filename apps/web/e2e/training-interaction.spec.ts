@@ -50,7 +50,7 @@ test.describe("training interactions", () => {
 
   test("浏览他周时添加训练默认落在该周周一而非今天", async ({ page }) => {
     await setupCalendarMocks(page);
-    await page.goto("/calendar");
+    await page.goto("/training");
     await expect(page.getByTestId("training-period-summary")).toBeVisible({ timeout: 15000 });
     await page.getByRole("button", { name: "上一周" }).click();
     await expect(page.getByTestId("training-period-summary")).toContainText("该周训练汇总");
@@ -92,7 +92,7 @@ test.describe("training interactions", () => {
       });
     });
 
-    await page.goto("/calendar");
+    await page.goto("/training");
     await page.getByLabel("编辑 2026-11-04 训练").click();
     await page.getByRole("button", { name: /今日体感/ }).click();
     const controls = page.getByTestId("training-subjective-controls");
@@ -140,10 +140,9 @@ test.describe("training interactions", () => {
       return route.continue();
     });
 
-    await page.goto("/calendar");
+    await page.goto("/training");
     await page.getByLabel("编辑 2026-11-04 训练").click();
-    // 编辑计划落「编排」段；旧流直接出表单，新流先切段。
-    await page.getByRole("tab", { name: "编排" }).click();
+    await page.getByRole("button", { name: "编排计划" }).click();
     await page.locator("#wb-name").fill("间歇节奏测试");
     await page.getByLabel("段落类型").click();
     await page.getByRole("option", { name: "间歇" }).click();
@@ -173,7 +172,7 @@ test.describe("training interactions", () => {
     test(`视口 ${vp.width}x${vp.height} 下周/月历与记录、力量页无横向溢出`, async ({ page }) => {
       await page.setViewportSize(vp);
       await setupCalendarMocks(page);
-      for (const path of ["/calendar", "/calendar?view=month", "/activities", "/strength"]) {
+      for (const path of ["/training", "/training?view=month", "/training?view=log", "/strength"]) {
         await page.goto(path);
         await page.waitForTimeout(500);
         const overflow = await page.evaluate(() =>

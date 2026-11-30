@@ -34,7 +34,7 @@ async function mockProfileWithStaleReading(page: Page): Promise<void> {
 test.describe("档案页当前生理读数", () => {
   test("时间窗口之外的最近一次设备读数仍显示值并记录日期", async ({ page }) => {
     await mockProfileWithStaleReading(page);
-    await page.goto("/profile");
+    await page.goto("/settings");
 
     const vo2Row = page.getByTestId("physiology-vo2max");
     await expect(vo2Row).toContainText("最大摄氧量");

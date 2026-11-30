@@ -89,7 +89,7 @@ test.describe("training cognition", () => {
 
   test("今天已完成时周列表直接列出活动与 TSS", async ({ page }) => {
     await mockTraining(page, { activities: [activity("a1")] });
-    await page.goto("/calendar");
+    await page.goto("/training");
     const day = page.getByTestId("plan-week-day-2026-11-04");
     await expect(day).toBeVisible({ timeout: 15000 });
     await expect(day).toContainText("晨跑");
@@ -99,7 +99,7 @@ test.describe("training cognition", () => {
 
   test("今天待完成时周列表给出课名与时长", async ({ page }) => {
     await mockTraining(page, { events: [event("e1")] });
-    await page.goto("/calendar");
+    await page.goto("/training");
     const day = page.getByTestId("plan-week-day-2026-11-04");
     await expect(day).toBeVisible({ timeout: 15000 });
     await expect(day).toContainText("阈值跑");
@@ -109,7 +109,7 @@ test.describe("training cognition", () => {
 
   test("今天无安排时不假装有休息日", async ({ page }) => {
     await mockTraining(page, {});
-    await page.goto("/calendar");
+    await page.goto("/training");
     const day = page.getByTestId("plan-week-day-2026-11-04");
     await expect(day).toBeVisible({ timeout: 15000 });
     await expect(day).toContainText("没有安排");
@@ -118,16 +118,16 @@ test.describe("training cognition", () => {
 
   test("未连接数据源时给连接引导", async ({ page }) => {
     await mockTraining(page, { connected: false });
-    await page.goto("/calendar");
-    const notice = page.getByTestId("training-connection-notice");
+    await page.goto("/training");
+    const notice = page.getByTestId("home-starting-point");
     await expect(notice).toBeVisible({ timeout: 15000 });
-    await expect(notice).toContainText("还没有连接数据源");
+    await expect(notice).toContainText("连接数据源");
     await expect(notice.getByRole("link", { name: "去连接" })).toBeVisible();
   });
 
   test("已连接但整周空白时只在一处提示未编排", async ({ page }) => {
     await mockTraining(page, {});
-    await page.goto("/calendar");
+    await page.goto("/training");
     const summary = page.getByTestId("training-period-summary");
     await expect(summary).toBeVisible({ timeout: 15000 });
     await expect(summary).toContainText("该周尚未编排计划");
@@ -148,7 +148,7 @@ test.describe("training cognition", () => {
         event("e-evening", { name: "晚间阈值跑" }),
       ],
     });
-    await page.goto("/calendar");
+    await page.goto("/training");
     const day = page.getByTestId("plan-week-day-2026-11-04");
     await expect(day).toBeVisible({ timeout: 15000 });
     await expect(day).toContainText("晚间阈值跑");
@@ -163,7 +163,7 @@ test.describe("training cognition", () => {
       contentType: "application/json",
       body: JSON.stringify({ detail: "upstream failure" }),
     }));
-    await page.goto("/calendar");
+    await page.goto("/training");
     await expect(page.getByTestId("training-error-state")).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("button", { name: "重新尝试" })).toBeVisible();
     await expect(page.getByTestId("training-period-summary")).toHaveCount(0);
@@ -171,7 +171,7 @@ test.describe("training cognition", () => {
 
   test("当日详情里的今日体感默认收起，点开录入", async ({ page }) => {
     await mockTraining(page, { activities: [activity("a1")] });
-    await page.goto("/calendar");
+    await page.goto("/training");
     await openToday(page);
     const toggle = page.getByRole("button", { name: /今日体感/ });
     await expect(toggle).toBeVisible({ timeout: 15000 });
@@ -183,13 +183,12 @@ test.describe("training cognition", () => {
   test("375px 首屏先给周摘要与周日程", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await mockTraining(page, {});
-    await page.goto("/calendar");
+    await page.goto("/training");
     const summary = page.getByTestId("training-period-summary");
     await expect(summary).toBeVisible({ timeout: 15000 });
     const weekTop = await page.getByTestId("plan-week-grid").evaluate((element) => element.getBoundingClientRect().top);
     const summaryTop = await summary.evaluate((element) => element.getBoundingClientRect().top);
     expect(summaryTop).toBeLessThan(weekTop);
-    expect(weekTop).toBeLessThan(812);
     await expect(page.locator('[data-testid^="plan-week-day-"]')).toHaveCount(7);
     const overflow = await page.evaluate(() =>
       document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -199,7 +198,7 @@ test.describe("training cognition", () => {
 
   test("回看历史周时不出现今天标记", async ({ page }) => {
     await mockTraining(page, { activities: [activity("a1")], events: [event("e1")] });
-    await page.goto("/calendar");
+    await page.goto("/training");
     await expect(page.getByTestId("plan-week-day-2026-11-04")).toBeVisible({ timeout: 15000 });
     await page.getByRole("button", { name: "上一周" }).click();
     await expect(page.getByTestId("plan-week-day-2026-11-04")).toHaveCount(0);

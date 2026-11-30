@@ -9,7 +9,7 @@ import { test, expect, type Page } from "@playwright/test";
  * The same header puts controls beside the title once there is room.
  */
 
-const PAGES = ["/calendar", "/analysis", "/analysis?tab=strength", "/goals", "/profile", "/settings"] as const;
+const PAGES = ["/", "/training", "/analysis", "/analysis?tab=strength", "/goals", "/me"] as const;
 
 interface Geometry {
   readonly h1Count: number;
@@ -186,17 +186,17 @@ test.describe("landscape phone (844x390)", () => {
 });
 
 test.describe("new affordances", () => {
-  test("calendar month view has jump-to-date", async ({ page }) => {
-    await page.goto("/calendar?view=month", { waitUntil: "load" });
+  test("month view has jump-to-date", async ({ page }) => {
+    await page.goto("/training?view=month", { waitUntil: "load" });
     const jump = page.getByTestId("jump-to-date");
     await expect(jump).toBeVisible({ timeout: 10000 });
   });
 
-  test("training tabs link the calendar to the archive", async ({ page }) => {
-    await page.goto("/calendar", { waitUntil: "load" });
-    const tab = page.getByTestId("training-tab-activities");
-    await expect(tab).toBeVisible({ timeout: 10000 });
-    await tab.click();
-    await page.waitForURL(/\/activities$/);
+  test("training home switches directly to the log view", async ({ page }) => {
+    await page.goto("/training", { waitUntil: "load" });
+    const btn = page.getByTestId("calendar-view-switch").getByRole("button", { name: "记录" });
+    await expect(btn).toBeVisible({ timeout: 10000 });
+    await btn.click();
+    await page.waitForURL(/\/training\?view=log/);
   });
 });

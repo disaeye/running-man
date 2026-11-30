@@ -41,61 +41,35 @@ function metadataRow(index: number, lat: number | null, lon: number | null): Str
 }
 
 async function mockActivityDetail(page: Page, hasGps: boolean, streams: readonly StreamPoint[]): Promise<void> {
-  await page.route("**/api/v1/activities/activity-gps", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "X-API-Version": "1" },
-      body: JSON.stringify({ ...activityBase, has_gps: hasGps }),
-    }),
-  );
-  await page.route("**/api/v1/activities/activity-gps/laps*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "X-API-Version": "1" },
-      body: JSON.stringify([]),
-    }),
-  );
-  await page.route("**/api/v1/activities/activity-gps/streams*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "X-API-Version": "1" },
-      body: JSON.stringify(streams),
-    }),
-  );
-  await page.route("**/api/v1/activities/activity-gps/analysis*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "X-API-Version": "1" },
-      body: JSON.stringify({ laps: [], hr_zones: null, power_curve: [] }),
-    }),
-  );
+  const fulfillJson = (pattern: string, body: unknown) =>
+    page.route(pattern, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", headers: { "X-API-Version": "1" }, body: JSON.stringify(body) }),
+    );
+  await fulfillJson("**/api/v1/activities/activity-gps", { ...activityBase, has_gps: hasGps });
+  await fulfillJson("**/api/v1/activities/activity-gps/laps*", []);
+  await fulfillJson("**/api/v1/activities/activity-gps/streams*", streams);
+  await fulfillJson("**/api/v1/activities/activity-gps/analysis*", { laps: [], hr_zones: null, power_curve: [] });
 }
 
 test.describe("activity workflow", () => {
-  test("renders activities list page", async ({ page }) => {
-    // /activities 是训练记录真实页：时间范围 + 名称搜索 + 来源/强度筛选。
-    await page.goto("/activities");
-    await expect(page).toHaveURL(/\/activities/);
+  test("renders activities list view", async ({ page }) => {
+    await page.goto("/training?view=log");
+    await expect(page).toHaveURL(/\/training\?view=log/);
     await expect(page.locator('[data-shell-region="main"] h1')).toHaveText("训练");
-    await expect(page.getByTestId("training-tab-activities")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("calendar-view-switch")).toBeVisible();
     await expect(page.getByLabel("搜索训练名称")).toBeVisible();
 
-    // Wait for the activity list to leave its loading state.
     await expect(page.getByRole("status")).not.toBeVisible({ timeout: 15000 });
   });
 
   test("navigates to activity detail when clicking an activity @smoke", async ({
     page,
   }) => {
-    await page.goto("/activities");
-    await page.waitForURL(/\/activities/);
+    await page.goto("/training?view=log");
+    await expect(page).toHaveURL(/\/training\?view=log/);
 
     // 取列表里第一条活动：数据来自真实库，活动名称不是固定的。
-    const activityLink = page.locator('[data-testid="activity-table"] tbody a').first();
+    const activityLink = page.locator('[data-testid="activity-table"] a[href*="/activities/"]').first();
     await expect(activityLink).toBeVisible({ timeout: 15000 });
     await activityLink.click();
     await page.waitForURL(/\/activities\//);
@@ -121,6 +95,7 @@ test.describe("activity workflow", () => {
       displayLine.slice(0, 12),
       { timeout: 15000 },
     );
+    await page.getByTestId("session-classification-disclosure").getByRole("button").first().click();
     await expect(page.getByTestId("session-quality-metrics")).toContainText("证据");
     await expect(page.getByTestId("session-quality-metrics")).toContainText("置信度");
     await expect(page.getByTestId("session-quality-metrics")).toContainText("工作配速波动");
@@ -132,29 +107,25 @@ test.describe("activity workflow", () => {
     const body = await response.json();
     expect(body.activity_count).toBeGreaterThan(0);
 
-    await page.goto("/activities");
+    await page.goto("/training?view=log");
     const table = page.getByTestId("activity-table");
     await expect(table).toBeVisible({ timeout: 15000 });
     await expect(table.getByTestId("activity-table-classification").first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId("session-quality-metrics")).toHaveCount(0);
   });
 
-  test("shows filter controls on activities page", async ({ page }) => {
-    await page.goto("/activities");
+  test("shows filter controls on activities log view", async ({ page }) => {
+    await page.goto("/training?view=log");
 
     await expect(page.getByRole("status")).not.toBeVisible({
       timeout: 15000,
     });
 
-    // 真实页的筛选控件：名称搜索 + 类型/分类/强度下拉 + GPS 钮。
     await expect(page.getByLabel("搜索训练名称")).toBeVisible();
     await expect(page.getByRole("button", { name: "GPS", exact: true })).toBeVisible();
     await expect(page.getByLabel("活动类型")).toBeVisible();
     await expect(page.getByLabel("训练强度")).toBeVisible();
 
-    // 类型下拉列出的分类 = 账户数据里实际存在的产品范围类型（真实库：
-    // run / virtual_run / weight_training / workout），注册表顺序。
-    // 数据里从没出现过的类型（越野跑）不列。分类列表随统计请求到达，等到齐全再比。
     const typeSelect = page.getByLabel("活动类型");
     await expect
       .poll(async () => typeSelect.locator("option").allInnerTexts(), { timeout: 15000 })
@@ -168,19 +139,16 @@ test.describe("activity workflow", () => {
   });
 
   test("filters live in the URL so a filtered view can be shared", async ({ page }) => {
-    await page.goto("/activities");
+    await page.goto("/training?view=log");
     await expect(page.getByRole("status")).not.toBeVisible({ timeout: 15000 });
 
-    // GPS 开关进 URL。
     await page.getByRole("button", { name: "GPS", exact: true }).click();
     await expect(page).toHaveURL(/[?&]gps=1/);
 
-    // 名称关键词进 URL。
     await page.getByLabel("搜索训练名称").fill("间歇");
     await expect(page).toHaveURL(/[?&]q=/);
 
-    // 直接访问带参数的 URL，筛选控件读回同一状态。
-    await page.goto("/activities?intensity=hard");
+    await page.goto("/training?view=log&intensity=hard");
     await expect(page.getByLabel("训练强度")).toHaveValue("hard");
     await expect(page).toHaveURL(/intensity=hard/);
   });
@@ -266,6 +234,7 @@ test.describe("activity workflow", () => {
     await expect(page.getByTestId("gps-track-polyline")).toBeVisible();
     await expect(page.getByTestId("gps-empty-state")).toHaveCount(0);
     await expect(page.getByText("此活动无 GPS 数据")).toHaveCount(0);
+    await page.getByTestId("activity-admin-menu").click();
     await expect(page.getByTestId("availability-GPS 轨迹")).toHaveAttribute("data-state", "available");
   });
 
@@ -276,6 +245,7 @@ test.describe("activity workflow", () => {
 
     await expect(page.getByTestId("gps-empty-state")).toBeVisible();
     await expect(page.getByTestId("gps-map")).toHaveCount(0);
+    await page.getByTestId("activity-admin-menu").click();
     await expect(page.getByTestId("availability-GPS 轨迹")).toHaveAttribute("data-state", "missing");
   });
 
@@ -290,6 +260,7 @@ test.describe("activity workflow", () => {
 
     await expect(page.getByTestId("gps-partial-state")).toBeVisible();
     await expect(page.getByTestId("gps-map")).toHaveCount(0);
+    await page.getByTestId("activity-admin-menu").click();
     await expect(page.getByTestId("availability-GPS 轨迹")).toHaveAttribute("data-state", "missing");
   });
 });

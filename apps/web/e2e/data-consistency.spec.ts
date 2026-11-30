@@ -150,39 +150,39 @@ const DISCONNECTED = { connected: false, freshness: { daysAgo: null, bucket: "mi
 test.describe("connection state consistency", () => {
   test("connected with nothing synced yet never asks to connect", async ({ page }) => {
     await mockBackend(page, { ...CONNECTED_NO_DATA, withLoad: false });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/training", { waitUntil: "domcontentloaded" });
 
     const setup = page.getByTestId("home-starting-point");
     await expect(setup).toBeVisible();
     await expect(setup).toContainText("已连接，还没有同步到训练数据");
     await expect(page.getByRole("link", { name: "去连接" })).toHaveCount(0);
-    await expect(page.getByTestId("home-portrait")).not.toContainText("未连接数据源");
-    await expect(page.getByTestId("home-portrait")).toContainText("已连接，等待首次同步");
-    await expect(page.getByTestId("home-portrait")).not.toContainText("数据已过期");
+    const home = page.getByTestId("training-calendar-page");
+    await expect(home).not.toContainText("未连接数据源");
+    await expect(home).toContainText("已连接，等待首次同步");
+    await expect(home).not.toContainText("数据已过期");
   });
 
   test("a disconnected account is asked to connect", async ({ page }) => {
     await mockBackend(page, { ...DISCONNECTED, withLoad: false });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/training", { waitUntil: "domcontentloaded" });
 
     const setup = page.getByTestId("home-starting-point");
     await expect(setup).toBeVisible();
     await expect(page.getByRole("link", { name: "去连接" })).toHaveCount(1);
-    await expect(page.getByTestId("home-portrait")).toContainText("未连接数据源");
+    await expect(page.getByTestId("training-calendar-page")).toContainText("未连接数据源");
   });
 
   test("old but present data keeps the dashboard and never reads as unconnected", async ({
     page,
   }) => {
     await mockBackend(page, { ...CONNECTED_OLD_DATA, withLoad: true });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/training", { waitUntil: "domcontentloaded" });
 
-    await expect(page.getByTestId("home-readings")).toBeVisible();
+    await expect(page.getByTestId("training-period-summary")).toBeVisible();
     await expect(page.getByTestId("home-starting-point")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "去连接" })).toHaveCount(0);
-    // Age is stated as a fact, not as an alarm, and never as a missing source.
-    await expect(page.getByTestId("home-portrait")).toContainText("数据截至");
-    await expect(page.getByTestId("home-portrait")).not.toContainText("数据已过期");
-    await expect(page.getByTestId("home-portrait")).not.toContainText("未连接数据源");
+    await expect(page.getByTestId("training-calendar-page")).toContainText("数据截至");
+    await expect(page.getByTestId("training-calendar-page")).not.toContainText("数据已过期");
+    await expect(page.getByTestId("training-calendar-page")).not.toContainText("未连接数据源");
   });
 });

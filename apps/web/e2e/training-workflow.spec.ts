@@ -1,6 +1,5 @@
 /**
- * 训练工作区工作流：共享页头与二级导航、周历/月历切换、锚点日期导航、
- * 计划与实际对照、唯一的添加入口与移动端首屏顺序。
+ * 统一训练工作台：`/training`（今日决策舱 + 周/月历），头部直达 `/training?view=log` 与 `/strength`。
  */
 import { test, expect, type Page } from "@playwright/test";
 
@@ -8,42 +7,41 @@ const MOBILE = { width: 375, height: 812 };
 const DESKTOP = { width: 1280, height: 800 };
 
 async function gotoCalendar(page: Page): Promise<void> {
-  await page.goto("/calendar");
+  await page.goto("/training");
   await expect(page.getByTestId("plan-week-grid")).toBeVisible({ timeout: 15000 });
 }
 
 test.describe("training workflow", () => {
-  test.describe("shared header and tabs", () => {
-    test("the header is titled 训练 and the calendar tab is active @smoke", async ({ page }) => {
+  test.describe("shared header and direct entry links", () => {
+    test("the header is titled 训练 and links directly to log and strength @smoke", async ({ page }) => {
       await gotoCalendar(page);
       await expect(page.locator('[data-shell-region="main"] h1')).toHaveText("训练");
-      await expect(page.getByTestId("training-tab-calendar")).toHaveAttribute("aria-current", "page");
-      await expect(page.getByTestId("training-tabs").getByRole("link")).toHaveCount(3);
+      await expect(page.getByTestId("calendar-view-switch").getByRole("button", { name: "记录" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "记录力量" })).toHaveAttribute("href", "/strength");
     });
 
-    test("tabs switch between the archive and the strength workbench without carrying query params", async ({ page }) => {
-      await page.goto("/calendar?view=month&sport=strength");
-      await page.getByTestId("training-tab-activities").click();
-      await page.waitForURL(/\/activities$/);
-      await expect(page.getByTestId("training-tab-activities")).toHaveAttribute("aria-current", "page");
+    test("header switcher opens log and strength link opens workbench", async ({ page }) => {
+      await page.goto("/training?view=month&sport=strength");
+      await page.getByTestId("calendar-view-switch").getByRole("button", { name: "记录" }).click();
+      await page.waitForURL(/\/training\?view=log/);
       await expect(page.getByTestId("activities-page")).toBeVisible({ timeout: 15000 });
-      await page.getByTestId("training-tab-strength").click();
+      await page.goto("/training");
+      await page.getByRole("link", { name: "记录力量" }).click();
       await page.waitForURL(/\/strength$/);
-      await expect(page.getByTestId("training-tab-strength")).toHaveAttribute("aria-current", "page");
-      await expect(page.getByRole("heading", { name: "动作库" })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByTestId("add-exercise-button")).toBeVisible({ timeout: 15000 });
     });
   });
 
   test.describe("view switching via URL state", () => {
     test("week view renders by default", async ({ page }) => {
       await gotoCalendar(page);
-      await expect(page).toHaveURL(/\/calendar$/);
+      await expect(page).toHaveURL(/\/training$/);
       const switcher = page.getByTestId("calendar-view-switch");
       await expect(switcher.getByRole("button", { name: "周历" })).toHaveAttribute("aria-pressed", "true");
     });
 
     test("month view activates via ?view=month deep link", async ({ page }) => {
-      await page.goto("/calendar?view=month");
+      await page.goto("/training?view=month");
       await expect(
         page.getByTestId("calendar-view-switch").getByRole("button", { name: "月历" }),
       ).toHaveAttribute("aria-pressed", "true");
@@ -52,7 +50,7 @@ test.describe("training workflow", () => {
     });
 
     test("switching views writes ?view= and keeps the anchor date", async ({ page }) => {
-      await page.goto("/calendar?date=2026-10-28");
+      await page.goto("/training?date=2026-10-28");
       await expect(page.getByTestId("plan-week-grid")).toBeVisible({ timeout: 15000 });
       await page.getByTestId("calendar-view-switch").getByRole("button", { name: "月历" }).click();
       await expect(page).toHaveURL(/view=month/);
@@ -60,14 +58,14 @@ test.describe("training workflow", () => {
       await expect(page.getByText("10 月训练日历")).toBeVisible();
     });
 
-    test("the retired log view redirects to the archive", async ({ page }) => {
+    test("the retired list view redirects to integrated log view", async ({ page }) => {
       await page.goto("/calendar?view=list");
-      await expect(page).toHaveURL(/\/activities$/);
+      await expect(page).toHaveURL(/\/training\?view=log$/);
       await expect(page.getByTestId("activities-page")).toBeVisible({ timeout: 15000 });
     });
 
     test("unknown ?view= falls back to week", async ({ page }) => {
-      await page.goto("/calendar?view=hour");
+      await page.goto("/training?view=hour");
       await expect(page.getByTestId("plan-week-grid")).toBeVisible({ timeout: 15000 });
     });
   });
@@ -79,24 +77,22 @@ test.describe("training workflow", () => {
       await expect(page).toHaveURL(/[?&]date=\d{4}-\d{2}-\d{2}$/);
       await expect(page.getByTestId("training-period-summary")).toContainText("该周");
       await page.getByTestId("week-back-to-today").click();
-      await expect(page).toHaveURL(/\/calendar$/);
+      await expect(page).toHaveURL(/\/training$/);
     });
 
-    test("月历点击日期直接打开单日抽屉", async ({ page }) => {
-      await page.goto("/calendar?view=month");
+    test("月历点击日期打开无嵌套页签的单日抽屉", async ({ page }) => {
+      await page.goto("/training?view=month");
       const cell = page.locator('[data-testid^="plan-month-day-"]').first();
       await expect(cell).toBeVisible({ timeout: 15000 });
       await cell.click();
       await expect(page.getByRole("dialog")).toBeVisible();
-      await expect(page.getByRole("tab", { name: "回顾" })).toBeVisible();
-      await expect(page.getByRole("tab", { name: "补录" })).toBeVisible();
-      await expect(page.getByRole("tab", { name: "编排" })).toBeVisible();
+      await expect(page.getByRole("dialog").getByRole("button", { name: "补录活动" })).toBeVisible();
     });
   });
 
   test.describe("planned vs completed comparison", () => {
     test("month view renders day cells with fixed load levels", async ({ page }) => {
-      await page.goto("/calendar?view=month");
+      await page.goto("/training?view=month");
       const dayCells = page.locator('[data-testid^="plan-month-day-"]');
       await expect(dayCells.first()).toBeVisible({ timeout: 15000 });
       const level = await dayCells.first().getAttribute("data-level");
@@ -109,7 +105,7 @@ test.describe("training workflow", () => {
     test.use({ viewport: MOBILE });
 
     test("period comparison labels are visible", async ({ page }) => {
-      await page.goto("/calendar");
+      await page.goto("/training");
       const summary = page.getByTestId("training-period-summary");
       await expect(summary).toBeVisible({ timeout: 15000 });
       await expect(summary).toContainText(/本周(完成度|训练汇总)/);
@@ -124,7 +120,7 @@ test.describe("training workflow", () => {
     test.use({ viewport: DESKTOP });
 
     test("range is visible and matches the week grid", async ({ page }) => {
-      await page.goto("/calendar");
+      await page.goto("/training");
       const summary = page.getByTestId("training-period-summary");
       await expect(summary).toBeVisible();
       const range = await summary.getByTestId("period-range").textContent();
@@ -135,37 +131,34 @@ test.describe("training workflow", () => {
   });
 
   test.describe("calendar page structure", () => {
-    test("an empty day opens the plan tab and can prefill a strength log", async ({ page }) => {
+    test("an empty day opens the day sheet and can prefill a strength log", async ({ page }) => {
       const date = "2000-06-01";
-      await page.goto(`/calendar?date=${date}`);
+      await page.goto(`/training?date=${date}`);
       await expect(page.locator('[data-testid^="plan-week-day-"]')).toHaveCount(7);
       await page.getByTestId(`plan-week-day-${date}`).click();
-      await expect(page.getByRole("tab", { name: "编排" })).toHaveAttribute("aria-selected", "true");
-      await page.getByRole("tab", { name: "补录" }).click();
+      await page.getByRole("button", { name: "补录活动" }).click();
       await page.getByTestId("day-log-strength").click();
-      await expect(page).toHaveURL(`/strength?tab=log&date=${date}`);
-      await page.getByRole("button", { name: /本次训练信息/ }).click();
+      await expect(page).toHaveURL(`/strength?date=${date}`);
       await expect(page.getByLabel("训练日期")).toHaveValue(date);
     });
 
     test("the strength family chip filters the calendar in place", async ({ page }) => {
       await gotoCalendar(page);
-      const strengthBtn = page.getByRole("button", { name: "力量训练", exact: true });
+      const strengthBtn = page.getByRole("button", { name: "力量", exact: true });
       await strengthBtn.click();
-      await expect(page).toHaveURL(/\/calendar\?.*sport=strength/);
+      await expect(page).toHaveURL(/\/training\?.*sport=strength/);
       await expect(strengthBtn).toHaveAttribute("aria-pressed", "true");
     });
   });
 
-  test("activity detail returns to the archive with its list view and date filters", async ({ page }) => {
-    const archive = "/activities?view=list&from=2026-01-01&to=2026-12-31";
+  test("activity detail returns to the log view with date filters", async ({ page }) => {
+    const archive = "/training?view=log&from=2026-01-01&to=2026-12-31";
     await page.goto(archive);
-    await page.getByTestId("activity-session-list").getByRole("link").first().click();
+    await page.getByTestId("activity-table").locator("a[href*='/activities/']").first().click();
     await expect(page.getByTestId("activity-detail-page")).toBeVisible();
-    await expect(page.getByTestId("training-tabs")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "训练" })).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "返回", exact: true }).click();
-    await expect(page).toHaveURL(archive);
+    await expect(page).toHaveURL(/view=log/);
   });
 
   test.describe("add entry (desktop)", () => {
@@ -175,7 +168,6 @@ test.describe("training workflow", () => {
       await gotoCalendar(page);
       const button = page.getByTestId("training-add-button");
       await expect(button).toBeVisible();
-      await expect(page.getByTestId("training-add-fab")).toBeHidden();
       await button.click();
       const sheet = page.getByRole("dialog");
       await expect(sheet.getByTestId("training-add-title")).toHaveText("添加训练");
@@ -198,12 +190,11 @@ test.describe("training workflow", () => {
   test.describe("add entry (mobile)", () => {
     test.use({ viewport: MOBILE });
 
-    test("the FAB opens the add sheet directly while the header button is hidden", async ({ page }) => {
+    test("the header add button opens the add sheet cleanly", async ({ page }) => {
       await gotoCalendar(page);
-      await expect(page.getByTestId("training-add-button")).toBeHidden();
-      const fab = page.getByTestId("training-add-fab");
-      await expect(fab).toBeVisible();
-      await fab.click();
+      const button = page.getByTestId("training-add-button");
+      await expect(button).toBeVisible();
+      await button.click();
       await expect(page.getByRole("dialog").getByTestId("training-add-title")).toHaveText("添加训练");
     });
   });

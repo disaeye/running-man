@@ -18,7 +18,19 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockDashboard } from "./ux-dashboard-mocks";
 
-const ROUTES = ["/", "/activities", "/analysis", "/analysis?tab=strength", "/calendar", "/goals", "/profile", "/settings"] as const;
+const ROUTES = [
+  "/",
+  "/training",
+  "/training?view=month",
+  "/training?view=log",
+  "/strength",
+  "/analysis",
+  "/analysis?tab=load",
+  "/analysis?tab=strength",
+  "/goals",
+  "/me",
+  "/me?section=data",
+] as const;
 
 /** Variants whose affordance is a fill. `ghost`, `link` and `outline` are not. */
 const FILLED_VARIANTS = new Set(["default", "secondary", "destructive"]);
@@ -173,8 +185,9 @@ test.describe("rendered affordances", () => {
     });
   }
 
-  test("/settings paints its controls in the light theme", async ({ page }) => {
-    await auditRoute(page, "/settings", "light");
+  test("/ and /me?section=data paint controls in the light theme", async ({ page }) => {
+    await auditRoute(page, "/", "light");
+    await auditRoute(page, "/me?section=data", "light");
   });
 });
 

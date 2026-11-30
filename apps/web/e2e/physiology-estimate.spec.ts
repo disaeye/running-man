@@ -147,7 +147,7 @@ test.describe("physiology estimate", () => {
   test("one trigger, one comparison, and applying does not write", async ({ page }) => {
     const writes: string[] = [];
     await mockSettings(page, writes);
-    await page.goto("/settings?section=training");
+    await page.goto("/settings");
 
     const panel = page.getByTestId("physiology-estimate");
     await expect(panel).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("physiology estimate", () => {
   test("all applicable estimates can be applied at once", async ({ page }) => {
     const writes: string[] = [];
     await mockSettings(page, writes);
-    await page.goto("/settings?section=training");
+    await page.goto("/settings");
 
     await page.getByTestId("physiology-estimate").getByRole("button", { name: "开始估算" }).click();
     await page.getByRole("button", { name: "全部采用" }).click();
@@ -236,7 +236,7 @@ test.describe("physiology estimate", () => {
       void route.fulfill({ json: ZONES, headers: API_HEADERS });
     });
 
-    await page.goto("/settings?section=training");
+    await page.goto("/settings");
     const before = zoneReads;
 
     await page.getByLabel("乳酸阈值心率 (bpm)").fill("168");
