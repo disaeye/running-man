@@ -37,6 +37,19 @@ async def test_user_integration_repo_upsert_get_list_status_delete() -> None:
     assert updated["credentials"] == {"ciphertext": "cipher-2"}
     assert updated["settings"] == {"auto_sync": True}
 
+    # Reconnecting refreshes the credential only: the athlete's sync choices stay.
+    chosen = await repo.upsert(
+        athlete_id, "intervals_icu",
+        {**_payload("cipher-2"), "settings": {"auto_sync": False, "sync_frequency": "daily"}},
+    )
+    assert chosen["settings"] == {"auto_sync": False, "sync_frequency": "daily"}
+    reconnected = await repo.upsert(
+        athlete_id, "intervals_icu",
+        {"connected": True, "credentials": {"ciphertext": "cipher-3"}},
+    )
+    assert reconnected["credentials"] == {"ciphertext": "cipher-3"}
+    assert reconnected["settings"] == {"auto_sync": False, "sync_frequency": "daily"}
+
     status_row = await repo.update_sync_status(athlete_id, "intervals_icu", "failed", "boom")
     assert status_row is not None
     assert status_row["last_sync_status"] in ("failed", b"failed")

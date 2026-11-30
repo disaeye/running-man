@@ -10,6 +10,7 @@ from presentation.webhooks.routes import (
     get_event_store,
     get_webhook_handler,
 )
+from presentation.webhooks.schemas import WebhookPayload
 
 ATHLETE_ID = UUID("00000000-0000-0000-0000-000000000021")
 
@@ -180,13 +181,22 @@ class FakeEventStore:
     def __init__(self) -> None:
         self.events: set[str] = set()
         self.athlete_ids: list[str | None] = []
+        self.done: set[str] = set()
 
-    async def insert_once(self, event_key: str, event_type: str, athlete_id: str | None) -> bool:
-        if event_key in self.events:
-            return False
-        self.events.add(event_key)
-        self.athlete_ids.append(athlete_id)
-        return True
+    async def insert_once(
+        self, event_key: str, event_type: str, athlete_id: str | None, payload: dict[str, object]
+    ) -> bool:
+        claimed = event_key not in self.done
+        if event_key not in self.events:
+            self.events.add(event_key)
+            self.athlete_ids.append(athlete_id)
+        return claimed
+
+    async def mark_done(self, event_key: str) -> None:
+        self.done.add(event_key)
+
+    async def pending_for(self, athlete_id: str | None) -> list[dict[str, object]]:
+        return []
 
 
 class FakeHandler:
@@ -195,7 +205,7 @@ class FakeHandler:
         self.deleted: list[str] = []
         self.athlete_ids: list[UUID | None] = []
 
-    async def handle(self, payload: object, athlete_id: UUID | None = None) -> None:
+    async def handle(self, payload: WebhookPayload, athlete_id: UUID | None = None) -> None:
         self.calls.append(payload.type)
         self.deleted.extend(event.id for event in payload.deleted_events)
         self.athlete_ids.append(athlete_id)

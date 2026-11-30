@@ -33,13 +33,15 @@ class _RecordingRepo:
         self.upload_calls: list[_UploadCall] = []
 
     async def upsert_upload(
-        self, athlete_id: UUID, summary: dict[str, object], streams: list[dict[str, object]]
+        self, athlete_id: UUID, summary: dict[str, object], streams: list[dict[str, object]],
+        *, conn: object = None,
     ) -> dict[str, object]:
         self.upload_calls.append(_UploadCall(athlete_id, summary, streams))
         return {**summary, "deduplicated": False}
 
     async def upsert_laps(
-        self, athlete_id: UUID, activity_id: str, laps: list[dict[str, object]]
+        self, athlete_id: UUID, activity_id: str, laps: list[dict[str, object]],
+        *, conn: object = None,
     ) -> int:
         return len(laps)
 
@@ -99,11 +101,11 @@ class _FakeRepo:
         self.soft_delete_calls.append((activity_id, athlete_id))
         return athlete_id == self.owner_id and activity_id in self.exists_ids
 
-    async def delete_by_source(self, athlete_id: UUID, source: str) -> int:
+    async def delete_by_source(self, athlete_id: UUID, source: str, *, conn: object = None) -> int:
         self.delete_by_source_calls.append((athlete_id, source))
         return 0
 
-    async def delete_all(self, athlete_id: UUID) -> int:
+    async def delete_all(self, athlete_id: UUID, *, conn: object = None) -> int:
         self.delete_all_calls.append(athlete_id)
         return 0
 
@@ -121,7 +123,9 @@ class _FakeIntegrations:
     def __init__(self) -> None:
         self.clear_calls: list[tuple[UUID, str | None]] = []
 
-    async def clear_sync_state(self, athlete_id: UUID, source: str | None = None) -> int:
+    async def clear_sync_state(
+        self, athlete_id: UUID, source: str | None = None, *, conn: object = None
+    ) -> int:
         self.clear_calls.append((athlete_id, source))
         return 1
 

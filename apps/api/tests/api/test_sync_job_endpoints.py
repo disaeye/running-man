@@ -57,6 +57,10 @@ class _JobRepo:
         assert athlete_id == ATHLETE.id
         return self.current
 
+    async def get(self, athlete_id: UUID, job_id: UUID) -> dict[str, object] | None:
+        assert athlete_id == ATHLETE.id
+        return self.current if job_id == JOB_ID else None
+
     async def request_cancel(self, athlete_id: UUID, job_id: UUID) -> dict[str, object] | None:
         self.cancel_calls.append((athlete_id, job_id))
         return self.cancel_result

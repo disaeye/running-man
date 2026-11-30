@@ -148,11 +148,23 @@ def seed_existing_phases(
     conn.commit()
 
 
+# The statements this helper counts with. A fixed statement per table keeps
+# the SQL literal, with the owner bound as a parameter.
+_COUNTED_TABLES = {
+    "training_calendar": (
+        "SELECT count(*) FROM training_calendar WHERE athlete_id = %s"
+    ),
+    "training_phases": "SELECT count(*) FROM training_phases WHERE goal_id = %s",
+}
+
+
 def count(conn: psycopg.Connection, table: str, record_id: UUID) -> int:
-    id_column = "goal_id" if table == "training_phases" else "athlete_id"
+    query = _COUNTED_TABLES[table]
     with conn.cursor() as cur:
-        cur.execute(f"SELECT count(*) FROM {table} WHERE {id_column} = %s", (record_id,))
-        return int(cur.fetchone()[0])
+        cur.execute(query, (record_id,))
+        row = cur.fetchone()
+    assert row is not None, "count(*) 必然返回一行"
+    return int(row[0])
 
 
 def calendar_status(conn: psycopg.Connection, athlete_id: UUID, event_id: str) -> str | None:
@@ -187,6 +199,7 @@ def race_row(conn: psycopg.Connection, athlete_id: UUID, event_id: str) -> tuple
 def phase_row(
     conn: psycopg.Connection, athlete_id: UUID, goal_id: UUID, name: str
 ) -> tuple[date, date] | None:
+    """The dates of a phase, retired or not."""
     with conn.cursor() as cur:
         cur.execute(
             "SELECT start_date, end_date FROM training_phases "
@@ -194,6 +207,38 @@ def phase_row(
             (athlete_id, goal_id, name),
         )
         return cur.fetchone()
+
+
+def phase_retired(
+    conn: psycopg.Connection, athlete_id: UUID, goal_id: UUID, name: str
+) -> bool:
+    """Whether a phase has left the plan.
+
+    A retired phase keeps its row: a milestone may still point at it, so the
+    plan cannot delete it. It is no longer part of the plan, though.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT retired_at IS NOT NULL FROM training_phases "
+            "WHERE athlete_id = %s AND goal_id = %s AND name = %s",
+            (athlete_id, goal_id, name),
+        )
+        row = cur.fetchone()
+    return bool(row[0]) if row is not None else False
+
+
+def phase_count(
+    conn: psycopg.Connection, athlete_id: UUID, goal_id: UUID
+) -> int:
+    """How many phase rows the goal has, retired ones included."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT count(*) FROM training_phases WHERE athlete_id = %s AND goal_id = %s",
+            (athlete_id, goal_id),
+        )
+        row = cur.fetchone()
+    assert row is not None, "count(*) 必然返回一行"
+    return int(row[0])
 
 
 def active_generated_count(conn: psycopg.Connection, athlete_id: UUID, goal_id: UUID) -> int:
@@ -204,19 +249,25 @@ def active_generated_count(conn: psycopg.Connection, athlete_id: UUID, goal_id: 
             "AND start_time > now()",
             (athlete_id, goal_id),
         )
-        return int(cur.fetchone()[0])
+        row = cur.fetchone()
+        assert row is not None, "count(*) 必然返回一行"
+        return int(row[0])
 
 
 def count_future_phases(
     conn: psycopg.Connection, athlete_id: UUID, goal_id: UUID, today: date
 ) -> int:
+    """The phases that are still in force from today on."""
     with conn.cursor() as cur:
         cur.execute(
             "SELECT count(*) FROM training_phases "
-            "WHERE athlete_id = %s AND goal_id = %s AND start_date >= %s",
+            "WHERE athlete_id = %s AND goal_id = %s AND start_date >= %s "
+            "AND retired_at IS NULL",
             (athlete_id, goal_id, today),
         )
-        return int(cur.fetchone()[0])
+        row = cur.fetchone()
+        assert row is not None, "count(*) 必然返回一行"
+        return int(row[0])
 
 
 def phase_name_count(conn: psycopg.Connection, athlete_id: UUID, name: str) -> int:
@@ -225,7 +276,9 @@ def phase_name_count(conn: psycopg.Connection, athlete_id: UUID, name: str) -> i
             "SELECT count(*) FROM training_phases WHERE athlete_id = %s AND name = %s",
             (athlete_id, name),
         )
-        return int(cur.fetchone()[0])
+        row = cur.fetchone()
+        assert row is not None, "count(*) 必然返回一行"
+        return int(row[0])
 
 
 def delete_athlete(conn: psycopg.Connection, athlete_id: UUID) -> None:

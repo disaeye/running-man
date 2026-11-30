@@ -11,6 +11,7 @@ Covers the contract documented in the task spec:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -32,24 +33,18 @@ ATHLETE = Athlete(uuid4(), "batch@example.com", "hash")
 
 @pytest.fixture(autouse=True)
 def _patch_recompute() -> Any:
-    """Keep the post-upload fact recompute and provenance writes out of these
-    no_db unit tests.
-
-    Mirrors tests/api/test_activities_endpoints.py; the real recompute and the
-    upload-run recorder open the DB pool, which is not configured here.
-    """
+    """Exercise batch control flow without opening a database connection."""
     with (
-        patch(
-            "application.computation.orchestration.enqueue_activity_recompute",
-            new_callable=AsyncMock,
-            return_value=1,
-        ),
+        patch("application.activities.upload.open_pool", new_callable=AsyncMock),
+        patch("application.activities.upload.get_pool") as pool,
+        patch("application.activities.upload.record_invalidation", new=AsyncMock(return_value=1)),
         patch(
             "presentation.api.activities.start_upload_run",
             new_callable=AsyncMock,
             return_value=None,
         ),
     ):
+        pool.return_value.connection.return_value = nullcontext(object())
         yield
 
 
@@ -77,6 +72,8 @@ class _RecordingRepo:
         athlete_id: UUID,
         summary: dict[str, object],
         streams: Sequence[dict[str, object]],
+        *,
+        conn: object = None,
     ) -> dict[str, object]:
         self.calls.append(_UploadCall(athlete_id, summary, streams))
         activity_id = str(summary["activity_id"])
@@ -89,6 +86,8 @@ class _RecordingRepo:
         athlete_id: UUID,
         activity_id: str,
         laps: Sequence[dict[str, object]],
+        *,
+        conn: object = None,
     ) -> None:
         self.lap_calls.append((athlete_id, activity_id, laps))
 
@@ -255,10 +254,10 @@ async def test_batch_upload_db_error_does_not_abort_batch() -> None:
     """If upsert_upload raises, that file is marked failed but the rest proceed."""
 
     class _FailingRepo(_RecordingRepo):
-        async def upsert_upload(self, athlete_id, summary, streams):  # type: ignore[override]
+        async def upsert_upload(self, athlete_id, summary, streams, *, conn=None):  # type: ignore[override]
             if summary["file_type"] == "fit":
                 raise RuntimeError("simulated DB connection lost")
-            return await super().upsert_upload(athlete_id, summary, streams)
+            return await super().upsert_upload(athlete_id, summary, streams, conn=conn)
 
     _use_athlete_and_repo(ATHLETE, _FailingRepo())
     files = _files(
@@ -286,7 +285,7 @@ def _use_athlete_and_repo(athlete: Athlete, repo: _RecordingRepo) -> _RecordingR
     return repo
 
 
-def _files(*name_payload: tuple[str, bytes]) -> list[tuple[str, tuple[str, bytes], str]]:
+def _files(*name_payload: tuple[str, bytes]) -> list[tuple[str, tuple[str, bytes, str]]]:
     return [
         ("files", (name, payload, "application/octet-stream")) for name, payload in name_payload
     ]

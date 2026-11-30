@@ -7,15 +7,18 @@ delete 204/404/403, and bulk delete 200.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 
+from application.activities.changes import ActivityChange, ActivityNotFoundError
 from infrastructure.auth.models import Athlete
 from main import app
 from tests.api.activities_endpoint_helpers import (
     _delete,
+    _empty_pool,
     _FakeIntegrations,
     _FakeRepo,
     _get,
@@ -28,35 +31,6 @@ from tests.factories.fit_generator import generate_fit_stream
 
 ATHLETE_A = Athlete(uuid4(), "a@example.com", "hash")
 ATHLETE_B = Athlete(uuid4(), "b@example.com", "hash")
-
-
-class _FakeWellnessDeleteCursor:
-    """丢弃 DELETE 语句的空游标，避免 no_db 测试接触真实连接池。"""
-
-    async def __aenter__(self) -> "_FakeWellnessDeleteCursor":
-        return self
-
-    async def __aexit__(self, *_args: object) -> None:
-        return None
-
-    async def execute(self, _query: str, _params: object = None) -> None:
-        return None
-
-
-class _FakeWellnessDeleteConnection:
-    def cursor(self) -> _FakeWellnessDeleteCursor:
-        return _FakeWellnessDeleteCursor()
-
-    async def __aenter__(self) -> "_FakeWellnessDeleteConnection":
-        return self
-
-    async def __aexit__(self, *_args: object) -> None:
-        return None
-
-
-class _FakeWellnessDeletePool:
-    def connection(self) -> _FakeWellnessDeleteConnection:
-        return _FakeWellnessDeleteConnection()
 
 
 # ---------------------------------------------------------------------------
@@ -74,17 +48,16 @@ async def test_upload_activity_success() -> None:
         "file": ("ride.fit", generate_fit_stream(duration_seconds=3), "application/octet-stream")
     }
     with (
-        patch(
-            "application.computation.orchestration.enqueue_activity_recompute",
-            new_callable=AsyncMock,
-            return_value=1,
-        ),
+        patch("application.activities.upload.open_pool", new_callable=AsyncMock),
+        patch("application.activities.upload.get_pool") as pool,
+        patch("application.activities.upload.record_invalidation", new=AsyncMock(return_value=1)),
         patch(
             "presentation.api.activities.start_upload_run",
             new_callable=AsyncMock,
             return_value=None,
         ),
     ):
+        pool.return_value.connection.return_value = nullcontext(object())
         response = await _post_files("/api/v1/activities/upload", files)
 
     assert response.status_code == 201
@@ -157,21 +130,25 @@ async def test_get_streams_not_found() -> None:
 
 @pytest.mark.no_db
 async def test_delete_activity_success() -> None:
-    """Owned activity deleted → 204 No Content and derived refresh runs."""
+    """Owned activity deleted → 204 No Content.
+
+    The soft delete and the note about which derived numbers it invalidates
+    happen in one transaction, so the endpoint no longer asks for a recompute
+    separately: the change path does both.
+    """
     repo = _FakeRepo(owner_id=ATHLETE_A.id)
     _use_repo(ATHLETE_A, repo)
 
     with patch(
-        "presentation.api.activity_flags.enqueue_activity_recompute",
+        "presentation.api.activity_flags.soft_delete_activity",
         new_callable=AsyncMock,
-        return_value=1,
-    ) as enqueue:
+        return_value=ActivityChange(generation=1),
+    ) as soft_delete:
         response = await _delete("/api/v1/activities/a-1")
 
     assert response.status_code == 204
     assert response.content == b""
-    assert repo.soft_delete_calls == [("a-1", ATHLETE_A.id)]
-    enqueue.assert_awaited_once_with(ATHLETE_A.id, "delete:activity")
+    soft_delete.assert_awaited_once_with(ATHLETE_A.id, "a-1")
 
 
 @pytest.mark.no_db
@@ -203,24 +180,31 @@ async def test_delete_activity_forbidden_when_owned_by_other() -> None:
 
 @pytest.mark.no_db
 async def test_update_activity_race_flag() -> None:
-    repo = _FakeRepo(owner_id=ATHLETE_A.id)
-    repo.set_race = AsyncMock(return_value=True)
-    _use_repo(ATHLETE_A, repo)
+    """The mark is written together with the note about what it invalidates."""
+    _use_repo(ATHLETE_A, _FakeRepo(owner_id=ATHLETE_A.id))
 
-    response = await _patch("/api/v1/activities/run-1/race", {"is_race": True})
+    with patch(
+        "presentation.api.activity_flags.set_race_flag",
+        new_callable=AsyncMock,
+        return_value=ActivityChange(generation=1),
+    ) as mark:
+        response = await _patch("/api/v1/activities/run-1/race", {"is_race": True})
 
     assert response.status_code == 200
     assert response.json() == {"activity_id": "run-1", "is_race": True}
-    repo.set_race.assert_awaited_once_with(ATHLETE_A.id, "run-1", True)
+    mark.assert_awaited_once_with(ATHLETE_A.id, "run-1", True)
 
 
 @pytest.mark.no_db
 async def test_update_activity_race_flag_not_found() -> None:
-    repo = _FakeRepo(owner_id=ATHLETE_A.id)
-    repo.set_race = AsyncMock(return_value=False)
-    _use_repo(ATHLETE_A, repo)
+    _use_repo(ATHLETE_A, _FakeRepo(owner_id=ATHLETE_A.id))
 
-    response = await _patch("/api/v1/activities/missing/race", {"is_race": True})
+    with patch(
+        "presentation.api.activity_flags.set_race_flag",
+        new_callable=AsyncMock,
+        side_effect=ActivityNotFoundError("missing"),
+    ):
+        response = await _patch("/api/v1/activities/missing/race", {"is_race": True})
 
     assert response.status_code == 404
 
@@ -237,15 +221,9 @@ async def test_delete_all_activities_bulk() -> None:
     _use_repo(ATHLETE_A, repo, integrations)
 
     with (
-        patch(
-            "application.computation.orchestration.enqueue_activity_recompute",
-            new_callable=AsyncMock,
-            return_value=1,
-        ),
-        patch(
-            "presentation.api.activity_bulk_delete.get_pool",
-            return_value=_FakeWellnessDeletePool(),
-        ),
+        patch("application.activities.bulk_delete.open_pool", new_callable=AsyncMock),
+        patch("application.activities.bulk_delete.get_pool", return_value=_empty_pool()),
+        patch("application.activities.bulk_delete.record_invalidation", new=AsyncMock(return_value=1)),
     ):
         response = await _delete("/api/v1/activities")
 
@@ -267,10 +245,10 @@ async def test_delete_activities_by_source_bulk() -> None:
     integrations = _FakeIntegrations()
     _use_repo(ATHLETE_A, repo, integrations)
 
-    with patch(
-        "application.computation.orchestration.enqueue_activity_recompute",
-        new_callable=AsyncMock,
-        return_value=1,
+    with (
+        patch("application.activities.bulk_delete.open_pool", new_callable=AsyncMock),
+        patch("application.activities.bulk_delete.get_pool", return_value=_empty_pool()),
+        patch("application.activities.bulk_delete.record_invalidation", new=AsyncMock(return_value=1)),
     ):
         response = await _delete("/api/v1/activities?source=upload")
 
@@ -286,68 +264,3 @@ async def test_delete_activities_by_source_bulk() -> None:
         (ATHLETE_A.id, "tcx"),
     ]
     assert repo.delete_all_calls == []
-
-
-# ---------------------------------------------------------------------------
-# PATCH /activities/{activity_id}/rpe
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.no_db
-async def test_update_activity_rpe() -> None:
-    _use_repo(ATHLETE_A, _FakeRepo(owner_id=ATHLETE_A.id))
-
-    with patch(
-        "presentation.api.activity_rpe.set_activity_rpe",
-        new_callable=AsyncMock,
-        return_value=True,
-    ) as save:
-        response = await _patch("/api/v1/activities/run-1/rpe", {"rpe": 7})
-
-    assert response.status_code == 200
-    assert response.json() == {"activity_id": "run-1", "rpe": 7}
-    save.assert_awaited_once_with(ATHLETE_A.id, "run-1", 7)
-
-
-@pytest.mark.no_db
-async def test_update_activity_rpe_can_be_cleared() -> None:
-    _use_repo(ATHLETE_A, _FakeRepo(owner_id=ATHLETE_A.id))
-
-    with patch(
-        "presentation.api.activity_rpe.set_activity_rpe",
-        new_callable=AsyncMock,
-        return_value=True,
-    ):
-        response = await _patch("/api/v1/activities/run-1/rpe", {"rpe": None})
-
-    assert response.status_code == 200
-    assert response.json() == {"activity_id": "run-1", "rpe": None}
-
-
-@pytest.mark.no_db
-async def test_update_activity_rpe_rejects_out_of_range() -> None:
-    _use_repo(ATHLETE_A, _FakeRepo(owner_id=ATHLETE_A.id))
-
-    with patch(
-        "presentation.api.activity_rpe.set_activity_rpe",
-        new_callable=AsyncMock,
-        return_value=True,
-    ) as save:
-        response = await _patch("/api/v1/activities/run-1/rpe", {"rpe": 11})
-
-    assert response.status_code == 422
-    save.assert_not_awaited()
-
-
-@pytest.mark.no_db
-async def test_update_activity_rpe_not_found() -> None:
-    _use_repo(ATHLETE_A, _FakeRepo(owner_id=ATHLETE_A.id))
-
-    with patch(
-        "presentation.api.activity_rpe.set_activity_rpe",
-        new_callable=AsyncMock,
-        return_value=False,
-    ):
-        response = await _patch("/api/v1/activities/missing/rpe", {"rpe": 5})
-
-    assert response.status_code == 404

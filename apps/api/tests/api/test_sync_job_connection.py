@@ -23,6 +23,7 @@ pytestmark = pytest.mark.no_db
 
 JOB_ID = uuid4()
 TODAY = date(2026, 7, 1)
+CREDENTIALS: dict[str, object] = {"api_key": "k", "athlete_id": "i1"}
 
 
 @dataclass
@@ -41,6 +42,8 @@ class _FakeCursor:
     def fetchone(self) -> tuple[object, ...]:
         if "integration_sync_jobs" in self.query:
             return _job_values()
+        if "activity_recompute_jobs" in self.query:
+            return (1,)
         return (TODAY,)
 
     def fetchall(self) -> list[tuple[object, ...]]:
@@ -127,6 +130,7 @@ def _job_row(**overrides: object) -> dict[str, object]:
         "finished_at": None,
         "heartbeat_at": None,
         "created_at": None,
+        "connection_generation": None,
     }
     return row | overrides
 
@@ -136,6 +140,7 @@ def _patch_common(monkeypatch: pytest.MonkeyPatch, conn: _FakeConn) -> _SyncPool
     monkeypatch.setattr(execution, "get_sync_pool", lambda: pool)
     monkeypatch.setattr(execution, "IntervalsClient", _Client)
     monkeypatch.setattr(jobs_repo, "is_cancel_requested", lambda _conn, _job_id: False)
+    monkeypatch.setattr(jobs_repo, "connection_replaced", lambda _conn, _job_id: False)
     return pool
 
 
@@ -157,7 +162,7 @@ async def test_executor_commits_every_progress_step_and_closes_the_pool_context(
     monkeypatch.setattr(phases, "last_wellness_day", lambda _conn, _athlete: TODAY)
 
     outcome = await run_sync_in_worker_thread(
-        execution.execute_job, JOB_ID, {"api_key": "k", "athlete_id": "i1"}
+        execution.execute_job, JOB_ID, CREDENTIALS
     )
 
     assert outcome.status == "success"
@@ -183,7 +188,7 @@ async def test_executor_rolls_back_before_recording_a_failure(
     monkeypatch.setattr(phases, "incremental_window", _boom)
 
     outcome = await run_sync_in_worker_thread(
-        execution.execute_job, JOB_ID, {"api_key": "k", "athlete_id": "i1"}
+        execution.execute_job, JOB_ID, CREDENTIALS
     )
 
     assert outcome.status == "failed"
@@ -210,11 +215,7 @@ async def test_refetch_reports_a_single_activity_failure(
     """A failed FIT download has to surface as an error, not a silent zero."""
     from infrastructure.integrations.intervals.sync import StreamSyncError, StreamSyncResult
 
-    class _NullConnection:
-        def rollback(self) -> None:
-            return None
-
-    monkeypatch.setattr(execution, "get_sync_pool", lambda: _SyncPool(_NullConnection()))
+    monkeypatch.setattr(execution, "get_sync_pool", lambda: _SyncPool(_FakeConn()))
     monkeypatch.setattr(execution, "IntervalsClient", _Client)
 
     async def _failing_streams(*_args: object, **_kwargs: object) -> StreamSyncResult:

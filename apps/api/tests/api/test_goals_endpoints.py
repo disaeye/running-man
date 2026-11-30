@@ -16,6 +16,7 @@ Covers:
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
@@ -103,11 +104,18 @@ async def test_get_goal() -> None:
 
 @pytest.mark.no_db
 async def test_delete_goal() -> None:
-    """DELETE /goals/{id} on an existing goal → 204."""
-    repo = _FakeRepo(delete_result=True)
-    _use_repo(repo)
+    """DELETE /goals/{id} on an existing goal → 204.
 
-    response = await _delete(f"/api/v1/goals/{uuid4()}")
+    The endpoint delegates to the atomic termination use case: the goal leaves
+    the list and the plan it owns leaves with it, in one transaction.
+    """
+    _use_repo(_FakeRepo())
+
+    with patch(
+        "presentation.api.goals.remove_goal", new_callable=AsyncMock
+    ) as mock_remove:
+        mock_remove.return_value = _termination(found=True)
+        response = await _delete(f"/api/v1/goals/{uuid4()}")
 
     assert response.status_code == 204
     assert response.content == b""
@@ -178,9 +186,13 @@ async def test_get_goal_not_found() -> None:
 @pytest.mark.no_db
 async def test_delete_goal_not_found() -> None:
     """DELETE /goals/{id} on a non-existent goal → 404."""
-    _use_repo(_FakeRepo(delete_result=False))
+    _use_repo(_FakeRepo())
 
-    response = await _delete(f"/api/v1/goals/{uuid4()}")
+    with patch(
+        "presentation.api.goals.remove_goal", new_callable=AsyncMock
+    ) as mock_remove:
+        mock_remove.return_value = _termination(found=False)
+        response = await _delete(f"/api/v1/goals/{uuid4()}")
 
     assert response.status_code == 404
     assert "not found" in response.json()["detail"].lower()
@@ -257,6 +269,15 @@ def _goal(goal_id: str | UUID) -> dict[str, object]:
         "created_at": _NOW,
         "updated_at": _NOW,
     }
+
+
+def _termination(found: bool) -> SimpleNamespace:
+    """The outcome shape the termination use case returns."""
+    return SimpleNamespace(
+        found=found,
+        withdrawn_sessions=2,
+        cancelled_adjustments=1,
+    )
 
 
 def _use_repo(repo: _FakeRepo) -> None:

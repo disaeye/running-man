@@ -31,9 +31,9 @@ def test_activity_summary_upsert_populates_provenance_flags(
             """
             SELECT has_gps, has_hr, has_power, has_cadence
             FROM activity_summary
-            WHERE athlete_id = %s AND activity_id = %s
+            WHERE athlete_id = %s AND external_id = %s
             """,
-            (ATHLETE_ID, "provenance-1"),
+            (ATHLETE_ID, "app:provenance-1"),
         )
         row = cur.fetchone()
 

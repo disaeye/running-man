@@ -1,4 +1,4 @@
-# pyright: reportArgumentType=false, reportMissingTypeStubs=false, reportMissingImports=false, reportUnusedCallResult=false, reportUnannotatedClassAttribute=false, reportOptionalSubscript=false, reportAny=false
+# pyright: reportArgumentType=false, reportMissingTypeStubs=false, reportMissingImports=false, reportUnusedCallResult=false, reportOptionalSubscript=false
 
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
@@ -154,9 +154,12 @@ def _seed_athlete(conn: psycopg.Connection) -> None:
     seed_athlete(conn, ATHLETE_ID, "edge@example.com")
 
 
-def _activity_day(conn: psycopg.Connection, activity_id: str) -> date:
+def _activity_day(conn: psycopg.Connection, upstream_id: str) -> date:
+    # Provider activities carry a stable local id; the upstream id lives in external_id.
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT start_time::date FROM activity_summary WHERE activity_id = %s", (activity_id,)
+            "SELECT start_time::date FROM activity_summary "
+            "WHERE athlete_id = %s AND external_id = %s",
+            (ATHLETE_ID, f"app:{upstream_id}"),
         )
         return cur.fetchone()[0]

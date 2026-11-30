@@ -157,7 +157,8 @@ async def test_incremental_inserts_activities(
     assert count.activity_stats.total_processed == 20
     assert count.stream_result.inserted == 0
     assert len(rows) == 20
-    assert rows[0][:3] == ("i156878360", "app:i156878360", "run")
+    assert rows[0][0] != "i156878360"
+    assert rows[0][1:3] == ("app:i156878360", "run")
     assert rows[0][3:] == (16010.0, 5601)
 
 
@@ -192,7 +193,7 @@ async def test_dedup_keeps_row_count_stable(
 
 
 @pytest.mark.asyncio
-async def test_cross_source_dedup_updates_existing_activity(db_conn: psycopg.Connection) -> None:
+async def test_matching_hash_does_not_merge_distinct_provider_records(db_conn: psycopg.Connection) -> None:
     ensure_activity_summary(db_conn)
     insert_athlete(db_conn)
     intervals_activity = {
@@ -212,7 +213,7 @@ async def test_cross_source_dedup_updates_existing_activity(db_conn: psycopg.Con
         first = execute_upsert(cur, sync._activity_params(TEST_ATHLETE_ID, intervals_activity))
         second = execute_upsert(cur, sync._activity_params(TEST_ATHLETE_ID, strava_activity))
         cur.execute(
-            "SELECT count(*), max(activity_id), max(external_id) "
+            "SELECT count(*), count(DISTINCT activity_id), count(DISTINCT source_hash) "
             "FROM activity_summary WHERE athlete_id = %s",
             (TEST_ATHLETE_ID,),
         )
@@ -220,7 +221,5 @@ async def test_cross_source_dedup_updates_existing_activity(db_conn: psycopg.Con
 
     assert row is not None
     assert first is False
-    assert second is True
-    assert row[0] == 1
-    assert row[1] in ("strava:12345678", b"strava:12345678")
-    assert row[2] in ("app:strava:12345678", b"app:strava:12345678")
+    assert second is False
+    assert row == (2, 2, 1)

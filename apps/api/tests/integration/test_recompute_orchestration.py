@@ -59,13 +59,13 @@ async def test_orchestration_removes_activity_facts_after_activity_delete() -> N
     assert facts.fact_hash != before.fact_hash
     with psycopg.connect(TEST_DSN) as conn, conn.cursor() as cur:
         cur.execute(
-            "SELECT count(*) FROM derived_metric_facts WHERE athlete_id = %s "
+            "SELECT count(*) FROM current_derived_metric_facts WHERE athlete_id = %s "
             "AND subject_type = 'activity'",
             (ATHLETE_ID,),
         )
         assert cur.fetchone()[0] == 0
         cur.execute(
-            "SELECT count(*) FROM derived_metric_facts WHERE athlete_id = %s "
+            "SELECT count(*) FROM current_derived_metric_facts WHERE athlete_id = %s "
             "AND subject_type = 'day' AND metric_key IN "
             "('daily_tss', 'ctl', 'atl', 'tsb', 'acwr')",
             (ATHLETE_ID,),

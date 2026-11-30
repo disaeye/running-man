@@ -1,11 +1,14 @@
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import cast
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
+from application.strength import session_changes
 from infrastructure.auth.models import Athlete
 from main import app
 from presentation.api.strength_dependencies import get_strength_repo
@@ -45,8 +48,13 @@ async def test_list_strength_activities_includes_empty_and_logged_workouts() -> 
 
 
 @pytest.mark.no_db
-async def test_strength_workout_set_flow() -> None:
+async def test_strength_workout_set_flow(monkeypatch: pytest.MonkeyPatch) -> None:
     _use_repo(FakeStrengthRepo())
+    pool = MagicMock()
+    pool.connection.return_value = nullcontext(object())
+    monkeypatch.setattr(session_changes, "open_pool", AsyncMock())
+    monkeypatch.setattr(session_changes, "get_pool", lambda: pool)
+    monkeypatch.setattr(session_changes, "record_invalidation", AsyncMock(return_value=1))
 
     workout = await _post("/api/v1/strength/workouts", {"date": "2026-06-22"})
     exercise = await _post(
@@ -157,7 +165,9 @@ class FakeStrengthRepo:
     async def get_exercise(self, exercise_id: int) -> dict[str, object] | None:
         return _exercise(exercise_id)
 
-    async def create_workout(self, athlete_id: UUID, day: date, name: str | None) -> str:
+    async def create_workout(
+        self, athlete_id: UUID, day: date, name: str | None, *, conn: object = None
+    ) -> str:
         assert athlete_id == ATHLETE.id
         assert day.isoformat() == "2026-06-22"
         assert name is None

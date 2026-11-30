@@ -19,6 +19,7 @@ from tests.integration.plan_generation_helpers import (
     count_future_phases,
     delete_athlete,
     phase_name_count,
+    phase_retired,
     phase_row,
     race_row,
     seed_athlete,
@@ -210,7 +211,9 @@ def _assert_replacement_state(
     assert phase_row(conn, athlete_id, goal_id, "current-phase") == (
         today - timedelta(days=7), today - timedelta(days=1),
     )
-    assert phase_row(conn, athlete_id, goal_id, "future-phase") is None
+    # 未来阶段退出计划，但不被删：里程碑可能还指着它。
+    assert phase_retired(conn, athlete_id, goal_id, "future-phase") is True
+    assert phase_row(conn, athlete_id, goal_id, "future-phase") is not None
     assert phase_row(conn, athlete_id, other_goal_id, "other-goal") == (
         today - timedelta(days=2), today + timedelta(days=12),
     )

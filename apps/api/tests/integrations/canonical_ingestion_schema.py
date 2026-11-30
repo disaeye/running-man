@@ -18,11 +18,8 @@ def ensure_failure_schema(db_conn: psycopg.Connection, athlete_id: UUID) -> None
             cur.execute(statement)
         cur.execute(
             "INSERT INTO user_integrations (athlete_id, source, settings) "
-            "VALUES (%s, 'strava', '{\"primary_activity_source\": \"true\"}'::jsonb)",
+            "VALUES (%s, 'fit', '{\"primary_activity_source\": \"true\"}'::jsonb)",
             (athlete_id,),
-        )
-        cur.execute(
-            "CREATE INDEX idx_as_source_hash ON activity_summary (athlete_id, source_hash)"
         )
 
 
@@ -30,43 +27,10 @@ _DROP_TABLES = (
     "integration_sync_errors",
     "source_records",
     "integration_sync_runs",
-    "activity_summary",
     "user_integrations",
 )
 
 _CREATE_TABLES = (
-    """
-    CREATE TABLE activity_summary (
-        activity_id TEXT NOT NULL,
-        athlete_id UUID NOT NULL,
-        start_time TIMESTAMPTZ NOT NULL,
-        sport TEXT NOT NULL,
-        distance_m DOUBLE PRECISION,
-        duration_s INTEGER,
-        avg_hr SMALLINT,
-        max_hr SMALLINT,
-        avg_power SMALLINT,
-        source_weighted_power_w DOUBLE PRECISION,
-        icu_ctl DOUBLE PRECISION,
-        source_training_load DOUBLE PRECISION,
-        avg_cadence DOUBLE PRECISION,
-        avg_speed DOUBLE PRECISION,
-        elevation_gain_m DOUBLE PRECISION,
-        calories INTEGER,
-        device_name TEXT,
-        external_id TEXT,
-        source TEXT,
-        file_type TEXT,
-        raw_data JSONB,
-        source_hash VARCHAR(64),
-        has_gps BOOLEAN DEFAULT FALSE,
-        has_hr BOOLEAN DEFAULT FALSE,
-        has_power BOOLEAN DEFAULT FALSE,
-        has_cadence BOOLEAN DEFAULT FALSE,
-        summary_polyline TEXT,
-        PRIMARY KEY (activity_id, start_time)
-    )
-    """,
     """
     CREATE TABLE user_integrations (
         athlete_id UUID NOT NULL,

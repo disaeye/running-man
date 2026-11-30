@@ -3,11 +3,13 @@
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
+from application.athletes.changes import HealthChange
 from infrastructure.auth.models import Athlete
 from main import app
 from presentation.api.weight import get_weight_repo
@@ -56,17 +58,22 @@ async def test_list_weight_empty() -> None:
 
 @pytest.mark.no_db
 async def test_upsert_weight() -> None:
+    """The write and the note about what it invalidates are one use case."""
     repo = FakeWeightRepo(entries=[])
     _use_repo(repo)
 
-    response = await _post("/api/v1/weight", {"date": "2026-06-22", "weight_kg": 75.5})
+    with patch(
+        "presentation.api.weight.record_weight",
+        new_callable=AsyncMock,
+        return_value=HealthChange(row=_entry(date(2026, 6, 22), 75.5), generation=1),
+    ) as record:
+        response = await _post("/api/v1/weight", {"date": "2026-06-22", "weight_kg": 75.5})
+
     assert response.status_code == 201
     payload = response.json()
     assert payload["date"] == "2026-06-22"
     assert payload["weight_kg"] == 75.5
-
-    # Verify it was stored
-    assert len(repo.entries) == 1
+    record.assert_awaited_once_with(ATHLETE.id, date(2026, 6, 22), 75.5, repo)
 
 
 @pytest.mark.no_db
@@ -74,12 +81,15 @@ async def test_upsert_weight_updates_existing() -> None:
     repo = FakeWeightRepo(entries=[_entry(date(2026, 6, 22), 75.0)])
     _use_repo(repo)
 
-    response = await _post("/api/v1/weight", {"date": "2026-06-22", "weight_kg": 74.0})
+    with patch(
+        "presentation.api.weight.record_weight",
+        new_callable=AsyncMock,
+        return_value=HealthChange(row=_entry(date(2026, 6, 22), 74.0), generation=1),
+    ):
+        response = await _post("/api/v1/weight", {"date": "2026-06-22", "weight_kg": 74.0})
+
     assert response.status_code == 201
     assert response.json()["weight_kg"] == 74.0
-
-    # Should still be only one entry
-    assert len(repo.entries) == 1
 
 
 @pytest.mark.no_db
@@ -87,16 +97,29 @@ async def test_delete_weight() -> None:
     repo = FakeWeightRepo(entries=[_entry(date(2026, 6, 22), 75.0)])
     _use_repo(repo)
 
-    response = await _delete("/api/v1/weight/2026-06-22")
+    with patch(
+        "presentation.api.weight.clear_weight",
+        new_callable=AsyncMock,
+        return_value=HealthChange(row={"deleted": True}, generation=1),
+    ) as clear:
+        response = await _delete("/api/v1/weight/2026-06-22")
+
     assert response.status_code == 200
     assert response.json() == {"status": "deleted"}
+    clear.assert_awaited_once_with(ATHLETE.id, date(2026, 6, 22), repo)
 
 
 @pytest.mark.no_db
 async def test_delete_weight_not_found() -> None:
     _use_repo(FakeWeightRepo(entries=[]))
 
-    response = await _delete("/api/v1/weight/2026-06-22")
+    with patch(
+        "presentation.api.weight.clear_weight",
+        new_callable=AsyncMock,
+        return_value=HealthChange(row=None, generation=0),
+    ):
+        response = await _delete("/api/v1/weight/2026-06-22")
+
     assert response.status_code == 404
     assert "not found" in response.text
 

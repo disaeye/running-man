@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from psycopg.rows import DictRow
 
 from application.load import pmc_facts
 from application.load.pmc_facts import ALGORITHM_VERSION, recompute_pmc_facts
@@ -96,7 +97,7 @@ async def test_mid_run_failure_preserves_previous_current_facts(
     insert_pmc_facts = pmc_facts._insert_pmc_facts
 
     async def fail_after_partial_insert(
-        conn: psycopg.AsyncConnection,
+        conn: psycopg.AsyncConnection[DictRow],
         athlete_id: UUID,
         run_id: UUID,
         facts: tuple[pmc_facts.PmcMetricFact, ...],
@@ -161,9 +162,6 @@ def _seed_activity_tss(db_conn: psycopg.Connection, daily_tss: dict[date, float]
                     athlete_id, subject_type, subject_key, metric_key, unit, value,
                     effective_at, algorithm_version, computation_run_id, method, confidence
                 ) VALUES (%s, 'activity', %s, 'tss', 'points', %s, %s, %s, %s, 'test_tss', 1.0)
-                ON CONFLICT (
-                    athlete_id, subject_type, subject_key, metric_key, effective_at, algorithm_version
-                ) DO UPDATE SET value = EXCLUDED.value, computation_run_id = EXCLUDED.computation_run_id
                 """,
                 (ATHLETE_ID, activity_id, tss, effective_at, ALGORITHM_VERSION, run_id),
             )
@@ -181,7 +179,9 @@ def _insert_activity_run(cur: psycopg.Cursor, day: date) -> UUID:
         """,
         (ATHLETE_ID, ALGORITHM_VERSION, _hex_fingerprint(day)),
     )
-    return cur.fetchone()[0]
+    row = cur.fetchone()
+    assert row is not None
+    return cast(UUID, row[0])
 
 
 def _hex_fingerprint(day: date) -> str:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from typing import cast
 from uuid import UUID
 
 import psycopg
@@ -19,6 +20,7 @@ from infrastructure.integrations.intervals.sync_helpers import (
     fit_sample_metrics,
 )
 from infrastructure.parsing.models import FitSample
+from infrastructure.repositories.activity import ActivitySyncStats
 from infrastructure.repositories.activity_sql import _summary_params, compute_source_hash
 from infrastructure.repositories.activity_streams import bulk_insert
 from tests.integrations.canonical_ingestion_schema import ensure_failure_schema
@@ -28,7 +30,7 @@ ATHLETE_ID = UUID("00000000-0000-0000-0000-000000001010")
 
 class InvalidIntervalsClient:
     async def get_activities(
-        self, _athlete_id: int | str, _oldest: str, _newest: str
+        self, athlete_id: int | str, oldest: str, newest: str
     ) -> list[dict[str, object]]:
         return [
             {
@@ -117,7 +119,7 @@ def test_stream_write_rejects_invalid_range_before_insert() -> None:
 
     with pytest.raises(IngestionError, match="outside legal range"):
         bulk_insert(
-            ExplodingConnection(),
+            cast(psycopg.Connection, ExplodingConnection()),
             str(ATHLETE_ID),
             "activity-1",
             [
@@ -142,7 +144,9 @@ async def test_invalid_intervals_record_persists_sync_error_not_fact_row(
 
     with db_conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM activity_summary WHERE athlete_id = %s", (ATHLETE_ID,))
-        fact_count = cur.fetchone()[0]
+        count_row = cur.fetchone()
+        assert count_row is not None
+        fact_count = count_row[0]
         cur.execute("SELECT source, status FROM source_records WHERE athlete_id = %s", (ATHLETE_ID,))
         source_record = cur.fetchone()
         cur.execute(
@@ -153,12 +157,13 @@ async def test_invalid_intervals_record_persists_sync_error_not_fact_row(
 
     assert stats.upserted == 0
     assert fact_count == 0
+    assert source_record is not None and error_row is not None
     assert _row_text(source_record) == ("intervals_icu", "rejected")
     assert _row_text(error_row) == ("intervals_icu", "activity", "unknown_sport")
 
 
 @pytest.mark.asyncio
-async def test_secondary_source_duplicate_is_quarantined(db_conn: psycopg.Connection) -> None:
+async def test_secondary_source_duplicate_is_retained_with_a_hint(db_conn: psycopg.Connection) -> None:
     ensure_failure_schema(db_conn, ATHLETE_ID)
     start_time = "2026-07-15T10:00:00Z"
     source_hash = compute_source_hash(str(ATHLETE_ID), start_time, 5140.0)
@@ -168,7 +173,7 @@ async def test_secondary_source_duplicate_is_quarantined(db_conn: psycopg.Connec
             """
             INSERT INTO activity_summary (
                 activity_id, athlete_id, start_time, sport, distance_m, source, source_hash
-            ) VALUES ('strava:primary', %s, %s, 'run', 5140, 'strava', %s)
+            ) VALUES ('fit:primary', %s, %s, 'run', 5140, 'fit', %s)
             """,
             (ATHLETE_ID, start_time, source_hash),
         )
@@ -177,22 +182,26 @@ async def test_secondary_source_duplicate_is_quarantined(db_conn: psycopg.Connec
 
     with db_conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM activity_summary WHERE athlete_id = %s", (ATHLETE_ID,))
-        fact_count = cur.fetchone()[0]
+        count_row = cur.fetchone()
+        assert count_row is not None
+        fact_count = count_row[0]
         cur.execute(
             "SELECT error_code FROM integration_sync_errors WHERE athlete_id = %s",
             (ATHLETE_ID,),
         )
-        error_code = cur.fetchone()[0]
+        error_row = cur.fetchone()
+        assert error_row is not None
+        error_code = error_row[0]
 
-    assert stats.upserted == 0
-    assert fact_count == 1
+    assert stats.upserted == 1
+    assert fact_count == 2
     assert _text(error_code) == "secondary_source_duplicate"
 
 
-async def async_duplicate_sync(db_conn: psycopg.Connection) -> tuple[object, object]:
+async def async_duplicate_sync(db_conn: psycopg.Connection) -> tuple[ActivitySyncStats, object]:
     class DuplicateIntervalsClient:
         async def get_activities(
-            self, _athlete_id: int | str, _oldest: str, _newest: str
+            self, athlete_id: int | str, oldest: str, newest: str
         ) -> list[dict[str, object]]:
             return [
                 {

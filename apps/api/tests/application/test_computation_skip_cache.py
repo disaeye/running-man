@@ -1,78 +1,137 @@
-"""The skip cache must not outlive the rows it guards.
+"""Only the complete, current publication may suppress a recompute."""
 
-Clearing imported data removes derived rows; re-importing the same activities
-leaves the input fingerprint identical. Trusting the stored success run then
-skipped the rebuild entirely, so the athlete ended up with no load facts at all
-while every run table said "success".
-"""
-
-from __future__ import annotations
-
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
+import pytest_asyncio
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
 
-from application.computation.runs import ComputationRunRepository, ComputationRunSpec
+from application.computation import service
+from application.load.recompute import recompute_activity_load_facts
+from infrastructure.db.pool import get_pool
+from infrastructure.repositories.metric_publication import publish_metric_results
+from infrastructure.repositories.thresholds import ThresholdRepo
 
-pytestmark = pytest.mark.no_db
-
-
-class _Cursor:
-    def __init__(self, row: dict[str, object] | None) -> None:
-        self._row = row
-
-    async def __aenter__(self) -> _Cursor:
-        return self
-
-    async def __aexit__(self, *exc: object) -> None:
-        return None
-
-    async def execute(self, _query: object, _params: object = None) -> None:
-        return None
-
-    async def fetchone(self) -> dict[str, object] | None:
-        return self._row
+pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]
+START = datetime(2026, 7, 15, 12, tzinfo=UTC)
 
 
-class _Conn:
-    """Answers the run lookup, then the product check, in order."""
-
-    def __init__(self, run_row: dict[str, object] | None, product_row: dict[str, object]) -> None:
-        self._rows = [run_row, product_row]
-
-    def cursor(self) -> _Cursor:
-        return _Cursor(self._rows.pop(0) if self._rows else None)
-
-
-def _spec() -> ComputationRunSpec:
-    return ComputationRunSpec(
-        athlete_id=uuid4(),
-        computation_kind="activity_load",
-        algorithm_version="1",
-        input_fingerprint="abc",
-        trigger="sync",
-    )
-
-
-@pytest.mark.asyncio
-async def test_a_successful_run_with_its_products_still_present_is_reused() -> None:
-    run_id = UUID("00000000-0000-0000-0000-0000000000aa")
-    conn = _Conn({"id": run_id, "rows_affected": 12}, {"present": True})
-
-    assert await ComputationRunRepository().successful_run_id(conn, _spec()) == run_id  # type: ignore[arg-type]
+@pytest_asyncio.fixture(loop_scope="session")
+async def owner() -> AsyncIterator[UUID]:
+    athlete = uuid4()
+    async with get_pool().connection() as conn:
+        await conn.execute(
+            "INSERT INTO athletes (id, email, password_hash, timezone) "
+            "VALUES (%s, %s, 'hash', 'UTC')",
+            (athlete, f"publish-{athlete}@example.test"),
+        )
+        for key in ("first", "second"):
+            await conn.execute(
+                "INSERT INTO activity_summary (athlete_id, activity_id, start_time, sport, "
+                "duration_s, avg_hr) VALUES (%s, %s, %s, 'run', 3600, 165)",
+                (athlete, f"{key}-{athlete}", START),
+            )
+        await ThresholdRepo().upsert(athlete, START.date(), {"lthr": 170}, conn=conn)
+    try:
+        yield athlete
+    finally:
+        async with get_pool().connection() as conn:
+            await conn.execute("DELETE FROM athletes WHERE id = %s", (athlete,))
 
 
-@pytest.mark.asyncio
-async def test_a_successful_run_whose_products_are_gone_is_not_reused() -> None:
-    run_id = UUID("00000000-0000-0000-0000-0000000000aa")
-    conn = _Conn({"id": run_id, "rows_affected": 12}, {"present": False})
+async def _published(owner: UUID) -> UUID:
+    async with get_pool().connection() as conn:
+        row = await (await conn.execute(
+            "SELECT computation_run_id FROM published_metric_results "
+            "WHERE athlete_id = %s AND computation_kind = 'activity_load'", (owner,)
+        )).fetchone()
+    assert row is not None
+    return UUID(str(row["computation_run_id"]))
 
-    assert await ComputationRunRepository().successful_run_id(conn, _spec()) is None  # type: ignore[arg-type]
+
+async def _current(owner: UUID) -> list[DictRow]:
+    async with get_pool().connection() as conn:
+        cur = await conn.execute(
+            "SELECT subject_key, value, computation_run_id FROM current_activity_facts "
+            "WHERE athlete_id = %s ORDER BY subject_key", (owner,)
+        )
+        return list(await cur.fetchall())
 
 
-@pytest.mark.asyncio
-async def test_a_run_that_wrote_nothing_is_reused_without_a_product_check() -> None:
-    run_id = UUID("00000000-0000-0000-0000-0000000000aa")
-    conn = _Conn({"id": run_id, "rows_affected": 0}, {"present": False})
+async def _set_ratings(owner: UUID, hr: int | None) -> None:
+    async with get_pool().connection() as conn:
+        await conn.execute("UPDATE activity_summary SET avg_hr = %s WHERE athlete_id = %s", (hr, owner))
 
-    assert await ComputationRunRepository().successful_run_id(conn, _spec()) == run_id  # type: ignore[arg-type]
+
+async def test_same_input_can_publish_again_after_an_empty_result(owner: UUID) -> None:
+    a = await recompute_activity_load_facts(owner)
+    before = await _current(owner)
+    assert len(before) == a.rows_affected == 2
+    await _set_ratings(owner, None)
+    b = await recompute_activity_load_facts(owner)
+    assert b.status == "success" and b.rows_affected == 0
+    assert await _published(owner) == b.computation_run_id
+    assert await _current(owner) == []
+    assert (await recompute_activity_load_facts(owner)).status == "skipped"
+
+    await _set_ratings(owner, 165)
+    restored = await recompute_activity_load_facts(owner)
+    assert restored.status == "success" and restored.computation_run_id != a.computation_run_id
+    assert await _published(owner) == restored.computation_run_id
+    after = await _current(owner)
+    assert [(r["subject_key"], r["value"]) for r in after] == [
+        (r["subject_key"], r["value"]) for r in before
+    ]
+    assert (await recompute_activity_load_facts(owner)).status == "skipped"
+
+
+async def test_timezone_change_and_missing_published_row_prevent_skip(owner: UUID) -> None:
+    first = await recompute_activity_load_facts(owner)
+    async with get_pool().connection() as conn:
+        await conn.execute("UPDATE athletes SET timezone = 'Asia/Shanghai' WHERE id = %s", (owner,))
+    second = await recompute_activity_load_facts(owner)
+    assert second.status == "success" and second.computation_run_id != first.computation_run_id
+    async with get_pool().connection() as conn:
+        await conn.execute(
+            "DELETE FROM derived_metric_facts WHERE computation_run_id = %s AND subject_key = %s",
+            (second.computation_run_id, f"first-{owner}"),
+        )
+    repaired = await recompute_activity_load_facts(owner)
+    assert repaired.status == "success" and repaired.rows_affected == 2
+    assert await _published(owner) == repaired.computation_run_id
+
+
+async def test_publish_failure_keeps_current_results_and_same_input_can_retry(
+    owner: UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = await recompute_activity_load_facts(owner)
+    before = await _current(owner)
+    await _set_ratings(owner, 175)
+
+    async def fail_after_switch(conn: AsyncConnection[DictRow], run_id: UUID) -> None:
+        assert await _current(owner) == before
+        await publish_metric_results(conn, run_id)
+        # Even after the writer changes the pointer, other readers still see A.
+        assert await _published(owner) == first.computation_run_id
+        assert await _current(owner) == before
+        raise RuntimeError("publish interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service, "publish_metric_results", fail_after_switch)
+        with pytest.raises(RuntimeError, match="publish interrupted"):
+            await recompute_activity_load_facts(owner)
+    assert await _published(owner) == first.computation_run_id
+    assert await _current(owner) == before
+    async with get_pool().connection() as conn:
+        row = await (await conn.execute(
+            "SELECT count(*) AS n FROM computation_runs r "
+            "WHERE r.athlete_id = %s AND r.status = 'failed' AND NOT EXISTS ("
+            "SELECT 1 FROM derived_metric_facts f WHERE f.computation_run_id = r.id)", (owner,)
+        )).fetchone()
+        assert row is not None and row["n"] == 1
+    retry = await recompute_activity_load_facts(owner)
+    assert retry.status == "success" and await _published(owner) == retry.computation_run_id
+    assert (await _current(owner))[0]["value"] != before[0]["value"]

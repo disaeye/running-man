@@ -162,11 +162,6 @@ _SCHEMA_SQL = (
     )
     """,
     """
-    CREATE UNIQUE INDEX IF NOT EXISTS uq_computation_runs_success_fingerprint
-    ON computation_runs (athlete_id, computation_kind, algorithm_version, input_fingerprint)
-    WHERE status = 'success'
-    """,
-    """
     CREATE TABLE IF NOT EXISTS metric_definitions (
         metric_key TEXT PRIMARY KEY,
         unit TEXT NOT NULL,
@@ -200,15 +195,7 @@ _SCHEMA_SQL = (
         UNIQUE (athlete_id, subject_type, subject_key, metric_key, effective_at, algorithm_version)
     )
     """,
-    """
-    CREATE OR REPLACE VIEW current_derived_metric_facts AS
-    SELECT DISTINCT ON (f.athlete_id, f.subject_type, f.subject_key, f.metric_key) f.*
-    FROM derived_metric_facts AS f
-    JOIN computation_runs AS r ON r.id = f.computation_run_id
-    WHERE r.status = 'success'
-    ORDER BY f.athlete_id, f.subject_type, f.subject_key, f.metric_key,
-             f.effective_at DESC, f.computed_at DESC, f.id DESC
-    """,
+    # The canonical current-result view is installed by Alembic.
     """
     CREATE OR REPLACE VIEW current_activity_facts AS
     SELECT * FROM current_derived_metric_facts WHERE subject_type = 'activity'

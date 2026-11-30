@@ -17,6 +17,7 @@ from uuid import UUID
 
 import psycopg
 import pytest
+from psycopg import sql
 
 from conftest import TEST_DSN
 from infrastructure.auth.settings import settings
@@ -52,9 +53,11 @@ def _flag(activity_id: str, column: str, value: bool) -> None:
     assert column in {"deleted_at", "ignored_at"}
     with psycopg.connect(TEST_DSN) as conn, conn.cursor() as cur:
         cur.execute(
-            f"UPDATE activity_summary SET {column} = "
-            f"{'now()' if value else 'NULL'} "
-            "WHERE athlete_id = %s AND activity_id = %s",
+            sql.SQL("UPDATE activity_summary SET {column} = {value} "
+                    "WHERE athlete_id = %s AND activity_id = %s").format(
+                column=sql.Identifier(column),
+                value=sql.SQL("now()") if value else sql.SQL("NULL"),
+            ),
             (ATHLETE_ID, activity_id),
         )
 
@@ -62,13 +65,18 @@ def _flag(activity_id: str, column: str, value: bool) -> None:
 def _count_in_view() -> int:
     with psycopg.connect(TEST_DSN) as conn, conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM activity_compute WHERE athlete_id = %s", (ATHLETE_ID,))
-        return int(cur.fetchone()[0])
+        return _count(cur.fetchone())
 
 
 def _count_in_table() -> int:
     with psycopg.connect(TEST_DSN) as conn, conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM activity_summary WHERE athlete_id = %s", (ATHLETE_ID,))
-        return int(cur.fetchone()[0])
+        return _count(cur.fetchone())
+
+
+def _count(row: tuple[int, ...] | None) -> int:
+    assert row is not None
+    return int(row[0])
 
 
 def _reset() -> None:
@@ -184,7 +192,7 @@ class TestUpsertPreservesTheFlags:
     """A re-sync must not silently undo the athlete's choice.
 
     Both flags are absent from the upsert's ``DO UPDATE SET`` list, so a
-    re-import of the same activity (same source_hash) updates its measurements
+    re-import of the same activity (same provider ID) updates its measurements
     without touching either flag. This is the difference between "ignore this"
     being a decision and being a suggestion.
     """
@@ -204,14 +212,14 @@ class TestUpsertPreservesTheFlags:
             execute_upsert(cur, params)
             cur.execute(
                 "UPDATE activity_summary SET ignored_at = now() "
-                "WHERE athlete_id = %s AND activity_id = %s",
-                (ATHLETE_ID, "resync"),
+                "WHERE athlete_id = %s AND external_id = %s",
+                (ATHLETE_ID, "app:resync"),
             )
             execute_upsert(cur, params)
             cur.execute(
                 "SELECT ignored_at, duration_s FROM activity_summary "
-                "WHERE athlete_id = %s AND activity_id = %s",
-                (ATHLETE_ID, "resync"),
+                "WHERE athlete_id = %s AND external_id = %s",
+                (ATHLETE_ID, "app:resync"),
             )
             row = cur.fetchone()
 

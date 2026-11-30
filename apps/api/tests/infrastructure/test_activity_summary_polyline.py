@@ -30,9 +30,9 @@ def test_activity_summary_polyline_roundtrip(
             """
             SELECT summary_polyline
             FROM activity_summary
-            WHERE athlete_id = %s AND activity_id = %s
+            WHERE athlete_id = %s AND external_id = %s
             """,
-            (ATHLETE_ID, "polyline-test-1"),
+            (ATHLETE_ID, "app:polyline-test-1"),
         )
         row = cur.fetchone()
 
@@ -58,9 +58,9 @@ def test_activity_summary_polyline_null_by_default(
             """
             SELECT summary_polyline
             FROM activity_summary
-            WHERE athlete_id = %s AND activity_id = %s
+            WHERE athlete_id = %s AND external_id = %s
             """,
-            (ATHLETE_ID, "polyline-test-2"),
+            (ATHLETE_ID, "app:polyline-test-2"),
         )
         row = cur.fetchone()
 

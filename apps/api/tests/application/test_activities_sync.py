@@ -148,13 +148,13 @@ async def test_missing_ciphertext_is_noop(monkeypatch: pytest.MonkeyPatch) -> No
     assert recorder.created == []
 
 
-async def test_a_running_job_makes_the_webhook_delivery_a_noop(
+async def test_a_running_job_leaves_the_webhook_delivery_pending(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A second upload event must not stack a concurrent sync.
+    """A second upload event must not stack a concurrent sync, nor be consumed.
 
-    The partial unique index rejects the insert; the delivery is then a
-    deliberate no-op because the running job already covers the activity.
+    The partial unique index rejects the insert; the error reaches the webhook
+    delivery, which stays claimable until the running job has finished.
     """
     _repo, recorder = _patch_io(
         monkeypatch,
@@ -162,7 +162,8 @@ async def test_a_running_job_makes_the_webhook_delivery_a_noop(
         create_error=psycopg.errors.UniqueViolation("one active job per source"),
     )
 
-    await activities_sync.sync_activities_incremental(ATHLETE_STR, "act-7")
+    with pytest.raises(activities_sync.SyncBusyError):
+        await activities_sync.sync_activities_incremental(ATHLETE_STR, "act-7")
 
     assert recorder.ran == []
 
