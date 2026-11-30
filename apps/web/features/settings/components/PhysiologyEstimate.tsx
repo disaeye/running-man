@@ -188,8 +188,8 @@ export function PhysiologyEstimate({
             )}
             <p className="text-caption1 text-text-muted">
               {usable.length === 0
-                ? "三项估算数据尚不充分，继续训练并保持同步。"
-                : "采用后数值填进下面的表单，确认无误再保存。"}
+                ? "数据不足，暂无法估算"
+                : "采用后点击底部「保存」生效"}
             </p>
           </div>
         </div>
@@ -207,14 +207,14 @@ export function PhysiologyEstimate({
                 <span className="text-caption1 font-medium text-text-secondary">{row.label}</span>
                 <div className="col-span-2 min-w-0 sm:col-span-1">
                   {row.nextText == null ? (
-                    <p className="text-caption1 text-text-muted">暂无同步健康记录，同步后再试</p>
+                    <p className="text-caption1 text-text-muted">暂无同步健康记录</p>
                   ) : (
                     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-caption1">
                       <span className="tabular-nums text-text-muted">{row.currentText}</span>
                       <span aria-hidden="true" className="text-text-muted">→</span>
                       <span className="font-medium tabular-nums text-text-primary">{row.nextText}</span>
                       <span className="text-text-muted">同步于 {row.day}</span>
-                      {!row.differs && <span className="text-text-muted">· 已与表单一致</span>}
+                      {!row.differs && <span className="text-text-muted">· 已一致</span>}
                     </p>
                   )}
                 </div>
@@ -238,10 +238,10 @@ export function PhysiologyEstimate({
             )}
             <p className="text-caption1 text-text-muted">
               {applicableSync.length > 0
-                ? "采用后数值填进下面的表单，确认无误再保存。"
+                ? "采用后点击底部「保存」生效"
                 : syncedRows.every((r) => r.nextValue == null)
-                  ? "暂无同步健康记录，完成一次同步或导入后再读取。"
-                  : "当前表单已与最新同步读数一致。"}
+                  ? "暂无同步健康记录"
+                  : "已与最新同步读数一致"}
             </p>
           </div>
         </div>

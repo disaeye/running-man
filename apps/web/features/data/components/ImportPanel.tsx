@@ -130,7 +130,6 @@ export function ImportPanel({ onUploaded }: { readonly onUploaded?: (summary: Up
     <Card>
       <div className="flex flex-col gap-4">
         <h2 className="text-callout font-semibold text-text-primary">导入</h2>
-        <p className="text-caption1 text-text-secondary">支持 FIT、TCX、GPX 格式，单文件最大 50MB</p>
 
         {/* Dropzone */}
         <div
@@ -149,9 +148,9 @@ export function ImportPanel({ onUploaded }: { readonly onUploaded?: (summary: Up
         >
           <UploadCloudIcon />
           <span className="text-subheadline font-medium text-text-primary">
-            {uploading ? (uploadProgress ?? "上传中…") : "拖拽文件到此处，或点击选择"}
+            {uploading ? (uploadProgress ?? "上传中…") : "拖拽或点击选择文件"}
           </span>
-          <span className="text-caption1 text-text-muted">FIT / TCX / GPX</span>
+          <span className="text-caption1 text-text-muted">FIT / TCX / GPX · 最大 50MB</span>
           <input
             ref={fileInputRef}
             type="file"

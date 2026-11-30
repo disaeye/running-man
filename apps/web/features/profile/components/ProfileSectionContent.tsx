@@ -130,7 +130,7 @@ export function ProfileSectionContent({
 
       {section === "account" ? (
         <>
-          <PageCard title="外观主题" subtitle="默认柔和浅色画布，支持切换夜间模式或跟随系统">
+          <PageCard title="外观主题">
             <ThemeModeSelector />
           </PageCard>
           {profile ? (

@@ -67,9 +67,9 @@ export function ProfileSidebarCard({
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between gap-2 border-t border-border-dark pt-2.5 text-caption1 text-on-dark-soft">
-          <span>Intervals.icu</span>
-          <Badge dot variant={connected ? "success" : "dark"}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-dark pt-2.5 text-caption1 text-on-dark-soft">
+          <span className="shrink-0 whitespace-nowrap">Intervals.icu</span>
+          <Badge dot variant={connected ? "success" : "dark"} className="shrink-0 whitespace-nowrap">
             {connected ? `已连接 · ${lastSyncText}` : "未连接"}
           </Badge>
         </div>

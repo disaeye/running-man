@@ -51,7 +51,7 @@ function DisconnectConfirmBody({
   return (
     <div className="flex flex-col gap-4 text-caption1">
           <p className="text-text-secondary leading-relaxed">
-            断开连接后，系统将停止自动同步。请选择如何处理当前已导入的活动、时序流与健康数据。
+            断开后停止同步，请选择已导入数据的处理方式：
           </p>
 
           <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-sunken/60 p-3">
@@ -68,7 +68,7 @@ function DisconnectConfirmBody({
                   仅断开连接（推荐）
                 </span>
                 <span className="text-caption1 text-text-muted block mt-0.5">
-                  保留已导入的全部历史活动与图表，仅解除授权。后续重新连接无需重新导入。
+                  保留历史数据，仅解除授权
                 </span>
               </div>
             </label>
@@ -86,7 +86,7 @@ function DisconnectConfirmBody({
                   断开并清空该来源全部数据
                 </span>
                 <span className="text-caption1 text-text-muted block mt-0.5">
-                  物理删除所有来自 Intervals.icu 的活动摘要、时序流与健康日志，并更新相关训练统计。
+                  永久删除所有来自 Intervals.icu 的活动与健康记录
                 </span>
               </div>
             </label>

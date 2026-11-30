@@ -223,13 +223,13 @@ export function SettingsTrainingParams({ profile, onSaved }: Props) {
         onChange={patch}
         restingNote={
           readings.restingHr
-            ? `最近同步于 ${readings.restingHr.day}（${Math.round(readings.restingHr.value)} bpm）`
-            : "暂无同步静息心率；手动填写后保存生效"
+            ? `同步于 ${readings.restingHr.day}（${Math.round(readings.restingHr.value)} bpm）`
+            : "暂无同步静息心率"
         }
         weightNote={
           readings.weight
-            ? `最近记录于 ${readings.weight.day}（修改并保存将更新今日体重）`
-            : "暂无同步体重；填写后保存将记录今日体重（kg）"
+            ? `记录于 ${readings.weight.day}（保存更新今日体重）`
+            : "填写后保存为今日体重（kg）"
         }
       />
 
@@ -244,12 +244,12 @@ export function SettingsTrainingParams({ profile, onSaved }: Props) {
         </Button>
         {saved && !dirty && (
           <span className="action-result text-subheadline text-success" role="status">
-            已保存，区间已按新数值重算
+            已保存，区间已重算
           </span>
         )}
         {dirty && !saving && (
           <span className="action-result text-caption1 font-medium text-warn">
-            有未保存的改动，点击「保存」后生效
+            有未保存的改动
           </span>
         )}
         {saveError && (

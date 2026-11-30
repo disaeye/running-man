@@ -51,10 +51,7 @@ export function ExportSection() {
   return (
     <Card>
       <div className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-foreground">活动与课表数据导出</h2>
-        <p className="text-xs text-muted-foreground">
-          支持将历史训练活动导出为标准 CSV 表格，或导出 ZWO 训练课表文件
-        </p>
+        <h2 className="text-sm font-semibold text-foreground">导出</h2>
         {/* CSV Export */}
         <div className="flex flex-col gap-3 rounded-md border border-border-subtle bg-surface-base p-4">
           <h3 className="text-subheadline font-medium text-text-primary">活动数据 (CSV)</h3>

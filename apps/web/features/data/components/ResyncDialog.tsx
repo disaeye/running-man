@@ -30,7 +30,7 @@ export function ResyncDialog({ open, onClose, onConfirm, isBusy = false }: Resyn
         </DialogHeader>
         <div className="flex flex-col gap-4 text-caption1">
           <p className="text-text-secondary leading-relaxed">
-            将清空 Intervals.icu 已导入的活动、数据流与健康记录，然后从账号最早的活动开始，按自然月重新拉取全部历史。手动上传的活动不受影响，期间无法发起其他同步任务。
+            清空 Intervals.icu 已同步的活动、流数据与健康记录并重新全量拉取。手动上传的活动不受影响。
           </p>
           <div className="flex justify-end gap-3">
             <Button variant="secondary" onClick={onClose} disabled={isBusy}>

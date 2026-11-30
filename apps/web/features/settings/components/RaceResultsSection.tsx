@@ -49,7 +49,7 @@ export function RaceResultsSection({ defaultOpen = false }: { readonly defaultOp
     : error !== null
       ? "读取失败，展开重试"
       : data.length === 0
-        ? "还没有比赛成绩 · 登记后计算大众选手等级"
+        ? "暂无比赛成绩"
         : `共 ${data.length} 条 · 最近 ${latest ? `${latest.event_name} ${formatRaceTime(latest.time_s)}` : ""}`;
 
   return (
@@ -101,7 +101,7 @@ export function RaceResultsSection({ defaultOpen = false }: { readonly defaultOp
         <div className="space-y-1">
           <p className="text-body text-text-primary">还没有比赛成绩</p>
           <p className="text-caption1 text-text-muted">
-            登记一次真实比赛成绩后才能计算大众选手等级与年龄分级
+            登记比赛成绩后计算跑者等级
           </p>
         </div>
       )}

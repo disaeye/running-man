@@ -87,11 +87,10 @@ export function SettingsPreferences({ profile, onSaved }: Props) {
         <div className="space-y-2 border-b border-border-subtle pb-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-subheadline font-medium text-text-secondary">界面外观</span>
-            <span className="text-caption1 text-text-muted">快捷键 Alt+T 快速切换</span>
+            <span className="text-caption1 text-text-muted">Alt+T</span>
           </div>
           <ThemeModeSelector />
         </div>
-        <p className="text-caption1 text-text-muted">设置跑步训练计划的基础偏好，保存后同步用于计划生成</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <label className="flex flex-col gap-1.5">
           <span className="text-subheadline font-medium text-text-secondary">主要偏好运动</span>
@@ -113,7 +112,6 @@ export function SettingsPreferences({ profile, onSaved }: Props) {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-caption1 text-text-muted">默认在图表与日历中优先展示该运动类型</span>
         </label>
 
         <div className="flex flex-col gap-1.5">
@@ -121,7 +119,6 @@ export function SettingsPreferences({ profile, onSaved }: Props) {
           <p className="flex min-h-[44px] items-center rounded-lg border border-border-subtle bg-surface-subtle/50 px-3 text-subheadline text-text-secondary">
             公制（公里 km · 公斤 kg · 配速 min/km）
           </p>
-          <span className="text-caption1 text-text-muted">当前统一使用公制单位展示</span>
         </div>
 
         <label className="flex flex-col gap-1.5">
@@ -141,7 +138,7 @@ export function SettingsPreferences({ profile, onSaved }: Props) {
               }}
               className="w-24"
             />
-            <span className="text-caption1 text-text-muted">建议范围：2～6 天</span>
+            <span className="text-caption1 text-text-muted">建议 2–6 天</span>
           </div>
         </label>
 
@@ -163,7 +160,6 @@ export function SettingsPreferences({ profile, onSaved }: Props) {
               }}
               className="w-24"
             />
-            <span className="text-caption1 text-text-muted">超过此时长时提示训练时间较长</span>
           </div>
         </label>
       </div>
@@ -176,8 +172,8 @@ export function SettingsPreferences({ profile, onSaved }: Props) {
 
       <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
         <div className="text-caption1 text-text-muted">
-          {saved && !hasChanges && <span className="text-success font-medium">✓ 偏好设置已保存</span>}
-          {hasChanges && !saving && <span className="text-warn font-medium">有未保存的改动，点击「保存偏好」后生效</span>}
+          {saved && !hasChanges && <span className="text-success font-medium">✓ 已保存</span>}
+          {hasChanges && !saving && <span className="text-warn font-medium">有未保存的改动</span>}
         </div>
         <Button onClick={handleSave} disabled={saving || !hasChanges} className={hasChanges && !saving ? "ring-2 ring-accent/40" : undefined}>
           {saving ? "保存中…" : "保存偏好"}

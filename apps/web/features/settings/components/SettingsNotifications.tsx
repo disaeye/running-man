@@ -51,22 +51,22 @@ const TOGGLES: {
   {
     key: "today_reminder",
     label: "每日训练建议推送",
-    description: "每天早上根据昨夜睡眠和近期健康记录生成当日课目建议",
+    description: "按昨夜睡眠与健康数据生成",
   },
   {
     key: "recovery_risk_alert",
     label: "恢复指标提醒",
-    description: "当 HRV 或静息心率出现明显变化时发送提醒",
+    description: "HRV 或静息心率明显波动时提醒",
   },
   {
     key: "sync_failure_alert",
     label: "第三方数据同步异常告警",
-    description: "当 Intervals.icu 鉴权失效、接口超时或解析中断时提醒处理",
+    description: "Intervals.icu 鉴权失效或同步中断时提醒",
   },
   {
     key: "plan_deviation_alert",
     label: "训练计划执行偏差提醒",
-    description: "当实际跑量或强度与设定的目标区间发生明显偏离时提供调优指引",
+    description: "跑量或强度明显偏离计划时提醒",
   },
 ];
 
@@ -116,13 +116,9 @@ export function SettingsNotifications({ profile, onSaved }: SettingsNotification
   return (
     <DisclosureCard
       title="通知与预警偏好"
-      summary={`已开启 ${enabledCount}/${TOGGLES.length} 项提醒 · 点击展开逐项调整`}
+      summary={`已开启 ${enabledCount}/${TOGGLES.length} 项`}
     >
       <div className="space-y-5">
-        <p className="text-caption1 text-text-muted">
-          定制系统关键事件提醒，配置会实时同步并在所有终端生效
-        </p>
-
       <div className="space-y-3">
         {TOGGLES.map((t) => (
           <ToggleItem
@@ -143,8 +139,8 @@ export function SettingsNotifications({ profile, onSaved }: SettingsNotification
 
       <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
         <div className="text-caption1 text-text-muted">
-          {saved && !hasChanges && <span className="text-success font-medium">✓ 通知设置已更新</span>}
-          {hasChanges && !saving && <span className="text-warn font-medium">有未保存的改动，点击「保存通知偏好」后生效</span>}
+          {saved && !hasChanges && <span className="text-success font-medium">✓ 已更新</span>}
+          {hasChanges && !saving && <span className="text-warn font-medium">有未保存的改动</span>}
         </div>
         <Button onClick={handleSave} disabled={saving || !hasChanges} className={hasChanges && !saving ? "ring-2 ring-accent/40" : undefined}>
           {saving ? "保存中…" : "保存通知偏好"}

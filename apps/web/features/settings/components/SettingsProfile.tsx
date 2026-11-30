@@ -71,7 +71,6 @@ export function SettingsProfile({ profile, onSaved }: Props) {
     <Card padding="md" className="space-y-6">
       <div>
         <h2 className="text-caption1 font-semibold text-text-secondary">基本信息</h2>
-        <p className="mt-0.5 text-caption1 text-text-muted">管理您的运动员称呼与系统时区</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -112,7 +111,7 @@ export function SettingsProfile({ profile, onSaved }: Props) {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-caption1 text-text-muted">用于按天划分训练日志与生理指标统计周期</span>
+          <span className="text-caption1 text-text-muted">用于判定跨午夜活动的日期归属</span>
         </label>
       </div>
 
@@ -124,8 +123,8 @@ export function SettingsProfile({ profile, onSaved }: Props) {
 
       <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
         <div className="text-caption1 text-text-muted">
-          {saved && !hasChanges && <span className="text-success font-medium">✓ 个人信息已更新</span>}
-          {hasChanges && !saving && <span className="text-warn font-medium">有未保存的改动，点击「保存修改」后生效</span>}
+          {saved && !hasChanges && <span className="text-success font-medium">✓ 已保存</span>}
+          {hasChanges && !saving && <span className="text-warn font-medium">有未保存的改动</span>}
         </div>
         <Button onClick={handleSave} disabled={saving || !hasChanges} className={hasChanges && !saving ? "ring-2 ring-accent/40" : undefined}>
           {saving ? "保存中…" : "保存修改"}

@@ -202,7 +202,7 @@ export function SyncStatusOverview({
               已覆盖 {coverage.firstActivityDate} 至 {coverage.lastActivityDate}（{coverage.activityCount} 条活动）
             </div>
           ) : (
-            <div>首次同步默认拉近 30 天，更早记录可在下方「导入历史」按月回填</div>
+            <div>首次同步拉取近 30 天，更早数据用「导入历史」</div>
           )}
         </div>
       </div>
@@ -254,8 +254,8 @@ export function SyncStatusOverview({
           ) : (
             <span className="text-caption1 text-text-muted">
               {integrations.intervals_icu?.status === "connected"
-                ? "在下方数据源卡片发起同步"
-                : "连接后可自动或手动同步"}
+                ? "可在下方发起同步"
+                : "连接后可同步"}
             </span>
           )}
         </div>

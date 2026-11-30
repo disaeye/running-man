@@ -114,7 +114,7 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
     : loadError
       ? "读取失败，展开重试"
       : shoes.length === 0
-        ? "尚未记录跑鞋 · 跑量按已关联跑步计算"
+        ? "未登记跑鞋"
         : `${activeShoes.length} 双在役${topShoe ? ` · 主用 ${topShoe.name} (${(topShoe.mileage_m / 1000).toFixed(0)} km)` : ""}${alertCount > 0 ? ` · ${alertCount} 双建议更换` : ""}`;
 
   return (
@@ -139,7 +139,6 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
       }
     >
       <div className="space-y-4">
-        <p className="text-caption1 text-text-muted">记录鞋款与累计跑量；跑量按已关联的跑步活动计算。</p>
       {loading ? <p className="text-caption1 text-text-muted">正在读取跑鞋…</p> : loadError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-error/30 bg-error/5 p-3 text-error">
           <p className="text-caption1">{loadError}</p>
@@ -157,7 +156,9 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
                   {shoe.retirement_alert && !shoe.retired_at ? <Badge variant="warning">建议更换</Badge> : null}
                   {shoe.retired_at ? <Badge variant="neutral">已退役</Badge> : null}
                 </div>
-                <p className="text-caption1 text-text-muted">{[shoe.brand, shoe.model].filter(Boolean).join(" · ") || "未填写品牌与型号"}</p>
+                {shoe.brand || shoe.model ? (
+                  <p className="text-caption1 text-text-muted">{[shoe.brand, shoe.model].filter(Boolean).join(" · ")}</p>
+                ) : null}
                 <p className="font-mono tabular-nums text-caption1 text-text-secondary">
                   {(shoe.mileage_m / 1000).toFixed(1)} / {RETIREMENT_KM} km · {shoe.total_activities} 次 · 最近 {lastUsedLabel(shoe.last_used_at)}
                 </p>
