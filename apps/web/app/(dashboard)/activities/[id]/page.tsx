@@ -131,11 +131,14 @@ export default function ActivityDetailPage() {
       </div>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetContent
+          side="bottom"
+          className="sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2"
+        >
           <SheetHeader className="border-b border-border-subtle">
             <SheetTitle className="text-body font-semibold">活动诊断与管理</SheetTitle>
           </SheetHeader>
-          <div className="p-4">
+          <div className="p-4 pb-6">
             <DataAvailabilityCard
               rows={[
                 { label: "GPS 轨迹", ok: availability.hasGps },

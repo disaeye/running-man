@@ -52,6 +52,7 @@ export function ActivityStreamCharts({
             ) : null}
           </div>
           <TimeAxis domain={domain} hoverTimeSec={hoverTimeSec} />
+          <p className="text-right text-caption1 text-text-muted">按活动记录的有效训练时长展示</p>
         </>
       ) : (
         <p className="text-sm text-muted-foreground">本次活动没有配速或心率运动流记录</p>

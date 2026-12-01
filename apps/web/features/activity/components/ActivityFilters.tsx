@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { FilterBar } from "@shared/ui/FilterBar";
 import { Button } from "@shared/ui/button";
+import { Input } from "@shared/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@shared/ui/dialog";
 import { isProductSport } from "@shared/config/sport-config";
 import type { ActivitySummary } from "@shared/types/activity";
@@ -93,7 +94,7 @@ export function ActivityFilters({ filters, onChange, onReset, activities, sports
       <FilterBar
         left={
           <div className="flex w-full items-center gap-2 md:w-auto md:flex-1">
-            <input
+            <Input
               type="search"
               aria-label="搜索训练名称"
               placeholder="搜索名称…"
@@ -106,7 +107,7 @@ export function ActivityFilters({ filters, onChange, onReset, activities, sports
                 setSearchText(e.currentTarget.value);
               }}
               onChange={(e) => setSearchText(e.target.value)}
-              className="focus-ring min-h-11 min-w-0 flex-1 rounded-lg border border-border-default bg-surface-overlay/50 px-3 py-1.5 text-subheadline text-text-primary md:min-h-10 md:max-w-56"
+              className="flex-1 bg-surface-overlay/50 md:h-10 md:max-w-56"
             />
             <button
               type="button"

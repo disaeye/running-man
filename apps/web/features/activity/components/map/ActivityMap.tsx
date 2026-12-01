@@ -79,7 +79,7 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row" data-testid="gps-map">
-      <div className="relative min-w-0 flex-1 overflow-clip rounded-2xl border border-border-subtle bg-secondary/20">
+      <div className="relative min-w-0 flex-1 overflow-clip rounded-2xl border border-border-subtle bg-gps-map-bg">
         <div
           ref={ref}
           role="button"
@@ -92,7 +92,7 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
               playback.toggle();
             }
           }}
-          className="relative block h-[220px] w-full cursor-pointer sm:h-[300px]"
+          className="focus-ring relative block h-[220px] w-full cursor-pointer rounded-2xl sm:h-[300px]"
         >
           {view ? (
             <>

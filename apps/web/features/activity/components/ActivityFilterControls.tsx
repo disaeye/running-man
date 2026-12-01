@@ -37,7 +37,7 @@ interface ActivityFilterControlsProps {
 }
 
 const selectCls =
-  "focus-ring min-h-11 w-full rounded-lg border border-border-default bg-surface-overlay/50 px-3 py-1.5 text-subheadline text-text-primary hover:bg-surface-overlay md:min-h-10 md:w-auto";
+  "focus-ring min-h-11 w-full rounded-lg border border-border-default bg-surface-overlay/50 px-3 py-1.5 text-base text-text-primary hover:bg-surface-overlay md:min-h-10 md:w-auto md:text-subheadline";
 
 /** 筛选控件集合：桌面端内联展开，移动端收拢到 FilterSheet，避免重复控件冲突。 */
 export function ActivityFilterControls({

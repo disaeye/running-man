@@ -22,6 +22,8 @@ export function buildStreamGeometry(points: readonly TimePoint[], domain: TimeDo
   const baseline = invertY ? STREAM_PAD_Y : STREAM_VIEW_H - STREAM_PAD_Y;
   return {
     visiblePoints,
+    min,
+    max,
     line,
     area: `${line} L ${toX(visiblePoints[visiblePoints.length - 1]!.timeSec).toFixed(1)} ${baseline} L ${toX(visiblePoints[0]!.timeSec).toFixed(1)} ${baseline} Z`,
     toX,

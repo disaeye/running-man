@@ -34,7 +34,12 @@ interface SessionClassificationPanelProps {
 }
 
 function normalizePaceCopy(line: string): string {
-  return line.replace(/(\d+):(\d{2})\/km/g, (_, min, sec) => `${min}'${sec}"/km`);
+  const withPace = line.replace(/(\d+):(\d{2})\/km/g, (_, min, sec) => `${min}'${sec}"/km`);
+  const cleaned = withPace
+    .replace(/[；;]\s*(?:工作配速波动|恢复\/工作时长|证据等级|置信度)[^；;]*/g, "")
+    .replace(/[；;]\s*$/u, "")
+    .trim();
+  return cleaned || withPace;
 }
 
 export function SessionClassificationPanel({
@@ -78,7 +83,7 @@ export function SessionClassificationPanel({
               <p className="text-caption1 text-text-muted">来源活动名称：{originalName}</p>
             ) : null}
             <div
-              className="flex flex-wrap gap-1.5 font-mono text-caption1 text-text-secondary"
+              className="num flex flex-wrap gap-1.5 text-caption1 tabular-nums text-text-secondary"
               data-testid="session-quality-metrics"
             >
               {qualityMetrics(item).map((text) => (

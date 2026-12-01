@@ -187,7 +187,7 @@ export function GpsTrack({ streams, hoverTimeSec = null }: GpsTrackProps) {
         <span className="flex items-center gap-1 text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-destructive" /> 终点
         </span>
-        <span className="num font-mono text-muted-foreground/80">
+        <span className="num text-muted-foreground/80">
           {coords.length} 点
         </span>
       </div>

@@ -72,14 +72,14 @@ export function RouteOverlay({ samples, px, width, height, headIdx, hoverIdx }: 
       {/* 每公里刻度 */}
       {kmMarks.map((mark) => (
         <g key={mark.km}>
-          <circle cx={mark.x} cy={mark.y} r="7" fill="var(--color-background)" fillOpacity="0.75" />
+          <circle cx={mark.x} cy={mark.y} r="9" fill="var(--color-background)" fillOpacity="0.88" stroke="var(--color-border-subtle)" strokeWidth="1" />
           <text
             x={mark.x}
-            y={mark.y + 2.6}
+            y={mark.y + 3.8}
             textAnchor="middle"
-            fontSize="8.5"
+            fontSize="11"
             fontWeight="600"
-            fill="var(--color-text-secondary)"
+            fill="var(--color-text-primary)"
             className="num"
           >
             {mark.km}

@@ -84,8 +84,8 @@ export function StreamMiniChart(props: StreamMiniChartProps) {
   return (
     <div className="space-y-1" data-testid={testId}>
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1"><Header title={title} unit={unit} value={hoverValue ?? geometry.average} prefix={hoverValue != null ? "" : "均 "} formatValue={formatValue} /></div>
-        {hoverTimeSec != null ? <button type="button" aria-label={`关闭${title}选定读数`} onClick={() => onHoverTime(null, "selection")} className="min-h-11 min-w-11 text-caption1 text-text-secondary">关闭</button> : null}
+        <div className="min-w-0 flex-1"><Header title={title} unit={unit} value={hoverValue ?? geometry.average} prefix={hoverValue != null ? "" : "移动均 "} formatValue={formatValue} /></div>
+        {hoverTimeSec != null ? <button type="button" aria-label={`关闭${title}选定读数`} onClick={() => onHoverTime(null, "selection")} className="focus-ring min-h-11 min-w-11 rounded-md px-2 text-caption1 text-text-secondary lg:min-h-9">关闭</button> : null}
       </div>
       <div
         className={`relative h-[76px] w-full touch-pan-y overflow-hidden border-t border-border-subtle ${hoverPoint ? "cursor-crosshair" : ""}`}
@@ -95,6 +95,12 @@ export function StreamMiniChart(props: StreamMiniChartProps) {
         onPointerCancel={() => { gesture.current = null; }}
         onPointerLeave={(event) => { if (event.pointerType !== "touch" && inputSource.current === "mouse") { inputSource.current = null; onHoverTime(null, "mouse"); } }}
       >
+        <span aria-hidden="true" className="num pointer-events-none absolute top-1 left-1 z-10 rounded-xs bg-surface-card/80 px-1 text-caption2 text-text-muted">
+          {formatValue(invertY ? geometry.min : geometry.max)}
+        </span>
+        <span aria-hidden="true" className="num pointer-events-none absolute bottom-1 left-1 z-10 rounded-xs bg-surface-card/80 px-1 text-caption2 text-text-muted">
+          {formatValue(invertY ? geometry.max : geometry.min)}
+        </span>
         <svg viewBox={`0 0 ${STREAM_VIEW_W} ${STREAM_VIEW_H}`} className="h-full w-full" preserveAspectRatio="none">
           <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={0.18} /><stop offset="100%" stopColor={color} stopOpacity={0} /></linearGradient></defs>
           <path d={geometry.area} fill={`url(#${gradientId})`} />

@@ -24,10 +24,12 @@ export function StrengthSessionMetrics({
 
   return (
     <Card padding="none" data-testid="strength-session-metrics">
-      <div className="border-b border-border-subtle px-4 py-3">
+      <div className="border-b border-border-subtle px-4 py-3 sm:px-5">
         <h2 className="text-subheadline font-semibold text-text-primary">本次训练摘要</h2>
       </div>
-      <StatStrip items={items} columns={4} bordered={false} />
+      <div className="p-4 sm:p-5">
+        <StatStrip items={items} columns={4} compact bordered={false} />
+      </div>
     </Card>
   );
 }

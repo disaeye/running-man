@@ -4,7 +4,7 @@
  * 线是行级的：数据行之间靠 `divide-y` 的发丝线，表头下沿一条，没有哪个单元格
  * 自己画 `border-b`。内边距也只在行上声明一次，单元格只负责左右对齐。
  *
- * 数值单元走等宽数字（`font-mono tabular-nums`），一列数字上下对得齐；单位退到
+ * 数值单元走比例等宽数字（`num tabular-nums`），一列数字上下对得齐；单位退到
  * 12px 的 `text-text-muted` 跟在数值后面，不和读数挤在同一个字号里。
  */
 
@@ -23,10 +23,10 @@ interface SplitValueProps {
 /** 一个数值单元：值不带上色，颜色由所在单元格决定；也不许在值和单位之间折行。 */
 export function SplitValue({ value, unit }: SplitValueProps) {
   return (
-    <span className="whitespace-nowrap font-mono text-body tabular-nums">
+    <span className="num whitespace-nowrap text-body tabular-nums">
       {value}
       {unit != null && (
-        <span className="ml-1 font-sans text-caption1 text-text-muted">{unit}</span>
+        <span className="ml-1 text-caption1 text-text-muted">{unit}</span>
       )}
     </span>
   );
