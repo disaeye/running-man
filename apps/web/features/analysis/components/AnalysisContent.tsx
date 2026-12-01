@@ -22,11 +22,11 @@ const TABS: readonly { value: AnalysisTabId; label: string }[] = [
 ];
 
 const FOCUS_LABEL: Record<string, string> = {
-  aerobic: "有氧跑力 · VDOT",
-  endurance: "长距离耐力 · 保留率",
-  polarization: "强度极化 · 80/20",
-  strength: "力量均衡 · 14天动力链",
-  adherence: "计划执行 · 依从度",
+  aerobic: "有氧跑力",
+  endurance: "长距离耐力",
+  polarization: "强度极化",
+  strength: "力量均衡",
+  adherence: "计划执行",
 };
 
 const RANGE_OPTIONS: readonly { value: RangePreset; label: string }[] = [
