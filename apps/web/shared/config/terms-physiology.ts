@@ -91,11 +91,11 @@ export const TERMS_PHYSIOLOGY = {
     },
   },
   VDOT: {
-    label: "VDOT跑力 (VDOT)",
+    label: "VDOT 跑力",
     explanation: {
-      summary: "Jack Daniels 单数跑力指标，映射比赛成绩到 VO₂max。",
-      reference: "单位 ml/kg/min",
-      note: "Daniels 模型，行业标准。"
+      summary: "Jack Daniels 跑力指数，将比赛成绩与配速映射为统一的有氧能力标尺。",
+      reference: "常见跑者区间 30–85（无量纲跑力指数）",
+      note: "Daniels 跑力模型，行业标准。",
     },
   },
   LTHR_METHOD: {

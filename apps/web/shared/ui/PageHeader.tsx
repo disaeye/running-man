@@ -33,25 +33,34 @@ export function PageHeader({
   className = "",
 }: PageHeaderProps) {
   const hasControls = Boolean(inlineControl || action);
+  const compactRow = Boolean(!inlineControl && !back && action);
   const heading = (
-    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+    <div className={cn("flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5", compactRow && "flex-col sm:flex-row sm:items-baseline")}>
       <h1
         data-page-title
-        className="min-w-0 shrink-0 break-words text-title2 font-semibold leading-snug tracking-tight text-text-primary sm:text-display-sm"
+        className={cn(
+          "min-w-0 font-semibold leading-snug tracking-tight text-text-primary text-title2 sm:text-display-sm",
+          compactRow ? "max-w-full truncate" : "shrink-0 break-words",
+        )}
       >
         {title}
       </h1>
       {meta ? (
-        <span className="text-caption1 font-normal text-text-muted">{meta}</span>
+        <span className="num truncate text-caption1 font-normal text-text-muted">{meta}</span>
       ) : null}
     </div>
   );
 
   return (
     <header className={cn("space-y-2 border-b border-border-subtle pb-3", className)}>
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div
+        className={cn(
+          "flex gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+          compactRow ? "flex-row items-center justify-between" : "flex-col",
+        )}
+      >
         {back ? (
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={onBack}
@@ -66,12 +75,24 @@ export function PageHeader({
           heading
         )}
         {hasControls ? (
-          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-1 sm:flex-nowrap sm:justify-end">
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-2",
+              compactRow
+                ? "shrink-0 justify-end"
+                : "w-full flex-wrap justify-between sm:flex-1 sm:flex-nowrap sm:justify-end",
+            )}
+          >
             {inlineControl ? (
               <div className="w-full sm:mr-auto sm:w-auto">{inlineControl}</div>
             ) : null}
             {action ? (
-              <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap">
+              <div
+                className={cn(
+                  "flex items-center justify-end gap-2",
+                  compactRow ? "shrink-0" : "w-full flex-wrap sm:w-auto sm:flex-nowrap",
+                )}
+              >
                 {action}
               </div>
             ) : null}

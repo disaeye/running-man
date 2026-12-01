@@ -1,21 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
 /*
  * 移动端与中国弱网优先策略：中文正文直接命中系统原生字体（PingFang SC / HarmonyOS Sans SC / MiSans / Microsoft YaHei），
- * 避免动辄 1MB+ 的全量 CJK WebFont 拉取阻塞；仅加载轻量的西文与等宽数字字体。
+ * 避免动辄 1MB+ 的全量 CJK WebFont 拉取阻塞；仅加载轻量的西文比例字体，数值统一走比例字体 + tabular-nums。
  */
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-space-grotesk",
-  display: "optional",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
   display: "optional",
 });
 
@@ -91,7 +85,7 @@ export default function RootLayout({
     <html
       lang="zh-CN"
       suppressHydrationWarning
-      className={`h-full antialiased ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      className={`h-full antialiased ${spaceGrotesk.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />

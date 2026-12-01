@@ -63,7 +63,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex min-h-10 h-full min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1.5 text-subheadline font-medium whitespace-nowrap text-text-secondary transition-colors duration-fast group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-text-primary focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-surface-card data-[state=active]:font-semibold data-[state=active]:text-text-primary data-[state=active]:shadow-[var(--shadow-card)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "focus-ring relative inline-flex min-h-11 h-full min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1.5 text-subheadline font-medium whitespace-nowrap text-text-secondary transition-colors duration-fast group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-text-primary disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-surface-raised data-[state=active]:font-semibold data-[state=active]:text-text-primary data-[state=active]:shadow-[var(--shadow-card)] lg:min-h-10 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -78,7 +78,7 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+      className={cn("focus-ring flex-1 rounded-lg outline-none", className)}
       {...props}
     />
   );

@@ -118,7 +118,7 @@ export function PageCard({
                 {indicatorTone ? (
                   <span
                     aria-hidden="true"
-                    className={cn("h-3.5 w-1 shrink-0 rounded-full", INDICATOR_DOT[indicatorTone])}
+                    className={cn("size-2 shrink-0 rounded-full", INDICATOR_DOT[indicatorTone])}
                   />
                 ) : null}
                 <span>{title}</span>

@@ -125,9 +125,10 @@ export function StatStrip({
             <div className="mt-1.5 flex items-baseline">
               <span
                 className={cn(
-                  "num truncate font-semibold",
-                  isDark ? "text-on-dark" : "text-text-primary",
-                  compact ? "text-title3" : "text-title2 sm:text-metric-lg",
+                  "num truncate",
+                  missing
+                    ? cn("text-subheadline font-medium", isDark ? "text-on-dark-soft" : "text-text-muted")
+                    : cn("font-semibold", isDark ? "text-on-dark" : "text-text-primary", compact ? "text-title3" : "text-title2 sm:text-metric-lg"),
                 )}
               >
                 {missing ? NO_VALUE : item.value}

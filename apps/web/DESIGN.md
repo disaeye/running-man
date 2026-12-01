@@ -72,7 +72,7 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 | `--color-rail` | `oklch(0.990 0.003 270)` | `oklch(0.175 0.013 282)` | 桌面侧栏与移动底栏壳层底 |
 | `--color-surface-overlay` | `oklch(0.952 0.008 270)` | `oklch(0.238 0.016 282)` | 分段槽与次按钮底 |
 | `--color-surface-card` | `oklch(1 0 0)` | `oklch(0.205 0.015 282)` | 标准内容卡与激活滑块 |
-| `--color-surface-raised` | `oklch(1 0 0)` | `oklch(0.248 0.017 282)` | 浮层抽屉与弹出菜单 |
+| `--color-surface-raised` | `oklch(1 0 0)` | `oklch(0.285 0.018 282)` | 浮层抽屉与弹出菜单 |
 | `--color-surface-active` | `oklch(0.930 0.011 272)` | `oklch(0.275 0.018 282)` | 按下态与进度轨道底 |
 | `--color-surface-base` | `oklch(0.986 0.004 270)` | `oklch(0.188 0.014 282)` | 顶栏与基础容器底 |
 | `--color-surface-subtle` | `oklch(0.968 0.007 268)` | `oklch(0.222 0.016 282)` | 生理走廊微卡与表头底 |
@@ -167,7 +167,7 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 ## 5. 字阶、间距、圆角与阴影 Token
 
 ### 5.1 字体与字阶
-中文优先调用系统原生高质量无衬线字体（`PingFang SC` / `HarmonyOS Sans SC` / `MiSans` / `Hiragino Sans GB` / `Microsoft YaHei`，零额外 1 MB 中文网字包加载阻塞），拉丁正文搭配 `Space Grotesk`，全站数值与等宽配速挂载 `JetBrains Mono`（取消全局负字距避免数字粘连）。中文最小字体不低于 `12px`；11px 仅允许用于纯英文与数字刻度。
+中文优先调用系统原生高质量无衬线字体（`PingFang SC` / `HarmonyOS Sans SC` / `MiSans` / `Hiragino Sans GB` / `Microsoft YaHei`，零额外 1 MB 中文网字包加载阻塞），拉丁正文与全站数值统一使用 `Space Grotesk` + 系统无衬线字体并开启 `tabular-nums` 等宽对齐特性（告别编程等宽字体的点状零与宽句点，仅技术日志使用系统 `ui-monospace`）。移动端输入控件保持 `≥ 16px` 防止 iOS 聚焦缩放；中文最小字体不低于 `12px`，`11px` 仅允许用于纯英文与数字刻度。
 
 | Token | 值 | 行高 | 用途 |
 |---|---|---|---|

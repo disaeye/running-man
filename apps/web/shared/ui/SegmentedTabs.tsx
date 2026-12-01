@@ -34,6 +34,22 @@ export function SegmentedTabs<T extends string>({
     typeof opt === "string" ? { value: opt, label: opt } : opt,
   );
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") nextIdx = (index + 1) % entries.length;
+    else if (event.key === "ArrowLeft") nextIdx = (index - 1 + entries.length) % entries.length;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = entries.length - 1;
+    if (nextIdx == null) return;
+    event.preventDefault();
+    const targetEntry = entries[nextIdx];
+    if (!targetEntry) return;
+    onChange(targetEntry.value);
+    const parent = event.currentTarget.parentElement;
+    const buttons = parent?.querySelectorAll<HTMLButtonElement>("button");
+    buttons?.[nextIdx]?.focus();
+  };
+
   return (
     <div
       role={asTabs ? "tablist" : "group"}
@@ -44,7 +60,7 @@ export function SegmentedTabs<T extends string>({
         className,
       )}
     >
-      {entries.map((entry) => {
+      {entries.map((entry, idx) => {
         const selected = entry.value === value;
         return (
           <button
@@ -54,11 +70,12 @@ export function SegmentedTabs<T extends string>({
             aria-selected={asTabs ? selected : undefined}
             aria-pressed={!asTabs ? selected : undefined}
             onClick={() => onChange(entry.value)}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
               "tactile focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-subheadline whitespace-nowrap transition-colors lg:min-h-10 lg:min-w-10",
               fullWidth && "flex-1",
               selected
-                ? "bg-surface-card font-semibold text-text-primary shadow-[var(--shadow-card)]"
+                ? "bg-surface-raised font-semibold text-text-primary shadow-[var(--shadow-card)]"
                 : "font-medium text-text-secondary hover:text-text-primary",
             )}
           >

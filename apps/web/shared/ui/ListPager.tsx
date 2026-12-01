@@ -51,7 +51,7 @@ export function ListPager({
             <ChevronLeft />
           </Button>
           <span
-            className="min-w-[3.5rem] text-center font-mono text-caption1 tabular-nums text-text-secondary"
+            className="num min-w-[3.5rem] text-center text-caption1 tabular-nums text-text-secondary"
             data-testid="list-pager-position"
           >
             {safePage + 1}/{safeTotal}

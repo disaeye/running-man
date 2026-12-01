@@ -33,7 +33,7 @@ export function DateInput({
   return (
     <div
       className={cn(
-        "relative flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border-default bg-surface-card px-3 py-2 text-subheadline transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 hover:border-accent",
+        "relative flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border-default bg-surface-card px-3 py-2 text-base transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 hover:border-accent md:text-subheadline",
         className,
       )}
     >

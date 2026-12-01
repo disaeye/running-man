@@ -97,7 +97,12 @@ function DialogContent({
             mobileSheet && "pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6",
           )}
         >
-          <div className="flex flex-col gap-4">{children}</div>
+          <div className="flex flex-col gap-4">
+            {mobileSheet ? (
+              <span className="mx-auto -mt-2 -mb-1 block h-1 w-10 shrink-0 rounded-full bg-border-default sm:hidden" aria-hidden="true" />
+            ) : null}
+            {children}
+          </div>
         </div>
         {showCloseButton && (
           <DialogPrimitive.Close
@@ -117,7 +122,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 pr-10 text-center sm:text-left", className)}
+      className={cn("flex flex-col gap-2 pr-10 text-left", className)}
       {...props}
     />
   )

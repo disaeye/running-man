@@ -70,7 +70,7 @@ export function PaceInput({ value, onChange, id, "aria-label": ariaLabel }: Pace
           const clamped = raw === "" ? "" : String(Math.max(0, Math.min(99, Math.floor(Number(raw)))));
           commit(clamped, secText);
         }}
-        className="w-16 text-center font-mono tabular-nums"
+        className="num w-16 text-center tabular-nums"
       />
       <span className="text-subheadline text-text-muted" aria-hidden="true">:</span>
       <Input
@@ -86,7 +86,7 @@ export function PaceInput({ value, onChange, id, "aria-label": ariaLabel }: Pace
           const clamped = raw === "" ? "" : String(Math.max(0, Math.min(59, Math.floor(Number(raw)))));
           commit(minText, clamped);
         }}
-        className="w-16 text-center font-mono tabular-nums"
+        className="num w-16 text-center tabular-nums"
       />
     </div>
   );

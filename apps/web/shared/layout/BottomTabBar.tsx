@@ -27,7 +27,7 @@ export function BottomTabBar() {
       data-safe-area="bottom"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-rail/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm select-none lg:hidden"
     >
-      <div data-nav-row className="mx-auto grid h-14 max-w-lg grid-cols-4">
+      <div data-nav-row className="mx-auto grid h-16 max-w-lg grid-cols-4">
         {MOBILE_TAB_ENTRIES.map((entry) => {
           const active = activeId === entry.id;
           const Icon = entry.Icon;
@@ -38,7 +38,7 @@ export function BottomTabBar() {
               data-indicator-key={entry.id}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "focus-ring tactile relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-1 text-caption1 transition-colors select-none",
+                "focus-ring tactile relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 px-1 text-caption1 transition-colors select-none",
                 active
                   ? "font-semibold text-accent-strong"
                   : "font-medium text-text-muted hover:text-text-primary",
@@ -50,9 +50,9 @@ export function BottomTabBar() {
                   active ? "bg-tint-strain text-accent-strong" : "",
                 )}
               >
-                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <Icon className="size-5 shrink-0" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
               </span>
-              <span className="truncate leading-[1.4]">{entry.label}</span>
+              <span className="truncate leading-[1.3]">{entry.label}</span>
             </Link>
           );
         })}

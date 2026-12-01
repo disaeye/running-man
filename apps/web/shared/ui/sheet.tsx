@@ -79,6 +79,9 @@ function SheetContent({
             side === "bottom" && "pb-[env(safe-area-inset-bottom)]",
           )}
         >
+          {side === "bottom" ? (
+            <span className="mx-auto mt-2.5 -mb-2 block h-1 w-10 shrink-0 rounded-full bg-border-default" aria-hidden="true" />
+          ) : null}
           {children}
         </div>
         {showCloseButton && (

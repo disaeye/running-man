@@ -167,9 +167,10 @@ export function buildTelemetryOption({
     grid: { left: 8, right: 12, top: 12, bottom: 8, containLabel: true },
     tooltip: {
       trigger: "axis",
+      triggerOn: "mousemove|click",
       confine: true,
       enterable: false,
-      axisPointer: { type: "line" },
+      axisPointer: { type: "line", snap: true },
       backgroundColor: colors.surfaceRaised,
       borderColor: colors.borderDefault,
       borderWidth: 1,
@@ -187,8 +188,22 @@ export function buildTelemetryOption({
       type: "value",
       inverse: invertY,
       scale: yScale,
-      min: yMin,
-      max: yMax,
+      min:
+        yMin ??
+        (yScale
+          ? (v: { min: number; max: number }) => {
+              const pad = v.max > v.min ? (v.max - v.min) * 0.15 : Math.max(0.05, Math.abs(v.min) * 0.05);
+              return v.min - pad;
+            }
+          : undefined),
+      max:
+        yMax ??
+        (yScale
+          ? (v: { min: number; max: number }) => {
+              const pad = v.max > v.min ? (v.max - v.min) * 0.15 : Math.max(0.05, Math.abs(v.max) * 0.05);
+              return v.max + pad;
+            }
+          : undefined),
       splitLine: { lineStyle: { color: colors.borderSubtle, type: "dashed", opacity: 0.65 } },
       axisLabel: { color: colors.textMuted, fontSize: 11, formatter: formatYTick },
     },
