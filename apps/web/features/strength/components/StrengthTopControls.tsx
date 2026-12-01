@@ -83,9 +83,9 @@ export function StrengthTopControls({
                   onClick={() => onRpeChange(opt.value)}
                   aria-pressed={rpe === opt.value}
                   title={`RPE ${opt.value} ${opt.label}`}
-                  className={`focus-ring num flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-md px-1.5 text-caption1 transition-colors lg:min-h-10 lg:min-w-10 ${
+                    className={`focus-ring num flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-md px-1.5 text-caption1 transition-colors lg:min-h-10 lg:min-w-10 ${
                     rpe === opt.value
-                      ? "bg-surface-card font-semibold text-accent-strong shadow-[var(--shadow-card)]"
+                      ? "bg-surface-raised font-semibold text-accent-strong shadow-[var(--shadow-card)]"
                       : "text-text-secondary hover:bg-surface-active hover:text-text-primary"
                   }`}
                 >

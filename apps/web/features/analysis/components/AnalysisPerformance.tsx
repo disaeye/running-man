@@ -15,6 +15,8 @@ import { formatPace, useAbility } from "@features/today/hooks/useAbility";
 import { vdotFromThresholdPace } from "@features/today/lib/vdot-equivalence";
 import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";
 import { useActivities } from "@features/activity/hooks/useActivities";
+import { useSessionClassifications } from "@features/activity/hooks/useSessionClassifications";
+import { activityDisplayName } from "@features/activity/lib/activity-display-name";
 import { useCurrentReadings } from "@features/health/lib/physiology-display";
 import { getSportConfig } from "@shared/config/sport-config";
 import { activityDetailUrl } from "@shared/config/training-nav";
@@ -27,6 +29,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
   const { entries } = useThresholdHistory();
   const activitiesQuery = useActivities(from, to);
   const activities = activitiesQuery.data;
+  const { byActivityId } = useSessionClassifications();
   const vo2max = useCurrentReadings().vo2max;
   const physiology = useSWR("/athletes/me/physiology", {
     fetcher: () => callOrvalValidated((f) => physiologyApiV1AthletesMePhysiologyGet({}, f), Generated.PhysiologyResponse),
@@ -102,7 +105,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
     <div className="space-y-4" data-testid="analysis-performance">
       <Card padding="none">
         <div className="flex items-center gap-2 border-b border-border-subtle px-5 py-3.5 text-subheadline font-semibold text-text-primary">
-          <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-strain" />
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fill-strain" />
           <span>核心生理阈值与跑力基线</span>
         </div>
         <div className="p-4 sm:p-5">
@@ -122,7 +125,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
               lines={[
                 {
                   data: paces.map((entry) => entry.threshold_pace ?? null),
-                  colorKey: "tsb",
+                  colorKey: "atl",
                   area: true,
                   label: "阈值配速",
                   format: (v) => `${formatPaceFromSeconds(Math.round(v))}/km`,
@@ -173,7 +176,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
                 className="flex min-h-11 items-center justify-between gap-2 py-2.5 text-subheadline transition-colors hover:text-accent-strong"
               >
                 <span className="min-w-0 break-words font-medium text-text-primary">
-                  {activity.name?.trim() || getSportConfig(activity.sport).label}
+                  {activityDisplayName(activity, byActivityId.get(activity.activity_id))}
                   <span className="num ml-2 text-caption1 font-normal text-text-muted">{activity.start_time.slice(0, 10)}</span>
                 </span>
                 <span className="num flex shrink-0 items-center gap-1.5 text-text-secondary">

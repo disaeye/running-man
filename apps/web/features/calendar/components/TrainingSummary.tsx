@@ -2,6 +2,7 @@
 
 import { cn } from "@shared/lib/utils";
 import { PageCard } from "@shared/ui/Card";
+import { Button } from "@shared/ui/button";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import type { PeriodComparison, MetricKey, WeekDay } from "@features/calendar/lib/training-week";
 import { periodLabel } from "@features/calendar/lib/training-week";
@@ -64,13 +65,9 @@ export function TrainingPeriodSummary({
       }
       action={
         !comparison.hasPlan && onPlan ? (
-          <button
-            type="button"
-            onClick={onPlan}
-            className="tactile focus-ring inline-flex min-h-10 items-center rounded-lg px-2 text-subheadline font-medium text-accent-strong hover:bg-surface-overlay"
-          >
+          <Button type="button" variant="secondary" size="sm" onClick={onPlan}>
             {isCurrentPeriod ? `编排本${noun}` : `编排该${noun}`}
-          </button>
+          </Button>
         ) : undefined
       }
     >

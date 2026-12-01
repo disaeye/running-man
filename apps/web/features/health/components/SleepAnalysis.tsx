@@ -128,7 +128,7 @@ export function SleepAnalysis({ data, className = "" }: SleepAnalysisProps) {
     <Card padding="md" className={className}>
       <header className="mb-4 flex items-baseline justify-between">
         <h3 className="flex items-center gap-2 text-caption1 font-semibold text-text-secondary">
-          <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-sleep" />
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fill-sleep" />
           <span>睡眠分析</span>
         </h3>
         <span className="text-caption1 text-text-muted">目标 {SLEEP_TARGET_SECS / 3600}h / 夜</span>
@@ -153,10 +153,10 @@ export function SleepAnalysis({ data, className = "" }: SleepAnalysisProps) {
         <div className="flex flex-col gap-1">
           <span className="text-caption1 text-text-secondary">7日睡眠负债</span>
           <div className="flex flex-wrap items-baseline gap-1.5">
-            <span className="whitespace-nowrap font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">
+            <span className="num whitespace-nowrap text-title3 font-bold tabular-nums text-text-primary sm:text-title1">
               {stats.debtNights > 0 ? debtHours.toFixed(1) : NO_VALUE}
               {stats.debtNights > 0 ? (
-                <span className="ml-1 font-sans text-caption1 font-normal text-text-muted">h</span>
+                <span className="ml-1 text-caption1 font-normal text-text-muted">h</span>
               ) : null}
             </span>
             {stats.debtNights > 0 ? (
@@ -189,7 +189,7 @@ function SleepStat({ label, value, hint }: { label: string; value: string; hint?
   return (
     <div className="flex flex-col gap-1">
       <span className="text-caption1 text-text-secondary">{label}</span>
-      <span className="font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title1">{value}</span>
+      <span className="num text-title3 font-bold tabular-nums text-text-primary sm:text-title1">{value}</span>
       {hint ? <span className="text-caption1 text-text-muted">{hint}</span> : null}
     </div>
   );

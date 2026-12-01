@@ -141,11 +141,11 @@ export function TrainingMonthView({
               aria-label={label}
               onClick={() => onSelectDate(iso)}
               className={`tactile focus-ring relative flex min-h-14 flex-col justify-between rounded-lg border p-2 text-left transition-colors hover:bg-surface-overlay ${
-                inMonth ? "border-border-subtle bg-surface-card" : "border-border-subtle/50 bg-surface-overlay/40 opacity-50"
+                inMonth ? "border-border-subtle bg-surface-card" : "border-border-subtle/70 bg-surface-subtle/60"
               } ${iso === today ? "ring-1 ring-primary" : ""}`}
             >
               <div className="flex items-center justify-between">
-                <span className={`num text-caption1 font-semibold ${iso === today ? "text-accent-strong" : "text-text-primary"}`}>
+                <span className={`num text-caption1 font-semibold ${iso === today ? "text-accent-strong" : inMonth ? "text-text-primary" : "text-text-secondary"}`}>
                   {Number(iso.slice(8))}
                 </span>
                 <i className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />
