@@ -54,7 +54,7 @@ export function buildCapabilityPillars({
           const warn = goalVdot != null && goalVdot - vdot > 3;
           return {
             key: "aerobic",
-            title: "有氧跑力 · VDOT",
+            title: "有氧跑力",
             valueText: vdot.toFixed(1),
             targetText: goalVdot != null ? `目标 ${goalVdot.toFixed(1)}` : "已建立阈值",
             pct,
@@ -63,7 +63,7 @@ export function buildCapabilityPillars({
         })()
       : {
           key: "aerobic",
-          title: "有氧跑力 · VDOT",
+          title: "有氧跑力",
           valueText: NO_VALUE,
           targetText: "需阈值或实测",
           pct: null,
@@ -85,7 +85,7 @@ export function buildCapabilityPillars({
           const retentionPct = Math.max(0, Math.min(105, Math.round((longBest / shortBest) * 100)));
           return {
             key: "endurance",
-            title: "长距离耐力 · 保留率",
+            title: "长距离耐力",
             valueText: `${retentionPct}%`,
             targetText: retentionPct < 92 ? "耐力偏弱" : "耐力均衡",
             pct: Math.min(100, retentionPct),
@@ -94,7 +94,7 @@ export function buildCapabilityPillars({
         })()
       : {
           key: "endurance",
-          title: "长距离耐力 · 保留率",
+          title: "长距离耐力",
           valueText: NO_VALUE,
           targetText: "需短长距实测",
           pct: null,
@@ -116,7 +116,7 @@ export function buildCapabilityPillars({
           const lowPct = Math.round((totals.low / totals.total) * 100);
           return {
             key: "polarization",
-            title: "强度极化 · 80/20",
+            title: "强度极化",
             valueText: `${lowPct}% 低强`,
             targetText: "目标 ≥80% Z1–Z2",
             pct: Math.min(100, Math.round((lowPct / 80) * 100)),
@@ -125,7 +125,7 @@ export function buildCapabilityPillars({
         })()
       : {
           key: "polarization",
-          title: "强度极化 · 80/20",
+          title: "强度极化",
           valueText: NO_VALUE,
           targetText: "近 28 天暂无心率区间",
           pct: null,
@@ -140,7 +140,7 @@ export function buildCapabilityPillars({
           const missing = chains.filter((c) => c.hard_sets <= 0).map((c) => c.label);
           return {
             key: "strength",
-            title: "力量均衡 · 14天动力链",
+            title: "力量均衡",
             valueText: `${covered}/${chains.length} 链`,
             targetText: missing.length > 0 ? `缺 ${missing.slice(0, 2).join(" / ")}` : "已全部覆盖",
             pct: Math.round((covered / chains.length) * 100),
@@ -149,7 +149,7 @@ export function buildCapabilityPillars({
         })()
       : {
           key: "strength",
-          title: "力量均衡 · 14天动力链",
+          title: "力量均衡",
           valueText: NO_VALUE,
           targetText: "近 14 天无记录",
           pct: null,
@@ -165,7 +165,7 @@ export function buildCapabilityPillars({
           );
           return {
             key: "adherence",
-            title: "计划执行 · 4周达成",
+            title: "计划执行",
             valueText: `${pct}%`,
             targetText: `${planQuality28d.key_sessions_completed}/${planQuality28d.key_sessions_total} 关键课`,
             pct,
@@ -180,7 +180,7 @@ export function buildCapabilityPillars({
             );
             return {
               key: "adherence",
-              title: "计划执行 · 4周达成",
+              title: "计划执行",
               valueText: `${pct}%`,
               targetText: `${Math.round(planQuality28d.weekly_tss)}/${Math.round(planQuality28d.target_tss)} TSS`,
               pct,
@@ -189,7 +189,7 @@ export function buildCapabilityPillars({
           })()
         : {
             key: "adherence",
-            title: "计划执行 · 4周达成",
+            title: "计划执行",
             valueText: NO_VALUE,
             targetText: "无在行计划",
             pct: null,
