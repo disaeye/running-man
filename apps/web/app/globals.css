@@ -385,6 +385,13 @@
   background-color: oklch(0.952 0.010 282);
 }
 
+:root:not(.dark) [data-surface="dark"] [data-popover-reset] {
+  --color-surface-overlay: oklch(0.952 0.008 270);
+  --color-text-primary: oklch(0.192 0.013 282);
+  --color-text-secondary: oklch(0.395 0.020 282);
+  --color-text-muted: oklch(0.455 0.018 282);
+}
+
 @theme inline {
   --ease-default: var(--ease-default);
   --ease-enter: var(--ease-enter);

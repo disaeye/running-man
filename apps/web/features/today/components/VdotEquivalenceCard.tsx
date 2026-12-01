@@ -52,7 +52,7 @@ export function VdotEquivalenceCard({
   return (
     <Card as="section" padding="md" data-testid="home-vdot-card" className="h-full justify-between gap-4">
       <div className="space-y-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch xl:flex-row xl:items-center">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fill-recovery" />

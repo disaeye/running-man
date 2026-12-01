@@ -7,6 +7,7 @@ export interface ReadinessArcGaugeProps {
   readonly score: number | null | undefined;
   readonly level?: ReadinessArcLevel;
   readonly size?: number;
+  readonly surface?: "light" | "dark";
   readonly className?: string;
 }
 
@@ -25,8 +26,10 @@ export function ReadinessArcGauge({
   score,
   level,
   size = 104,
+  surface = "light",
   className,
 }: ReadinessArcGaugeProps) {
+  const isDark = surface === "dark";
   const strokeWidth = 9;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -64,7 +67,7 @@ export function ReadinessArcGauge({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={`${arcLength} ${gapLength}`}
-          className="stroke-[var(--color-surface-active)]"
+          className={isDark ? "stroke-[var(--color-border-dark)]" : "stroke-[var(--color-surface-active)]"}
         />
         {hasScore ? (
           <circle
@@ -80,10 +83,18 @@ export function ReadinessArcGauge({
         ) : null}
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-1">
-        <span className="num text-metric-lg leading-none font-bold tracking-tight text-text-primary">
+        <span
+          className={cn(
+            "num leading-none font-bold tracking-tight",
+            size >= 104 ? "text-display-md" : "text-metric-lg",
+            isDark ? "text-on-dark" : "text-text-primary",
+          )}
+        >
           {hasScore ? Math.round(clamped) : NO_VALUE}
         </span>
-        <span className="mt-1 text-caption1 leading-none text-text-muted">就绪度</span>
+        <span className={cn("mt-1 text-caption1 leading-none", isDark ? "text-on-dark-soft" : "text-text-muted")}>
+          就绪度
+        </span>
       </div>
     </div>
   );
