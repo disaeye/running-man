@@ -23,6 +23,8 @@ const eslintConfig = defineConfig([
     ".next-build/**",
     ".next-dev/**",
     ".next-prev-*/**",
+    ".next-dev-prev-*/**",
+    ".next*/**",
     ".omo/**",
     "out/**",
     "build/**",
