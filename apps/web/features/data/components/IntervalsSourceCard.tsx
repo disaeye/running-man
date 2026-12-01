@@ -123,13 +123,13 @@ function ConnectedActions({
         <select
           aria-label="Intervals.icu 同步频率"
           disabled={savingFreq}
-          className="min-h-[44px] rounded-md border border-border-subtle bg-surface-overlay px-3 text-caption1 text-text-secondary focus-ring disabled:opacity-60"
+          className="focus-ring min-h-[44px] rounded-lg border border-border-default bg-surface-card px-3 text-base text-text-primary disabled:opacity-60 md:text-subheadline"
           value={integration?.settings.sync_frequency ?? "daily"}
           onChange={(e) => void handleFreqChange(e.target.value as SyncFrequency)}
         >
           {FREQ_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        <Button size="sm" variant="ghost" onClick={onOpenDisconnect} disabled={actionsLocked}>{isBusy === "disconnect" ? "断开中…" : "断开"}</Button>
+        <Button size="sm" variant="destructive" onClick={onOpenDisconnect} disabled={actionsLocked}>{isBusy === "disconnect" ? "断开中…" : "断开"}</Button>
       </div>
     </>
   );

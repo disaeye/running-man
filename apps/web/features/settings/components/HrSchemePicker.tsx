@@ -59,12 +59,12 @@ export function HrSchemePicker({ current, options, saving, citation, onSelect }:
               aria-pressed={active}
               data-testid={`hr-scheme-${option.key}`}
               onClick={() => void onSelect(option.key)}
-              className={`focus-ring min-h-11 rounded-lg px-3 py-2.5 text-left transition-colors ${
+              className={`focus-ring min-h-11 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                 active
-                  ? "bg-tint-strain"
+                  ? "border-accent/40 bg-surface-raised shadow-[var(--shadow-card)]"
                   : option.available
-                    ? "bg-surface-card hover:bg-surface-overlay"
-                    : "cursor-not-allowed bg-surface-sunken/50 opacity-60"
+                    ? "border-transparent bg-transparent hover:bg-surface-card/60"
+                    : "cursor-not-allowed border-transparent bg-surface-sunken/50 opacity-60"
               }`}
             >
               <div className="flex items-center justify-between gap-2">

@@ -109,7 +109,7 @@ export function ExerciseDatasetSourceCard({ compact = false }: { readonly compac
       }
     >
       <div className="space-y-3">
-        <div className="num flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-caption1 text-text-secondary">
+        <div className="num flex flex-wrap items-center gap-x-4 gap-y-1 text-caption1 text-text-secondary">
           <span>跑者精选 {status?.runner_exercises ?? 0}</span>
           <span>外部导入 {status?.dataset_exercises ?? 0}</span>
           <span>动图缓存 {status ? formatMb(status.cached_media_bytes) : "0 MB"}</span>
@@ -120,8 +120,8 @@ export function ExerciseDatasetSourceCard({ compact = false }: { readonly compac
             <SegmentedTabs
               ariaLabel="动作库数据源"
               options={[
-                { value: "github" as const, label: "GitHub 在线源" },
-                { value: "local" as const, label: "本地目录 / JSON" },
+                { value: "github" as const, label: "在线动作库" },
+                { value: "local" as const, label: "本地文件 / 目录" },
               ]}
               value={source}
               onChange={setSource}
@@ -131,7 +131,7 @@ export function ExerciseDatasetSourceCard({ compact = false }: { readonly compac
               <Input
                 value={localPath}
                 onChange={(e) => setLocalPath(e.target.value)}
-                placeholder="/path/to/exercises-dataset"
+                placeholder="输入本地动作库路径或 JSON 文件位置"
                 aria-label="本地数据集目录或 JSON 路径"
               />
             ) : null}
@@ -155,7 +155,7 @@ export function ExerciseDatasetSourceCard({ compact = false }: { readonly compac
                   data-testid="dataset-import-button"
                 >
                   {source === "github" ? <Download className="size-3.5" aria-hidden="true" /> : <Database className="size-3.5" aria-hidden="true" />}
-                  {busy === "import" ? "正在导入…" : "同步 exercises-dataset"}
+                  {busy === "import" ? "正在导入…" : "同步动作库"}
                 </Button>
                 {hasMedia ? (
                   <Button
@@ -172,7 +172,7 @@ export function ExerciseDatasetSourceCard({ compact = false }: { readonly compac
                 ) : null}
               </div>
               <span className="text-caption1 text-text-muted">
-                {status?.attribution ?? "© Gym visual (hasaneyldrm/exercises-dataset)"}
+                动作图库来源：Gym Visual
               </span>
             </div>
           </>

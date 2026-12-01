@@ -223,7 +223,7 @@ export function SettingsTrainingParams({ profile, onSaved }: Props) {
         onChange={patch}
         restingNote={
           readings.restingHr
-            ? `同步于 ${readings.restingHr.day}（${Math.round(readings.restingHr.value)} bpm）`
+            ? `最近设备同步（${readings.restingHr.day}）：${Math.round(readings.restingHr.value)} bpm`
             : "暂无同步静息心率"
         }
         weightNote={
@@ -251,6 +251,9 @@ export function SettingsTrainingParams({ profile, onSaved }: Props) {
           <span className="action-result text-caption1 font-medium text-warn">
             有未保存的改动
           </span>
+        )}
+        {!dirty && !saved && !saving && !saveError && (
+          <span className="text-caption1 text-text-muted">修改参数后可保存</span>
         )}
         {saveError && (
           <span className="action-result text-subheadline text-error" role="alert">

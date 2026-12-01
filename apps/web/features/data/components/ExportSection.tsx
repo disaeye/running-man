@@ -53,8 +53,8 @@ export function ExportSection() {
       <div className="flex flex-col gap-4">
         <h2 className="text-sm font-semibold text-foreground">导出</h2>
         {/* CSV Export */}
-        <div className="flex flex-col gap-3 rounded-md border border-border-subtle bg-surface-base p-4">
-          <h3 className="text-subheadline font-medium text-text-primary">活动数据 (CSV)</h3>
+        <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-base p-4">
+          <h3 className="text-subheadline font-medium text-text-primary">训练记录导出（CSV）</h3>
           <div className="flex flex-wrap items-end gap-3">
             <DateField label="开始" value={from} onChange={setFromOverride} />
             <DateField label="结束" value={to} onChange={setToOverride} />
@@ -70,16 +70,16 @@ export function ExportSection() {
         </div>
 
         {/* ZWO Export */}
-        <div className="flex flex-col gap-3 rounded-md border border-border-subtle bg-surface-base p-4">
-          <h3 className="text-subheadline font-medium text-text-primary">训练计划 (ZWO)</h3>
+        <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-base p-4">
+          <h3 className="text-subheadline font-medium text-text-primary">结构化课表导出（ZWO）</h3>
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1 flex-1 min-w-32">
-              <label className="text-caption1 font-medium text-text-secondary">选择训练计划</label>
+              <label className="text-caption1 font-medium text-text-secondary">选择训练课表</label>
               <select
                 aria-label="选择训练计划"
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
-                className="min-h-[44px] rounded-md border border-border-subtle bg-surface-overlay px-3 py-1.5 text-subheadline text-text-primary focus-ring"
+                className="focus-ring min-h-[44px] rounded-lg border border-border-default bg-surface-card px-3 py-1.5 text-base text-text-primary md:text-subheadline"
               >
                 <option value="">选择计划…</option>
                 {events.map((ev) => (
@@ -109,7 +109,7 @@ function DateField({ label, value, onChange }: { readonly label: string; readonl
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[44px] rounded-md border border-border-subtle bg-surface-overlay px-3 py-1.5 text-subheadline text-text-primary focus-ring"
+        className="focus-ring num min-h-[44px] rounded-lg border border-border-default bg-surface-card px-3 py-1.5 text-base text-text-primary md:text-subheadline"
       />
     </div>
   );

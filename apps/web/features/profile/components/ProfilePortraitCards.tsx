@@ -61,7 +61,7 @@ export function ProfilePbGrid() {
     <PageCard
       testId="profile-pb-grid"
       title="个人最佳成绩 · PB"
-      indicatorTone="warm"
+      indicatorTone="recovery"
       action={<TextLink href="/goals" arrow>查看目标</TextLink>}
     >
       {loading ? (
@@ -85,19 +85,19 @@ export function ProfilePbGrid() {
               <Link
                 key={slot.key}
                 href={activityDetailUrl(record.activityId, "/me")}
-                className="flex min-h-20 flex-col justify-between rounded-xl bg-tint-warm/70 p-3.5 transition-colors hover:bg-tint-warm sm:min-h-24"
+                className="focus-ring flex min-h-20 flex-col justify-between rounded-xl bg-tint-recovery/70 p-3.5 transition-colors hover:bg-tint-recovery sm:min-h-24"
               >
                 <div className="flex items-center justify-between gap-1 text-caption1 text-text-muted">
                   <span className="inline-flex items-center gap-1 font-medium text-text-secondary">
-                    <Award className="size-3.5 text-domain-warm" aria-hidden="true" />
+                    <Award className="size-3.5 text-domain-recovery" aria-hidden="true" />
                     {slot.label}
                   </span>
                   <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </div>
-                <div className="num font-mono text-title3 font-bold tabular-nums text-text-primary sm:text-title2">
+                <div className="num text-title3 font-bold tabular-nums text-text-primary sm:text-title2">
                   {record.value_formatted}
                 </div>
-                <div className="num font-mono text-caption1 tabular-nums text-text-muted">{record.date}</div>
+                <div className="num text-caption1 tabular-nums text-text-muted">{record.date}</div>
               </Link>
             );
           })}
@@ -158,7 +158,7 @@ export function ProfileGearSummary() {
                     <span className="break-words">{shoe.name}</span>
                     {shoe.retirement_alert ? <Badge variant="warning">接近退役</Badge> : null}
                   </span>
-                  <span className="num shrink-0 font-mono text-caption1 tabular-nums text-text-muted">
+                  <span className="num shrink-0 text-caption1 tabular-nums text-text-muted">
                     {km} / {RETIREMENT_KM} km
                   </span>
                 </div>
@@ -202,9 +202,9 @@ export function ProfileRaceSummary() {
                   <Badge variant="neutral">{eventLabel(row.distance_category)}</Badge>
                   <span className="truncate text-subheadline font-medium text-text-primary">{row.event_name}</span>
                 </div>
-                <div className="num mt-0.5 font-mono text-caption1 tabular-nums text-text-muted">{row.race_date}</div>
+                <div className="num mt-0.5 text-caption1 tabular-nums text-text-muted">{row.race_date}</div>
               </div>
-              <span className="num shrink-0 font-mono text-subheadline font-semibold tabular-nums text-text-primary">
+              <span className="num shrink-0 text-subheadline font-semibold tabular-nums text-text-primary">
                 {formatRaceTime(row.time_s)}
               </span>
             </li>

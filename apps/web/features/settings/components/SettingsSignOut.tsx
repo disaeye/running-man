@@ -40,7 +40,7 @@ export function SettingsSignOut() {
         退出后需要重新登录才能访问训练数据。
       </p>
       <Button
-        variant="secondary"
+        variant="destructive"
         className="mt-3 gap-2"
         disabled={signingOut}
         onClick={() => void handleSignOut()}

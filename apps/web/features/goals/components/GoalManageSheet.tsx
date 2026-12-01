@@ -111,7 +111,7 @@ export function GoalManageSheet({
                       onAbandon(goal);
                     }}
                     aria-label={`移除 ${goal.title}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-error/10 hover:text-error"
+                    className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-lg text-error/80 transition-colors hover:bg-error/10 hover:text-error"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>

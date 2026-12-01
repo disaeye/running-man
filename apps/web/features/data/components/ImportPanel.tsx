@@ -139,7 +139,7 @@ export function ImportPanel({ onUploaded }: { readonly onUploaded?: (summary: Up
           onClick={() => fileInputRef.current?.click()}
           className={`
             flex cursor-pointer flex-col items-center justify-center gap-2
-            rounded-lg border-2 border-dashed px-6 py-8 transition-colors
+            rounded-xl border-2 border-dashed px-6 py-8 transition-colors
             ${isDragging
               ? "border-accent bg-accent/10"
               : "border-border-subtle bg-surface-base hover:border-border-strong"
@@ -148,7 +148,7 @@ export function ImportPanel({ onUploaded }: { readonly onUploaded?: (summary: Up
         >
           <UploadCloudIcon />
           <span className="text-subheadline font-medium text-text-primary">
-            {uploading ? (uploadProgress ?? "上传中…") : "拖拽或点击选择文件"}
+            {uploading ? (uploadProgress ?? "上传中…") : "选择训练文件"}
           </span>
           <span className="text-caption1 text-text-muted">FIT / TCX / GPX · 最大 50MB</span>
           <input

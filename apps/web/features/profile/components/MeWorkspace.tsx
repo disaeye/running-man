@@ -12,14 +12,12 @@ import {
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { Page } from "@shared/ui/PageHeader";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
-import { MetricHelpTip } from "@shared/ui/MetricHelpTip";
 import { useSyncDetail } from "@features/data/hooks/useSyncDetail";
 import { invalidateDataCards, invalidateTrainingParamDependents } from "@features/data/lib/invalidate-after-sync";
 import { useCurrentReadings } from "@features/health/lib/physiology-display";
 import { ProfileSidebarCard } from "@features/profile/components/ProfileSidebarCard";
 import { ProfileSectionContent } from "@features/profile/components/ProfileSectionContent";
 import { buildPhysiologyParameters } from "@features/profile/lib/physiology-parameters";
-import { timezoneDisplayLabel, timezoneOffsetLabel } from "@features/profile/lib/timezone-label";
 import { useProfile } from "@features/settings/hooks/useProfile";
 import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";
 import { useZoneOverrides } from "@features/settings/hooks/useZoneOverrides";
@@ -61,7 +59,6 @@ export function MeWorkspace() {
   const ability = useAbility();
   const sync = useSyncDetail("intervals_icu");
 
-  const timezone = profile?.timezone ?? "Asia/Shanghai";
   const readings = useCurrentReadings();
 
   const parameters = useMemo(
@@ -103,15 +100,7 @@ export function MeWorkspace() {
   };
 
   return (
-    <Page
-      title="我的"
-      meta={
-        <span className="inline-flex items-center gap-1">
-          <span>{timezoneDisplayLabel(timezone)} · {timezoneOffsetLabel(timezone)}</span>
-          <MetricHelpTip label="时区" text="时区用于判定跨午夜活动的日期归属，可在「账号偏好」中调整。" />
-        </span>
-      }
-    >
+    <Page title="我的">
       <div data-testid="athlete-settings-page">
         <PageGrid>
           <GridSpan span={3}>

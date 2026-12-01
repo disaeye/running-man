@@ -109,7 +109,7 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
           涉及课表：{first.event_date ? formatDate(first.event_date) : ""} {first.event_title ?? ""}
         </p>
       ) : null}
-      <p className="text-sm">{first.triggers.map((trigger) => trigger.detail).join("；") || first.trigger_summary}</p>
+      <p className="text-sm">{(first.triggers.map((trigger) => trigger.detail).join("；") || first.trigger_summary).replace(/,\s*/g, "，")}</p>
       <div data-testid="adjustment-diff" className="mt-2.5 space-y-2 rounded-xl bg-surface-overlay p-3 text-caption1">
         <div className="flex items-center justify-between text-text-muted">
           <span>原计划</span>
@@ -119,7 +119,7 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
           {diffRows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-2">
               <span className="text-text-secondary">{row.label}</span>
-              <span className="num font-mono tabular-nums">
+              <span className="num tabular-nums">
                 <span className="text-text-muted line-through">{row.before}</span>
                 <span className="mx-2 text-text-muted">→</span>
                 <span className="font-semibold text-text-primary">{row.after}</span>
@@ -130,9 +130,9 @@ export function GoalAdjustments({ adjustments, onDecided }: { adjustments: reado
       </div>
       <div className="mt-3 flex gap-2">
         <Button size="sm" disabled={busy} onClick={() => void decide("accept")}>
-          {busy ? "处理中…" : "应用调整"}
+          {busy ? "处理中…" : "采纳调整"}
         </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => void decide("keep")}>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide("keep")}>
           保持原计划
         </Button>
       </div>

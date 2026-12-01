@@ -115,7 +115,7 @@ export default function GoalsPage() {
   return (
     <Page
       title="目标"
-      right={<Button type="button" onClick={openCreate}>创建目标</Button>}
+      right={<Button type="button" size="sm" onClick={openCreate}>创建目标</Button>}
     >
       {goals.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
