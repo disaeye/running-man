@@ -58,15 +58,28 @@ export function TodayWorkoutExecuteDialog({
   const { toast } = useToast();
   const submitBtnRef = useRef<HTMLButtonElement>(null);
 
-  const [durationMin, setDurationMin] = useState(() =>
-    defaultDurationMin && defaultDurationMin > 0 ? String(Math.round(defaultDurationMin)) : "30",
-  );
-  const [distanceKm, setDistanceKm] = useState(() =>
-    defaultDistanceKm && defaultDistanceKm > 0 ? defaultDistanceKm.toFixed(1) : "",
-  );
+  const defaultDurationText =
+    defaultDurationMin && defaultDurationMin > 0 ? String(Math.round(defaultDurationMin)) : "30";
+  const defaultDistanceText =
+    defaultDistanceKm && defaultDistanceKm > 0 ? defaultDistanceKm.toFixed(1) : "";
+  const [durationDraft, setDurationDraft] = useState<string | null>(null);
+  const [distanceDraft, setDistanceDraft] = useState<string | null>(null);
   const [rpe, setRpe] = useState<number>(6);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setDurationDraft(null);
+      setDistanceDraft(null);
+      setError(null);
+    }
+  }
+
+  const durationMin = durationDraft ?? defaultDurationText;
+  const distanceKm = distanceDraft ?? defaultDistanceText;
 
   const handleQuickCheckin = async () => {
     const mins = Number(durationMin);
@@ -148,11 +161,11 @@ export function TodayWorkoutExecuteDialog({
                 min={1}
                 max={600}
                 value={durationMin}
-                onChange={(e) => setDurationMin(e.target.value)}
+                onChange={(e) => setDurationDraft(e.target.value)}
               />
             </label>
             <label className="flex flex-col gap-1 text-caption1 text-text-secondary">
-              实际距离 (km)
+              实际距离（km）
               <Input
                 type="number"
                 inputMode="decimal"
@@ -160,14 +173,14 @@ export function TodayWorkoutExecuteDialog({
                 min={0}
                 placeholder="选填，如 5.0"
                 value={distanceKm}
-                onChange={(e) => setDistanceKm(e.target.value)}
+                onChange={(e) => setDistanceDraft(e.target.value)}
               />
             </label>
           </div>
 
           <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-subtle px-3 py-2">
             <span className="text-caption1 text-text-secondary">体感 RPE</span>
-            <div className="flex gap-1">
+            <div className="flex gap-1 rounded-lg bg-surface-overlay p-1">
               {[5, 6, 7, 8, 9].map((v) => (
                 <button
                   key={v}
@@ -175,10 +188,10 @@ export function TodayWorkoutExecuteDialog({
                   onClick={() => setRpe(v)}
                   aria-pressed={rpe === v}
                   className={cn(
-                    "focus-ring num min-h-11 min-w-10 rounded-lg text-caption1 font-medium transition-colors lg:min-h-9",
+                    "focus-ring num min-h-11 min-w-10 rounded-md text-caption1 font-medium transition-colors lg:min-h-9",
                     rpe === v
-                      ? "bg-primary font-semibold text-on-primary"
-                      : "bg-surface-overlay text-text-secondary hover:text-text-primary",
+                      ? "bg-surface-raised font-semibold text-accent-strong shadow-[var(--shadow-card)]"
+                      : "text-text-secondary hover:text-text-primary",
                   )}
                 >
                   {v}

@@ -152,6 +152,9 @@ export function buildDistanceEquivalenceRows(
     const equivalentPaceS =
       equivalentTimeS != null ? Math.round(equivalentTimeS / (spec.distanceM / 1000)) : null;
     const pb = matchRunRecord(spec, records);
+    const pbActivityId = pb
+      ? (pb.activityId ?? (pb as PersonalRecord & { activity_id?: string | null }).activity_id ?? null)
+      : null;
     const pbTimeS = pb ? parseClockToSeconds(pb.value_formatted) : null;
     const pbVdot = pbTimeS != null ? vdotFromPerformance(spec.distanceM, pbTimeS) : null;
     const deltaS =
@@ -166,7 +169,7 @@ export function buildDistanceEquivalenceRows(
       pbFormatted: pb?.value_formatted ?? null,
       pbTimeS,
       pbVdot,
-      pbActivityId: pb?.activityId ?? null,
+      pbActivityId,
       pbDate: pb?.date ?? null,
       deltaS,
     };

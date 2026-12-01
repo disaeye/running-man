@@ -59,14 +59,14 @@ export function HomePendingAdjustmentBanner({
             {first.event_title ?? "近期训练课表"}
           </span>
           <span className="truncate text-caption1 text-text-secondary">
-            {first.triggers.map((t) => t.detail).join("；") || first.trigger_summary}
+            {(first.triggers.map((t) => t.detail).join("；") || first.trigger_summary).replace(/,\s*/g, "，")}
           </span>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Button size="sm" disabled={busy} onClick={() => void decide("accept")}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void decide("accept")}>
             {busy ? "处理中" : "采纳调整"}
           </Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void decide("keep")}>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide("keep")}>
             保持原计划
           </Button>
           <Link

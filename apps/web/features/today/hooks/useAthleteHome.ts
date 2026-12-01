@@ -36,7 +36,17 @@ export function useAthleteHome() {
   const thresholds = useMemo(() => data?.thresholds ?? [], [data?.thresholds]);
   const ability = data?.ability ?? null;
   const profile = data?.profile ?? null;
-  const records = useMemo(() => data?.records ?? [], [data?.records]);
+  const records = useMemo(
+    () =>
+      (data?.records ?? []).map((record) => ({
+        ...record,
+        activityId:
+          record.activityId ??
+          (record as typeof record & { activity_id?: string }).activity_id ??
+          "",
+      })),
+    [data?.records],
+  );
 
   const thresholdPaceS = ability?.threshold_pace_s_per_km ?? profile?.threshold_pace ?? null;
   const latestThresholdVdot = useMemo(() => {

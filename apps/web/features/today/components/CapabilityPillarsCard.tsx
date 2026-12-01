@@ -50,7 +50,7 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
-            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-warm" />
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fill-warm" />
             <span>五维能力画像</span>
           </h2>
         </div>
@@ -108,7 +108,7 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
                   {row.key === "strength" && (row.isBottleneck || row.status === "warn") ? (
                     <Link
                       href={strengthLogUrl(null, null, "/")}
-                      className="focus-ring inline-flex items-center rounded-sm font-medium text-accent-strong hover:underline whitespace-nowrap"
+                      className="focus-ring inline-flex min-h-11 items-center rounded-md px-1.5 font-medium text-accent-strong hover:underline whitespace-nowrap lg:min-h-8"
                     >
                       去练力量 →
                     </Link>

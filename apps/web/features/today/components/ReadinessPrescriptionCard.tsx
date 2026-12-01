@@ -51,20 +51,30 @@ interface ReadinessPrescriptionCardProps {
   readonly className?: string;
 }
 
+function normalizeZhPunctuation(text: string): string {
+  return text.replace(/,\s*/g, "，");
+}
+
 function buildReadinessExplanation(
   readiness: CoachReadiness | null,
   assessedScore: number | null,
   corridors: readonly BaselineCorridorItem[],
   decisionReason: string | null | undefined,
+  hasTodayEvent: boolean,
 ): string {
   const negFactors = (readiness?.factors ?? [])
     .filter((f) => f.impact === "negative")
     .map((f) => f.detail?.trim() || readinessFactorLabel(f.name))
     .slice(0, 2);
   const allOk = corridors.length > 0 && corridors.every((c) => c.status === "ok");
-  const normalizedReason = decisionReason?.replace(/\b(\d+)\s*min\b/g, "$1 分钟") ?? "";
+  let normalizedReason = normalizeZhPunctuation(
+    decisionReason?.replace(/\b(\d+)\s*min\b/g, "$1 分钟") ?? "",
+  );
+  if (!hasTodayEvent && normalizedReason.includes("没有具体课表")) {
+    normalizedReason = "今日暂无固定课表，已按当前恢复状态生成参考建议";
+  }
   if (negFactors.length > 0) {
-    return `受 ${negFactors.join("、")} 影响；${normalizedReason || "建议控制强度"}`;
+    return `受 ${normalizeZhPunctuation(negFactors.join("、"))} 影响；${normalizedReason || "建议控制强度"}`;
   }
   if (assessedScore != null && assessedScore < 70 && allOk) {
     return normalizedReason || "HRV 与心率在基线内，建议低强度过渡";
@@ -94,7 +104,7 @@ export function ReadinessPrescriptionCard({
   const levelLabel = readiness?.level && assessedScore != null ? READINESS_LEVEL_LABEL[readiness.level] : "待同步评估";
   const levelBadge: BadgeVariant =
     readiness?.level && assessedScore != null ? (READINESS_BADGE[readiness.level] ?? "neutral") : "neutral";
-  const reasonText = buildReadinessExplanation(readiness, assessedScore, corridors, decision?.reason);
+  const reasonText = buildReadinessExplanation(readiness, assessedScore, corridors, decision?.reason, Boolean(todayEvent));
   const summaryText = completedToday
     ? completedToday.distance_m != null ? `${(completedToday.distance_m / 1000).toFixed(1)} km 已入库` : "已完成打卡"
     : durationMin && durationMin > 0
@@ -181,15 +191,15 @@ export function ReadinessPrescriptionCard({
             <div className="min-w-0 flex-1 text-caption1 text-text-primary">
               <span className="inline-flex items-center gap-1 font-semibold text-domain-warm">
                 <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-                {Math.round(pendingAdjustment.adjustment_pct)}% 负荷调整
+                课表负荷 {Math.round(pendingAdjustment.adjustment_pct) > 0 ? "+" : ""}{Math.round(pendingAdjustment.adjustment_pct)}%
               </span>
               <span className="ml-1.5 text-text-secondary">
-                {pendingAdjustment.triggers[0]?.detail || pendingAdjustment.trigger_summary}
+                {normalizeZhPunctuation(pendingAdjustment.triggers[0]?.detail || pendingAdjustment.trigger_summary)}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <Button size="sm" disabled={adjustBusy} onClick={() => void handleAdjust("accept")}>采纳</Button>
-              <Button size="sm" variant="outline" disabled={adjustBusy} onClick={() => void handleAdjust("keep")}>保持</Button>
+              <Button size="sm" variant="secondary" disabled={adjustBusy} onClick={() => void handleAdjust("accept")}>采纳调整</Button>
+              <Button size="sm" variant="ghost" disabled={adjustBusy} onClick={() => void handleAdjust("keep")}>保持原计划</Button>
             </div>
           </div>
         ) : null}

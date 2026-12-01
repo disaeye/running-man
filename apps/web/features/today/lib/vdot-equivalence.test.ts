@@ -46,10 +46,21 @@ describe("vdot-equivalence math", () => {
         activityId: "a1",
         value_formatted: "19:40",
       },
+      {
+        type: "fastest_10000m",
+        label: "10K",
+        sport: "Run",
+        date: "2026-10-05",
+        activity_id: "a2",
+        value_formatted: "41:20",
+      } as unknown as Parameters<typeof buildDistanceEquivalenceRows>[1][number],
     ]);
     expect(rows).toHaveLength(4);
     expect(rows[0]!.pbFormatted).toBe("19:40");
+    expect(rows[0]!.pbActivityId).toBe("a1");
     expect(rows[0]!.deltaS).toBeLessThan(0);
+    expect(rows[1]!.pbFormatted).toBe("41:20");
+    expect(rows[1]!.pbActivityId).toBe("a2");
     expect(rows[3]!.pbFormatted).toBeNull();
     expect(rows[3]!.deltaS).toBeNull();
   });
