@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,33 +9,27 @@ from application.computation.orchestration import enqueue_activity_recompute
 from application.insights import service as insights_service
 from application.thresholds.effective import resolve_effective_thresholds
 from domain.insights.hard_days import detect_consecutive_hard_days
-from domain.insights.plan_quality import compute_plan_quality
 from domain.insights.prs import (
     compute_ride_prs,
     compute_run_prs,
     is_ride_sport,
     is_run_sport,
 )
-from domain.insights.session_domains import aggregate_domain_seconds, domain_share
+from domain.insights.sampled_hr_zones import sampled_hr_distribution
 from domain.insights.taper import assess_taper
 from domain.insights.weekly_progress import compute_weekly_progress
 from domain.insights.zone_schemes import scheme_for
-from domain.insights.zones import (
-    ActivityLike,
-    ZoneOverrideLike,
-    activity_distribution_from_counts,
-    weekly_breakdown,
-)
+from domain.insights.zones import ZoneOverrideLike, weekly_breakdown
 from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.insight_reads import InsightReadRepo
 from infrastructure.repositories.thresholds import ThresholdRepo
 from infrastructure.repositories.zone_overrides import list_overrides
 from infrastructure.repositories.zone_scheme import get_hr_scheme
+from presentation.api import insights_plan_quality
 from presentation.api.analytics_insight_contracts import (
     HardDayRangeResponse,
     IntensityDistributionResponse,
-    PlanQualityResponse,
     RecomputeResponse,
     RidePersonalRecordResponse,
     RunPersonalRecordResponse,
@@ -53,7 +47,6 @@ from presentation.api.insights_helpers import (
     _insight_inputs,
     _positive_int,
     _power_streams_for_activities,
-    _quality_message,
     _ride_record,
     _run_record,
     _tss_value,
@@ -64,6 +57,7 @@ from presentation.api.readiness_contract import ReadinessResponse, build_readine
 from presentation.auth.deps import get_current_athlete
 
 router = APIRouter(prefix="/insights", tags=["insights"])
+router.include_router(insights_plan_quality.router)
 
 RECOMPUTE_MAX_DAYS = 365
 
@@ -85,35 +79,40 @@ async def get_intensity_distribution(
 
     Running only: the zone boundaries come from running thresholds, so a ride
     or a strength session bucketed with them would report intensities it never
-    reached. Non-running activities are excluded rather than mis-bucketed.
+    reached. Time is counted only between adjacent valid heart-rate samples
+    up to 30 seconds apart, never inferred from the full activity duration.
     """
     range_start, range_end = _date_range(start, end, today_in_zone(athlete.timezone))
     _, all_activities, classifications = await _insight_inputs(athlete.id, range_start, range_end)
     activities = [row for row in all_activities if is_run_sport(str(row.get("sport")))]
-    counts = await InsightReadRepo().metric_value_counts(athlete.id, activities, ["heart_rate"])
+    seconds_by_activity = await InsightReadRepo().heart_rate_interval_seconds(
+        athlete.id, activities
+    )
+    if not seconds_by_activity:
+        return []
     thresholds = await ThresholdRepo().history(athlete.id)
     effective = await resolve_effective_thresholds(athlete.id)
     overrides = cast(Sequence[ZoneOverrideLike], await list_overrides(athlete.id))
     scheme = scheme_for(await get_hr_scheme(athlete.id))
     fallback_hr_max = _positive_int(effective.hr_max.value)
     fallback_resting_hr = _positive_int(effective.resting_hr.value)
-    distributions = [
-        activity_distribution_from_counts(
-            cast(ActivityLike, cast(object, row)),
-            counts.get(str(row["activity_id"]), {}),
-            _zones_at(
-                thresholds,
-                scheme,
-                row.get("start_time"),
-                athlete.timezone,
-                overrides,
-                fallback_hr_max,
-                fallback_resting_hr,
-            ),
+    distributions = []
+    for row in activities:
+        seconds = seconds_by_activity.get(str(row["activity_id"]))
+        timestamp = row.get("start_time")
+        if not seconds or not isinstance(timestamp, datetime):
+            continue
+        zones = _zones_at(
+            thresholds,
+            scheme,
+            timestamp,
             athlete.timezone,
+            overrides,
+            fallback_hr_max,
+            fallback_resting_hr,
         )
-        for row in activities
-    ]
+        if distribution := sampled_hr_distribution(timestamp, seconds, zones, athlete.timezone):
+            distributions.append(distribution)
     weekly = weekly_breakdown(distributions, classifications)
     return [
         intensity_distribution_item(row, _zone_seconds(cast(dict[str, float], row["by_zone"])))
@@ -159,37 +158,6 @@ async def get_weekly_progress(
         events, activities, range_start, range_end, classifications, timezone=athlete.timezone
     )
     return [WeeklyProgressResponse.model_validate(row) for row in weekly_progress]
-
-
-@router.get("/plan-quality", response_model=PlanQualityResponse)
-async def get_plan_quality(
-    athlete: Annotated[Athlete, Depends(get_current_athlete)],
-    start: Annotated[date | None, Query(alias="from")] = None,
-    end: Annotated[date | None, Query(alias="to")] = None,
-) -> PlanQualityResponse:
-    range_start, range_end = _date_range(start, end, today_in_zone(athlete.timezone))
-    events, activities, classifications = await _insight_inputs(athlete.id, range_start, range_end)
-    quality = compute_plan_quality(
-        events, activities, range_start, range_end, classifications, timezone=athlete.timezone
-    )
-    seconds = aggregate_domain_seconds(classifications)
-    planned_tss = sum(_number(row.get("predicted_tss")) for row in events)
-    actual_tss = sum(_number(row.get("tss")) for row in activities)
-    planned_sessions = len(events)
-    actual_sessions = len(activities)
-    return PlanQualityResponse.model_validate(
-        {
-            **quality,
-            "message": _quality_message(quality),
-            "weekly_tss": actual_tss,
-            "target_tss": planned_tss,
-            "key_sessions_completed": actual_sessions,
-            "key_sessions_total": planned_sessions,
-            "concerns": quality["risks"] or quality["recommendations"],
-            "work_domain_seconds": seconds,
-            "work_domain_share": domain_share(seconds),
-        }
-    )
 
 
 @router.get("/taper", response_model=TaperResponse)
@@ -273,7 +241,3 @@ async def recompute_insights(
         recompute_status="queued",
         recompute_generation=generation,
     )
-
-
-def _number(value: object) -> float:
-    return float(value) if isinstance(value, int | float) else 0.0

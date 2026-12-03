@@ -76,6 +76,13 @@ class WeeklyProgressResponse(InsightAnalyticsResponse):
     work_duration_s: float = 0.0
 
 
+class PlanLoadComparison(InsightAnalyticsResponse):
+    """A missing total means that one or more entries have no load value."""
+
+    actual_tss: float | None
+    planned_tss: float | None
+
+
 class PlanQualityResponse(InsightAnalyticsResponse):
     grade: Literal["A", "B+", "B", "C"]
     score: int
@@ -85,6 +92,7 @@ class PlanQualityResponse(InsightAnalyticsResponse):
     message: str
     weekly_tss: float
     target_tss: float
+    load_comparison: PlanLoadComparison | None = None
     key_sessions_completed: int
     key_sessions_total: int
     concerns: list[str]

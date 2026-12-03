@@ -40,12 +40,9 @@ from presentation.api.home_summary_schemas import (
     HomeIntensityDistributionPoint,
     HomeSummaryResponse,
 )
-from presentation.api.insights import (
-    get_intensity_distribution,
-    get_personal_records,
-    get_plan_quality,
-)
+from presentation.api.insights import get_intensity_distribution, get_personal_records
 from presentation.api.insights_ability import get_ability_current
+from presentation.api.insights_plan_quality import get_plan_quality
 from presentation.api.integrations import get_integration
 from presentation.api.plan_adjustments import list_adjustments
 from presentation.api.plan_state import get_active_plan

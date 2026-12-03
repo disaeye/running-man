@@ -151,29 +151,52 @@ class InsightReadRepo:
             grouped.setdefault(str(row["activity_id"]), []).append(row)
         return grouped
 
-    async def metric_value_counts(
-        self, athlete_id: UUID, activities: list[dict[str, object]], metric_types: list[str]
-    ) -> dict[str, dict[int, int]]:
-        """按（活动, 数值）计数：分桶只需要每个值出现几次。
+    async def heart_rate_interval_seconds(
+        self, athlete_id: UUID, activities: list[dict[str, object]]
+    ) -> dict[str, dict[float, float]]:
+        """Sum observed short intervals by activity and opening BPM.
 
-        逐样本取回几万行再在 Python 里计数，与在数据库里 GROUP BY 的结果
-        完全一致（下游就是每个值乘以统一的每样本次时长），传输量只有几十
-        分之一。
+        Duplicate timestamps count once. Conflicting or invalid readings break
+        the stream; so do gaps over 30 seconds. An isolated or terminal sample
+        owns no time. Keep the aggregation in SQL to avoid shipping full streams.
         """
         bounds = _bounds_from(activities)
         if bounds is None:
             return {}
         activity_ids = [str(row["activity_id"]) for row in activities]
-        query = f"""
-        SELECT activity_id, value::int AS value, count(*) AS n FROM activity_streams
-        WHERE athlete_id = %s AND activity_id = ANY(%s) AND metric_type = ANY(%s)
-          AND {_STREAM_BOUNDS}
-        GROUP BY activity_id, value::int
-        """
+        starts = [row["start_time"] for row in activities]
         async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(query, (athlete_id, activity_ids, metric_types, *bounds))
+            _ = await cur.execute(
+                """
+                WITH readings AS (
+                    SELECT s.activity_id, s.sample_time,
+                           CASE WHEN MIN(s.value) = MAX(s.value) AND MIN(s.value) > 0
+                                 AND MAX(s.value) < 'Infinity'::double precision
+                                THEN MIN(s.value) END AS bpm
+                    FROM activity_streams s
+                    JOIN unnest(%s::text[], %s::timestamptz[]) AS activity(id, start_at)
+                      ON activity.id = s.activity_id
+                    WHERE s.athlete_id = %s AND s.metric_type = 'heart_rate'
+                      AND s.sample_time >= activity.start_at
+                      AND s.sample_time >= %s AND s.sample_time < %s
+                    GROUP BY s.activity_id, s.sample_time
+                ), intervals AS (
+                    SELECT activity_id, bpm, LEAD(bpm) OVER w AS next_bpm,
+                           LEAD(sample_time) OVER w - sample_time AS span
+                    FROM readings
+                    WINDOW w AS (PARTITION BY activity_id ORDER BY sample_time)
+                )
+                SELECT activity_id, bpm, SUM(EXTRACT(EPOCH FROM span)) AS seconds
+                FROM intervals
+                WHERE bpm IS NOT NULL AND next_bpm IS NOT NULL
+                  AND span > interval '0 seconds' AND span <= interval '30 seconds'
+                GROUP BY activity_id, bpm
+                """,
+                (activity_ids, starts, athlete_id, *bounds),
+            )
             rows = await cur.fetchall()
-        grouped: dict[str, dict[int, int]] = {}
+        grouped: dict[str, dict[float, float]] = {}
         for row in rows:
-            grouped.setdefault(str(row["activity_id"]), {})[int(row["value"])] = int(row["n"])
+            seconds_by_bpm = grouped.setdefault(str(row["activity_id"]), {})
+            seconds_by_bpm[float(row["bpm"])] = float(row["seconds"])
         return grouped
