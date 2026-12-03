@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@shared/ui/Badge";
+import { NO_VALUE } from "@shared/lib/use-data-state";
 import { usePlanQuality } from "@features/plan/hooks/usePlanQuality";
 
 type Grade = "A" | "B" | "C" | "D" | "F";
@@ -67,15 +68,15 @@ export function PlanQuality({ from, to }: { readonly from?: string; readonly to?
 
       <dl className="flex flex-wrap gap-6">
         <div>
-          <dt className="text-caption1 text-text-muted">关键训练</dt>
+          <dt className="text-caption1 text-text-muted">活动次数 / 课表节数</dt>
           <dd className="num text-subheadline font-semibold text-text-primary">
-            {data.key_sessions_completed}/{data.key_sessions_total}
+            {data.actualSessions}/{data.plannedSessions}
           </dd>
         </div>
         <div>
-          <dt className="text-caption1 text-text-muted">周负荷 TSS</dt>
+          <dt className="text-caption1 text-text-muted">实际 / 计划 TSS</dt>
           <dd className="num text-subheadline font-semibold text-text-primary">
-            {Math.round(data.weekly_tss)}/{Math.round(data.target_tss)}
+            {data.actualTss == null ? NO_VALUE : Math.round(data.actualTss)} / {data.plannedTss == null ? NO_VALUE : Math.round(data.plannedTss)}
           </dd>
         </div>
       </dl>

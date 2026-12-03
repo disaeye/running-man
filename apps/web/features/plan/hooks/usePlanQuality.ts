@@ -9,10 +9,10 @@ export interface PlanQualityResponse {
   grade: "A" | "B" | "C" | "D" | "F" | null;
   score: number;
   message: string;
-  weekly_tss: number;
-  target_tss: number;
-  key_sessions_completed: number;
-  key_sessions_total: number;
+  actualTss: number | null;
+  plannedTss: number | null;
+  actualSessions: number;
+  plannedSessions: number;
   concerns: string[];
 }
 
@@ -47,10 +47,12 @@ function mapPlanQuality(raw: Generated.PlanQualityResponseOutput): PlanQualityRe
     grade: mapGrade(raw.grade),
     score: raw.score,
     message: raw.message,
-    weekly_tss: raw.weekly_tss,
-    target_tss: raw.target_tss,
-    key_sessions_completed: raw.key_sessions_completed,
-    key_sessions_total: raw.key_sessions_total,
+    // Older servers only report partial sums. Do not use them as period totals.
+    actualTss: raw.load_comparison?.actual_tss ?? null,
+    plannedTss: raw.load_comparison?.planned_tss ?? null,
+    // Legacy API names count all activities and plan entries, not matched key workouts.
+    actualSessions: raw.key_sessions_completed,
+    plannedSessions: raw.key_sessions_total,
     concerns: raw.concerns,
   };
 }

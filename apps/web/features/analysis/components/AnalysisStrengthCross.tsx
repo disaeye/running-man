@@ -5,13 +5,15 @@ import Link from "next/link";
 import useSWR from "swr";
 import { ArrowUpRight, Dumbbell } from "lucide-react";
 import { apiFetch } from "@shared/lib/api";
-import { Card, PageCard } from "@shared/ui/Card";
+import { PageCard } from "@shared/ui/Card";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { Button } from "@shared/ui/button";
 import { Badge } from "@shared/ui/Badge";
 import { TelemetryChart } from "@shared/ui/TelemetryChart";
 import { strengthLogUrl } from "@shared/config/training-nav";
+import { activityLocalDay, useAthleteTimezoneState } from "@shared/lib/training-day";
+import { KineticChainSilhouette } from "./KineticChainSilhouette";
 
 interface ChainMetricDTO {
   readonly key: string;
@@ -47,31 +49,25 @@ interface KineticChainAnalyticsDTO {
 
 interface StrengthWorkoutRow {
   readonly activity_id: string;
-  readonly date: string;
+  readonly start_time: string;
   readonly name: string | null;
   readonly duration_s: number | null;
-  readonly rpe: number | null;
   readonly exercise_count: number;
   readonly set_count: number;
 }
 
-function windowDaysBetween(from: string, to: string): number {
-  if (!from || !to) return 28;
-  const diff = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
-  return Math.max(7, Math.min(365, diff || 28));
-}
-
 export function AnalysisStrengthCross({ from, to }: { readonly from: string; readonly to: string }) {
-  const days = windowDaysBetween(from, to);
+  const range = from && to && from <= to ? new URLSearchParams({ from_date: from, to_date: to }) : null;
   const analytics = useSWR<KineticChainAnalyticsDTO>(
-    from && to ? `/strength/analytics/kinetic-chains?days=${days}` : null,
+    range ? `/strength/analytics/kinetic-chains?${range}` : null,
     { fetcher: (url: string) => apiFetch<KineticChainAnalyticsDTO>(url) },
   );
   const workouts = useSWR<StrengthWorkoutRow[]>(
-    from && to ? `/strength/workouts?from_date=${from}&to_date=${to}` : null,
+    range ? `/strength/workouts?${range}` : null,
     { fetcher: (url: string) => apiFetch<StrengthWorkoutRow[]>(url) },
   );
 
+  const { timezone } = useAthleteTimezoneState();
   const exercises = useMemo(() => analytics.data?.exercises ?? [], [analytics.data]);
   const [selectedExId, setSelectedExId] = useState<number | null>(null);
   const activeExercise = useMemo(
@@ -87,75 +83,36 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
   );
 
   const summaryItems: readonly StatItem[] = [
-    { key: "sessions", label: "力量课程", tone: "warm", value: String(workouts.data?.length ?? 0), unit: "次" },
-    { key: "sets", label: "有效总组数", tone: "strain", value: String(analytics.data?.total_hard_sets ?? 0), unit: "组" },
-    { key: "vol", label: "累计总容量", tone: "recovery", value: String(Math.round(analytics.data?.total_volume_kg ?? 0)), unit: "kg" },
+    { key: "sessions", label: "力量课程", tone: "warm", value: workouts.data ? String(workouts.data.length) : null, unit: "次" },
+    { key: "sets", label: "有效总组数", tone: "strain", value: analytics.data ? String(analytics.data.total_hard_sets) : null, unit: "组" },
+    { key: "vol", label: "累计总容量", tone: "recovery", value: analytics.data ? String(Math.round(analytics.data.total_volume_kg)) : null, unit: "kg" },
     { key: "chains", label: "覆盖动力链", tone: "sleep", value: chains.length > 0 ? `${activeChains}/${chains.length}` : null },
   ];
 
   return (
     <div className="space-y-4" data-testid="analysis-strength">
-      <Card padding="none">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
-          <div className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
-            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-warm" />
-            <span>近 {days} 天跑者力量概览</span>
-          </div>
-          <Button asChild size="sm" variant="default">
+      <PageCard
+        title="力量概览"
+        subtitle={range ? `${from} – ${to}` : undefined}
+        action={
+          <Button asChild size="sm" variant="default" className="rounded-full">
             <Link href={strengthLogUrl(null, null, "/analysis?tab=strength")}>
               <Dumbbell className="size-3.5" aria-hidden="true" />
               记录力量
             </Link>
           </Button>
-        </div>
-        <div className="p-4 sm:p-5">
-          <StatStrip items={summaryItems} columns={4} bordered={false} />
-        </div>
-      </Card>
+        }
+      >
+        <StatStrip items={summaryItems} columns={4} bordered={false} />
+      </PageCard>
 
       <PageGrid>
         <GridSpan span={6}>
-          <PageCard title="跑者五大动力链有效组数" indicatorTone="recovery" className="h-full" testId="kinetic-chain-matrix">
-            {chains.length > 0 ? (
-              <div className="space-y-3">
-                {chains.map((chain) => {
-                  const target = Math.max(1, chain.target_sets || 6);
-                  const pct = Math.min(100, Math.round((chain.hard_sets / target) * 100));
-                  const fillColor =
-                    chain.hard_sets >= target
-                      ? "bg-fill-recovery"
-                      : chain.hard_sets > 0
-                        ? "bg-fill-strain"
-                        : "bg-fill-warm/50";
-                  const dotColor =
-                    chain.hard_sets >= target
-                      ? "bg-fill-recovery"
-                      : chain.hard_sets > 0
-                        ? "bg-fill-strain"
-                        : "bg-fill-warm";
-                  return (
-                    <div key={chain.key} className="space-y-1">
-                      <div className="flex items-center justify-between text-caption1">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
-                          <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dotColor}`} />
-                          <span>{chain.label}</span>
-                        </span>
-                        <span className={`num ${chain.hard_sets === 0 ? "text-warning" : "text-text-secondary"}`}>
-                          {chain.hard_sets} / {target} 组
-                        </span>
-                      </div>
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-overlay">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${fillColor}`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="h-36 animate-pulse rounded-xl bg-surface-overlay" />
+          <PageCard title="跑者五大动力链" className="h-full" testId="kinetic-chain-matrix">
+            {chains.length > 0 ? <KineticChainSilhouette chains={chains} /> : (
+              <p className="py-6 text-center text-subheadline text-text-muted" role="status">
+                {analytics.error ? "暂时无法读取动力链" : analytics.isLoading ? "正在读取动力链" : "暂无动力链记录"}
+              </p>
             )}
           </PageCard>
         </GridSpan>
@@ -188,7 +145,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
                   height={200}
                   yScale
                   labels={activeExercise.points.map((p) => p.date.slice(5))}
-                  provenance={`近 ${days} 天力量记录 · ${activeExercise.name_cn}`}
+                  provenance={`${from} – ${to} · ${activeExercise.name_cn}`}
                   lines={[
                     {
                       data: seriesData,
@@ -210,7 +167,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
         </GridSpan>
       </PageGrid>
 
-      <PageCard title="近期力量课">
+      <PageCard title="区间力量课">
         {workouts.data?.length ? (
           <div className="divide-y divide-border-subtle">
             {workouts.data.slice(0, 6).map((w) => (
@@ -222,7 +179,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
                 <div className="min-w-0">
                   <div className="truncate font-medium text-text-primary">{w.name || "力量训练"}</div>
                   <div className="num text-caption1 text-text-muted">
-                    {w.date} · {w.exercise_count} 动作 · {w.set_count} 组
+                    {activityLocalDay(w.start_time, timezone)} · {w.exercise_count} 动作 · {w.set_count} 组
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">

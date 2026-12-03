@@ -3,7 +3,7 @@
 import Link from "next/link";
 import useSWR from "swr";
 import { ChevronRight } from "lucide-react";
-import { Card, PageCard } from "@shared/ui/Card";
+import { PageCard } from "@shared/ui/Card";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { TelemetryChart } from "@shared/ui/TelemetryChart";
@@ -17,11 +17,12 @@ import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistor
 import { useActivities } from "@features/activity/hooks/useActivities";
 import { useSessionClassifications } from "@features/activity/hooks/useSessionClassifications";
 import { activityDisplayName } from "@features/activity/lib/activity-display-name";
-import { useCurrentReadings } from "@features/health/lib/physiology-display";
+import { useCurrentReadings, useWellnessHistory } from "@features/health/lib/physiology-display";
 import { getSportConfig } from "@shared/config/sport-config";
 import { activityDetailUrl } from "@shared/config/training-nav";
 import { formatPaceFromSeconds } from "@shared/lib/format";
 import { AnalysisEnduranceRetentionCard } from "./AnalysisEnduranceRetentionCard";
+import { InlineSparkline, type SparkSample } from "./InlineSparkline";
 
 export function AnalysisPerformance({ from, to, focus }: { from: string; to: string; focus?: string }) {
   const { profile } = useProfile();
@@ -31,6 +32,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
   const activities = activitiesQuery.data;
   const { byActivityId } = useSessionClassifications();
   const vo2max = useCurrentReadings().vo2max;
+  const wellnessHistory = useWellnessHistory();
   const physiology = useSWR("/athletes/me/physiology", {
     fetcher: () => callOrvalValidated((f) => physiologyApiV1AthletesMePhysiologyGet({}, f), Generated.PhysiologyResponse),
   });
@@ -48,11 +50,14 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
     .filter((point): point is { day: string; value: number } => point.value != null)
     .reverse();
 
-  const latestLthrSource = entries.findLast((e) => e.lthr != null)?.source;
-  const latestPaceSource = entries.findLast((e) => e.threshold_pace != null)?.source;
   const lthrValue = profile?.lthr ?? null;
   const paceValue = profile?.threshold_pace ?? null;
   const vdot = ability.data?.vdot ?? (paceValue != null ? vdotFromThresholdPace(paceValue) : null);
+
+  const inWindow = (day: string) => (!from || day >= from) && (!to || day <= to);
+  const thresholdWindow = entries.filter((entry) => inWindow(entry.effective_from));
+  const thresholdSamples = (key: "lthr" | "hr_max" | "threshold_pace"): SparkSample[] =>
+    thresholdWindow.map((entry) => ({ day: entry.effective_from, value: entry[key] }));
 
   const statItems: readonly StatItem[] = [
     {
@@ -61,8 +66,8 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       tone: "strain",
       value: vo2max != null ? vo2max.value.toFixed(1) : insufficient ? "样本不足" : null,
       unit: vo2max != null ? "ml/kg/min" : undefined,
-      delta: vo2max != null ? `观测于 ${vo2max.day}` : null,
-      termKey: "VO2MAX",
+      delta: vo2max != null ? vo2max.day.slice(5) : null,
+      detail: <InlineSparkline samples={wellnessHistory.filter(({ day }) => inWindow(day)).map(({ day, vo2max }) => ({ day, value: vo2max }))} color="var(--color-fill-strain)" label="所选时段的 VO2max 走势" />,
     },
     {
       key: "lthr",
@@ -70,8 +75,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       tone: "strain",
       value: lthrValue != null ? String(lthrValue) : insufficient ? "样本不足" : null,
       unit: lthrValue != null ? "bpm" : undefined,
-      delta: lthrValue != null ? (latestLthrSource === "manual" ? "手动设置" : "阈值课反推") : null,
-      termKey: "LTHR",
+      detail: <InlineSparkline samples={thresholdSamples("lthr")} color="var(--color-fill-strain)" label="所选时段的阈值心率走势" />,
     },
     {
       key: "tp",
@@ -79,8 +83,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       tone: "recovery",
       value: paceValue != null ? formatPace(paceValue) : insufficient ? "样本不足" : null,
       unit: paceValue != null ? "/km" : undefined,
-      delta: paceValue != null ? (latestPaceSource === "manual" ? "手动设置" : "历史样本估算") : null,
-      termKey: "THRESHOLD_PACE",
+      detail: <InlineSparkline samples={thresholdSamples("threshold_pace")} color="var(--color-fill-recovery)" label="所选时段的阈值配速走势，越高越快" invert />,
     },
     {
       key: "hrmax",
@@ -88,14 +91,12 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       tone: "sleep",
       value: profile?.hr_max != null ? String(profile.hr_max) : null,
       unit: "bpm",
+      detail: <InlineSparkline samples={thresholdSamples("hr_max")} color="var(--color-fill-sleep)" label="所选时段的最大心率走势" />,
     },
   ];
 
-  const paces = entries.filter((entry) => {
-    if (entry.threshold_pace == null) return false;
-    const day = entry.effective_from.slice(0, 10);
-    return (!from || day >= from) && (!to || day <= to);
-  });
+  const paces = thresholdWindow.filter((entry) => entry.threshold_pace != null)
+    .sort((a, b) => a.effective_from.localeCompare(b.effective_from));
 
   const supporting = runActivities
     .filter((activity) => activity.avg_speed != null && activity.avg_speed > 0)
@@ -103,15 +104,9 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
 
   return (
     <div className="space-y-4" data-testid="analysis-performance">
-      <Card padding="none">
-        <div className="flex items-center gap-2 border-b border-border-subtle px-5 py-3.5 text-subheadline font-semibold text-text-primary">
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fill-strain" />
-          <span>核心生理阈值与跑力基线</span>
-        </div>
-        <div className="p-4 sm:p-5">
-          <StatStrip items={statItems} columns={4} bordered={false} />
-        </div>
-      </Card>
+      <PageCard title="核心生理阈值与跑力基线">
+        <StatStrip items={statItems} columns={4} bordered={false} />
+      </PageCard>
 
       <PageGrid>
         <GridSpan span={6}>
@@ -173,7 +168,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
               <Link
                 key={activity.activity_id}
                 href={activityDetailUrl(activity.activity_id, "/analysis?tab=performance")}
-                className="flex min-h-11 items-center justify-between gap-2 py-2.5 text-subheadline transition-colors hover:text-accent-strong"
+                className="row-press flex min-h-11 items-center justify-between gap-2 rounded-lg py-2.5 text-subheadline transition-colors hover:text-accent-strong"
               >
                 <span className="min-w-0 break-words font-medium text-text-primary">
                   {activityDisplayName(activity, byActivityId.get(activity.activity_id))}

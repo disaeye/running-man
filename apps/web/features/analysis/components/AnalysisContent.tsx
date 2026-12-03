@@ -107,10 +107,29 @@ export function AnalysisContent() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedTabs asTabs ariaLabel="分析维度" options={TABS} value={tab} onChange={switchTab} />
-        <div className="flex flex-wrap items-center gap-2">
-          <SegmentedTabs ariaLabel="分析时间窗口" options={RANGE_OPTIONS} value={activeRangeValue} onChange={handleRangeChange} />
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <SegmentedTabs asTabs ariaLabel="分析维度" options={TABS} value={tab} onChange={switchTab} className="w-full sm:w-auto" fullWidth />
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div role="group" aria-label="分析时间窗口" className="flex flex-wrap items-center gap-1.5">
+            {RANGE_OPTIONS.map((opt) => {
+              const selected = activeRangeValue === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => handleRangeChange(opt.value)}
+                  className={`tactile focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3.5 text-caption1 transition-colors lg:min-h-10 ${
+                    selected
+                      ? "bg-tint-strain font-semibold text-accent-strong"
+                      : "bg-surface-card font-medium text-text-secondary shadow-[var(--shadow-card)] hover:text-text-primary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
           {custom ? (
             <DateRangePicker
               from={effectiveCustom.from}

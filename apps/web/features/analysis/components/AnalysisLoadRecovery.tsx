@@ -5,19 +5,18 @@ import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
 import { LinearGauge, type LinearGaugeBand } from "@shared/ui/LinearGauge";
-import { ProportionBar } from "@shared/ui/ProportionBar";
 import { TelemetryChart } from "@shared/ui/TelemetryChart";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { formatZoneRange, metricZones, zoneFor, type ZoneTone } from "@shared/lib/metric-zone";
 import { usePmcData } from "@features/pmc/hooks/usePmcData";
 import { useIntensityDistribution } from "@features/performance/hooks/useIntensityDistribution";
 import { useWellness } from "@features/health/hooks/useWellness";
-import { useZoneOverrides } from "@features/settings/hooks/useZoneOverrides";
 import { usePlanQuality } from "@features/plan/hooks/usePlanQuality";
 import { summarizeIntensity } from "@features/analysis/lib/intensity-summary";
 import { WeeklyDistanceCard } from "./WeeklyDistanceCard";
 import { AnalysisRecoveryComparison } from "./AnalysisRecoveryComparison";
 import { AnalysisPlanAdherenceCard } from "./AnalysisPlanAdherenceCard";
+import { IntensityDonut } from "./IntensityDonut";
 
 const HR_ZONE_LABELS = ["恢复", "有氧", "节奏", "阈值", "无氧"] as const;
 
@@ -41,20 +40,12 @@ const TSB_BANDS: readonly LinearGaugeBand[] = [
   { key: "fresh", fromPct: 62.5, toPct: 100, toneClass: "bg-fill-recovery/55" },
 ];
 
-function zoneRangeLabel(zone: { min_value: number; max_value: number | null } | undefined): string {
-  if (!zone) return NO_VALUE;
-  return zone.max_value == null ? `${zone.min_value}+` : `${zone.min_value}–${zone.max_value}`;
-}
-
 export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: string; focus?: string }) {
   const pmc = usePmcData(from, to);
   const wellness = useWellness(from, to);
   const intensity = useIntensityDistribution(from, to);
   const planQuality = usePlanQuality(from && to ? { from, to } : undefined);
-  const zonesConfig = useZoneOverrides();
-
   const { percentages: zones, lowPct, hasData: hasIntensity } = summarizeIntensity(intensity.data);
-  const hrZones = zonesConfig.zones?.hr_zones ?? [];
   const pmcLabels = pmc.data.map((point) => point.day.slice(5));
   const latestPmc = pmc.data.at(-1) ?? null;
   const tsbZone = zoneFor("tsb", latestPmc?.tsb);
@@ -71,41 +62,12 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
       label: "CTL 体能",
       tone: "strain",
       value: latestPmc?.ctl != null ? latestPmc.ctl.toFixed(1) : null,
-      delta: "42 天慢性负荷",
-      termKey: "CTL",
     },
     {
       key: "atl",
       label: "ATL 疲劳",
       tone: atlZone?.tone === "caution" || atlZone?.tone === "danger" ? "warm" : "sleep",
       value: latestPmc?.atl != null ? latestPmc.atl.toFixed(1) : null,
-      delta: "7 天急性负荷",
-      termKey: "ATL",
-    },
-    {
-      key: "tsb",
-      label: "TSB 状态",
-      tone: tsbZone?.tone === "caution" || tsbZone?.tone === "danger" ? "warm" : "recovery",
-      value: latestPmc?.tsb != null ? `${latestPmc.tsb >= 0 ? "+" : ""}${latestPmc.tsb.toFixed(1)}` : null,
-      delta: `${tsbSafeBand?.label ?? "平衡"} ${tsbBandSummary}`,
-      deltaTone: tsbZone?.tone === "safe" ? "positive" : tsbZone?.tone === "danger" ? "negative" : tsbZone?.tone === "caution" ? "warn" : undefined,
-      termKey: "TSB",
-    },
-    {
-      key: "acwr",
-      label: "ACWR 负荷比",
-      tone: acwrZone?.tone === "caution" || acwrZone?.tone === "danger" ? "warm" : "strain",
-      value: latestPmc?.acwr != null ? latestPmc.acwr.toFixed(2) : null,
-      delta: `安全甜区 ${acwrBandSummary}`,
-      deltaTone:
-        acwrZone?.tone === "safe"
-          ? "positive"
-          : acwrZone?.tone === "danger"
-            ? "negative"
-            : acwrZone?.tone === "caution"
-              ? "warn"
-              : undefined,
-      termKey: "ACWR",
     },
   ];
 
@@ -114,21 +76,18 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
 
   return (
     <div className="space-y-4" data-testid="analysis-load">
-      <Card padding="none">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-3.5">
-          <div className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
-            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full bg-fill-strain" />
-            <span>当前体能与负荷状态</span>
-          </div>
+      <Card padding="md" className="space-y-4" data-testid="analysis-load-status">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-callout font-semibold tracking-tight text-text-primary">
+            当前体能与负荷状态
+          </h2>
           <div className="flex items-center gap-2">
             {tsbZone ? <Badge dot variant={ZONE_BADGE_VARIANT[tsbZone.tone]}>TSB {tsbZone.shortLabel}</Badge> : null}
             {acwrZone ? <Badge dot variant={ZONE_BADGE_VARIANT[acwrZone.tone]}>{acwrZone.label}</Badge> : null}
           </div>
         </div>
-        <div className="p-4 sm:p-5">
-          <StatStrip items={summaryItems} columns={4} bordered={false} />
-        </div>
-        <div className="grid grid-cols-1 gap-4 border-t border-border-subtle bg-surface-subtle/60 px-5 py-3.5 md:grid-cols-2">
+        <StatStrip items={summaryItems} columns={2} bordered={false} />
+        <div className="grid grid-cols-1 gap-4 rounded-xl bg-surface-subtle/80 px-4 py-3 md:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-caption1">
               <span className="font-medium text-text-secondary">ACWR 安全走廊 ({acwrBandSummary})</span>
@@ -195,24 +154,27 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
         <GridSpan span={6}>
           <PageCard
             title="强度分布 · 心率区间"
+            subtitle="按有连续心率采样的时段统计"
             indicatorTone="strain"
             className="h-full"
-            action={<Badge dot variant={lowPct >= 75 ? "success" : "neutral"}>低强度 Z1–Z2 {hasIntensity ? `${lowPct}%` : NO_VALUE}</Badge>}
           >
             {intensity.loading ? (
               <p className="py-6 text-caption1 text-text-muted">正在读取心率区间分布…</p>
-            ) : !hasIntensity ? (
-              <p className="py-6 text-caption1 text-text-muted">暂无心率区间数据</p>
+            ) : intensity.error || !hasIntensity ? (
+              <p className="py-6 text-caption1 text-text-muted">
+                {intensity.error ? "暂时无法读取心率分区" : "所选时段暂无连续心率采样"}
+              </p>
             ) : (
-              <div className="pt-2">
-                <ProportionBar
+              <div className="pt-1">
+                <IntensityDonut
+                  lowPct={lowPct}
                   ariaLabel="心率五区强度分布"
                   segments={zones.map((zone, index) => ({
                     key: `Z${index + 1}`,
                     label: `Z${index + 1} ${HR_ZONE_LABELS[index] ?? ""}`,
                     pct: zone,
-                    colorClass: `bg-z${index + 1}`,
-                    subLabel: zoneRangeLabel(hrZones[index]),
+                    colorVar: `var(--color-zone-${index + 1})`,
+                    dotClass: `bg-z${index + 1}`,
                   }))}
                 />
               </div>

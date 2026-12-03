@@ -28,6 +28,7 @@ function mapToView(row: PersonalRecordUnion): PersonalRecord {
     date: row.date,
     activityId: row.activity_id,
     value_formatted: row.value_formatted,
+    valueSeconds: row.sport === "Run" ? row.value_seconds : undefined,
   };
 }
 

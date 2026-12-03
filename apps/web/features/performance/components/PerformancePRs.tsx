@@ -20,6 +20,7 @@ export interface PersonalRecord {
   /** Activity ID */
   activityId: string;
   value_formatted: string;
+  valueSeconds?: number;
 }
 
 function getRecordTypeBadge(type: string): "success" | "warning" | "info" | "neutral" {
