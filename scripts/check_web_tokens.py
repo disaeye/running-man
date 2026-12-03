@@ -27,6 +27,8 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Final
 
+from web_stylesheet import read_web_stylesheet
+
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
 WEB_DIR: Final = REPO_ROOT / "apps" / "web"
 SCAN_ROOTS: Final = (WEB_DIR / "app", WEB_DIR / "features", WEB_DIR / "shared")
@@ -190,8 +192,7 @@ def scan(path: Path) -> list[Finding]:
 
 def theme_coverage() -> list[Finding]:
     """Colour tokens the utilities cannot see because `@theme inline` omits them."""
-    stylesheet = WEB_DIR / "app" / "globals.css"
-    css = stylesheet.read_text(encoding="utf-8")
+    css = read_web_stylesheet()
     declared = _tokens_in_block(css, ":root {")
     exposed = _tokens_in_block(css, "@theme inline {")
     return [

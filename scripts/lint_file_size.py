@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scan source files and report those exceeding a maximum line count.
 
-Skips __init__.py files, blank lines, and comment-only lines.
+Counts physical lines for CSS. Other formats skip blank and comment-only lines.
 """
 
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SCAN_ROOTS = ("apps", "docs", "scripts")
 DEFAULT_ROOT_FILES = ("CLAUDE.md", "CONTRIBUTING.md", "README.md")
-DEFAULT_SUFFIXES = frozenset({".js", ".jsx", ".md", ".mjs", ".py", ".ts", ".tsx"})
+DEFAULT_SUFFIXES = frozenset({".css", ".js", ".jsx", ".md", ".mjs", ".py", ".ts", ".tsx"})
 # Orval 根据 OpenAPI 生成每个模型的 zod schema；字段数量由契约决定，
 # 这一目录里的文件只通过 npm run api:generate 重写。
 GENERATED_OPENAPI_MODEL_DIR = "apps/web/shared/api/generated/model"
@@ -86,6 +86,8 @@ def count_loc(path: Path) -> int:
 
 
 def is_ignored_line(stripped: str, path: Path) -> bool:
+    if path.suffix == ".css":
+        return False
     if not stripped:
         return True
     match path.suffix:

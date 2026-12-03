@@ -40,13 +40,13 @@ from typing import Final
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from contrast_cva import cva_variants  # noqa: E402
+from contrast_cva import Variant, cva_variants  # noqa: E402
 from contrast_lib import Finding, Rgba, contrast, describe, over, tokens  # noqa: E402
 from contrast_text import BODY_MIN, text_findings  # noqa: E402
 from contrast_variants import variant_findings  # noqa: E402
+from web_stylesheet import read_web_stylesheet  # noqa: E402
 
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
-STYLESHEET: Final = REPO_ROOT / "apps" / "web" / "app" / "globals.css"
 WEB_ROOT: Final = REPO_ROOT / "apps" / "web"
 DEFAULT_BASELINE: Final = REPO_ROOT / "scripts" / "contrast_baseline.json"
 
@@ -78,9 +78,11 @@ def border_findings(colours: dict[str, Rgba], theme: str) -> list[Finding]:
             detail,
         )
     ]
-def variant_tables() -> list[tuple[str, object]]:
+
+
+def variant_tables() -> list[tuple[str, Variant]]:
     """Every `cva` variant entry that carries class names, with its location."""
-    tables: list[tuple[str, object]] = []
+    tables: list[tuple[str, Variant]] = []
     for path in sorted(WEB_ROOT.rglob("*.tsx")):
         if "node_modules" in path.parts:
             continue
@@ -93,7 +95,7 @@ def variant_tables() -> list[tuple[str, object]]:
 
 
 def collect() -> list[Finding]:
-    css = STYLESHEET.read_text(encoding="utf-8")
+    css = read_web_stylesheet()
     tables = variant_tables()
     findings: list[Finding] = []
     for theme, selector in THEMES:

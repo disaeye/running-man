@@ -27,8 +27,9 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Final
 
+from web_stylesheet import read_web_stylesheet
+
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
-STYLESHEET: Final = REPO_ROOT / "apps" / "web" / "app" / "globals.css"
 DESIGN_DOC: Final = REPO_ROOT / "apps" / "web" / "DESIGN.md"
 
 DECLARATION: Final = re.compile(r"^\s*(--[A-Za-z0-9-]+)\s*:\s*(.+?);\s*$")
@@ -155,7 +156,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     args = parser.parse_args(argv[1:])
 
-    css = STYLESHEET.read_text(encoding="utf-8")
+    css = read_web_stylesheet()
     # `@theme inline` carries the type scale and re-exports the palette as
     # `var()` aliases; `:root` carries the actual colour and layout values.
     root = declarations(block(css, ":root"))
