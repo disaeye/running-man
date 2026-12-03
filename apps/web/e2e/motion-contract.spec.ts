@@ -47,6 +47,27 @@ test.describe("操作型界面的动效", () => {
     await expect(tab).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("减少动态效果时选中滑块与实际页签对齐", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openAnalysis(page);
+    const tablist = page.getByRole("tablist", { name: "分析维度" });
+    const indicator = tablist.locator(".motion-indicator");
+    const assertAligned = async (name: string) => {
+      const tab = tablist.getByRole("tab", { name });
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await expect(indicator).toHaveCSS("transition-property", "none");
+      await expect.poll(async () => {
+        const [pill, button] = await Promise.all([indicator.boundingBox(), tab.boundingBox()]);
+        return pill && button ? Math.abs(pill.x - button.x) : Infinity;
+      }).toBeLessThan(2);
+    };
+    await assertAligned("负荷与恢复");
+    await tablist.getByRole("tab", { name: "身体基线" }).click();
+    await expect(page.getByTestId("analysis-body")).toBeVisible();
+    await assertAligned("身体基线");
+  });
+
   test("移动端分段切换器不撑出可视区", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openAnalysis(page);

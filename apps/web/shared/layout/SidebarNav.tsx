@@ -47,15 +47,15 @@ export function SidebarNav() {
                   href={entry.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-subheadline transition-colors",
+                    "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-subheadline transition-colors",
                     active
-                      ? "bg-tint-strain font-semibold text-accent-strong shadow-[var(--shadow-card)]"
+                      ? "bg-tint-strain font-semibold text-accent-strong"
                       : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary",
                   )}
                 >
                   <span
                     className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-md transition-colors",
+                      "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
                       active
                         ? "bg-primary text-on-primary shadow-[var(--shadow-card)]"
                         : "bg-surface-subtle text-text-muted",
@@ -64,12 +64,6 @@ export function SidebarNav() {
                     <Icon className="size-3.5" aria-hidden="true" />
                   </span>
                   <span className="flex-1 truncate">{entry.label}</span>
-                  {active ? (
-                    <span
-                      aria-hidden="true"
-                      className="h-4 w-1 shrink-0 rounded-full bg-primary"
-                    />
-                  ) : null}
                 </Link>
               );
             })}

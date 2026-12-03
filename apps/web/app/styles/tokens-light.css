@@ -1,0 +1,169 @@
+/*
+ * Running Man 设计系统 4.1 — Mist Violet & Clear Horizon（Apple Health / Fitness 通透原生质感）。
+ *
+ * 1 品牌主色 + 2 清透语义色（零绿色方案）：
+ * - 日间画布（`:root`）：清朗冷灰画布 + 悬浮纯白圆角卡 + 清透薄雾紫主色 + 晴海蓝达标 + 暖杏琥珀预警；
+ * - 夜间遥测（`.dark`）：极暗曜石画布 + 深墨紫灰卡 + 柔亮薄雾紫 + 清亮海蓝 + 暖杏。
+ */
+:root {
+  color-scheme: light;
+
+  /* 表面层级（L0 清朗云灰画布 → 极净侧栏 → L1 内嵌槽位 → L2 悬浮纯白卡 → L3 浮层） */
+  --color-surface-sunken: oklch(0.958 0.005 270);
+  --color-rail: oklch(0.994 0.002 270);
+  --color-surface-overlay: oklch(0.948 0.008 270);
+  --color-surface-card: oklch(1 0 0);
+  --color-surface-raised: oklch(1 0 0);
+  --color-surface-active: oklch(0.925 0.011 272);
+  --color-surface-base: oklch(0.988 0.003 270);
+  --color-surface-subtle: oklch(0.954 0.007 272);
+  --color-surface-dark: oklch(0.245 0.032 288);
+  --color-surface-dark-elevated: oklch(0.300 0.036 288);
+  --color-surface-dark-soft: oklch(0.205 0.026 288);
+
+  /* 三阶语义浅底洗色与基线走廊安全带（薄雾紫 / 晴海蓝 / 静靛 / 暖杏琥珀） */
+  --color-tint-strain: oklch(0.956 0.022 288);
+  --color-tint-recovery: oklch(0.956 0.022 242);
+  --color-tint-sleep: oklch(0.960 0.016 268);
+  --color-tint-warm: oklch(0.964 0.028 65);
+  --color-band-recovery: oklch(0.595 0.142 242 / 24%);
+  --color-band-warm: oklch(0.685 0.152 58 / 25%);
+
+  /* 文字色阶（全表面 WCAG AA >= 4.5:1；冷调碳墨 #14141A） */
+  --color-text-primary: oklch(0.192 0.013 282);
+  --color-text-secondary: oklch(0.395 0.020 282);
+  --color-text-muted: oklch(0.455 0.018 282);
+  --color-text-inverse: oklch(0.996 0.002 270);
+  --color-ink: oklch(0.192 0.013 282);
+  --color-on-primary: oklch(0.996 0.002 270);
+  --color-on-accent: oklch(0.996 0.002 270);
+  --color-on-dark: oklch(0.985 0.004 275);
+  --color-on-dark-soft: oklch(0.885 0.014 282);
+
+  /* 清透薄雾紫品牌主色 + 晴海蓝 + 暖杏琥珀 */
+  --color-primary: oklch(0.502 0.125 288);
+  --color-accent: oklch(0.502 0.125 288);
+  --color-accent-strong: oklch(0.435 0.118 288);
+  --color-chart-accent: oklch(0.502 0.125 288);
+  --color-ring: oklch(0.502 0.125 288);
+  --color-primary-active: oklch(0.448 0.125 288);
+  --color-primary-disabled: oklch(0.860 0.025 288);
+  --color-chrome-accent: oklch(0.502 0.125 288);
+  --color-tertiary: oklch(0.445 0.088 265);
+  --color-tertiary-dim: oklch(0.485 0.082 266);
+  --color-warm: oklch(0.468 0.130 56);
+  --color-warm-dim: oklch(0.485 0.125 58);
+  --color-domain-strain: oklch(0.435 0.118 288);
+  --color-domain-recovery: oklch(0.450 0.128 244);
+  --color-domain-sleep: oklch(0.445 0.088 265);
+  --color-domain-warm: oklch(0.468 0.130 56);
+  --color-fill-strain: oklch(0.502 0.125 288);
+  --color-fill-recovery: oklch(0.595 0.142 242);
+  --color-fill-sleep: oklch(0.560 0.105 268);
+  --color-fill-warm: oklch(0.685 0.152 58);
+
+  /* 数据语义色（晴海蓝达标/体能 · 薄雾紫阈值/强度 · 暖杏琥珀状态/预警 · 零绿色体系） */
+  --color-ctl: oklch(0.450 0.128 244);
+  --color-atl: oklch(0.435 0.118 288);
+  --color-tsb: oklch(0.468 0.130 56);
+  --color-ctl-blue: oklch(0.450 0.128 244);
+  --color-atl-magenta: oklch(0.435 0.118 288);
+  --color-tsb-gold: oklch(0.468 0.130 56);
+  --color-hr-rest: oklch(0.455 0.155 15);
+  --color-sleep: oklch(0.445 0.088 265);
+  --color-weight: oklch(0.445 0.095 220);
+  --color-success: oklch(0.450 0.128 244);
+  --color-warning: oklch(0.468 0.130 56);
+  --color-error: oklch(0.455 0.155 15);
+  --color-info: oklch(0.435 0.118 288);
+  --color-recovery-good: oklch(0.450 0.128 244);
+  --color-recovery-moderate: oklch(0.468 0.130 56);
+  --color-recovery-poor: oklch(0.455 0.155 15);
+  --color-goal-on-track: oklch(0.450 0.128 244);
+  --color-goal-behind: oklch(0.468 0.130 56);
+  --color-goal-at-risk: oklch(0.455 0.155 15);
+  --color-zone-1: oklch(0.740 0.065 242);
+  --color-zone-2: oklch(0.595 0.142 242);
+  --color-zone-3: oklch(0.565 0.105 272);
+  --color-zone-4: oklch(0.502 0.125 288);
+  --color-zone-5: oklch(0.685 0.152 58);
+  --color-data-emphasis: oklch(0.435 0.118 288);
+  --color-load-heatmap: oklch(0.502 0.125 288);
+  --color-calendar-today: oklch(0.502 0.125 288);
+  --color-active-phase: oklch(0.502 0.125 288);
+  --color-sport-run: oklch(0.435 0.118 288);
+  --color-sport-virtualrun: oklch(0.445 0.088 265);
+  --color-sport-trailrun: oklch(0.450 0.128 244);
+  --color-sport-ride: oklch(0.468 0.130 56);
+  --color-sport-virtualride: oklch(0.465 0.108 70);
+  --color-sport-bike: oklch(0.468 0.130 56);
+  --color-sport-swim: oklch(0.445 0.095 220);
+  --color-sport-walk: oklch(0.455 0.085 240);
+  --color-sport-hike: oklch(0.450 0.095 230);
+  --color-sport-alpineski: oklch(0.445 0.105 255);
+  --color-sport-workout: oklch(0.460 0.112 48);
+  --color-sport-weighttraining: oklch(0.455 0.118 38);
+  --color-gps-map-bg: oklch(0.958 0.008 270);
+  --color-gps-map-grid: oklch(0.865 0.012 272);
+  --color-insight-bg: oklch(0.964 0.012 285);
+  --color-insight-border: oklch(0.24 0.015 275 / 17%);
+
+  --color-border-subtle: oklch(0.24 0.015 275 / 17%);
+  --color-border-default: oklch(0.24 0.015 275 / 24%);
+  --color-border-strong: oklch(0.24 0.015 275 / 35%);
+  --color-border-dark: oklch(1 0 0 / 20%);
+  --color-outline: oklch(0.455 0.018 282);
+  --color-outline-variant: oklch(0.24 0.015 275 / 17%);
+
+  --shadow-card: 0 1px 2px rgba(20, 20, 38, 0.03), 0 8px 24px rgba(20, 20, 38, 0.045);
+  --shadow-panel: 0 4px 14px rgba(20, 20, 38, 0.045), 0 14px 36px rgba(20, 20, 38, 0.07);
+  --shadow-elevated: 0 18px 42px rgba(20, 20, 32, 0.14);
+  --shadow-sheet: 0 -8px 28px rgba(20, 20, 32, 0.12);
+
+  /* Tailwind 语义别名（浅色） */
+  --color-background: oklch(0.958 0.005 270);
+  --color-foreground: oklch(0.192 0.013 282);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.192 0.013 282);
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0.192 0.013 282);
+  --color-primary-foreground: oklch(0.996 0.002 270);
+  --color-secondary: oklch(0.948 0.008 270);
+  --color-secondary-foreground: oklch(0.192 0.013 282);
+  --color-muted: oklch(0.954 0.007 272);
+  --color-muted-foreground: oklch(0.455 0.018 282);
+  --color-accent-foreground: oklch(0.996 0.002 270);
+  --color-destructive: oklch(0.455 0.155 15);
+  --color-destructive-foreground: oklch(0.996 0.002 270);
+  --color-border: oklch(0.24 0.015 275 / 17%);
+  --color-input: oklch(0.24 0.015 275 / 24%);
+  --color-fitness: oklch(0.455 0.112 245.5);
+  --color-fatigue: oklch(0.437 0.074 289.8);
+  --color-form: oklch(0.465 0.116 59.5);
+  --color-warn: oklch(0.465 0.116 59.5);
+  --color-z1: var(--color-zone-1);
+  --color-z2: var(--color-zone-2);
+  --color-z3: var(--color-zone-3);
+  --color-z4: var(--color-zone-4);
+  --color-z5: var(--color-zone-5);
+
+  --font-sans: var(--font-space-grotesk), "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-serif: var(--font-sans);
+
+  --shell-pad-x: 0.75rem;
+  --shell-pad-x-end: max(0.75rem, env(safe-area-inset-right, 0px));
+  --shell-pad-y: 0.875rem;
+  --shell-content-max: 48rem;
+  --shell-gap: 1rem;
+  --mobile-nav-height: 4.0625rem;
+  --duration-instant: 100ms;
+  --duration-press: 80ms;
+  --duration-fast: 180ms;
+  --duration-normal: 260ms;
+  --duration-slow: 600ms;
+  --duration-focal: 520ms;
+  --ease-default: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+}

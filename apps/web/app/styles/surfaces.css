@@ -1,0 +1,102 @@
+[data-surface="dark"] {
+  color-scheme: dark;
+  --color-surface-overlay: oklch(0.300 0.036 288);
+  --color-tint-strain: oklch(0.310 0.042 290);
+  --color-tint-recovery: oklch(0.305 0.055 242);
+  --color-tint-sleep: oklch(0.300 0.040 268);
+  --color-tint-warm: oklch(0.315 0.055 66);
+  --color-domain-strain: oklch(0.975 0.012 290);
+  --color-domain-recovery: oklch(0.895 0.085 242);
+  --color-domain-sleep: oklch(0.940 0.025 270);
+  --color-domain-warm: oklch(0.915 0.085 72);
+  --color-fill-strain: oklch(0.985 0.004 275);
+  --color-fill-recovery: oklch(0.736 0.119 242.4);
+  --color-fill-sleep: oklch(0.865 0.055 270);
+  --color-fill-warm: oklch(0.848 0.105 71.5);
+  --color-success: oklch(0.895 0.085 242);
+  --color-warning: oklch(0.915 0.085 72);
+  --color-error: oklch(0.890 0.095 16);
+  --color-info: oklch(0.975 0.012 290);
+  --color-accent-strong: oklch(0.985 0.004 275);
+  --color-text-primary: oklch(0.985 0.004 275);
+  --color-text-secondary: oklch(0.885 0.014 282);
+  --color-text-muted: oklch(0.815 0.016 282);
+}
+
+:root:not(.dark) [data-surface="dark"]:not([data-surface="dark"] [data-surface="dark"]) {
+  background-color: var(--color-surface-dark);
+  background-image: radial-gradient(
+    ellipse 92% 64% at 16% 0%,
+    oklch(0.504 0.080 290.4 / 24%) 0%,
+    transparent 74%
+  );
+  box-shadow: 0 10px 26px rgba(24, 22, 42, 0.18), 0 2px 6px rgba(24, 22, 42, 0.10);
+}
+
+.dark [data-surface="dark"] {
+  color-scheme: dark;
+  --color-surface-overlay: oklch(0.295 0.032 288);
+  --color-tint-strain: oklch(0.265 0.034 290);
+  --color-tint-recovery: oklch(0.265 0.044 242);
+  --color-tint-sleep: oklch(0.260 0.036 268);
+  --color-tint-warm: oklch(0.275 0.046 66);
+  --color-domain-strain: oklch(0.790 0.068 292.6);
+  --color-domain-recovery: oklch(0.818 0.095 241.5);
+  --color-domain-sleep: oklch(0.785 0.085 268);
+  --color-domain-warm: oklch(0.848 0.105 71.5);
+  --color-fill-strain: oklch(0.712 0.067 292.6);
+  --color-fill-recovery: oklch(0.736 0.119 242.4);
+  --color-fill-sleep: oklch(0.720 0.095 268);
+  --color-fill-warm: oklch(0.795 0.127 70.3);
+  --color-success: oklch(0.818 0.095 241.5);
+  --color-warning: oklch(0.848 0.105 71.5);
+  --color-error: oklch(0.785 0.135 16);
+  --color-info: oklch(0.790 0.068 292.6);
+  --color-accent-strong: oklch(0.790 0.068 292.6);
+  --color-text-secondary: oklch(0.845 0.015 282);
+  --color-text-muted: oklch(0.765 0.018 282);
+  background-color: var(--color-surface-dark);
+  background-image: radial-gradient(
+    ellipse 88% 58% at 18% 0%,
+    oklch(0.525 0.076 291 / 18%) 0%,
+    transparent 72%
+  );
+}
+
+:root:not(.dark) [data-surface="dark"] [data-slot="button"][data-variant="default"] {
+  background-color: oklch(0.996 0.002 270);
+  color: oklch(0.437 0.074 289.8);
+  box-shadow: 0 2px 10px rgba(24, 22, 42, 0.16);
+}
+
+:root:not(.dark) [data-surface="dark"] [data-slot="button"][data-variant="default"]:hover {
+  background-color: oklch(0.952 0.010 282);
+}
+
+:root:not(.dark) .hero-focal-card {
+  background-color: var(--color-surface-card);
+  background-image:
+    radial-gradient(
+      ellipse 88% 58% at 10% 0%,
+      oklch(0.502 0.125 288 / 10%) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 92% 100%,
+      oklch(0.595 0.142 242 / 6%) 0%,
+      transparent 70%
+    );
+  border-color: oklch(0.502 0.125 288 / 18%);
+  box-shadow: var(--shadow-panel);
+}
+
+.dark .hero-focal-card {
+  background-color: var(--color-surface-card);
+  background-image: radial-gradient(
+    ellipse 88% 58% at 16% 0%,
+    oklch(0.730 0.115 288 / 14%) 0%,
+    transparent 72%
+  );
+  border-color: oklch(0.730 0.115 288 / 26%);
+  box-shadow: var(--shadow-panel);
+}

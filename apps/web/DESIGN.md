@@ -49,8 +49,8 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 |---|---|---|
 | L0 画布 | `--color-surface-sunken` 底层工作区背景 | 冷静浅云灰 `#F5F6FA` / 极暗曜石 `#0B0B0F` |
 | L1 侧栏 / 色调容器 | `--color-rail` / `--color-surface-subtle` / `--color-surface-overlay` | 通透侧栏与 `12px–14px` 无框内嵌区 |
-| L2 标准卡 | `--color-surface-card` 常规内容卡 | `rounded-2xl`（`16px–20px`），轻盈漫反射微影 `--shadow-card` + 细微 `--color-border-subtle` |
-| 焦点英雄卡 | `--color-surface-dark` 特殊深色容器 | 深曜雾紫暗板配高对比亮字 |
+| L2 标准卡 | `--color-surface-card` 常规内容卡 | `rounded-2xl`（`20px`），干净纯白悬浮质感 `--shadow-card`（去重边框，仅靠柔和阴影与画布反差建立实体感） |
+| 焦点英雄卡 | `.hero-focal-card` 日夜原生焦点容器 | 日间纯白带清透薄雾紫渐变光晕；夜间深墨卡配柔雾紫光晕 |
 | L3 悬浮层 | `--color-surface-raised` 对话框、下拉菜单、侧滑抽屉 | `--shadow-elevated` / `--shadow-sheet` |
 | L4 激活态 | `--color-surface-active` 悬停按压态与刻度轨底 | 冷静中性灰轨道底 |
 
@@ -68,23 +68,23 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 
 | Token | 日间值 | 夜间值 | 用途 |
 |---|---|---|---|
-| `--color-surface-sunken` | `oklch(0.971 0.006 268)` | `oklch(0.148 0.012 282)` | 全局浅云灰或极暗曜石画布底 |
-| `--color-rail` | `oklch(0.990 0.003 270)` | `oklch(0.175 0.013 282)` | 桌面侧栏与移动底栏壳层底 |
-| `--color-surface-overlay` | `oklch(0.952 0.008 270)` | `oklch(0.238 0.016 282)` | 分段槽与次按钮底 |
-| `--color-surface-card` | `oklch(1 0 0)` | `oklch(0.205 0.015 282)` | 标准内容卡与激活滑块 |
+| `--color-surface-sunken` | `oklch(0.958 0.005 270)` | `oklch(0.140 0.010 282)` | 全局浅云灰或极暗曜石画布底 |
+| `--color-rail` | `oklch(0.994 0.002 270)` | `oklch(0.172 0.012 282)` | 桌面侧栏与移动底栏壳层底 |
+| `--color-surface-overlay` | `oklch(0.948 0.008 270)` | `oklch(0.238 0.016 282)` | 分段槽与次按钮底 |
+| `--color-surface-card` | `oklch(1 0 0)` | `oklch(0.200 0.014 282)` | 标准内容卡与激活滑块 |
 | `--color-surface-raised` | `oklch(1 0 0)` | `oklch(0.285 0.018 282)` | 浮层抽屉与弹出菜单 |
-| `--color-surface-active` | `oklch(0.930 0.011 272)` | `oklch(0.275 0.018 282)` | 按下态与进度轨道底 |
-| `--color-surface-base` | `oklch(0.986 0.004 270)` | `oklch(0.188 0.014 282)` | 顶栏与基础容器底 |
-| `--color-surface-subtle` | `oklch(0.968 0.007 268)` | `oklch(0.222 0.016 282)` | 生理走廊微卡与表头底 |
+| `--color-surface-active` | `oklch(0.925 0.011 272)` | `oklch(0.275 0.018 282)` | 按下态与进度轨道底 |
+| `--color-surface-base` | `oklch(0.988 0.003 270)` | `oklch(0.188 0.014 282)` | 顶栏与基础容器底 |
+| `--color-surface-subtle` | `oklch(0.954 0.007 272)` | `oklch(0.222 0.016 282)` | 生理走廊微卡与表头底 |
 | `--color-surface-dark` | `oklch(0.245 0.032 288)` | `oklch(0.235 0.028 288)` | 深曜雾紫焦点容器底 |
 | `--color-surface-dark-elevated` | `oklch(0.300 0.036 288)` | `oklch(0.295 0.032 288)` | 深色容器内嵌提升子块 |
 | `--color-surface-dark-soft` | `oklch(0.205 0.026 288)` | `oklch(0.195 0.022 288)` | 深色容器内部过渡轨道 |
-| `--color-tint-strain` | `oklch(0.958 0.014 290)` | `oklch(0.242 0.026 290)` | 薄雾紫微浅承载底 |
-| `--color-tint-recovery` | `oklch(0.958 0.020 242)` | `oklch(0.242 0.036 242)` | 晴海蓝正向微浅承载底 |
+| `--color-tint-strain` | `oklch(0.956 0.022 288)` | `oklch(0.242 0.032 288)` | 薄雾紫微浅承载底 |
+| `--color-tint-recovery` | `oklch(0.956 0.022 242)` | `oklch(0.242 0.038 242)` | 晴海蓝正向微浅承载底 |
 | `--color-tint-sleep` | `oklch(0.960 0.016 268)` | `oklch(0.242 0.028 268)` | 静靛域微浅承载底 |
-| `--color-tint-warm` | `oklch(0.966 0.026 65)` | `oklch(0.252 0.038 66)` | 暖杏琥珀短板或预警浅底 |
-| `--color-band-recovery` | `oklch(0.591 0.129 244.1 / 24%)` | `oklch(0.736 0.119 242.4 / 26%)` | 个人安全走廊晴海蓝区带 |
-| `--color-band-warm` | `oklch(0.674 0.143 61.5 / 25%)` | `oklch(0.795 0.127 70.3 / 26%)` | 个人走廊暖杏警戒区带 |
+| `--color-tint-warm` | `oklch(0.964 0.028 65)` | `oklch(0.252 0.040 66)` | 暖杏琥珀短板或预警浅底 |
+| `--color-band-recovery` | `oklch(0.595 0.142 242 / 24%)` | `oklch(0.745 0.132 240 / 26%)` | 个人安全走廊晴海蓝区带 |
+| `--color-band-warm` | `oklch(0.685 0.152 58 / 25%)` | `oklch(0.805 0.135 66 / 26%)` | 个人走廊暖杏警戒区带 |
 | `--color-text-primary` | `oklch(0.192 0.013 282)` | `oklch(0.970 0.006 282)` | 主标题正文与核心读数 |
 | `--color-text-secondary` | `oklch(0.395 0.020 282)` | `oklch(0.840 0.015 282)` | 次级说明与表格辅字 |
 | `--color-text-muted` | `oklch(0.455 0.018 282)` | `oklch(0.755 0.018 282)` | 标签单位图注与时间戳 |
@@ -92,24 +92,24 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 | `--color-ink` | `oklch(0.192 0.013 282)` | `oklch(0.970 0.006 282)` | 高对比主墨色 |
 | `--color-on-dark` | `oklch(0.985 0.004 275)` | `oklch(0.975 0.006 280)` | 深色容器主文字 |
 | `--color-on-dark-soft` | `oklch(0.885 0.014 282)` | `oklch(0.845 0.015 282)` | 深色容器副说明与单位 |
-| `--color-primary` | `oklch(0.504 0.080 290.4)` | `oklch(0.525 0.076 291)` | 薄雾紫主行动按钮与品牌标识 |
-| `--color-accent` | `oklch(0.504 0.080 290.4)` | `oklch(0.525 0.076 291)` | 强调填充与当前项标识 |
-| `--color-accent-strong` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 交互文本与选中文字强调 |
+| `--color-primary` | `oklch(0.502 0.125 288)` | `oklch(0.545 0.125 288)` | 薄雾紫主行动按钮与品牌标识 |
+| `--color-accent` | `oklch(0.502 0.125 288)` | `oklch(0.545 0.125 288)` | 强调填充与当前项标识 |
+| `--color-accent-strong` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 交互文本与选中文字强调 |
 | `--color-on-primary` | `oklch(0.996 0.002 270)` | `oklch(0.996 0.002 270)` | 主按钮前景白字 |
 | `--color-on-accent` | `oklch(0.996 0.002 270)` | `oklch(0.996 0.002 270)` | 强调块前景白字 |
-| `--color-chart-accent` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 图表主趋势重点线 |
-| `--color-ring` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 键盘焦点环 |
-| `--color-primary-active` | `oklch(0.448 0.078 290)` | `oklch(0.470 0.075 291)` | 主按钮按压态 |
+| `--color-chart-accent` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 图表主趋势重点线 |
+| `--color-ring` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 键盘焦点环 |
+| `--color-primary-active` | `oklch(0.448 0.125 288)` | `oklch(0.490 0.122 288)` | 主按钮按压态 |
 | `--color-primary-disabled` | `oklch(0.860 0.025 288)` | `oklch(0.320 0.032 288)` | 主按钮禁用态 |
-| `--color-chrome-accent` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 导航壳层激活细标 |
-| `--color-domain-strain` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 薄雾紫负荷或阈值文本 |
-| `--color-domain-recovery` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 晴海蓝正向达标文本 |
+| `--color-chrome-accent` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 导航壳层激活细标 |
+| `--color-domain-strain` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 薄雾紫负荷或阈值文本 |
+| `--color-domain-recovery` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 晴海蓝正向达标文本 |
 | `--color-domain-sleep` | `oklch(0.445 0.088 265)` | `oklch(0.785 0.085 268)` | 静靛夜间恢复域文本 |
-| `--color-domain-warm` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 暖杏琥珀短板预警文本 |
-| `--color-fill-strain` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 薄雾紫非文本进度填充 |
-| `--color-fill-recovery` | `oklch(0.591 0.129 244.1)` | `oklch(0.736 0.119 242.4)` | 晴海蓝弧仪与进度填充 |
+| `--color-domain-warm` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 暖杏琥珀短板预警文本 |
+| `--color-fill-strain` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 薄雾紫非文本进度填充 |
+| `--color-fill-recovery` | `oklch(0.595 0.142 242)` | `oklch(0.745 0.132 240)` | 晴海蓝弧仪与进度填充 |
 | `--color-fill-sleep` | `oklch(0.560 0.105 268)` | `oklch(0.720 0.095 268)` | 静靛非文本进度填充 |
-| `--color-fill-warm` | `oklch(0.674 0.143 61.5)` | `oklch(0.795 0.127 70.3)` | 暖杏琥珀短板进度填充 |
+| `--color-fill-warm` | `oklch(0.685 0.152 58)` | `oklch(0.805 0.135 66)` | 暖杏琥珀短板进度填充 |
 | `--color-border-subtle` | `oklch(0.24 0.015 275 / 17%)` | `oklch(1 0 0 / 16%)` | 卡片细边与分割线 |
 | `--color-border-default` | `oklch(0.24 0.015 275 / 24%)` | `oklch(1 0 0 / 23%)` | 输入框与控件边框 |
 | `--color-border-strong` | `oklch(0.24 0.015 275 / 35%)` | `oklch(1 0 0 / 34%)` | 聚焦高亮边框 |
@@ -119,40 +119,40 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 
 | Token | 日间值 | 夜间值 | 含义 |
 |---|---|---|---|
-| `--color-ctl` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 体能或稳态达标（晴海蓝） |
-| `--color-atl` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 疲劳或阈值负荷（薄雾紫） |
-| `--color-tsb` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 状态与预警趋势（暖杏琥珀） |
-| `--color-ctl-blue` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 体能曲线别名 |
-| `--color-atl-magenta` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 疲劳曲线别名 |
-| `--color-tsb-gold` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 状态曲线别名 |
+| `--color-ctl` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 体能或稳态达标（晴海蓝） |
+| `--color-atl` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 疲劳或阈值负荷（薄雾紫） |
+| `--color-tsb` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 状态与预警趋势（暖杏琥珀） |
+| `--color-ctl-blue` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 体能曲线别名 |
+| `--color-atl-magenta` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 疲劳曲线别名 |
+| `--color-tsb-gold` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 状态曲线别名 |
 | `--color-hr-rest` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 静息心率与极值风险 |
 | `--color-sleep` | `oklch(0.445 0.088 265)` | `oklch(0.785 0.085 268)` | 睡眠曲线与夜间恢复 |
 | `--color-weight` | `oklch(0.445 0.095 220)` | `oklch(0.805 0.095 220)` | 体重趋势曲线 |
-| `--color-success` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 正向达标与在轨状态 |
-| `--color-warning` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 轻微偏高与短板提示 |
+| `--color-success` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 正向达标与在轨状态 |
+| `--color-warning` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 轻微偏高与短板提示 |
 | `--color-error` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 错误与高风险提示 |
-| `--color-info` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 信息状态标识 |
-| `--color-recovery-good` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 恢复良好 |
-| `--color-recovery-moderate` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 适度注意 |
+| `--color-info` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 信息状态标识 |
+| `--color-recovery-good` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 恢复良好 |
+| `--color-recovery-moderate` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 适度注意 |
 | `--color-recovery-poor` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 恢复不足 |
-| `--color-goal-on-track` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 目标在轨 |
-| `--color-goal-behind` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 目标略滞后 |
+| `--color-goal-on-track` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 目标在轨 |
+| `--color-goal-behind` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 目标略滞后 |
 | `--color-goal-at-risk` | `oklch(0.455 0.155 15)` | `oklch(0.785 0.135 16)` | 目标风险 |
 | `--color-zone-1` | `oklch(0.740 0.065 242)` | `oklch(0.540 0.060 242)` | 轻松恢复区（浅云蓝） |
-| `--color-zone-2` | `oklch(0.591 0.129 244.1)` | `oklch(0.736 0.119 242.4)` | 有氧耐力区（晴海蓝） |
-| `--color-zone-3` | `oklch(0.565 0.095 272)` | `oklch(0.710 0.088 270)` | 马拉松节奏区（靛紫蓝） |
-| `--color-zone-4` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 乳酸阈值区（薄雾紫） |
-| `--color-zone-5` | `oklch(0.674 0.143 61.5)` | `oklch(0.795 0.127 70.3)` | 最大摄氧与重复区（暖杏） |
-| `--color-data-emphasis` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 重点数据强调 |
-| `--color-load-heatmap` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 负荷热力条 |
-| `--color-calendar-today` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 日历今日指示 |
-| `--color-active-phase` | `oklch(0.504 0.080 290.4)` | `oklch(0.712 0.067 292.6)` | 当前备赛阶段指示 |
-| `--color-sport-run` | `oklch(0.437 0.074 289.8)` | `oklch(0.790 0.068 292.6)` | 跑步 |
+| `--color-zone-2` | `oklch(0.595 0.142 242)` | `oklch(0.745 0.132 240)` | 有氧耐力区（晴海蓝） |
+| `--color-zone-3` | `oklch(0.565 0.105 272)` | `oklch(0.710 0.088 270)` | 马拉松节奏区（靛紫蓝） |
+| `--color-zone-4` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 乳酸阈值区（薄雾紫） |
+| `--color-zone-5` | `oklch(0.685 0.152 58)` | `oklch(0.805 0.135 66)` | 最大摄氧与重复区（暖杏） |
+| `--color-data-emphasis` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 重点数据强调 |
+| `--color-load-heatmap` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 负荷热力条 |
+| `--color-calendar-today` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 日历今日指示 |
+| `--color-active-phase` | `oklch(0.502 0.125 288)` | `oklch(0.730 0.115 288)` | 当前备赛阶段指示 |
+| `--color-sport-run` | `oklch(0.435 0.118 288)` | `oklch(0.790 0.105 288)` | 跑步 |
 | `--color-sport-virtualrun` | `oklch(0.445 0.088 265)` | `oklch(0.785 0.085 268)` | 室内跑 |
-| `--color-sport-trailrun` | `oklch(0.455 0.112 245.5)` | `oklch(0.818 0.095 241.5)` | 越野跑 |
-| `--color-sport-ride` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 骑行 |
+| `--color-sport-trailrun` | `oklch(0.450 0.128 244)` | `oklch(0.818 0.105 240)` | 越野跑 |
+| `--color-sport-ride` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 骑行 |
 | `--color-sport-virtualride` | `oklch(0.465 0.108 70)` | `oklch(0.840 0.100 76)` | 室内骑行 |
-| `--color-sport-bike` | `oklch(0.465 0.116 59.5)` | `oklch(0.848 0.105 71.5)` | 自行车 |
+| `--color-sport-bike` | `oklch(0.468 0.130 56)` | `oklch(0.848 0.115 70)` | 自行车 |
 | `--color-sport-swim` | `oklch(0.445 0.095 220)` | `oklch(0.805 0.095 220)` | 游泳 |
 | `--color-sport-walk` | `oklch(0.455 0.085 240)` | `oklch(0.795 0.080 240)` | 步行 |
 | `--color-sport-hike` | `oklch(0.450 0.095 230)` | `oklch(0.800 0.085 230)` | 徒步 |
@@ -197,8 +197,8 @@ Running Man 是一套以移动端原生 App 体验为首要场景、同时兼顾
 
 | Token | 日间值 | 夜间值 | 用途 |
 |---|---|---|---|
-| `--shadow-card` | `0 1px 3px rgba(20, 20, 32, 0.045), 0 4px 12px rgba(20, 20, 32, 0.025)` | `0 1px 2px rgba(0, 0, 0, 0.34)` | 冷静漫反射卡片微影 |
-| `--shadow-panel` | `0 8px 24px rgba(20, 20, 32, 0.08)` | `0 8px 24px rgba(0, 0, 0, 0.44)` | 焦点板与重要浮层 |
+| `--shadow-card` | `0 1px 2px rgba(20, 20, 38, 0.03), 0 8px 24px rgba(20, 20, 38, 0.045)` | `0 1px 2px rgba(0, 0, 0, 0.36)` | 轻盈悬浮纯白卡片阴影 |
+| `--shadow-panel` | `0 4px 14px rgba(20, 20, 38, 0.045), 0 14px 36px rgba(20, 20, 38, 0.07)` | `0 8px 24px rgba(0, 0, 0, 0.46)` | 焦点板与重要浮层 |
 | `--shadow-elevated` | `0 18px 42px rgba(20, 20, 32, 0.14)` | `0 20px 56px rgba(0, 0, 0, 0.58)` | 对话框与下拉菜单 |
 | `--shadow-sheet` | `0 -8px 28px rgba(20, 20, 32, 0.12)` | `0 -14px 40px rgba(0, 0, 0, 0.62)` | 侧滑或底部抽屉 |
 

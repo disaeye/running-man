@@ -18,6 +18,7 @@ export interface StatItem {
   readonly tone?: StatDomainTone;
   /** 可选单元内微进度刻度百分比（0–100） */
   readonly barPct?: number | null;
+  readonly detail?: ReactNode;
   readonly termKey?: TermKey;
   readonly testId?: string;
 }
@@ -55,8 +56,9 @@ const DELTA_CAPSULE: Record<NonNullable<StatItem["deltaTone"]>, string> = {
 };
 
 /**
- * Strava 开放式呼吸感指标横条（bordered=true 呈整洁 20px 白卡内疏朗排版；bordered=false 呈 14px 无边框色调块）。
- * 彻底废除四色相邻格子牢笼；支持柔和圆角微进度条与双主题焦点卡适配；缺值自动隐藏单位。
+ * Apple 健康式开放分割指标横条：
+ * - bordered=true：悬浮纯白 20px 圆角卡片内嵌舒朗排列；
+ * - bordered=false：无灰框，采用细分割线排布大号等宽读数，告别“四格灰盒子”后台感。
  */
 export function StatStrip({
   items,
@@ -67,6 +69,10 @@ export function StatStrip({
   className,
 }: StatStripProps) {
   const isDark = surface === "dark";
+  const openDivider =
+    columns <= 3
+      ? "gap-3 sm:gap-0 sm:divide-x sm:divide-border-subtle"
+      : "gap-4 lg:gap-0 lg:divide-x lg:divide-border-subtle";
 
   return (
     <div
@@ -76,8 +82,8 @@ export function StatStrip({
         isDark
           ? "gap-2.5"
           : bordered
-            ? "gap-x-5 gap-y-4 rounded-2xl border border-border-subtle bg-surface-card p-4 shadow-[var(--shadow-card)] sm:p-5"
-            : "gap-2.5",
+            ? "gap-x-5 gap-y-4 rounded-2xl border border-border-subtle/45 bg-surface-card p-4 shadow-[var(--shadow-card)] dark:border-border-subtle sm:p-5"
+            : openDivider,
         COLS_CLASS[columns],
         className,
       )}
@@ -91,6 +97,10 @@ export function StatStrip({
           item.barPct != null && Number.isFinite(item.barPct)
             ? Math.max(0, Math.min(100, item.barPct))
             : null;
+        const openPad =
+          columns <= 3
+            ? "sm:px-4 sm:first:pl-0 sm:last:pr-0"
+            : "lg:px-5 lg:first:pl-0 lg:last:pr-0";
 
         return (
           <div
@@ -102,33 +112,27 @@ export function StatStrip({
                 ? cn("rounded-xl bg-surface-dark-elevated/95", compact ? "px-3 py-2.5" : "px-3.5 py-3")
                 : bordered
                   ? "min-w-0"
-                  : cn("rounded-xl bg-surface-subtle", compact ? "px-3 py-2.5" : "px-3.5 py-3"),
+                  : cn(openPad, compact ? "py-0.5" : "py-1"),
               spanFullMobile && "col-span-2 sm:col-span-1",
             )}
           >
             <div
               className={cn(
-                "flex items-center gap-1.5 text-caption1",
+                "flex items-center gap-1 text-caption1",
                 isDark ? "text-on-dark-soft" : "text-text-muted",
               )}
             >
-              {tone !== "neutral" ? (
-                <span
-                  aria-hidden="true"
-                  className={cn("size-1.5 shrink-0 rounded-full", TONE_DOT[tone])}
-                />
-              ) : null}
               <span className="truncate">{item.label}</span>
               {item.termKey ? <MetricInlineDisclosure termKey={item.termKey} /> : null}
             </div>
 
-            <div className="mt-1.5 flex items-baseline">
+            <div className="mt-1 flex items-baseline">
               <span
                 className={cn(
-                  "num truncate",
+                  "num truncate tracking-tight",
                   missing
                     ? cn("text-subheadline font-medium", isDark ? "text-on-dark-soft" : "text-text-muted")
-                    : cn("font-semibold", isDark ? "text-on-dark" : "text-text-primary", compact ? "text-title3" : "text-title2 sm:text-metric-lg"),
+                    : cn("font-bold", isDark ? "text-on-dark" : "text-text-primary", compact ? "text-title2" : "text-title1 sm:text-metric-lg"),
                 )}
               >
                 {missing ? NO_VALUE : item.value}
@@ -169,6 +173,8 @@ export function StatStrip({
                 </p>
               )
             ) : null}
+
+            {item.detail}
 
             {clampedBar != null ? (
               <div

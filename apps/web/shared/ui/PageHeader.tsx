@@ -52,7 +52,7 @@ export function PageHeader({
   );
 
   return (
-    <header className={cn("space-y-2 border-b border-border-subtle pb-3", className)}>
+    <header className={cn("space-y-2.5 pb-1 lg:space-y-2 lg:border-b lg:border-border-subtle lg:pb-3", className)}>
       <div
         className={cn(
           "flex gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4",

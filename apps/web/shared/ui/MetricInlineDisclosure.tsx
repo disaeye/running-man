@@ -110,7 +110,6 @@ export function MetricInlineDisclosure({
       {open && (
         <span
           role="region"
-          data-popover-reset=""
           aria-label={ariaLabel}
           className={`absolute top-full z-50 mt-1 hidden w-64 max-w-[260px] rounded-lg border border-border-default bg-surface-raised p-3 text-left font-sans font-normal normal-case tracking-normal text-text-primary shadow-elevated sm:block ${
             align === "right" ? "right-0" : "left-0"

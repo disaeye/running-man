@@ -77,8 +77,10 @@ export function ReadinessArcGauge({
             fill="none"
             strokeWidth={strokeWidth}
             strokeLinecap="round"
-            strokeDasharray={`${activeLength} ${circumference}`}
-            className={cn("transition-[stroke-dasharray] duration-500 ease-out", strokeClass)}
+            strokeDasharray={`${arcLength} ${circumference}`}
+            strokeDashoffset={arcLength - activeLength}
+            style={{ "--arc-total": `${arcLength}` } as React.CSSProperties}
+            className={cn("arc-sweep", strokeClass)}
           />
         ) : null}
       </svg>
@@ -86,7 +88,13 @@ export function ReadinessArcGauge({
         <span
           className={cn(
             "num leading-none font-bold tracking-tight",
-            size >= 104 ? "text-display-md" : "text-metric-lg",
+            hasScore
+              ? size >= 112
+                ? "text-metric-xl"
+                : size >= 100
+                  ? "text-display-md"
+                  : "text-metric-lg"
+              : "text-title3",
             isDark ? "text-on-dark" : "text-text-primary",
           )}
         >

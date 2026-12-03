@@ -36,7 +36,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:duration-100 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-200 data-[state=open]:ease-enter data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/45 data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-250 data-[state=open]:ease-enter data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -60,7 +60,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed z-50 flex flex-col overflow-hidden bg-surface-card shadow-elevated data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-enter",
+          "fixed z-50 flex flex-col overflow-hidden bg-surface-card shadow-elevated data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:ease-exit data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-[cubic-bezier(0.32,0.72,0,1)]",
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 border-l border-border-default data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
           side === "left" &&
@@ -80,7 +80,7 @@ function SheetContent({
           )}
         >
           {side === "bottom" ? (
-            <span className="mx-auto mt-2.5 -mb-2 block h-1 w-10 shrink-0 rounded-full bg-border-default" aria-hidden="true" />
+            <span className="mx-auto mt-2.5 -mb-1.5 block h-1 w-9 shrink-0 rounded-full bg-text-muted/30" aria-hidden="true" />
           ) : null}
           {children}
         </div>

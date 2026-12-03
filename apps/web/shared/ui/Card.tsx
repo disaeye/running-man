@@ -20,7 +20,7 @@ const PADDING = {
 } as const;
 
 const TONE_CLASS: Record<CardTone, string> = {
-  default: "border border-border-subtle bg-surface-card text-text-primary shadow-[var(--shadow-card)]",
+  default: "border border-border-subtle/45 bg-surface-card text-text-primary shadow-[var(--shadow-card)] dark:border-border-subtle",
   dark: "border border-border-dark bg-surface-dark text-on-dark shadow-[var(--shadow-panel)]",
   strain: "border border-domain-strain/18 bg-tint-strain text-text-primary shadow-[var(--shadow-card)]",
   recovery: "border border-domain-recovery/18 bg-tint-recovery text-text-primary shadow-[var(--shadow-card)]",
@@ -28,15 +28,8 @@ const TONE_CLASS: Record<CardTone, string> = {
   warm: "border border-domain-warm/18 bg-tint-warm text-text-primary shadow-[var(--shadow-card)]",
 };
 
-const INDICATOR_DOT: Record<Exclude<CardTone, "default" | "dark">, string> = {
-  strain: "bg-fill-strain",
-  recovery: "bg-fill-recovery",
-  sleep: "bg-fill-sleep",
-  warm: "bg-fill-warm",
-};
-
 /**
- * 全站内容面板原语（同心 20px rounded-2xl 圆角、温暖漫反射微影与日光珊瑚焦点卡）。
+ * 全站内容面板原语（同心 20px rounded-2xl 圆角、Apple 健康/健身式轻盈悬浮纯白质感）。
  */
 export function Card({
   padding = "md",
@@ -51,7 +44,7 @@ export function Card({
   const Component = as;
   const resolvedClass =
     tone === "default" && variant === "action"
-      ? "border border-border-default bg-surface-raised text-text-primary shadow-[var(--shadow-panel)]"
+      ? "border border-primary/18 bg-surface-raised text-text-primary shadow-[var(--shadow-panel)] dark:border-border-default"
       : TONE_CLASS[tone];
   return (
     <Component
@@ -80,7 +73,7 @@ export function PageCard({
   className = "",
   hero = false,
   tone = "default",
-  indicatorTone,
+  indicatorTone: _indicatorTone,
   accent: _accent = "none",
   testId,
 }: {
@@ -111,17 +104,11 @@ export function PageCard({
             {title ? (
               <h2
                 className={cn(
-                  "flex items-center gap-2 text-subheadline font-semibold",
+                  "text-callout font-semibold tracking-tight",
                   isDark ? "text-on-dark" : "text-text-primary",
                 )}
               >
-                {indicatorTone ? (
-                  <span
-                    aria-hidden="true"
-                    className={cn("size-2 shrink-0 rounded-full", INDICATOR_DOT[indicatorTone])}
-                  />
-                ) : null}
-                <span>{title}</span>
+                {title}
               </h2>
             ) : null}
             {subtitle ? (

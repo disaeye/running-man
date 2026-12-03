@@ -4,9 +4,9 @@ import { useMemo, useRef } from "react";
 import { useChartConfig } from "@shared/hooks/useChartConfig";
 import { useECharts } from "@shared/hooks/useECharts";
 import { ChartDataSummary } from "@shared/ui/ChartDataSummary";
+import { buildTelemetrySummary } from "@shared/ui/telemetry-chart-summary";
 import {
   buildTelemetryOption,
-  buildTelemetrySummary,
   ensureTelemetryECharts,
   resolveSeriesColor,
   type TelemetryBarSeries,
@@ -177,7 +177,7 @@ export function TelemetryChart({
       <div ref={containerRef} style={{ height }} className="w-full" />
 
       {provenance || summaryItems.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           {provenance ? <p className="text-caption1 text-text-muted">{provenance}</p> : <span />}
           {summaryItems.length > 0 ? <ChartDataSummary items={summaryItems} /> : null}
         </div>

@@ -46,3 +46,8 @@ export interface TelemetryReferenceBand {
 export function resolveSeriesColor(colors: ChartColors, key: TelemetryColorKey = "accent"): string {
   return colors[key] || colors.accent;
 }
+
+export function formatDefaultYTick(value: number): string {
+  if (Number.isInteger(value)) return String(value);
+  return Math.abs(value) < 10 ? value.toFixed(2) : value.toFixed(1);
+}
