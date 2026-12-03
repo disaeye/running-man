@@ -67,7 +67,7 @@ describe("buildWeekModel", () => {
         distance_m: 10000, duration_s: 3600, tss: 80,
       })],
       events: [event("e1", "2026-11-03", {
-        predicted_distance_m: 8000,
+        sport_type: "Run", linked_activity_id: "a1", predicted_distance_m: 8000,
         predicted_tss: 70,
         workout_prescription: {
           type: "run", duration_min: 50, segments: [],
@@ -138,7 +138,7 @@ describe("buildWeekModel", () => {
         activity("strength", "2026-11-03", { sport: "WeightTraining", tss: 50 }),
       ],
       events: [
-        event("run", "2026-11-03", { sport_type: "Run", predicted_tss: 40 }),
+        event("run", "2026-11-03", { sport_type: "Run", linked_activity_id: "trail", predicted_tss: 40 }),
         event("gym", "2026-11-03", { sport_type: "WeightTraining", predicted_tss: 60 }),
       ],
       timezone: TZ, from: FROM, to: TO, today: TODAY, family: "running",
@@ -178,6 +178,7 @@ describe("buildWeekModel", () => {
     const todayRow = model.days.find((d) => d.day === TODAY);
     expect(todayRow?.state).toBe("upcoming");
     expect(todayRow?.eventMatches.get("run-pm")?.status).toBe("upcoming");
+    expect(model.comparison.metrics.durationMin).toEqual({ planned: 50, actual: 0, delta: -50 });
   });
 
   it("当天两节计划只完成一节时标记为部分完成，未完成的过去课进入 missingSessions", () => {
@@ -215,6 +216,18 @@ describe("buildWeekModel", () => {
     });
     expect(model.comparison.actualKnown.tss).toBe(false);
     expect(model.comparison.actualKnown.durationMin).toBe(true);
+  });
+});
+
+describe("period completeness", () => {
+  it("does not treat a partial plan or a partial actual as the whole week", () => {
+    const { comparison } = buildWeekModel({
+      activities: [activity("a1", TODAY, { distance_m: 10000, duration_s: 3600 }), activity("a2", TODAY, { distance_m: 0, duration_s: 0, tss: 12 })],
+      events: [event("e1", TODAY, { sport_type: "Run", predicted_distance_m: 10000, linked_activity_id: "a1" }), event("e2", TODAY, { sport_type: "Run", linked_activity_id: "a2" })],
+      timezone: TZ, from: FROM, to: TO, today: TODAY,
+    });
+    expect(comparison.plannedKnown).toEqual({ sessions: true, distanceKm: false, durationMin: false, tss: false });
+    expect(comparison.actualKnown).toEqual({ sessions: true, distanceKm: true, durationMin: true, tss: false });
   });
 });
 

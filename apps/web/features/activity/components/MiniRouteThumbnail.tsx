@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { cn } from "@shared/lib/utils";
 import { decodePolyline } from "@shared/lib/decode-polyline";
 import { projectGpsTrack } from "@features/activity/lib/gps-projection";
 
@@ -10,16 +11,18 @@ const THUMB_PAD = 10;
 
 /**
  * 迷你 GPS 轨迹缩略框（对标 COROS Activities / Garmin 活动列表右侧轨迹图）。
- * 无轨迹数据时返回 null，保持力量训练或室内跑卡片干净对齐。
+ * 无有效轨迹时以等宽运动色条代替；色条只标类别，不编码距离或负荷。
  */
 export function MiniRouteThumbnail({
   polyline,
   sportColor = "var(--color-sport-run)",
-  className = "",
+  className,
+  compact = false,
 }: {
   readonly polyline?: string | null;
   readonly sportColor?: string;
   readonly className?: string;
+  readonly compact?: boolean;
 }) {
   const projected = useMemo(() => {
     if (!polyline) return null;
@@ -38,12 +41,24 @@ export function MiniRouteThumbnail({
     };
   }, [polyline]);
 
-  if (!projected) return null;
+  if (!projected) {
+    return (
+      <span
+        aria-hidden="true"
+        data-sport-color-strip
+        title="未记录 GPS 轨迹"
+        className={cn("flex shrink-0 items-center justify-center", compact ? "h-3 w-11" : "h-3 w-14 sm:w-16")}
+      >
+        <span className="block h-1 w-7 rounded-full" style={{ backgroundColor: sportColor }} />
+      </span>
+    );
+  }
 
   return (
-    <div
+    <span
       aria-hidden="true"
-      className={`relative h-[56px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-surface-overlay sm:h-[68px] sm:w-[88px] ${className}`.trim()}
+      data-route-thumbnail
+      className={cn("relative block shrink-0 overflow-hidden border border-border-subtle bg-surface-overlay", compact ? "h-8 w-11 rounded-lg" : "h-[56px] w-[72px] rounded-xl sm:h-[68px] sm:w-[88px]", className)}
     >
       <svg
         viewBox={`0 0 ${THUMB_W} ${THUMB_H}`}
@@ -65,6 +80,6 @@ export function MiniRouteThumbnail({
         <circle cx={projected.start.x} cy={projected.start.y} r="3" fill="var(--color-success)" />
         <circle cx={projected.end.x} cy={projected.end.y} r="3" fill="var(--color-accent-strong)" />
       </svg>
-    </div>
+    </span>
   );
 }

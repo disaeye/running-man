@@ -1,18 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockDashboard } from "./ux-dashboard-mocks";
 
-/**
- * 训练页的认知模型：今天该做什么、这周完成度、空状态只提示一次、历史周不谈今天。
- * 数据通过 route 精确控制，避免依赖生产账户的活动时间。
- */
 const FIXED_NOW = "2026-11-04T04:00:00Z";
-const TODAY_MIDDAY = FIXED_NOW;
 
 function activity(id: string, overrides: Record<string, unknown> = {}) {
   return {
     activity_id: id,
     sport: "Run",
-    start_time: TODAY_MIDDAY,
+    start_time: FIXED_NOW,
     distance_m: 10000,
     duration_s: 3600,
     avg_hr: 150,
@@ -27,7 +22,7 @@ function event(id: string, overrides: Record<string, unknown> = {}) {
     event_id: id,
     category: "workout",
     status: "planned",
-    start_time: TODAY_MIDDAY,
+    start_time: FIXED_NOW,
     name: "阈值跑",
     predicted_tss: 70,
     predicted_distance_m: 8000,
@@ -95,6 +90,55 @@ test.describe("training cognition", () => {
     await expect(day).toContainText("晨跑");
     await expect(day).toContainText("TSS 80");
     await expect(day).toContainText("已完成");
+    await expect(page.getByTestId("training-period-summary").getByRole("img", { name: /完成度/ })).toHaveCount(0);
+  });
+
+  test("周计划缺测不画完成环，七日脉冲区分实绩零值、缺测与空日", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockTraining(page, { activities: [activity("a1", { start_time: "2026-11-03T04:00:00Z", tss: 0 }), activity("a2", { tss: null })], events: [event("known"), event("partial", { predicted_distance_m: null, workout_prescription: null })] });
+    await page.goto("/training");
+    const summary = page.getByTestId("training-period-summary");
+    await expect(summary.getByRole("img", { name: /完成度/ })).toHaveCount(0);
+    await expect(summary.locator("[data-pulse-day]")).toHaveCount(7);
+    await expect(summary.getByRole("img", { name: /2026-11-03：实绩 TSS 0；2026-11-04：实绩 负荷不完整；2026-11-05：无训练/ })).toBeVisible();
+    await expect(summary.getByText("已知峰值 0", { exact: true })).toBeVisible();
+    const mark = (day: string, kind: string) => summary.locator(`[data-pulse-day="${day}"] [data-pulse-mark="${kind}"]`);
+    await expect(mark("2026-11-03", "zero")).toHaveCSS("height", "8px");
+    await expect(mark("2026-11-04", "missing")).toHaveCSS("border-top-style", "dashed");
+    await expect(mark("2026-11-05", "empty")).toHaveCSS("height", "1px");
+  });
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    test(`周历与记录在 ${viewport.width}px 渲染实际轨迹与运动图标`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await mockTraining(page, {
+        activities: [activity("route-run", { name: "路线测试跑", distance_m: 4000, duration_s: 1500, has_gps: true, summary_polyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" }), activity("gym", { sport: "Workout", duration_s: 2900, tss: 0 })],
+        events: [event("route-plan", { linked_activity_id: "route-run" })],
+      });
+      await page.goto("/training");
+      const summary = page.getByTestId("training-period-summary");
+      await expect(summary.getByRole("img", { name: "完成度：距离 50%，时长 50%" })).toBeVisible();
+      await expect(page.getByTestId("week-plan-route-plan").locator("[data-sport-glyph]")).toBeVisible();
+      const row = page.getByTestId("week-activity-route-run");
+      await expect(row.locator("[data-sport-glyph]")).toBeVisible();
+      await expect(row.locator("[data-route-thumbnail] polyline")).toBeVisible();
+      await page.goto("/training?view=log&from=2026-11-02&to=2026-11-08");
+      await expect(page.getByTestId("activity-table").locator("[data-route-thumbnail] polyline").filter({ visible: true })).toHaveCount(1);
+    });
+  }
+
+  test("390px 历史周工具栏完整显示所有操作", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockTraining(page, {});
+    await page.goto("/training?date=2026-10-28");
+    await expect(page.getByRole("button", { name: "回到今天", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "同步", exact: true })).toBeVisible();
+    const add = page.getByTestId("training-add-button");
+    await expect(add).toBeVisible();
+    await expect.poll(async () => {
+      const box = await add.boundingBox();
+      return box ? box.x + box.width : Infinity;
+    }).toBeLessThanOrEqual(390);
   });
 
   test("今天待完成时周列表给出课名与时长", async ({ page }) => {

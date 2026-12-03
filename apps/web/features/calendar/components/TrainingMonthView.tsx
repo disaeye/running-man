@@ -140,17 +140,37 @@ export function TrainingMonthView({
               title={label}
               aria-label={label}
               onClick={() => onSelectDate(iso)}
-              className={`tactile focus-ring relative flex min-h-14 flex-col justify-between rounded-lg border p-2 text-left transition-colors hover:bg-surface-overlay ${
-                inMonth ? "border-border-subtle bg-surface-card" : "border-border-subtle/70 bg-surface-subtle/60"
-              } ${iso === today ? "ring-1 ring-primary" : ""}`}
+              className={`tactile focus-ring relative flex min-h-12 sm:min-h-14 flex-col justify-between rounded-xl p-1.5 sm:rounded-lg sm:border sm:p-2 text-left transition-colors hover:bg-surface-overlay ${
+                inMonth
+                  ? "bg-surface-subtle/60 sm:border-border-subtle sm:bg-surface-card"
+                  : "bg-transparent opacity-60 sm:opacity-100 sm:border-border-subtle/70 sm:bg-surface-subtle/60"
+              } ${iso === today ? "ring-1 ring-primary bg-tint-strain/55 sm:bg-surface-card" : ""}`}
             >
-              <div className="flex items-center justify-between">
-                <span className={`num text-caption1 font-semibold ${iso === today ? "text-accent-strong" : inMonth ? "text-text-primary" : "text-text-secondary"}`}>
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className={`num grid size-5 place-items-center rounded-full text-caption1 font-semibold sm:inline sm:size-auto sm:rounded-none sm:bg-transparent ${
+                    iso === today
+                      ? "bg-primary text-on-primary sm:text-accent-strong"
+                      : inMonth
+                        ? "text-text-primary"
+                        : "text-text-secondary"
+                  }`}
+                >
                   {Number(iso.slice(8))}
                 </span>
-                <i className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />
+                <i className={`size-1.5 sm:size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden="true" />
               </div>
-              <div className="mt-2 flex items-center gap-1" aria-hidden="true">
+              <div className="mt-1.5 flex items-center sm:hidden" aria-hidden="true">
+                <span className="h-1 w-full overflow-hidden rounded-full bg-surface-overlay/80">
+                  {level > 0 ? (
+                    <span
+                      style={{ width: `${level * 25}%` }}
+                      className="block h-full rounded-full bg-primary"
+                    />
+                  ) : null}
+                </span>
+              </div>
+              <div className="mt-2 hidden items-center gap-1 sm:flex" aria-hidden="true">
                 {[1, 2, 3, 4].map((step) => (
                   <i key={step} className={`h-1.5 flex-1 rounded-full ${step <= level ? "bg-primary" : "bg-surface-overlay"}`} />
                 ))}

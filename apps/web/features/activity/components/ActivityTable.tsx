@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DataTable, type DataColumn } from "@shared/ui/DataTable";
 import { Badge } from "@shared/ui/Badge";
+import { SportGlyph } from "@shared/ui/SportGlyph";
+import { MiniRouteThumbnail } from "./MiniRouteThumbnail";
 import { ListPager } from "@shared/ui/ListPager";
 import { Card } from "@shared/ui/Card";
 import { formatDistance, formatDuration, formatDate, formatPace } from "@shared/lib/format";
@@ -94,12 +96,13 @@ export function ActivityTable({
       header: "训练名称",
       sortValue: (row) => activityDisplayName(row, getCls(row.activity_id)),
       render: (row) => (
-        <Link
-          href={activityHref(row.activity_id)}
-          className="focus-ring font-medium text-text-primary hover:text-accent-strong hover:underline"
-        >
-          {activityDisplayName(row, getCls(row.activity_id))}
-        </Link>
+        <div className="flex items-center gap-2">
+          <SportGlyph sport={row.sport} className="text-text-muted" />
+          <Link href={activityHref(row.activity_id)} className="focus-ring font-medium text-text-primary hover:text-accent-strong hover:underline">
+            {activityDisplayName(row, getCls(row.activity_id))}
+          </Link>
+          <MiniRouteThumbnail polyline={row.summary_polyline} sportColor={getSportConfig(row.sport).color} compact />
+        </div>
       ),
     },
     {

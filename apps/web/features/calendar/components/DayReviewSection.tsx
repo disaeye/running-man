@@ -14,6 +14,7 @@ import type { WellnessPoint } from "@features/health/hooks/useWellness";
 export interface DayReviewProps {
   readonly activities: readonly ActivitySummary[];
   readonly editingEvent: CalendarEventDTO | undefined;
+  readonly confirmedActivity: ActivitySummary | undefined;
   readonly day: string;
   readonly today: string;
   readonly returnTo: string;
@@ -27,7 +28,7 @@ export interface DayReviewProps {
 }
 
 export function DayReviewSection({
-  activities, editingEvent, day, today, events, returnTo,
+  activities, editingEvent, confirmedActivity, day, today, events, returnTo,
   wellness, wellnessLoading, wellnessError, onRetryWellness, onSave, onSwitchMode,
 }: DayReviewProps) {
   if (activities.length === 0 && !editingEvent) {
@@ -59,9 +60,9 @@ export function DayReviewSection({
         </section>
       ) : null}
       {editingEvent ? <PlanPacePrescription event={editingEvent} /> : null}
-      <DayPlanActual event={editingEvent} activities={activities} />
+      <DayPlanActual event={editingEvent} activity={confirmedActivity} />
       {editingEvent && editingEvent.status !== "deleted" ? (
-        <EventLinkSection event={editingEvent} activities={activities} onSaved={onSave} />
+        <EventLinkSection event={editingEvent} activities={activities} linkedActivity={confirmedActivity} onSaved={onSave} />
       ) : null}
       <DaySubjectiveSection
         day={day}

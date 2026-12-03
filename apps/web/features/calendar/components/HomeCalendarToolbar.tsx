@@ -42,9 +42,9 @@ export function HomeCalendarToolbar({
         </span>
       }
       action={
-        <div className="flex w-full flex-nowrap items-center gap-1.5 sm:w-auto sm:justify-end sm:gap-2">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end sm:gap-2 lg:flex-nowrap">
           {view !== "log" && !isCurrentPeriod ? (
-            <Button type="button" size="sm" variant="outline" onClick={onBackToToday}>
+            <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={onBackToToday}>
               回到今天
             </Button>
           ) : null}
@@ -53,10 +53,11 @@ export function HomeCalendarToolbar({
             <Button
               type="button"
               size="sm"
-              variant="secondary"
+              variant="ghost"
               disabled={syncing}
               onClick={onSync}
               title={syncCaption}
+              className="rounded-full px-2.5"
             >
               <RefreshCw
                 className={`size-3.5 ${syncing ? "animate-spin text-accent-strong" : "text-text-muted"}`}
@@ -66,18 +67,18 @@ export function HomeCalendarToolbar({
               <span className="hidden sm:inline">{syncing ? "同步中" : syncCaption}</span>
             </Button>
           ) : view !== "log" && (connection === "disconnected" || connection === "error") ? (
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="ghost" className="rounded-full">
               <Link href="/me?section=data">{syncCaption}</Link>
             </Button>
           ) : null}
 
-          <Button asChild variant="outline" size="sm" data-testid="training-goals-link">
+          <Button asChild variant="ghost" size="sm" data-testid="training-goals-link" className="rounded-full px-2.5">
             <Link href="/goals">
               <span>目标</span>
             </Link>
           </Button>
 
-          <Button asChild variant="secondary" size="sm">
+          <Button asChild variant="secondary" size="sm" className="rounded-full">
             <Link href="/strength">
               <Dumbbell className="size-4" aria-hidden="true" />
               <span className="sm:hidden">力量</span>
@@ -90,7 +91,7 @@ export function HomeCalendarToolbar({
             size="sm"
             onClick={onOpenAdd}
             data-testid="training-add-button"
-            className="ml-auto sm:ml-0"
+            className="ml-auto rounded-full sm:ml-0"
           >
             <Plus className="size-4" aria-hidden="true" />
             <span>添加训练</span>

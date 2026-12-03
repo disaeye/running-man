@@ -21,6 +21,7 @@ interface CalendarDaySheetProps {
   readonly activities: readonly ActivitySummary[];
   readonly editingEvent: CalendarEventDTO | undefined;
   readonly events?: readonly CalendarEventDTO[];
+  readonly confirmedActivities: ReadonlyMap<string, ActivitySummary>;
   readonly initialMode?: DaySheetMode;
   readonly defaultSport?: string;
   readonly wellness: WellnessPoint | null;
@@ -39,6 +40,7 @@ export function CalendarDaySheet({
   activities,
   editingEvent,
   events,
+  confirmedActivities,
   initialMode,
   defaultSport = "Run",
   wellness,
@@ -144,6 +146,7 @@ export function CalendarDaySheet({
             <DayReviewSection
               activities={activities}
               editingEvent={activeEvent}
+              confirmedActivity={activeEvent ? confirmedActivities.get(activeEvent.event_id) : undefined}
               day={selectedDate}
               today={today}
               returnTo={returnTo}

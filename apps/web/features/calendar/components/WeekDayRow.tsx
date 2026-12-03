@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Moon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
+import { SportGlyph } from "@shared/ui/SportGlyph";
 import { getSportConfig } from "@shared/config/sport-config";
 import { strengthLogUrl } from "@shared/config/training-nav";
 import { formatDuration } from "@shared/lib/format";
+import { MiniRouteThumbnail } from "@features/activity/components/MiniRouteThumbnail";
 import { workoutTypeLabel } from "@features/today/lib/session-label";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import type { WeekDay } from "@features/calendar/lib/training-week";
-import { toneStyle, workoutDomainFromDay } from "@features/calendar/lib/workout-tone";
+import { toneStyle, workoutDomainFromDay, workoutDomainFromEvent } from "@features/calendar/lib/workout-tone";
 import type { DaySheetMode } from "@features/calendar/components/CalendarDaySheet";
 
 const STATE_LABEL: Record<WeekDay["state"], string> = {
@@ -20,8 +22,8 @@ const STATE_LABEL: Record<WeekDay["state"], string> = {
   partial: "部分完成",
   upcoming: "待完成",
   missed: "未完成",
-  unplanned: "计划外完成",
-  empty: "没有安排",
+  unplanned: "计划外",
+  empty: "休整",
 };
 
 const STATE_VARIANT: Record<WeekDay["state"], BadgeVariant> = {
@@ -61,13 +63,14 @@ export function WeekDayRow({ day, today, onSelectDate }: WeekDayRowProps) {
         onClick={() => onSelectDate(day.day)}
         aria-label={`编辑 ${day.day} 训练`}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-surface-overlay/80",
-          isToday ? "bg-tint-strain ring-1 ring-inset ring-primary/40" : "bg-surface-subtle/85",
+          "row-press flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-surface-overlay/80",
+          isToday ? "bg-tint-strain ring-1 ring-inset ring-primary/40" : "bg-surface-card/75 shadow-[var(--shadow-card)]",
         )}
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <DayBadge day={day.day} isToday={isToday} />
-          <span className="truncate text-caption1 text-text-muted">没有安排</span>
+          <Moon className="size-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+          <span className="truncate text-caption1 text-text-muted">休整日</span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
       </button>
@@ -86,18 +89,18 @@ export function WeekDayRow({ day, today, onSelectDate }: WeekDayRowProps) {
         data-testid={`plan-week-day-${day.day}`}
         onClick={() => onSelectDate(day.day)}
         aria-label={`编辑 ${day.day} 训练`}
-        className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 text-left"
+        className="row-press flex min-h-11 min-w-0 flex-1 flex-col gap-2 rounded-lg text-left"
       >
-        <span className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="flex w-full items-center justify-between gap-2">
           <DayBadge day={day.day} isToday={isToday} dotClass={style.dotClass} />
-          <span className="min-w-0 flex-1 space-y-1">
-            {day.events.map((event) => <EventLine key={event.event_id} event={event} />)}
-            {day.activities.map((activity) => <ActivityLine key={activity.activity_id} activity={activity} />)}
+          <span className="flex shrink-0 items-center gap-1.5">
+            <Badge dot variant={STATE_VARIANT[day.state]}>{STATE_LABEL[day.state]}</Badge>
+            <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <Badge dot variant={STATE_VARIANT[day.state]}>{STATE_LABEL[day.state]}</Badge>
-          <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
+        <span className="w-full min-w-0 space-y-1.5">
+          {day.events.map((event) => <EventLine key={event.event_id} event={event} />)}
+          {day.activities.map((activity) => <ActivityLine key={activity.activity_id} activity={activity} />)}
         </span>
       </button>
 
@@ -142,6 +145,7 @@ function DayBadge({
 }
 
 function EventLine({ event }: { readonly event: CalendarEventDTO }) {
+  const hard = workoutDomainFromEvent(event) === "warm";
   const prescription = event.workout_prescription;
   const meta = prescription
     ? `${Math.round(prescription.duration_min)} 分钟${event.predicted_distance_m != null ? ` · ${(event.predicted_distance_m / 1000).toFixed(1)} km` : ""}`
@@ -149,23 +153,29 @@ function EventLine({ event }: { readonly event: CalendarEventDTO }) {
   const rawName = event.name || workoutTypeLabel(event.training_type ?? event.sport_type ?? "training");
   const name = meta ? rawName.replace(/（\d+ 分钟）$/, "") : rawName;
   return (
-    <span data-testid={`week-plan-${event.event_id}`} className="block text-caption1">
-      <span className="font-medium text-text-muted">计划 · </span>
-      <span className="font-medium text-text-primary">{name}</span>
-      {meta ? <span className="num text-text-muted"> {meta}</span> : null}
+    <span data-testid={`week-plan-${event.event_id}`} className="flex items-start gap-2 text-caption1">
+      <SportGlyph sport={event.sport_type ?? event.training_type ?? ""} hard={hard} className={cn("mt-0.5", hard ? "text-domain-warm" : "text-text-secondary")} />
+      <span className="min-w-0 break-words">
+        <span className="font-medium text-text-primary">{name}</span>
+        {meta ? <span className="num text-text-muted"> {meta}</span> : null}
+      </span>
     </span>
   );
 }
 
 function ActivityLine({ activity }: { readonly activity: ActivitySummary }) {
-  const name = activity.name?.trim() || getSportConfig(activity.sport).label;
+  const sport = getSportConfig(activity.sport);
+  const name = activity.name?.trim() || sport.label;
   const distance = activity.distance_m != null ? `${(activity.distance_m / 1000).toFixed(2)} km · ` : "";
   const tss = activity.tss != null ? ` · TSS ${Math.round(activity.tss)}` : ` · TSS ${NO_VALUE}`;
   return (
-    <span data-testid={`week-activity-${activity.activity_id}`} className="block text-caption1">
-      <span className="font-medium text-text-muted">实绩 · </span>
-      <span className="font-medium text-text-primary">{name}</span>
-      <span className="num text-text-muted"> {distance}{formatDuration(activity.duration_s)}{tss}</span>
+    <span data-testid={`week-activity-${activity.activity_id}`} className="flex items-center gap-2 text-caption1">
+      <SportGlyph sport={activity.sport} />
+      <span className="min-w-0 flex-1 break-words">
+        <span className="block font-medium text-text-primary">{name}</span>
+        <span className="num text-text-muted">{distance}{formatDuration(activity.duration_s)}{tss}</span>
+      </span>
+      <MiniRouteThumbnail polyline={activity.summary_polyline} sportColor={sport.color} compact />
     </span>
   );
 }

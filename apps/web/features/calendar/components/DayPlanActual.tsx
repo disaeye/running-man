@@ -2,13 +2,8 @@
 
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { PlanActualDeltaGrid, type PlanActualRowItem } from "@shared/ui/PlanActualDeltaGrid";
-import {
-  buildPlanActualDeltas,
-  othersLine,
-  plannedFamily,
-  sumRecorded,
-  weightedRecorded,
-} from "@features/calendar/lib/plan-actual-delta";
+import { buildPlanActualDeltas } from "@features/calendar/lib/plan-actual-delta";
+import { isKnownPeriodValue } from "@features/calendar/lib/period-metrics";
 import {
   formatDistance,
   formatDuration,
@@ -16,17 +11,16 @@ import {
   formatPace,
   formatPaceFromSeconds,
 } from "@shared/lib/format";
-import { getSportConfig } from "@shared/config/sport-config";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 
 interface DayPlanActualProps {
   readonly event: CalendarEventDTO | undefined;
-  readonly activities: readonly ActivitySummary[];
+  readonly activity: ActivitySummary | undefined;
 }
 
-export function DayPlanActual({ event, activities }: DayPlanActualProps) {
-  if (!event || activities.length === 0) return null;
+export function DayPlanActual({ event, activity }: DayPlanActualProps) {
+  if (!event) return null;
 
   const prescription = event.workout_prescription ?? null;
   const planPace =
@@ -34,26 +28,20 @@ export function DayPlanActual({ event, activities }: DayPlanActualProps) {
       ? `${formatPaceFromSeconds(prescription.pace_min_s_km)}–${formatPaceFromSeconds(prescription.pace_max_s_km)} /km`
       : null;
 
-  const family = plannedFamily(event);
-  const compared = family
-    ? activities.filter((activity) => getSportConfig(activity.sport).family === family)
-    : activities.filter((activity) => activity.distance_m != null && activity.distance_m > 0);
-  const others = activities.filter((activity) => !compared.includes(activity));
-
-  const distanceM = sumRecorded(compared, (activity) => activity.distance_m);
-  const durationS = sumRecorded(compared, (activity) => activity.duration_s);
-  const avgPace = distanceM != null && durationS != null && durationS > 0 ? `${formatPace(distanceM / durationS)} /km` : null;
-  const avgHr = weightedRecorded(compared, (activity) => activity.avg_hr);
-  const cadence = weightedRecorded(compared, (activity) => activity.avg_cadence);
-
-  const note = othersLine(others, compared.length, event.sport_type ? getSportConfig(event.sport_type).label : null);
-  const effectiveRpe = compared.find((activity) => activity.rpe != null)?.rpe ?? event.completed_rpe ?? null;
+  const distanceM = isKnownPeriodValue(activity?.distance_m) ? activity.distance_m : null;
+  const durationS = isKnownPeriodValue(activity?.duration_s) ? activity.duration_s : null;
+  const avgPace = distanceM != null && distanceM > 0 && durationS != null && durationS > 0 ? `${formatPace(distanceM / durationS)} /km` : null;
+  const avgHr = activity?.avg_hr ?? null;
+  const cadence = activity?.avg_cadence ?? null;
+  const effectiveRpe = activity?.rpe ?? null;
   const stripItems: readonly StatItem[] = [
     { key: "rpe", label: "RPE", value: effectiveRpe == null ? null : String(effectiveRpe) },
   ];
 
-  const quality = event.session_classification?.quality ?? null;
-  const execution = event.session_classification?.execution ?? null;
+  const classification = activity && event.session_classification?.session_classification.activity_id === activity.activity_id
+    ? event.session_classification : null;
+  const quality = classification?.quality ?? null;
+  const execution = classification?.execution ?? null;
   const deltas = buildPlanActualDeltas({
     plannedDistanceM: event.predicted_distance_m ?? null,
     actualDistanceM: distanceM,
@@ -107,10 +95,14 @@ export function DayPlanActual({ event, activities }: DayPlanActualProps) {
 
   return (
     <div className="flex flex-col gap-3" data-testid="day-plan-actual">
-      <PlanActualDeltaGrid rows={rows} summaryBadges={deltas} footnote={note} />
-      <div data-testid="day-plan-actual-metrics">
-        <StatStrip items={stripItems} columns={2} compact />
-      </div>
+      <PlanActualDeltaGrid
+        rows={activity ? rows : rows.filter((row) => row.planned != null).map(({ missingNote: _note, ...row }) => row)}
+        summaryBadges={deltas}
+        footnote={activity ? null : "暂无已确认的关联活动"}
+      />
+      {effectiveRpe != null ? (
+        <div data-testid="day-plan-actual-metrics"><StatStrip items={stripItems} columns={2} compact /></div>
+      ) : null}
       {quality ? <SegmentQuality quality={quality} workDistanceM={execution?.work_distance_m ?? null} /> : null}
     </div>
   );

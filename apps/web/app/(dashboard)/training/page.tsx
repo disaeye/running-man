@@ -125,6 +125,7 @@ function UnifiedTrainingHome() {
         returnTo={params.size ? `/training?${params}` : "/training"}
         selectedActivities={selectedActivities}
         selectedEvents={selectedEvents}
+        confirmedActivities={h.model.confirmedActivities}
         sheetMode={sheetMode}
         defaultSport={defaultSportForFamily(family)}
         wellness={h.wellness.data[0] ?? null}

@@ -4,15 +4,18 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
+import { SportGlyph } from "@shared/ui/SportGlyph";
 import { getSportConfig } from "@shared/config/sport-config";
 import { strengthLogUrl } from "@shared/config/training-nav";
 import { formatDuration, formatPace } from "@shared/lib/format";
 import { workoutTypeLabel } from "@features/today/lib/session-label";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import type { WeekDay } from "@features/calendar/lib/training-week";
-import { toneStyle, workoutDomainFromDay } from "@features/calendar/lib/workout-tone";
+import { dayLoadValue } from "@features/calendar/lib/period-metrics";
+import { toneStyle, workoutDomainFromDay, workoutDomainFromEvent } from "@features/calendar/lib/workout-tone";
 import type { DaySheetMode } from "@features/calendar/components/CalendarDaySheet";
 import { weekdayOf } from "@features/calendar/components/WeekDayRow";
+import { MiniRouteThumbnail } from "@features/activity/components/MiniRouteThumbnail";
 
 const STATE_LABEL: Record<WeekDay["state"], string> = {
   completed: "已完成",
@@ -38,12 +41,6 @@ interface TrainingWeekGridDesktopProps {
   readonly onSelectDate: (day: string, mode?: DaySheetMode) => void;
 }
 
-function dayTss(day: WeekDay): number {
-  const actual = day.activities.reduce((sum, a) => sum + (a.tss ?? 0), 0);
-  if (actual > 0) return actual;
-  return day.events.reduce((sum, e) => sum + (e.predicted_tss ?? 0), 0);
-}
-
 const CELL_WASH: Record<ReturnType<typeof workoutDomainFromDay>, string> = {
   strain: "bg-tint-strain/55",
   warm: "bg-tint-warm/65",
@@ -60,11 +57,12 @@ export function TrainingWeekGridDesktop({
   today,
   onSelectDate,
 }: TrainingWeekGridDesktopProps) {
-  const peakTss = Math.max(40, ...days.map(dayTss));
+  const loads = days.map(dayLoadValue);
+  const peakTss = Math.max(1, ...loads.map(({ value }) => value ?? 0));
 
   return (
     <div className="grid grid-cols-7 gap-2">
-      {days.map((day) => {
+      {days.map((day, index) => {
         const isToday = day.day === today;
         const weekday = `周${"一二三四五六日"[weekdayOf(day.day)]}`;
         const strengthAct = day.activities.find(
@@ -73,19 +71,20 @@ export function TrainingWeekGridDesktop({
         const domain = workoutDomainFromDay(day);
         const style = toneStyle(domain);
         const empty = day.events.length === 0 && day.activities.length === 0;
-        const tssVal = dayTss(day);
-        const tssPct = tssVal > 0 ? Math.min(100, Math.round((tssVal / peakTss) * 100)) : 0;
+        const { kind, value } = loads[index] ?? dayLoadValue(day);
+        const tssPct = (value ?? 0) / peakTss * 100;
+        const loadLabel = `${kind === "planned" ? "计划" : "实绩"} ${value == null ? "负荷缺测" : `TSS ${Math.round(value)}`}`;
 
         return (
           <div
             key={day.day}
             data-testid={`plan-week-day-${day.day}`}
             className={cn(
-              "flex min-h-[176px] flex-col justify-between rounded-xl p-2.5 transition-colors",
+              "group flex min-h-[164px] flex-col justify-between rounded-xl p-2.5 transition-colors",
               isToday
-                ? "bg-tint-strain ring-1 ring-inset ring-primary/45"
+                ? "bg-tint-strain/80 ring-1 ring-inset ring-primary/35"
                 : empty
-                  ? "bg-surface-subtle/85"
+                  ? "bg-surface-subtle/75 hover:bg-surface-subtle"
                   : CELL_WASH[domain],
             )}
           >
@@ -98,18 +97,21 @@ export function TrainingWeekGridDesktop({
               >
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 text-caption1 font-medium",
-                    isToday ? "text-accent-strong" : "text-text-secondary",
+                    "text-caption1 font-medium",
+                    isToday ? "font-semibold text-accent-strong" : "text-text-secondary",
                   )}
                 >
-                  {!empty ? (
-                    <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", style.dotClass)} />
-                  ) : null}
-                  <span>{weekday}</span>
+                  {weekday}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  {isToday ? <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" /> : null}
-                  <span className={cn("num text-caption1 font-semibold", isToday ? "text-accent-strong" : "text-text-primary")}>
+                  <span
+                    className={cn(
+                      "num text-caption1 font-semibold",
+                      isToday
+                        ? "rounded-full bg-primary px-2 py-0.5 text-on-primary"
+                        : "text-text-primary",
+                    )}
+                  >
                     {day.day.slice(5)}
                   </span>
                 </span>
@@ -119,7 +121,7 @@ export function TrainingWeekGridDesktop({
                 <button
                   type="button"
                   onClick={() => onSelectDate(day.day)}
-                  className="focus-ring flex min-h-11 w-full items-center justify-center rounded-lg px-1 text-caption1 text-text-muted transition-colors hover:bg-surface-card/80 hover:text-text-primary"
+                  className="focus-ring flex min-h-11 w-full items-center justify-center rounded-lg px-1 text-caption1 text-text-muted/80 transition-colors hover:bg-surface-card/80 hover:text-text-primary"
                 >
                   没有安排
                 </button>
@@ -143,7 +145,10 @@ export function TrainingWeekGridDesktop({
                         onClick={() => onSelectDate(day.day, "review")}
                         className="focus-ring min-h-10 w-full rounded-lg bg-surface-card/75 p-2 text-left transition-colors hover:bg-surface-card"
                       >
-                        <p className="line-clamp-2 text-caption1 font-medium text-text-primary">{title}</p>
+                        <span className="flex items-start gap-1.5 text-caption1 font-medium text-text-primary">
+                          <SportGlyph sport={ev.sport_type ?? ev.training_type ?? ""} hard={workoutDomainFromEvent(ev) === "warm"} />
+                          <span className="line-clamp-2">{title}</span>
+                        </span>
                         {meta ? <p className="num mt-0.5 text-caption1 text-text-muted">{meta}</p> : null}
                       </button>
                     );
@@ -165,11 +170,15 @@ export function TrainingWeekGridDesktop({
                         onClick={() => onSelectDate(day.day, "review")}
                         className="focus-ring min-h-10 w-full rounded-lg bg-surface-card p-2 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-surface-raised"
                       >
-                        <p className="line-clamp-2 text-caption1 font-semibold text-text-primary">{title}</p>
+                        <span className="flex items-start gap-1.5 text-caption1 font-semibold text-text-primary">
+                          <SportGlyph sport={act.sport} />
+                          <span className="line-clamp-2">{title}</span>
+                        </span>
                         <p className="num mt-0.5 flex flex-wrap items-baseline gap-x-2 text-caption1 text-text-secondary">
                           <span>{dist}</span>
                           <span>{tss}</span>
                         </p>
+                        <MiniRouteThumbnail polyline={act.summary_polyline} sportColor={cfg.color} compact className="mt-1" />
                       </button>
                     );
                   })}
@@ -181,24 +190,24 @@ export function TrainingWeekGridDesktop({
               <button
                 type="button"
                 onClick={() => onSelectDate(day.day, "plan")}
-                className="focus-ring mt-2 flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-dashed border-border-subtle text-caption1 text-text-muted transition-colors hover:border-primary/40 hover:bg-surface-card hover:text-accent-strong"
+                className="focus-ring mt-2 flex min-h-10 w-full items-center justify-center gap-1 rounded-lg text-caption1 text-text-muted opacity-65 transition-all hover:bg-surface-card hover:text-accent-strong group-hover:opacity-100"
               >
                 <Plus className="size-3.5" aria-hidden="true" />
                 <span>排课</span>
               </button>
             ) : (
               <div className="mt-2 space-y-1.5">
-                {tssPct > 0 ? (
-                  <div
-                    aria-hidden="true"
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-surface-card/85"
-                  >
-                    <div
-                      style={{ width: `${tssPct}%` }}
-                      className={cn("h-full rounded-full", style.barClass)}
-                    />
-                  </div>
-                ) : null}
+                <div role="img" aria-label={loadLabel} title={loadLabel} className="flex h-2 items-center">
+                  {value == null ? (
+                    <span className="h-2 w-3 rounded-sm border border-dashed border-text-muted" />
+                  ) : value === 0 ? (
+                    <span className={cn("size-2 rounded-full", kind === "planned" ? "border border-dashed border-domain-strain" : style.barClass)} />
+                  ) : (
+                    <div className="h-1.5 w-full rounded-full bg-surface-card/85">
+                      <div style={{ width: `${tssPct}%` }} className={cn("h-full min-w-px rounded-full", kind === "planned" ? "border border-dashed border-domain-strain bg-tint-strain" : style.barClass)} />
+                    </div>
+                  )}
+                </div>
                 {strengthAct ? (
                   <Link
                     href={strengthLogUrl(day.day, strengthAct.activity_id, "/training")}

@@ -15,6 +15,7 @@ interface HomeTrainingSheetsProps {
   readonly returnTo: string;
   readonly selectedActivities: readonly ActivitySummary[];
   readonly selectedEvents: readonly CalendarEventDTO[];
+  readonly confirmedActivities: ReadonlyMap<string, ActivitySummary>;
   readonly sheetMode: DaySheetMode | undefined;
   readonly defaultSport: string;
   readonly wellness: WellnessPoint | null;
@@ -39,6 +40,7 @@ export function HomeTrainingSheets({
   returnTo,
   selectedActivities,
   selectedEvents,
+  confirmedActivities,
   sheetMode,
   defaultSport,
   wellness,
@@ -65,6 +67,7 @@ export function HomeTrainingSheets({
         activities={selectedActivities}
         editingEvent={selectedEvents[0]}
         events={selectedEvents}
+        confirmedActivities={confirmedActivities}
         initialMode={sheetMode}
         defaultSport={defaultSport}
         wellness={wellness}

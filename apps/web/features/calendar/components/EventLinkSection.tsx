@@ -17,15 +17,17 @@ import { getSportConfig } from "@shared/config/sport-config";
 import { formatDistance, formatDuration } from "@shared/lib/format";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
+import { sportMatches } from "@features/calendar/lib/match";
 
 interface EventLinkSectionProps {
   readonly event: CalendarEventDTO;
   readonly activities: readonly ActivitySummary[];
+  readonly linkedActivity: ActivitySummary | undefined;
   readonly onSaved: () => void;
 }
 
 /** 课表关联区块：把已同步的活动绑定到计划课，或解除绑定。 */
-export function EventLinkSection({ event, activities, onSaved }: EventLinkSectionProps) {
+export function EventLinkSection({ event, activities, linkedActivity, onSaved }: EventLinkSectionProps) {
   const { mutate } = useSWRConfig();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -71,15 +73,13 @@ export function EventLinkSection({ event, activities, onSaved }: EventLinkSectio
       "已取消关联",
     );
 
-  const linked = event.linked_activity_id
-    ? activities.find((activity) => activity.activity_id === event.linked_activity_id) ?? null
-    : null;
-
-  if (linked) {
+  if (event.linked_activity_id) {
     return (
       <section className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-overlay/45 p-3" aria-label="课表关联">
         <div className="flex items-center justify-between gap-2">
-          <ActivityLine activity={linked} prefix="已关联：" />
+          {linkedActivity ? <ActivityLine activity={linkedActivity} prefix="已关联：" /> : (
+            <span className="min-w-0 flex-1 text-caption1 text-text-secondary">当前关联未计入完成度</span>
+          )}
           <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void unlink()}>
             <Unlink className="size-3.5" aria-hidden />
             取消关联
@@ -90,7 +90,7 @@ export function EventLinkSection({ event, activities, onSaved }: EventLinkSectio
     );
   }
 
-  const candidates = activities.filter((activity) => activity.activity_id !== event.linked_activity_id);
+  const candidates = activities.filter((activity) => sportMatches(event.sport_type, activity.sport));
   if (candidates.length === 0) return null;
 
   return (
