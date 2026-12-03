@@ -1,25 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronRight, Dumbbell, Flame, Heart, Route } from "lucide-react";
 import { Card } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
-import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
 import { TextLink } from "@shared/ui/TextLink";
-import type { TermKey } from "@shared/config/terms";
 import { strengthLogUrl } from "@shared/config/training-nav";
 import { cn } from "@shared/lib/utils";
 import type { CapabilityPillarItem } from "../lib/capability-pillars";
+import { CapabilityRadar } from "./CapabilityRadar";
 
 interface CapabilityPillarsCardProps {
   readonly pillars: readonly CapabilityPillarItem[];
 }
 
-const PILLAR_TERM: Partial<Record<CapabilityPillarItem["key"], TermKey>> = {
-  aerobic: "VDOT",
-  polarization: "POLARIZATION_80_20",
-  strength: "KINETIC_CHAIN_14D",
-};
+const PILLAR_ICON = {
+  aerobic: Flame,
+  endurance: Route,
+  polarization: Heart,
+  strength: Dumbbell,
+  adherence: CheckCircle2,
+} as const;
 
 const PILLAR_ANALYSIS_HREF: Record<CapabilityPillarItem["key"], string> = {
   aerobic: "/analysis?tab=performance&focus=aerobic",
@@ -30,94 +31,88 @@ const PILLAR_ANALYSIS_HREF: Record<CapabilityPillarItem["key"], string> = {
 };
 
 /**
- * 五维真实能力画像卡（全部基于真实数据库指标计算，无虚构人群百分位）：
- * 各维度支持按自身归属精准下钻至 `/analysis` 对应 Tab；右上角总入口自动优先定位当前短板维度。
+ * 五维能力画像卡：
+ * 以五维雷达图直觉呈现当前跑步能力形态与短板顶点，右侧/下方搭配紧凑点击行直达分析。
  */
 export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
   const bottleneck = pillars.find((p) => p.isBottleneck);
   const deepLinkHref = bottleneck
     ? PILLAR_ANALYSIS_HREF[bottleneck.key]
     : "/analysis?tab=performance";
-  const deepLinkLabel = bottleneck ? "拆解短板" : "深入分析";
+  const deepLinkLabel = bottleneck ? "补强短板" : "深入分析";
 
   return (
     <Card
       as="section"
       padding="md"
       data-testid="home-pillars-card"
-      className="h-full justify-between gap-4"
+      className="h-full justify-between gap-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
-            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-fill-warm" />
-            <span>五维能力画像</span>
-          </h2>
-        </div>
+        <h2 className="text-callout font-semibold tracking-tight text-text-primary">
+          五维能力画像
+        </h2>
         <TextLink href={deepLinkHref} arrow>{deepLinkLabel}</TextLink>
       </div>
 
-      <div className="divide-y divide-border-subtle">
-        {pillars.map((row) => {
-          const barWidth = row.pct != null ? Math.max(4, Math.min(100, row.pct)) : 0;
-          const barClass =
-            row.isBottleneck || row.status === "warn" ? "bg-fill-warm" : "bg-fill-recovery";
-          const termKey = PILLAR_TERM[row.key];
-          const detailHref = PILLAR_ANALYSIS_HREF[row.key];
+      <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[232px_1fr] sm:gap-5">
+        <div className="flex items-center justify-center rounded-xl bg-surface-subtle/60 py-2">
+          <CapabilityRadar pillars={pillars} />
+        </div>
 
-          return (
-            <div
-              key={row.key}
-              data-pillar-key={row.key}
-              className={cn(
-                "space-y-1.5 py-2.5 first:pt-0 last:pb-0 transition-colors",
-                row.isBottleneck ? "my-1 rounded-xl bg-tint-warm px-3 py-2.5" : "",
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <Link
-                    href={detailHref}
-                    className="focus-ring inline-flex min-h-11 items-center gap-1 rounded-md text-subheadline font-medium text-text-primary hover:text-accent-strong lg:min-h-8"
-                  >
-                    <span>{row.title}</span>
-                    <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
-                  </Link>
-                  {termKey ? <MetricInlineDisclosure termKey={termKey} /> : null}
-                  {row.isBottleneck ? <Badge variant="warning" dot>优先补强</Badge> : null}
-                </div>
-                <span className="num shrink-0 text-subheadline font-semibold text-text-primary">
-                  {row.valueText}
-                </span>
-              </div>
+        <div className="divide-y divide-border-subtle">
+          {pillars.map((row) => {
+            const Icon = PILLAR_ICON[row.key];
+            const isWarn = row.isBottleneck || row.status === "warn";
+            const detailHref = PILLAR_ANALYSIS_HREF[row.key];
+            const showStrengthCta = row.key === "strength" && isWarn;
 
-              <div className="flex items-center justify-between gap-3">
-                <div
-                  aria-hidden="true"
-                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-overlay"
+            return (
+              <div
+                key={row.key}
+                data-pillar-key={row.key}
+                className={cn(
+                  "flex items-center justify-between gap-2 transition-colors",
+                  row.isBottleneck ? "my-1 rounded-xl bg-tint-warm px-3 py-1" : "py-0.5",
+                )}
+              >
+                <Link
+                  href={detailHref}
+                  className={cn(
+                    "focus-ring row-press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1.5 text-subheadline lg:min-h-10",
+                    !row.isBottleneck && "-mx-1.5",
+                  )}
                 >
-                  {row.pct != null ? (
-                    <div
-                      style={{ width: `${barWidth}%` }}
-                      className={cn("h-full rounded-full transition-all duration-300", barClass)}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0",
+                        isWarn ? "text-domain-warm" : "text-domain-recovery",
+                      )}
+                      aria-hidden="true"
                     />
-                  ) : null}
-                </div>
-                <span className="flex shrink-0 items-center gap-2 text-caption1 text-text-muted">
-                  <span>{row.targetText}</span>
-                  {row.key === "strength" && (row.isBottleneck || row.status === "warn") ? (
-                    <Link
-                      href={strengthLogUrl(null, null, "/")}
-                      className="focus-ring inline-flex min-h-11 items-center rounded-md px-1.5 font-medium text-accent-strong hover:underline whitespace-nowrap lg:min-h-8"
-                    >
-                      去练力量 →
-                    </Link>
-                  ) : null}
-                </span>
+                    <span className="truncate font-medium text-text-primary">{row.title}</span>
+                    {row.isBottleneck ? <Badge variant="warning" dot>短板</Badge> : null}
+                  </span>
+
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {row.key !== "aerobic" && <span className="num font-semibold text-text-primary">{row.valueText}</span>}
+                    <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
+                  </span>
+                </Link>
+
+                {showStrengthCta ? (
+                  <Link
+                    href={strengthLogUrl(null, null, "/")}
+                    className="focus-ring tactile inline-flex min-h-11 shrink-0 items-center rounded-full bg-surface-card px-2.5 text-caption1 font-medium text-accent-strong shadow-[var(--shadow-card)] hover:bg-surface-active lg:min-h-10"
+                  >
+                    去练
+                  </Link>
+                ) : null}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </Card>
   );

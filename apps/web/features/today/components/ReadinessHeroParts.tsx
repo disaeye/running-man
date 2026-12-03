@@ -1,68 +1,95 @@
 "use client";
 
+import { Activity, Flame, Gauge, HeartPulse } from "lucide-react";
 import { formatPaceFromSeconds } from "@shared/lib/format";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { cn } from "@shared/lib/utils";
-import type { TermKey } from "@shared/config/terms";
-import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
+import { Badge, type BadgeVariant } from "@shared/ui/Badge";
+import { ReadinessArcGauge, type ReadinessArcLevel } from "@shared/ui/ReadinessArcGauge";
 import type { BaselineCorridorItem } from "../lib/athlete-corridors";
+import { tierLabel, type AthleteGradePayload } from "../lib/grade-label";
 
-const CORRIDOR_TERM: Record<BaselineCorridorItem["key"], TermKey> = {
-  hrv: "HRV",
-  rhr: "RHR",
-  tsb: "TSB",
-  acwr: "ACWR",
-};
+const CORRIDOR_ICON = {
+  hrv: HeartPulse,
+  rhr: Activity,
+  tsb: Gauge,
+  acwr: Flame,
+} as const;
 
-interface HeroFitnessStripProps {
+interface HeroStatusSpotlightProps {
+  readonly assessedScore: number | null;
+  readonly level: ReadinessArcLevel;
+  readonly levelLabel: string;
+  readonly levelBadge: BadgeVariant;
+  readonly reasonText: string;
   readonly vdot: number | null;
+  readonly deltaVdot: number | null;
   readonly thresholdPaceS: number | null;
+  readonly lthr: number | null;
   readonly vo2max: number | null;
+  readonly vo2maxObservedOn: string | null;
+  readonly grade: AthleteGradePayload | null;
 }
 
-/**
- * 移动端嵌入暗色英雄卡顶部的跑力速览带（< 1024px）：
- * 把核心能力读数收进同一视觉焦点，避免首页顶部堆叠多余浅色小卡片。
- */
-export function HeroFitnessStrip({
+function deltaCaption(deltaVdot: number | null): { text: string; tone: string } | null {
+  if (deltaVdot == null || Math.abs(deltaVdot) < 0.1) return null;
+  const sign = deltaVdot > 0 ? `+${deltaVdot.toFixed(1)}` : deltaVdot.toFixed(1);
+  return {
+    text: sign,
+    tone: deltaVdot > 0 ? "font-medium text-domain-recovery" : "font-medium text-domain-warm",
+  };
+}
+
+function StatusMetricsRow({
   vdot,
+  deltaVdot,
   thresholdPaceS,
+  lthr,
   vo2max,
-}: HeroFitnessStripProps) {
+  vo2maxObservedOn,
+}: Pick<
+  HeroStatusSpotlightProps,
+  "vdot" | "deltaVdot" | "thresholdPaceS" | "lthr" | "vo2max" | "vo2maxObservedOn"
+>) {
+  const delta = deltaCaption(deltaVdot);
+  const paceValue = thresholdPaceS != null ? formatPaceFromSeconds(thresholdPaceS) : NO_VALUE;
+
   return (
     <div
-      aria-label="当前跑力快报"
-      className="grid grid-cols-3 divide-x divide-border-dark rounded-xl border border-border-dark bg-surface-dark-soft/75 py-2 lg:hidden"
+      aria-label="当前核心状态指标"
+      className="grid grid-cols-3 divide-x divide-primary/15 border-t border-primary/15 pt-2 sm:pt-2.5"
     >
-      <div className="min-w-0 px-2 text-center">
-        <div className="flex items-center justify-center gap-0.5 text-caption1 text-on-dark-soft">
-          <span>跑力 VDOT</span>
-          <MetricInlineDisclosure termKey="VDOT" />
-        </div>
-        <div className="num mt-0.5 text-subheadline font-semibold text-on-dark">
-          {vdot != null ? vdot.toFixed(1) : NO_VALUE}
+      <div className="min-w-0 pr-2">
+        <div className="text-caption1 text-text-muted">跑力 VDOT</div>
+        <div className="mt-0.5 flex items-baseline gap-1.5">
+          <span className="num text-title2 font-bold tracking-tight text-accent-strong sm:text-metric-lg">
+            {vdot != null ? vdot.toFixed(1) : NO_VALUE}
+          </span>
+          {delta ? <span className={cn("num text-caption1", delta.tone)}>{delta.text}</span> : null}
         </div>
       </div>
 
-      <div className="min-w-0 px-2 text-center">
-        <div className="flex items-center justify-center gap-0.5 text-caption1 text-on-dark-soft">
+      <div className="min-w-0 px-2 sm:px-3">
+        <div className="flex items-baseline justify-between gap-1 text-caption1 text-text-muted">
           <span>阈值配速</span>
-          <MetricInlineDisclosure termKey="THRESHOLD_PACE" />
+          {lthr != null ? <span className="num hidden sm:inline">LTHR {Math.round(lthr)}</span> : null}
         </div>
-        <div className="num mt-0.5 text-subheadline font-semibold text-on-dark">
-          {thresholdPaceS != null ? formatPaceFromSeconds(thresholdPaceS) : NO_VALUE}
+        <div className="num mt-0.5 text-title2 font-bold tracking-tight text-text-primary sm:text-metric-lg">
+          {paceValue}
           {thresholdPaceS != null ? (
-            <span className="ml-0.5 text-caption1 font-normal text-on-dark-soft">/km</span>
+            <span className="ml-0.5 text-caption1 font-normal text-text-muted">/km</span>
           ) : null}
         </div>
       </div>
 
-      <div className="min-w-0 px-2 text-center">
-        <div className="flex items-center justify-center gap-0.5 text-caption1 text-on-dark-soft">
+      <div className="min-w-0 pl-2 sm:pl-3">
+        <div className="flex items-baseline justify-between gap-1 text-caption1 text-text-muted">
           <span>VO2max</span>
-          <MetricInlineDisclosure termKey="VO2MAX" align="right" />
+          {vo2max != null && vo2maxObservedOn ? (
+            <span className="num hidden sm:inline">{vo2maxObservedOn.slice(5)}</span>
+          ) : null}
         </div>
-        <div className="num mt-0.5 text-subheadline font-semibold text-on-dark">
+        <div className="num mt-0.5 text-title2 font-bold tracking-tight text-text-primary sm:text-metric-lg">
           {vo2max != null ? vo2max.toFixed(1) : NO_VALUE}
         </div>
       </div>
@@ -70,57 +97,120 @@ export function HeroFitnessStrip({
   );
 }
 
-/**
- * 深曜雾紫焦点英雄卡内的 2×2 个人 90 天基线走廊格子。
- */
+export function HeroStatusSpotlight({
+  assessedScore,
+  level,
+  levelLabel,
+  levelBadge,
+  reasonText,
+  vdot,
+  deltaVdot,
+  thresholdPaceS,
+  lthr,
+  vo2max,
+  vo2maxObservedOn,
+  grade,
+}: HeroStatusSpotlightProps) {
+  const tier = grade?.grade?.tier ? tierLabel(grade.grade.tier) : null;
+  const agePct = grade?.age_graded_pct != null ? `${grade.age_graded_pct.toFixed(1)}%` : null;
+
+  return (
+    <section
+      data-testid="home-recovery"
+      aria-label="今日就绪度"
+      className="space-y-2.5 rounded-xl bg-tint-strain/65 p-3 sm:space-y-3 sm:p-4"
+    >
+      <div className="flex items-center gap-3 sm:gap-4">
+        <ReadinessArcGauge
+          score={assessedScore}
+          level={assessedScore != null ? level : null}
+          size={104}
+        />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge dot variant={levelBadge}>{levelLabel}</Badge>
+            {tier ? (
+              <Badge variant="info">
+                {tier}
+                {agePct ? ` · ${agePct}` : ""}
+              </Badge>
+            ) : null}
+          </div>
+
+          <p data-testid="home-readiness-reason" className="break-words text-caption1 text-text-secondary sm:text-footnote">
+            {reasonText}
+          </p>
+        </div>
+      </div>
+
+      <StatusMetricsRow
+        vdot={vdot}
+        deltaVdot={deltaVdot}
+        thresholdPaceS={thresholdPaceS}
+        lthr={lthr}
+        vo2max={vo2max}
+        vo2maxObservedOn={vo2maxObservedOn}
+      />
+    </section>
+  );
+}
+
 export function HeroCorridorGrid({ corridors }: { readonly corridors: readonly BaselineCorridorItem[] }) {
   return (
-    <div data-testid="home-readings" className="grid grid-cols-2 gap-2.5">
+    <div data-testid="home-readings" className="grid grid-cols-2 gap-2 sm:gap-2.5">
       {corridors.map((c) => {
         const isWarn = c.status === "warn";
         const isMissing = c.status === "missing";
+        const Icon = CORRIDOR_ICON[c.key];
+        const reading = isMissing ? "暂无读数" : [c.valueText, c.unit].filter(Boolean).join(" ");
+        const summary = [c.label, reading, c.rangeLabel, isWarn && "关注"].filter(Boolean).join("；");
+        const band = c.bandStartPct == null || c.bandWidthPct == null ? null : {
+          start: c.bandStartPct,
+          end: Math.min(98, c.bandStartPct + c.bandWidthPct),
+        };
+
         return (
           <div
             key={c.key}
             data-corridor={c.key}
+            role="img"
+            aria-label={summary}
+            title={summary}
             className={cn(
-              "space-y-1.5 rounded-xl border p-2.5 sm:p-3",
-              isWarn
-                ? "border-domain-warm/35 bg-tint-warm"
-                : "border-border-dark/60 bg-surface-dark-elevated/90",
+              "space-y-2 rounded-xl p-2.5 sm:p-3",
+              isWarn ? "border border-domain-warm/30 bg-tint-warm" : "bg-surface-subtle/90",
             )}
           >
-            <div className="flex items-center justify-between gap-1 text-caption1">
-              <span className="inline-flex items-center gap-0.5 text-on-dark-soft">
-                <span>{c.label}</span>
-                <MetricInlineDisclosure termKey={CORRIDOR_TERM[c.key]} />
+            <div className="flex items-center gap-2" aria-hidden="true">
+              <Icon className={cn("size-4 shrink-0", isWarn ? "text-domain-warm" : "text-text-secondary")} />
+              <span className="num text-title3 font-semibold text-text-primary sm:text-title2">
+                {c.valueText}
+                {!isMissing && c.unit ? (
+                  <span className="ml-1 text-caption1 font-normal text-text-muted">{c.unit}</span>
+                ) : null}
               </span>
-              {isWarn ? <span className="font-medium text-domain-warm">关注</span> : null}
             </div>
-            <div className="num text-title3 font-semibold text-on-dark sm:text-title2">
-              {c.valueText}
-              {!isMissing && c.unit ? (
-                <span className="ml-1 text-caption1 font-normal text-on-dark-soft">{c.unit}</span>
-              ) : null}
-            </div>
-            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-surface-dark-soft" aria-hidden="true">
-              {c.bandStartPct != null && c.bandWidthPct != null ? (
+
+            <div className="relative h-2 w-full overflow-visible rounded-full bg-surface-overlay" aria-hidden="true">
+              {band ? (
                 <span
-                  style={{ left: `${c.bandStartPct}%`, width: `${c.bandWidthPct}%` }}
-                  className={cn("absolute inset-y-0 rounded-full", isWarn ? "bg-band-warm" : "bg-band-recovery")}
+                  style={{ left: `${band.start}%`, width: `${band.end - band.start}%` }}
+                  className={cn(
+                    "absolute inset-y-0 rounded-full border-x-2 border-text-muted/35",
+                    isWarn ? "bg-band-warm" : "bg-band-recovery",
+                  )}
                 />
               ) : null}
               {c.markerPct != null ? (
                 <span
-                  style={{ left: `calc(${c.markerPct}% - 4px)` }}
+                  style={{ left: `${c.markerPct}%` }}
                   className={cn(
-                    "absolute top-0 size-1.5 rounded-full ring-2 ring-surface-dark-elevated",
+                    "absolute -top-0.5 size-3 -translate-x-1/2 rounded-full ring-2 ring-surface-card",
                     isWarn ? "bg-fill-warm" : "bg-fill-recovery",
                   )}
                 />
               ) : null}
             </div>
-            <div className="text-caption1 text-on-dark-soft">{c.rangeLabel}</div>
           </div>
         );
       })}

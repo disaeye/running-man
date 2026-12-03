@@ -1,39 +1,34 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { activityDetailUrl } from "@shared/config/training-nav";
+import { formatClock, formatPaceFromSeconds } from "@shared/lib/format";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { cn } from "@shared/lib/utils";
-import type { VdotTrendPoint } from "../hooks/useAthleteHome";
 import type { DistanceEquivalenceRow } from "../lib/vdot-equivalence";
 
-function formatDeltaShort(seconds: number): string {
+function formatCompactDelta(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
-  if (s < 60) return `${s}秒`;
   const m = Math.floor(s / 60);
   const rem = s % 60;
-  return rem === 0 ? `${m}分` : `${m}分${rem}秒`;
+  return m === 0 ? `${rem}s` : `${m}'${String(rem).padStart(2, "0")}"`;
 }
 
 function PbDeltaPill({ deltaS }: { readonly deltaS: number }) {
   return (
     <span
       className={cn(
-        "rounded-full px-1.5 py-0.5 font-sans text-caption1",
+        "num rounded-full px-1.5 py-0.5 text-caption1 font-medium",
         deltaS > 0 ? "bg-tint-recovery text-domain-recovery" : "bg-surface-overlay text-text-secondary",
       )}
     >
-      {deltaS > 0
-        ? `有望快${formatDeltaShort(deltaS)}`
-        : deltaS === 0
-          ? "持平 PB"
-          : `PB快${formatDeltaShort(-deltaS)}`}
+      {deltaS > 0 ? `-${formatCompactDelta(deltaS)}` : deltaS === 0 ? "持平" : `+${formatCompactDelta(-deltaS)}`}
     </span>
   );
 }
 
-/** 四距离等效表中的个人 PB 单元格：保留可点击跳转，缺失活动 ID 时仍显示成绩与差值。 */
-export function PbCell({ row }: { readonly row: DistanceEquivalenceRow }) {
+function PbCell({ row }: { readonly row: DistanceEquivalenceRow }) {
   if (!row.pbFormatted) return <span className="text-caption1 text-text-muted">{NO_VALUE}</span>;
   const content = (
     <>
@@ -45,42 +40,66 @@ export function PbCell({ row }: { readonly row: DistanceEquivalenceRow }) {
     return (
       <Link
         href={activityDetailUrl(row.pbActivityId, "/")}
-        className="focus-ring num inline-flex min-h-11 min-w-11 items-center justify-end gap-1.5 rounded-md px-1 text-caption1 font-medium text-accent-strong hover:underline"
+        aria-label={`${row.label} PB ${row.pbFormatted}，查看活动`}
+        className="focus-ring num inline-flex min-h-11 min-w-11 flex-wrap items-center justify-end gap-x-1 rounded-md px-1 text-caption1 font-medium text-accent-strong hover:underline lg:min-h-10"
       >
         {content}
+        <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
       </Link>
     );
   }
   return (
-    <span className="num inline-flex items-center justify-end gap-1.5 text-caption1 font-medium text-text-primary">
+    <span className="num inline-flex items-center justify-end gap-1 text-caption1 font-medium text-text-primary">
       {content}
     </span>
   );
 }
 
-/** VDOT 90 天趋势迷你折线图。 */
-export function VdotSparkline({ points }: { readonly points: readonly VdotTrendPoint[] }) {
-  if (points.length < 2) return null;
-  const values = points.map((p) => p.vdot);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = Math.max(0.5, max - min);
-  const coords = points.map((p, i) => {
-    const x = (i / (points.length - 1)) * 144 + 8;
-    const y = 34 - ((p.vdot - min) / span) * 26;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-
+export function DistancePaceRuler({ rows }: { readonly rows: readonly DistanceEquivalenceRow[] }) {
+  const comparisons = rows.map((row) => ({
+    ...row,
+    pbPace: row.pbTimeS != null && row.pbTimeS > 0 ? Math.round(row.pbTimeS * 1000 / row.distanceM) : null,
+  }));
+  const paces = comparisons.flatMap((row) => [row.equivalentPaceS, row.pbPace]).filter((pace): pace is number => pace != null);
+  if (!paces.length) return null;
+  const min = Math.min(...paces);
+  const max = Math.max(...paces);
+  const pos = (pace: number) => max > min ? 4 + 92 * (pace - min) / (max - min) : 50;
   return (
-    <svg width={160} height={40} viewBox="0 0 160 40" aria-hidden="true" className="block h-8 w-28 shrink-0 sm:h-10 sm:w-40">
-      <polyline
-        fill="none"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords.join(" ")}
-        className="stroke-[var(--color-fill-recovery)]"
-      />
-    </svg>
+    <figure aria-label="四距离配速对比标尺" className="space-y-1 rounded-xl bg-surface-subtle px-3 py-2.5">
+      <figcaption className="flex flex-wrap items-center gap-x-3 text-caption1 text-text-secondary">
+        <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-fill-strain" aria-hidden="true" />等效</span>
+        <span className="flex items-center gap-1.5"><i className="size-2 rotate-45 bg-fill-recovery" aria-hidden="true" />PB</span>
+        <span className="ml-auto">快 → 慢 · /km</span>
+      </figcaption>
+      <ul className="divide-y divide-border-subtle">
+        {comparisons.map((row) => (
+          <li key={row.key} data-distance-ruler-row={row.key} className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-2 pb-2">
+            <span className="text-caption1 font-semibold text-text-primary">{row.label}</span>
+            <span className="num py-2 text-caption1 font-semibold text-text-primary">
+              <span className="sr-only">等效 </span>
+              {row.equivalentTimeS != null ? formatClock(row.equivalentTimeS) : NO_VALUE}
+              {row.equivalentPaceS != null ? (
+                <span className="ml-1 inline-block font-normal text-text-muted">{formatPaceFromSeconds(row.equivalentPaceS)}/km</span>
+              ) : null}
+            </span>
+            <div className="flex justify-end text-right"><PbCell row={row} /></div>
+            <div className="relative col-span-2 col-start-2 h-4">
+              <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-border-subtle" />
+              {row.equivalentPaceS != null ? <span aria-hidden="true" className="absolute top-0 size-2 -translate-x-1/2 rounded-full bg-fill-strain" style={{ left: `${pos(row.equivalentPaceS)}%` }} /> : null}
+              {row.pbPace != null ? (
+                <>
+                  <span aria-hidden="true" className="absolute bottom-0 size-2 -translate-x-1/2 rotate-45 bg-fill-recovery" style={{ left: `${pos(row.pbPace)}%` }} />
+                  <span className="sr-only">PB 配速 {formatPaceFromSeconds(row.pbPace)}/km</span>
+                </>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden="true" className="num ml-12 flex justify-between text-caption1 text-text-muted">
+        <span>{formatPaceFromSeconds(min)}</span><span>{max !== min ? formatPaceFromSeconds(max) : null}</span>
+      </div>
+    </figure>
   );
 }

@@ -42,6 +42,46 @@ test.describe("home page information flow", () => {
     expect(boxes.cta.bottom, "primary CTA stays above the fold on 390x844 mobile").toBeLessThanOrEqual(844);
   });
 
+  for (const [width, height] of [[390, 844], [1280, 800]]) {
+    test(`baseline rails omit repeated text at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width: width!, height: height! });
+      await page.goto("/");
+      const rails = page.getByTestId("home-readings").locator("[data-corridor]");
+      await expect(rails).toHaveCount(4);
+      for (const [index, name] of [/^HRV；/, /^静息心率；/, /^TSB 状态；/, /^ACWR 负荷比；/].entries()) {
+        await expect(rails.nth(index)).toHaveAccessibleName(name);
+        await expect(rails.nth(index)).not.toContainText(/HRV|静息心率|TSB|ACWR|常态|暂无|平衡|甜区|基线/);
+      }
+    });
+  }
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    test(`home charts replace repeated text at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/", { waitUntil: "networkidle" });
+      const recovery = page.getByTestId("home-recovery");
+      await expect(recovery.getByRole("img", { name: /^今日就绪度/ })).toBeVisible();
+      await expect(recovery.getByText(/准备就绪度.*分/)).toHaveCount(0);
+      const reason = recovery.getByTestId("home-readiness-reason");
+      await expect(reason).toBeVisible();
+      await expect(reason).not.toHaveCSS("text-overflow", "ellipsis");
+      await expect(reason).not.toHaveCSS("white-space", "nowrap");
+      expect(await reason.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+      const card = page.getByTestId("home-vdot-card");
+      await expect(recovery.getByText("跑力 VDOT", { exact: true })).toBeVisible();
+      await expect(card.getByText(/VDOT\s+\d|^[+-]\d+\.\d$/)).toHaveCount(0);
+      const aerobic = page.getByTestId("home-pillars-card").locator('[data-pillar-key="aerobic"]');
+      await expect(aerobic.getByRole("link", { name: "有氧跑力", exact: true })).toHaveAttribute("href", "/analysis?tab=performance&focus=aerobic");
+      const ruler = card.getByRole("figure", { name: "四距离配速对比标尺" });
+      await expect(ruler.getByRole("listitem")).toHaveCount(4);
+      await expect(card.getByRole("table")).toHaveCount(0);
+      await card.getByRole("button", { name: "五区标尺" }).click();
+      await expect(card.getByRole("listitem")).toHaveCount(5);
+      await expect(ruler).toHaveCount(0);
+    });
+  }
+
   test("desktop training week summary on /training is in the first screen", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/training", { waitUntil: "domcontentloaded" });

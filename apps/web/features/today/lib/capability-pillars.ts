@@ -1,7 +1,7 @@
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import type { Goal } from "@shared/types/goals";
 import type { IntensityPoint } from "@features/performance/components/PerformanceIntensity";
-import type { PlanQualityResponse } from "@features/plan/hooks/usePlanQuality";
+import type { PlanSession } from "@features/goals/hooks/useActivePlan";
 import { vdotFromPerformance, type DistanceEquivalenceRow } from "./vdot-equivalence";
 
 export interface KineticChainSummaryInput {
@@ -29,7 +29,8 @@ export interface BuildCapabilityPillarsInput {
   readonly equivalenceRows: readonly DistanceEquivalenceRow[];
   readonly intensityPoints28d: readonly IntensityPoint[];
   readonly kineticChains14d: KineticChainSummaryInput | null;
-  readonly planQuality28d: PlanQualityResponse | null;
+  readonly planSessions: readonly PlanSession[];
+  readonly today: string;
 }
 
 export function buildCapabilityPillars({
@@ -38,25 +39,25 @@ export function buildCapabilityPillars({
   equivalenceRows,
   intensityPoints28d,
   kineticChains14d,
-  planQuality28d,
+  planSessions,
+  today,
 }: BuildCapabilityPillarsInput): CapabilityPillarItem[] {
-  const goalVdot =
-    primaryGoal?.race_distance_m != null && primaryGoal?.race_target_time_s != null
-      ? vdotFromPerformance(primaryGoal.race_distance_m, primaryGoal.race_target_time_s)
-      : null;
+  const rawGoalVdot = primaryGoal?.type === "event" && primaryGoal.status === "active"
+    && primaryGoal.race_distance_m != null && primaryGoal.race_target_time_s != null
+    ? vdotFromPerformance(primaryGoal.race_distance_m, primaryGoal.race_target_time_s)
+    : null;
+  const goalVdot = rawGoalVdot != null && Number.isFinite(rawGoalVdot) && rawGoalVdot > 0 ? rawGoalVdot : null;
 
   const aerobic: Omit<CapabilityPillarItem, "isBottleneck"> =
-    vdot != null && Number.isFinite(vdot)
+    vdot != null && Number.isFinite(vdot) && vdot > 0
       ? (() => {
-          const pct = goalVdot != null && goalVdot > 0
-            ? Math.min(100, Math.round((vdot / goalVdot) * 100))
-            : Math.min(100, Math.max(25, Math.round((vdot / 70) * 100)));
+          const pct = goalVdot != null ? Math.round((vdot / goalVdot) * 100) : null;
           const warn = goalVdot != null && goalVdot - vdot > 3;
           return {
             key: "aerobic",
             title: "有氧跑力",
             valueText: vdot.toFixed(1),
-            targetText: goalVdot != null ? `目标 ${goalVdot.toFixed(1)}` : "已建立阈值",
+            targetText: goalVdot != null ? `目标 ${goalVdot.toFixed(1)}` : "暂无赛事目标配速",
             pct,
             status: warn ? "warn" : "ok",
           };
@@ -156,45 +157,18 @@ export function buildCapabilityPillars({
           status: "missing",
         };
 
-  const adherence: Omit<CapabilityPillarItem, "isBottleneck"> =
-    planQuality28d && planQuality28d.key_sessions_total > 0
-      ? (() => {
-          const pct = Math.min(
-            100,
-            Math.round((planQuality28d.key_sessions_completed / planQuality28d.key_sessions_total) * 100),
-          );
-          return {
-            key: "adherence",
-            title: "计划执行",
-            valueText: `${pct}%`,
-            targetText: `${planQuality28d.key_sessions_completed}/${planQuality28d.key_sessions_total} 关键课`,
-            pct,
-            status: pct < 70 ? "warn" : "ok",
-          };
-        })()
-      : planQuality28d && planQuality28d.target_tss > 0
-        ? (() => {
-            const pct = Math.min(
-              100,
-              Math.round((planQuality28d.weekly_tss / planQuality28d.target_tss) * 100),
-            );
-            return {
-              key: "adherence",
-              title: "计划执行",
-              valueText: `${pct}%`,
-              targetText: `${Math.round(planQuality28d.weekly_tss)}/${Math.round(planQuality28d.target_tss)} TSS`,
-              pct,
-              status: pct < 70 ? "warn" : "ok",
-            };
-          })()
-        : {
-            key: "adherence",
-            title: "计划执行",
-            valueText: NO_VALUE,
-            targetText: "无在行计划",
-            pct: null,
-            status: "missing",
-          };
+  // Only compare completed scheduled sessions, not every recorded activity.
+  const elapsedSessions = planSessions.filter((session) => session.date < today || (session.date === today && session.is_completed));
+  const completedSessions = elapsedSessions.filter((session) => session.is_completed).length;
+  const adherencePct = elapsedSessions.length ? Math.round(100 * completedSessions / elapsedSessions.length) : null;
+  const adherence: Omit<CapabilityPillarItem, "isBottleneck"> = {
+    key: "adherence",
+    title: "计划执行",
+    valueText: adherencePct == null ? NO_VALUE : `${adherencePct}%`,
+    targetText: adherencePct == null ? "本周暂无到期课表" : `本周 ${completedSessions}/${elapsedSessions.length} 节课`,
+    pct: adherencePct,
+    status: adherencePct == null ? "missing" : adherencePct < 70 ? "warn" : "ok",
+  };
 
   const rows = [aerobic, endurance, polarization, strength, adherence];
   let bottleneckKey: CapabilityPillarItem["key"] | null = null;

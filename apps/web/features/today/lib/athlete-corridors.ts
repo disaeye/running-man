@@ -95,7 +95,7 @@ function buildPersonalCorridor(args: {
       valueText: String(rounded),
       unit,
       rangeLabel: "90天基线累积中",
-      markerPct: 50,
+      markerPct: null,
       bandStartPct: null,
       bandWidthPct: null,
       status: "ok",

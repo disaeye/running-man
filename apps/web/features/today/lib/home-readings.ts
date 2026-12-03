@@ -1,5 +1,5 @@
 import { activityLocalDay } from "@shared/lib/training-day";
-import { matchDayEvents } from "@features/calendar/lib/match";
+import { confirmedPlanActivities, matchDayEvents } from "@features/calendar/lib/match";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import type { ActivitySummary } from "@shared/types/activity";
 
@@ -21,7 +21,8 @@ export function resolveTodayWorkoutState(
       event.training_type !== "race" &&
       activityLocalDay(event.start_time, timezone) === todayKey,
   );
-  const matches = matchDayEvents(todayKey, todayKey, activeToday, todayActivities);
+  const links = confirmedPlanActivities(activeToday, todayActivities);
+  const matches = matchDayEvents(todayKey, todayKey, activeToday, links);
   const pending = activeToday.find((event) => {
     const st = matches.get(event.event_id)?.status;
     return (st === "upcoming" || st === "missed") && event.workout_prescription;

@@ -26,22 +26,28 @@ describe("buildCapabilityPillars", () => {
           { key: "core_anti_rot", label: "核心抗旋", hard_sets: 0, target_sets: 6 },
         ],
       },
-      planQuality28d: {
-        grade: "B",
-        score: 85,
-        message: "良好",
-        weekly_tss: 320,
-        target_tss: 350,
-        key_sessions_completed: 7,
-        key_sessions_total: 8,
-        concerns: [],
-      },
+      planSessions: [],
+      today: "2026-10-14",
     });
 
     expect(rows).toHaveLength(5);
+    expect(rows.find((r) => r.key === "aerobic")).toMatchObject({ valueText: "50.0", pct: null });
     const bottlenecks = rows.filter((r) => r.isBottleneck);
     expect(bottlenecks).toHaveLength(1);
     expect(bottlenecks[0]!.key).toBe("strength");
+  });
+
+  it("counts scheduled sessions actually marked complete and excludes future sessions", () => {
+    const session = (date: string, completed: boolean) => ({
+      event_id: date, date, is_completed: completed, title: "轻松跑", training_type: "easy",
+      duration_min: null, predicted_distance_m: null, pace_min_s_km: null, pace_max_s_km: null,
+    });
+    const rows = buildCapabilityPillars({
+      vdot: null, primaryGoal: null, equivalenceRows: [], intensityPoints28d: [], kineticChains14d: null,
+      today: "2026-10-14",
+      planSessions: [session("2026-10-12", true), session("2026-10-13", false), session("2026-10-14", false), session("2026-10-15", false)],
+    });
+    expect(rows.find((r) => r.key === "adherence")).toMatchObject({ valueText: "50%", targetText: "本周 1/2 节课", pct: 50 });
   });
 
   it("returns NO_VALUE honestly when all telemetry streams are empty", () => {
@@ -51,7 +57,8 @@ describe("buildCapabilityPillars", () => {
       equivalenceRows: [],
       intensityPoints28d: [],
       kineticChains14d: null,
-      planQuality28d: null,
+      planSessions: [],
+      today: "2026-10-14",
     });
     expect(rows.every((r) => r.valueText === NO_VALUE && !r.isBottleneck)).toBe(true);
   });

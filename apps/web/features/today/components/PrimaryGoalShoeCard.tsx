@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Flag, Footprints } from "lucide-react";
+import { Flag } from "lucide-react";
 import { Card } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
+import { PhaseTrackDiagram, ShoeWearSvg } from "@shared/ui/RunningVisuals";
 import { TextLink } from "@shared/ui/TextLink";
 import { formatClock, formatPaceFromSeconds } from "@shared/lib/format";
 import { cn } from "@shared/lib/utils";
-import type { ShoeWithStats } from "@shared/types/gear";
+import type { ShoeResponseOutput } from "@shared/api/generated/model/shoeResponse.zod";
 import type { Goal } from "@shared/types/goals";
 import type { ActivePlan } from "@features/goals/hooks/useActivePlan";
 
@@ -19,7 +20,7 @@ interface PrimaryGoalShoeCardProps {
   readonly goal: Goal | null;
   readonly activePlan: ActivePlan | null;
   readonly predictedTimeS: number | null;
-  readonly activeShoe: ShoeWithStats | null;
+  readonly activeShoe: ShoeResponseOutput | null;
 }
 
 function daysUntil(fromIso: string, toIso: string | null | undefined): number | null {
@@ -30,9 +31,7 @@ function daysUntil(fromIso: string, toIso: string | null | undefined): number | 
 }
 
 /**
- * 赛季主目标 + 4 阶段进度与主力跑鞋寿命状态卡：
- * 目标缺失或跑鞋未登记时诚实引导到 `/goals` 或 `/settings?section=gear`；
- * 仅当跑鞋接近 800km 阈值（>= 75% 或 retirement_alert）时呈现柔光暖琥珀提醒。
+ * 赛季主目标（4 阶段跑道路径）+ 主力跑鞋轮廓寿命卡。
  */
 export function PrimaryGoalShoeCard({
   today,
@@ -42,9 +41,10 @@ export function PrimaryGoalShoeCard({
   activeShoe,
 }: PrimaryGoalShoeCardProps) {
   const daysLeft = goal ? daysUntil(today, goal.target_date) : null;
-  const phases = activePlan?.phases ?? [];
-  const shoeKm = activeShoe ? Math.round(activeShoe.current_mileage_m / 1000) : 0;
-  const shoePct = activeShoe ? Math.min(100, Math.round((shoeKm / SHOE_THRESHOLD_KM) * 100)) : 0;
+  const phases = goal && activePlan?.goal_id === goal.goal_id ? activePlan.phases : [];
+  const mileageKm = activeShoe ? activeShoe.mileage_m / 1000 : 0;
+  const shoeKm = Math.round(mileageKm);
+  const shoePct = 100 * mileageKm / SHOE_THRESHOLD_KM;
   const shoeWarm = Boolean(activeShoe && (activeShoe.retirement_alert || shoePct >= 75));
 
   return (
@@ -58,7 +58,7 @@ export function PrimaryGoalShoeCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-subheadline font-semibold text-text-primary">
             <Flag className="size-3.5 text-accent-strong" aria-hidden="true" />
-            <span>近期赛事与周期</span>
+            <span>赛事与备赛周期</span>
           </h2>
           <TextLink href="/goals" arrow>目标管理</TextLink>
         </div>
@@ -67,15 +67,12 @@ export function PrimaryGoalShoeCard({
           <div className="space-y-3 rounded-xl bg-surface-subtle p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="accent" dot>主目标</Badge>
-                  {goal.target_date ? (
-                    <span className="num text-caption1 text-text-muted">{goal.target_date}</span>
-                  ) : null}
-                </div>
-                <p className="mt-1 break-words text-callout font-semibold text-text-primary">
+                <p className="break-words text-callout font-semibold text-text-primary">
                   {goal.title}
                 </p>
+                {goal.target_date ? (
+                  <span className="num text-caption1 text-text-muted">{goal.target_date}</span>
+                ) : null}
               </div>
               {daysLeft != null && daysLeft >= 0 ? (
                 <div className="shrink-0 text-right">
@@ -87,7 +84,7 @@ export function PrimaryGoalShoeCard({
 
             <div className="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2.5 text-caption1">
               <div>
-                <div className="text-text-muted">目标成绩</div>
+                <div className="text-text-muted">目标</div>
                 <div className="num mt-0.5 text-subheadline font-semibold text-text-primary">
                   {goal.race_target_time_s != null ? formatClock(goal.race_target_time_s) : "未设定"}
                 </div>
@@ -98,9 +95,9 @@ export function PrimaryGoalShoeCard({
                 ) : null}
               </div>
               <div>
-                <div className="text-text-muted">当前状态预测</div>
+                <div className="text-text-muted">预测</div>
                 <div className="num mt-0.5 text-subheadline font-semibold text-domain-recovery">
-                  {predictedTimeS != null ? formatClock(predictedTimeS) : "数据积累中"}
+                  {predictedTimeS != null ? formatClock(predictedTimeS) : "累积中"}
                 </div>
                 {predictedTimeS && goal.race_distance_m ? (
                   <div className="num text-text-muted">
@@ -110,32 +107,11 @@ export function PrimaryGoalShoeCard({
               </div>
             </div>
 
-            {phases.length > 0 ? (
-              <div className="grid grid-cols-4 gap-1.5 pt-1">
-                {phases.slice(0, 4).map((phase) => (
-                  <div key={phase.name} className="space-y-1 text-center">
-                    <div
-                      className={cn(
-                        "h-1.5 w-full rounded-full",
-                        phase.is_current ? "bg-fill-recovery" : "bg-surface-overlay",
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "block text-caption1",
-                        phase.is_current ? "font-semibold text-domain-recovery" : "text-text-muted",
-                      )}
-                    >
-                      {phase.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            <PhaseTrackDiagram phases={phases} />
           </div>
         ) : (
-          <div className="space-y-2.5 rounded-xl bg-surface-subtle p-3.5">
-            <p className="text-subheadline font-medium text-text-primary">暂无赛季目标</p>
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-subtle p-3.5">
+            <span className="text-subheadline font-medium text-text-primary">暂无赛季目标</span>
             <Button asChild size="sm" variant="secondary">
               <Link href="/goals">设定目标</Link>
             </Button>
@@ -150,34 +126,26 @@ export function PrimaryGoalShoeCard({
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-caption1 font-medium text-text-secondary">
-            <Footprints className="size-3.5 text-text-muted" aria-hidden="true" />
-            <span>主力跑鞋寿命</span>
-          </span>
+          <span className="text-caption1 font-medium text-text-secondary">主力跑鞋</span>
           <TextLink href="/me?section=gear" arrow>装备库</TextLink>
         </div>
 
         {activeShoe ? (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 break-words text-subheadline font-medium text-text-primary">
-                {activeShoe.name}
-              </span>
-              <span className="num shrink-0 text-caption1 font-medium text-text-secondary">
-                {shoeKm} / {SHOE_THRESHOLD_KM} km
-              </span>
+          <div className="flex items-center gap-3">
+            <ShoeWearSvg pct={shoePct} warn={shoeWarm} />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-subheadline font-semibold text-text-primary">
+                  {activeShoe.name}
+                </span>
+                {shoeWarm ? <Badge variant="warning" dot>换鞋</Badge> : null}
+              </div>
+              <div className="num flex items-center justify-between gap-2 text-caption1 text-text-muted">
+                <span>{shoeKm} / {SHOE_THRESHOLD_KM} km</span>
+                <span>{shoeWarm ? "接近寿命" : `余 ${Math.max(0, SHOE_THRESHOLD_KM - shoeKm)} km`}</span>
+              </div>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-overlay" aria-hidden="true">
-              <div
-                style={{ width: `${shoePct}%` }}
-                className={cn("h-full rounded-full", shoeWarm ? "bg-fill-warm" : "bg-fill-recovery")}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-2 text-caption1 text-text-muted">
-              <span>{shoeWarm ? "建议轮换" : `约余 ${Math.max(0, SHOE_THRESHOLD_KM - shoeKm)} km`}</span>
-              {shoeWarm ? <Badge variant="warning" dot>需关注</Badge> : null}
-            </div>
-          </>
+          </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-footnote text-text-muted">未登记在役跑鞋</p>

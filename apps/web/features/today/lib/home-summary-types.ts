@@ -1,6 +1,6 @@
 import type { UserProfile } from "@shared/lib/auth";
 import type { ActivitySummary } from "@shared/types/activity";
-import type { ShoeWithStats } from "@shared/types/gear";
+import type { ShoeResponseOutput } from "@shared/api/generated/model/shoeResponse.zod";
 import type { Goal } from "@shared/types/goals";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import type { PlanAdjustment } from "@features/goals/hooks/usePlanAdjustments";
@@ -8,7 +8,6 @@ import type { ActivePlan } from "@features/goals/hooks/useActivePlan";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
 import type { IntensityPoint } from "@features/performance/components/PerformanceIntensity";
 import type { PersonalRecord } from "@features/performance/components/PerformancePRs";
-import type { PlanQualityResponse } from "@features/plan/hooks/usePlanQuality";
 import type { ThresholdHistoryEntry } from "@features/settings/hooks/useThresholdHistory";
 import type { AbilitySnapshot } from "../hooks/useAbility";
 import type { CoachContext } from "../hooks/useCoachContext";
@@ -79,14 +78,13 @@ export interface HomeSummaryApiResponse {
   readonly today_activities: readonly ActivitySummary[];
   readonly today_events: readonly CalendarEventDTO[];
   readonly intensity_28d: readonly HomeIntensityDto[];
-  readonly plan_quality_28d: PlanQualityResponse;
   readonly kinetic_chains_14d: KineticChainSummaryInput | null;
   readonly goals: readonly Goal[];
   readonly active_plan: ActivePlan;
   readonly prediction: {
     readonly predictions: readonly { readonly label: string; readonly distance_m: number; readonly time_s: number }[];
   };
-  readonly shoes: readonly ShoeWithStats[];
+  readonly shoes: readonly ShoeResponseOutput[];
   readonly adjustments: { readonly adjustments: readonly PlanAdjustment[] };
 }
 

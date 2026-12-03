@@ -132,9 +132,10 @@ export function useAthleteHome() {
         equivalenceRows,
         intensityPoints28d: normalizeIntensityPoints(data?.intensity_28d),
         kineticChains14d: data?.kinetic_chains_14d ?? null,
-        planQuality28d: data?.plan_quality_28d ?? null,
+        planSessions: data?.active_plan?.week_sessions ?? [],
+        today,
       }),
-    [vdot, primaryGoal, equivalenceRows, data?.intensity_28d, data?.kinetic_chains_14d, data?.plan_quality_28d],
+    [vdot, primaryGoal, equivalenceRows, data?.intensity_28d, data?.kinetic_chains_14d, data?.active_plan?.week_sessions, today],
   );
 
   const todayProduct = useMemo(
@@ -153,7 +154,7 @@ export function useAthleteHome() {
     () =>
       [...(data?.shoes ?? [])]
         .filter((s) => !s.retired_at)
-        .sort((a, b) => (b.current_mileage_m ?? b.total_distance_m ?? 0) - (a.current_mileage_m ?? a.total_distance_m ?? 0))[0] ?? null,
+        .sort((a, b) => b.mileage_m - a.mileage_m)[0] ?? null,
     [data?.shoes],
   );
 

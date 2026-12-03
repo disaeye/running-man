@@ -11,8 +11,8 @@ import { VdotEquivalenceCard } from "./VdotEquivalenceCard";
 
 /**
  * 「今日 (/)」中国原生双端驾驶舱：
- * - 移动端（< 1024px）：单层顶栏 + 深曜雾紫「今日状态与训练 Hero」（内嵌跑力快报、240° 弧仪、2×2 基线与主行动按钮）首屏直达
- * - 桌面端（>= 1024px）：7:5 上排（深色 Hero 居左领衔 + 右侧白卡 VDOT 四距离等效）与 8:4 下排（五维能力 + 主目标/跑鞋）
+ * - 移动端（< 1024px）：单层顶栏 + 雾紫焦点「今日状态与训练 Hero」（内嵌跑力快报、240° 弧仪、2×2 基线与主行动按钮）首屏直达
+ * - 桌面端（>= 1024px）：7:5 上排（雾紫焦点 Hero 居左领衔 + 右侧 VDOT 四距离等效）与 8:4 下排（五维能力 + 主目标/跑鞋）
  */
 export function AthleteHomeView() {
   const h = useAthleteHome();
@@ -42,19 +42,17 @@ export function AthleteHomeView() {
             completedToday={h.completedToday}
             pendingAdjustment={h.pendingAdjustments[0] ?? null}
             vdot={h.vdot}
+            vdotSeries={h.vdotSeries}
             thresholdPaceS={h.thresholdPaceS}
+            lthr={h.lthr}
             vo2max={h.vo2max}
+            vo2maxObservedOn={h.vo2maxObservedOn}
+            grade={h.grade}
             onReloadHome={h.reloadHome}
           />
         </GridSpan>
         <GridSpan span={5}>
           <VdotEquivalenceCard
-            vdot={h.vdot}
-            vdotSeries={h.vdotSeries}
-            thresholdPaceS={h.thresholdPaceS}
-            vo2max={h.vo2max}
-            vo2maxObservedOn={h.vo2maxObservedOn}
-            lthr={h.lthr}
             trainingPaces={h.ability?.trainingPaces ?? null}
             equivalenceRows={h.equivalenceRows}
           />

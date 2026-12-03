@@ -61,8 +61,8 @@ export function AthleteHomeHeader({
           : "检查中";
 
   return (
-    <header className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <header className="flex items-center justify-between gap-2 pb-0.5 lg:border-b lg:border-border-subtle lg:pb-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
         <h1
           data-page-title
           className="min-w-0 shrink-0 text-title2 font-semibold leading-snug tracking-tight text-text-primary sm:text-display-sm"
@@ -75,7 +75,7 @@ export function AthleteHomeHeader({
           </span>
         ) : null}
         {tier ? (
-          <Badge variant="info" className="shrink-0">
+          <Badge variant="info" className="hidden shrink-0 sm:inline-flex">
             {tier}
             {agePct ? ` · ${agePct}` : ""}
           </Badge>
@@ -84,16 +84,16 @@ export function AthleteHomeHeader({
           <Link
             href="/goals"
             data-testid="home-goal-chip"
-            className="focus-ring inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full bg-tint-strain px-2.5 py-0.5 text-caption1 font-medium text-accent-strong transition-colors hover:bg-surface-overlay lg:min-h-8"
+            className="focus-ring tactile inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full bg-tint-strain px-2.5 py-0.5 text-caption1 font-medium text-accent-strong transition-colors hover:bg-surface-overlay lg:min-h-8"
           >
             <Flag className="size-3 shrink-0" aria-hidden="true" />
-            <span className="max-w-28 truncate">{primaryGoal.title}</span>
-            {daysLeft != null && daysLeft >= 0 ? <span className="num">· {daysLeft}天</span> : null}
+            <span className="max-w-28 truncate sm:max-w-36">{primaryGoal.title}</span>
+            {daysLeft != null && daysLeft >= 0 ? <span className="num shrink-0">· {daysLeft}天</span> : null}
           </Link>
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {lifetimeKm != null && lifetimeKm > 0 ? (
           <span className="num hidden text-caption1 text-text-muted sm:inline">累计 {lifetimeKm} km</span>
         ) : null}
@@ -103,7 +103,7 @@ export function AthleteHomeHeader({
             onClick={onSync}
             disabled={syncing}
             title="立即同步 Intervals.icu 数据"
-            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
+            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 font-medium text-text-secondary shadow-[var(--shadow-card)] transition-colors hover:bg-surface-active hover:text-text-primary"
           >
             <RefreshCw className={`size-3.5 ${syncing ? "animate-spin text-accent-strong" : ""}`} aria-hidden="true" />
             <span>{syncLabel}</span>
@@ -111,7 +111,7 @@ export function AthleteHomeHeader({
         ) : (
           <Link
             href="/me?section=data"
-            className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-caption1 text-text-muted hover:text-text-primary"
+            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 text-text-muted shadow-[var(--shadow-card)] hover:text-text-primary"
           >
             <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dotColor}`} />
             <span>{syncLabel}</span>
