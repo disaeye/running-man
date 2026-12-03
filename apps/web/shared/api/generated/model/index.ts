@@ -216,6 +216,7 @@ export * from './planEventPreview.zod';
 export * from './planEvidencePayload.zod';
 export * from './planGenerateRequest.zod';
 export * from './planGenerateResponse.zod';
+export * from './planLoadComparison.zod';
 export * from './planPaceTarget.zod';
 export * from './planPhasePreview.zod';
 export * from './planPhaseView.zod';

@@ -12,7 +12,9 @@ export const getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParam
 
 
 export const GetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParams = zod.object({
-  "days": zod.number().min(getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParamsDaysMin).max(getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParamsDaysMax).default(getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParamsDaysDefault)
+  "days": zod.number().min(getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParamsDaysMin).max(getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParamsDaysMax).default(getKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParamsDaysDefault),
+  "from_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "to_date": zod.union([zod.iso.date(),zod.null()]).optional()
 })
 
 export type GetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParams = zod.input<typeof GetKineticChainAnalyticsApiV1StrengthAnalyticsKineticChainsGetParams>;

@@ -21,6 +21,10 @@ export const PlanQualityResponse = zod.object({
   "grade": zod.enum(['A', 'B+', 'B', 'C']),
   "key_sessions_completed": zod.number(),
   "key_sessions_total": zod.number(),
+  "load_comparison": zod.union([zod.object({
+  "actual_tss": zod.union([zod.number(),zod.null()]),
+  "planned_tss": zod.union([zod.number(),zod.null()])
+}).describe('A missing total means that one or more entries have no load value.'),zod.null()]).optional(),
   "message": zod.string(),
   "recommendations": zod.array(zod.string()),
   "risks": zod.array(zod.string()),

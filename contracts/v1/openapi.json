@@ -9325,6 +9325,40 @@
         "title": "PlanGenerateResponse",
         "type": "object"
       },
+      "PlanLoadComparison": {
+        "additionalProperties": false,
+        "description": "A missing total means that one or more entries have no load value.",
+        "properties": {
+          "actual_tss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Tss"
+          },
+          "planned_tss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Tss"
+          }
+        },
+        "required": [
+          "actual_tss",
+          "planned_tss"
+        ],
+        "title": "PlanLoadComparison",
+        "type": "object"
+      },
       "PlanPaceTarget": {
         "additionalProperties": false,
         "description": "One of the five Daniels training paces.",
@@ -9502,6 +9536,16 @@
           "key_sessions_total": {
             "title": "Key Sessions Total",
             "type": "integer"
+          },
+          "load_comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanLoadComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "message": {
             "title": "Message",
@@ -19872,7 +19916,7 @@
     },
     "/api/v1/insights/intensity-distribution": {
       "get": {
-        "description": "Weekly time-in-zone for running activities.\n\nRunning only: the zone boundaries come from running thresholds, so a ride\nor a strength session bucketed with them would report intensities it never\nreached. Non-running activities are excluded rather than mis-bucketed.",
+        "description": "Weekly time-in-zone for running activities.\n\nRunning only: the zone boundaries come from running thresholds, so a ride\nor a strength session bucketed with them would report intensities it never\nreached. Time is counted only between adjacent valid heart-rate samples\nup to 30 seconds apart, never inferred from the full activity duration.",
         "operationId": "get_intensity_distribution_api_v1_insights_intensity-distribution_get",
         "parameters": [
           {
@@ -22381,6 +22425,40 @@
               "minimum": 7,
               "title": "Days",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
             }
           }
         ],

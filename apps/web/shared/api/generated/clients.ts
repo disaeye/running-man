@@ -3998,7 +3998,8 @@ export const getGetIntensityDistributionApiV1InsightsIntensityDistributionGetUrl
  *
  * Running only: the zone boundaries come from running thresholds, so a ride
  * or a strength session bucketed with them would report intensities it never
- * reached. Non-running activities are excluded rather than mis-bucketed.
+ * reached. Time is counted only between adjacent valid heart-rate samples
+ * up to 30 seconds apart, never inferred from the full activity duration.
  * @summary Get Intensity Distribution
  */
 export const getIntensityDistributionApiV1InsightsIntensityDistributionGet = async (params?: GetIntensityDistributionApiV1InsightsIntensityDistributionGetParams, options?: RequestInit, fetchFn?: typeof globalThis.fetch): Promise<getIntensityDistributionApiV1InsightsIntensityDistributionGetResponse> => {
