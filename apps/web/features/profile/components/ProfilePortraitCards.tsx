@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Award, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import useSWR from "swr";
 import { Badge } from "@shared/ui/Badge";
 import { PageCard } from "@shared/ui/Card";
+import { DistanceMedalSvg } from "@shared/ui/RunningVisuals";
 import { TextLink } from "@shared/ui/TextLink";
 import { profileSectionUrl } from "@shared/config/canonical-routes";
 import { activityDetailUrl } from "@shared/config/training-nav";
@@ -24,28 +25,30 @@ interface ShoeSummary {
   readonly retired_at: string | null;
 }
 
-const RETIREMENT_KM = 800;
-
 const CANONICAL_PBS = [
   {
     key: "5k",
     label: "5K",
+    code: "5K",
     match: (r: PersonalRecord) => r.type === "fastest_5000m" || r.type.includes("5000") || r.type.includes("5k"),
   },
   {
     key: "10k",
     label: "10K",
+    code: "10K",
     match: (r: PersonalRecord) => r.type === "fastest_10000m" || r.type.includes("10000") || r.type.includes("10k"),
   },
   {
     key: "hm",
     label: "半马",
+    code: "21K",
     match: (r: PersonalRecord) =>
       r.type === "fastest_21097m" || r.type.includes("21097") || r.type.includes("half") || r.label.includes("半马"),
   },
   {
     key: "fm",
     label: "全马",
+    code: "42K",
     match: (r: PersonalRecord) =>
       r.type === "fastest_42195m" ||
       r.type.includes("42195") ||
@@ -61,7 +64,6 @@ export function ProfilePbGrid() {
     <PageCard
       testId="profile-pb-grid"
       title="个人最佳成绩 · PB"
-      indicatorTone="recovery"
       action={<TextLink href="/goals" arrow>查看目标</TextLink>}
     >
       {loading ? (
@@ -75,9 +77,11 @@ export function ProfilePbGrid() {
             if (!record) {
               return (
                 <div key={slot.key} className="flex min-h-20 flex-col justify-between rounded-xl bg-surface-subtle p-3.5 sm:min-h-24">
-                  <span className="text-caption1 text-text-muted">{slot.label}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <DistanceMedalSvg code={slot.code} achieved={false} />
+                    <span className="text-caption1 text-text-muted">{slot.label}</span>
+                  </div>
                   <span className="text-subheadline font-medium text-text-muted">{NO_VALUE}</span>
-                  <span className="text-caption1 text-text-muted">暂无达标记录</span>
                 </div>
               );
             }
@@ -85,16 +89,16 @@ export function ProfilePbGrid() {
               <Link
                 key={slot.key}
                 href={activityDetailUrl(record.activityId, "/me")}
-                className="focus-ring flex min-h-20 flex-col justify-between rounded-xl bg-tint-recovery/70 p-3.5 transition-colors hover:bg-tint-recovery sm:min-h-24"
+                className="focus-ring row-press flex min-h-20 flex-col justify-between rounded-xl bg-tint-recovery/70 p-3.5 transition-colors hover:bg-tint-recovery sm:min-h-24"
               >
                 <div className="flex items-center justify-between gap-1 text-caption1 text-text-muted">
-                  <span className="inline-flex items-center gap-1 font-medium text-text-secondary">
-                    <Award className="size-3.5 text-domain-recovery" aria-hidden="true" />
-                    {slot.label}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <DistanceMedalSvg code={slot.code} achieved />
+                    <span className="font-medium text-text-secondary">{slot.label}</span>
+                  </div>
                   <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </div>
-                <div className="num text-title3 font-bold tabular-nums text-text-primary sm:text-title2">
+                <div className="num mt-1 text-title3 font-bold tabular-nums text-text-primary sm:text-title2">
                   {record.value_formatted}
                 </div>
                 <div className="num text-caption1 tabular-nums text-text-muted">{record.date}</div>
@@ -126,57 +130,6 @@ export function ProfilePendingSetup() {
   );
 }
 
-export function ProfileGearSummary() {
-  const { data: shoes = [], isLoading, error } = useSWR<ShoeSummary[]>(
-    ["/gear/shoes"],
-    () => apiFetch<ShoeSummary[]>("/gear/shoes"),
-  );
-  const activeShoes = shoes.filter((shoe) => !shoe.retired_at).slice(0, 4);
-  if (!isLoading && !error && activeShoes.length === 0) return null;
-
-  return (
-    <PageCard
-      testId="profile-gear-summary"
-      title="跑鞋与装备"
-      indicatorTone="strain"
-      action={<TextLink href={profileSectionUrl("gear")} arrow>管理装备</TextLink>}
-    >
-      {isLoading ? (
-        <p className="text-caption1 text-text-muted">正在读取跑鞋…</p>
-      ) : error ? (
-        <p role="alert" className="text-caption1 text-error">无法读取跑鞋数据</p>
-      ) : (
-        <ul className="space-y-2.5">
-          {activeShoes.map((shoe) => {
-            const km = Math.round(shoe.mileage_m / 1000);
-            const remaining = Math.max(0, RETIREMENT_KM - km);
-            const pct = Math.min(100, Math.round((km / RETIREMENT_KM) * 100));
-            return (
-              <li key={shoe.id} className="space-y-2 rounded-xl bg-surface-subtle p-3.5">
-                <div className="flex items-center justify-between gap-2 text-subheadline">
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-text-primary">
-                    <span className="break-words">{shoe.name}</span>
-                    {shoe.retirement_alert ? <Badge variant="warning">接近退役</Badge> : null}
-                  </span>
-                  <span className="num shrink-0 text-caption1 tabular-nums text-text-muted">
-                    {km} / {RETIREMENT_KM} km
-                  </span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-surface-overlay">
-                  <div className={`h-full rounded-full ${shoe.retirement_alert ? "bg-fill-warm" : "bg-primary"}`} style={{ width: `${pct}%` }} />
-                </div>
-                <div className="text-caption1 text-text-muted">
-                  {remaining > 0 ? `预计还可跑约 ${remaining} km` : "已达建议更换里程"}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </PageCard>
-  );
-}
-
 export function ProfileRaceSummary() {
   const { data, loading, error } = useRaceResults();
   const recent = data.slice(0, 4);
@@ -186,7 +139,6 @@ export function ProfileRaceSummary() {
     <PageCard
       testId="profile-race-summary"
       title="比赛成绩"
-      indicatorTone="sleep"
       action={<TextLink href={profileSectionUrl("gear")} arrow>管理比赛成绩</TextLink>}
     >
       {loading ? (

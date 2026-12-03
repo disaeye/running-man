@@ -45,31 +45,31 @@ export function ProfileSidebarCard({
 
   return (
     <div className="space-y-3">
-      <Card tone="dark" className="gap-3">
+      <Card variant="action" className="hero-focal-card gap-3">
         <div className="flex items-center gap-3">
-          <div className="num grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface-dark-elevated text-title3 font-semibold text-on-dark ring-2 ring-border-dark">
+          <div className="num grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint-strain text-title3 font-bold text-accent-strong ring-1 ring-primary/20">
             {initial}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="truncate text-title3 font-semibold text-on-dark">{name?.trim() || "未设置姓名"}</h2>
-              {gradeLabel ? <Badge dot variant="dark">{gradeLabel}</Badge> : null}
+              <h2 className="truncate text-title3 font-bold text-text-primary">{name?.trim() || "未设置姓名"}</h2>
+              {gradeLabel ? <Badge dot variant="info">{gradeLabel}</Badge> : null}
             </div>
-            <p className="mt-0.5 text-caption1 text-on-dark-soft">
+            <p className="mt-0.5 text-caption1 text-text-secondary">
               {sportLabel} · {weeklyDays != null ? `每周 ${weeklyDays} 天` : `训练天数${NO_VALUE}`}
             </p>
           </div>
         </div>
 
         {cleanNotes.length > 0 ? (
-          <div className="num flex flex-wrap gap-x-3 gap-y-1 border-t border-border-dark pt-2.5 text-caption1 text-on-dark-soft">
+          <div className="num flex flex-wrap gap-x-3 gap-y-1 border-t border-border-subtle pt-2.5 text-caption1 text-text-secondary">
             {cleanNotes.map((item) => <span key={item}>{item}</span>)}
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-dark pt-2.5 text-caption1 text-on-dark-soft">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-caption1 text-text-muted">
           <span className="shrink-0 whitespace-nowrap">Intervals.icu</span>
-          <Badge dot variant={connected ? "success" : "dark"} className="shrink-0 whitespace-nowrap">
+          <Badge dot variant={connected ? "success" : "neutral"} className="shrink-0 whitespace-nowrap">
             {connected ? `已连接 · ${lastSyncText}` : "未连接"}
           </Badge>
         </div>
@@ -85,14 +85,13 @@ export function ProfileSidebarCard({
                 type="button"
                 aria-current={active ? "page" : undefined}
                 onClick={() => onSelectSection(item.id)}
-                className={`focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-left text-subheadline transition-colors ${
+                className={`focus-ring tactile flex min-h-10 items-center justify-between rounded-xl px-3 text-left text-subheadline transition-colors ${
                   active
                     ? "bg-tint-strain font-semibold text-accent-strong"
                     : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary"
                 }`}
               >
                 <span>{item.label}</span>
-                {active ? <span className="h-4 w-1 shrink-0 rounded-full bg-primary" aria-hidden="true" /> : null}
               </button>
             );
           })}

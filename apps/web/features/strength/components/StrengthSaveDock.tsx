@@ -20,12 +20,12 @@ export function StrengthSaveDock({
   onSave,
 }: StrengthSaveDockProps) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-default bg-surface-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-lg)] lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle/75 bg-rail/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)] lg:hidden">
       <div className="mx-auto flex max-w-screen-md items-center justify-between gap-3">
         <p className="num text-caption1 text-text-secondary">
           {exerciseCount} 动作 · {setsCount} 组 · {volumeKg} kg
         </p>
-        <Button type="button" disabled={disabled} onClick={onSave}>
+        <Button type="button" className="rounded-full" disabled={disabled} onClick={onSave}>
           {saving ? "保存中…" : "保存训练"}
         </Button>
       </div>

@@ -68,10 +68,9 @@ export function GoalDetailArea({ goalId, onGenerate }: {
         <>
           <PageGrid>
             <GridSpan span={5}>
-              <Card tone="dark" className="h-full justify-between gap-4">
+              <Card variant="action" className="hero-focal-card h-full justify-between gap-4">
                 <GoalHeroSummary goal={goal} days={days} today={today} />
                 <DetailActions
-                  dark
                   onGenerate={canGenerate ? onGenerate : undefined}
                   onRecordResult={
                     racePassed

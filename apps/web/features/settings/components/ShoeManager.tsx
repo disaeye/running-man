@@ -7,6 +7,7 @@ import { DisclosureCard } from "@shared/ui/DisclosureCard";
 import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
+import { ShoeWearSvg } from "@shared/ui/RunningVisuals";
 import { useToast } from "@shared/ui/Toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@shared/ui/dialog";
 import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
@@ -121,6 +122,7 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
     <>
       <DisclosureCard
         title="跑鞋与装备"
+        testId="profile-gear-summary"
         defaultOpen={defaultOpen}
         summary={summaryText}
       badge={alertCount > 0 ? <Badge variant="warning">建议更换</Badge> : undefined}
@@ -149,8 +151,9 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
       ) : (
         <ul className="space-y-3">
           {shoes.map((shoe) => (
-            <li key={shoe.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
-              <div className="min-w-0 flex-1">
+            <li key={shoe.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border-subtle pb-3 last:border-0 last:pb-0">
+              <ShoeWearSvg pct={100 * shoe.mileage_m / (1000 * RETIREMENT_KM)} warn={shoe.retirement_alert && !shoe.retired_at} className="w-16 sm:w-20" />
+              <div className="min-w-0 flex-[1_1_8rem]">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium text-text-primary">{shoe.name}</p>
                   {shoe.retirement_alert && !shoe.retired_at ? <Badge variant="warning">建议更换</Badge> : null}
@@ -167,16 +170,12 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
                     {[shoe.purchase_date ? `购于 ${shoe.purchase_date}` : null, shoe.notes].filter(Boolean).join(" · ")}
                   </p>
                 ) : null}
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-overlay">
-                  <div
-                    className={`h-full rounded-full ${shoe.retirement_alert ? "bg-fill-warm" : "bg-primary"}`}
-                    style={{ width: `${Math.min(100, Math.round((shoe.mileage_m / 1000 / RETIREMENT_KM) * 100))}%` }}
-                  />
-                </div>
               </div>
               {!shoe.retired_at && (
                 <Button
+                  type="button"
                   variant="outline"
+                  className="ml-auto"
                   onClick={() => setConfirmRetire(shoe)}
                   disabled={retiringId !== null}
                 >

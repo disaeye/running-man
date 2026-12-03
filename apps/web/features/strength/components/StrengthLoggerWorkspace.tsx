@@ -47,11 +47,13 @@ export function StrengthLoggerWorkspace() {
   const activityIdParam = searchParams.get("activityId");
   const dateParam = searchParams.get("date");
   const returnTo = trainingReturnUrl(searchParams.get("returnTo"));
-  const { timezone } = useAthleteTimezoneState();
+  const { timezone, resolved } = useAthleteTimezoneState();
   const { mutate } = useSWRConfig();
   const catalogSearchRef = useRef<HTMLInputElement>(null);
 
-  const [day, setDay] = useState(() => dateParam || athleteToday(timezone));
+  const [selectedDay, setDay] = useState<string | null>(null);
+  // The default depends on the browser clock and athlete timezone, not the SSR clock.
+  const day = selectedDay ?? (dateParam || (resolved && !activityIdParam ? athleteToday(timezone) : ""));
   const [title, setTitle] = useState("跑者力量训练");
   const [rpe, setRpe] = useState<number>(7);
   const [drafts, setDrafts] = useState<DraftStrengthExercise[]>([]);
@@ -94,7 +96,7 @@ export function StrengthLoggerWorkspace() {
   }, [activityIdParam]);
 
   useEffect(() => {
-    if (activityIdParam || savedId || drafts.length === 0) return;
+    if (!day || activityIdParam || savedId || drafts.length === 0) return;
     saveStrengthDraft({ day, title, rpe, drafts });
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -133,7 +135,7 @@ export function StrengthLoggerWorkspace() {
   };
 
   const handleSave = async () => {
-    if (drafts.length === 0) return;
+    if (!day || drafts.length === 0) return;
     setSaving(true);
     setError(null);
     const body = buildSaveSessionPayload(day, title, watchMeta?.durationS ?? Math.max(900, totals.sets * 150), rpe, drafts);
@@ -151,7 +153,7 @@ export function StrengthLoggerWorkspace() {
     }
   };
 
-  const saveDisabled = saving || drafts.length === 0;
+  const saveDisabled = !day || saving || drafts.length === 0;
 
   return (
     <Page
