@@ -28,8 +28,17 @@ class StrengthKineticAnalyticsRepo:
     """Aggregates 5 runner kinetic chains and per-exercise progression history."""
 
     async def get_kinetic_summary(
-        self, athlete_id: UUID, *, days: int = 28
+        self, athlete_id: UUID, *, days: int = 28, date_range: tuple[date, date] | None = None,
     ) -> dict[str, object]:
+        local_day = "DATE(a.start_time AT TIME ZONE COALESCE(ath.timezone, 'Asia/Shanghai'))"
+        params: tuple[UUID, int] | tuple[UUID, date, date]
+        if date_range is None:
+            time_filter = "AND a.start_time >= now() - make_interval(days => %s) "
+            params = (athlete_id, days)
+        else:
+            time_filter = f"AND {local_day} BETWEEN %s AND %s "
+            params = (athlete_id, *date_range)
+            days = (date_range[1] - date_range[0]).days + 1
         chain_sql = (
             "SELECT el.runner_chain, el.category, "
             "COUNT(ws.id) FILTER (WHERE COALESCE(ws.rpe, 7.5) >= 6.0) AS hard_sets, "
@@ -40,13 +49,14 @@ class StrengthKineticAnalyticsRepo:
             "JOIN exercise_library el ON el.id = we.exercise_id "
             "JOIN activity_summary a "
             "    ON a.activity_id = we.activity_id AND a.athlete_id = we.athlete_id "
+            "JOIN athletes ath ON ath.id = we.athlete_id "
             "WHERE ws.athlete_id = %s AND ws.completed = true AND a.deleted_at IS NULL "
-            "AND a.start_time >= now() - make_interval(days => %s) "
+            f"{time_filter}"
             "GROUP BY el.runner_chain, el.category"
         )
         trend_sql = (
             "SELECT we.exercise_id, el.name_cn, el.metric_mode, el.runner_chain, "
-            "DATE(a.start_time AT TIME ZONE COALESCE(ath.timezone, 'Asia/Shanghai')) AS day, "
+            f"{local_day} AS day, "
             "MAX(ws.estimated_1rm_kg) AS best_1rm_kg, "
             "MAX(ws.weight_kg) AS max_weight_kg, "
             "MAX(ws.duration_s) AS max_duration_s, "
@@ -58,18 +68,18 @@ class StrengthKineticAnalyticsRepo:
             "    ON a.activity_id = we.activity_id AND a.athlete_id = we.athlete_id "
             "JOIN athletes ath ON ath.id = we.athlete_id "
             "WHERE ws.athlete_id = %s AND ws.completed = true AND a.deleted_at IS NULL "
-            "AND a.start_time >= now() - make_interval(days => %s) "
+            f"{time_filter}"
             "GROUP BY we.exercise_id, el.name_cn, el.metric_mode, el.runner_chain, day "
             "ORDER BY day ASC"
         )
         async with connect() as conn:
             chain_rows = [
                 row_dict(r)
-                for r in await (await conn.execute(chain_sql, (athlete_id, days))).fetchall()
+                for r in await (await conn.execute(chain_sql, params)).fetchall()
             ]
             trend_rows = [
                 row_dict(r)
-                for r in await (await conn.execute(trend_sql, (athlete_id, days))).fetchall()
+                for r in await (await conn.execute(trend_sql, params)).fetchall()
             ]
 
         acc_sets: dict[str, int] = {k: 0 for k, _, _ in RUNNER_CHAINS}

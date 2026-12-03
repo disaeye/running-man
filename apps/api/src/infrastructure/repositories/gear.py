@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import cast
 from uuid import UUID
 
+from domain.sports import RUN_SPORTS
 from infrastructure.db.pool import ConnectionContext, get_pool
 
 
@@ -20,8 +21,6 @@ _SHOE_FIELDS = """
 id, athlete_id, name, brand, model, purchase_date, current_mileage_m,
 retired_at, notes, created_at
 """
-
-_RUN_SPORTS = ("Run", "TrailRun", "VirtualRun")
 
 
 class GearRepo:
@@ -106,7 +105,8 @@ class GearRepo:
             WHERE id = %s AND athlete_id = %s AND retired_at IS NULL
         ) AND EXISTS (
             SELECT 1 FROM activity_compute
-            WHERE activity_id = %s AND athlete_id = %s AND sport = ANY(%s)
+            WHERE activity_id = %s AND athlete_id = %s
+              AND translate(lower(sport), '_- ', '') = ANY(%s)
         )
         RETURNING id, activity_id, shoe_id, assigned_at
         """
@@ -117,7 +117,7 @@ class GearRepo:
             athlete_id,
             activity_id,
             athlete_id,
-            list(_RUN_SPORTS),
+            sorted(RUN_SPORTS),
         )
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, values)
@@ -186,14 +186,14 @@ class GearRepo:
         SELECT count(*)::int AS unassigned
         FROM activity_compute ac
         WHERE ac.athlete_id = %s
-          AND ac.sport = ANY(%s)
+          AND translate(lower(ac.sport), '_- ', '') = ANY(%s)
           AND ac.start_time >= now() - make_interval(days => %s)
           AND NOT EXISTS (
               SELECT 1 FROM gear_assignments ga WHERE ga.activity_id = ac.activity_id
           )
         """
         async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(query, (athlete_id, list(_RUN_SPORTS), days))
+            _ = await cur.execute(query, (athlete_id, sorted(RUN_SPORTS), days))
             row = await cur.fetchone()
         value = row["unassigned"] if row else 0
         return int(value) if isinstance(value, int | float | str) else 0

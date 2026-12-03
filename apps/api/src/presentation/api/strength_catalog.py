@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.strength_catalog import ExerciseCatalogRepo
@@ -82,6 +83,13 @@ async def get_kinetic_chain_analytics(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
     repo: Annotated[StrengthKineticAnalyticsRepo, Depends(_kinetic_repo)],
     days: int = Query(default=28, ge=7, le=365),
+    from_date: date | None = None,
+    to_date: date | None = None,
 ) -> KineticChainAnalyticsResponse:
-    summary = await repo.get_kinetic_summary(athlete.id, days=days)
+    if from_date is None and to_date is None:
+        summary = await repo.get_kinetic_summary(athlete.id, days=days)
+    elif from_date is None or to_date is None or from_date > to_date:
+        raise HTTPException(status_code=422, detail="Provide both dates in ascending order")
+    else:
+        summary = await repo.get_kinetic_summary(athlete.id, date_range=(from_date, to_date))
     return KineticChainAnalyticsResponse.model_validate(summary)

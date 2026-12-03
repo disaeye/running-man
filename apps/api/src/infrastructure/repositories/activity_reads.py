@@ -1,11 +1,55 @@
+from collections import defaultdict
 from datetime import date
 from uuid import UUID
 
+from psycopg import AsyncCursor
+from psycopg.rows import DictRow
+
+from domain.time.partition_bounds import coarse_utc_bounds_for_activities
 from infrastructure.db.pool import ConnectionContext, get_pool
+from infrastructure.polyline_encoder import encode_polyline
 
 
 def _connect() -> ConnectionContext:
     return get_pool().connection()
+
+
+_MIN_ROUTE_POINTS = 2
+_ROUTE_SAMPLES_SQL = """
+WITH points AS (
+    SELECT DISTINCT ON (activity_id, sample_time) activity_id, sample_time, lat, lon
+    FROM activity_streams
+    WHERE athlete_id = %s AND activity_id = ANY(%s)
+      AND sample_time >= %s AND sample_time < %s
+      AND lat BETWEEN -90 AND 90 AND lon BETWEEN -180 AND 180
+    ORDER BY activity_id, sample_time, metric_type
+), ranked AS (
+    SELECT *, row_number() OVER (PARTITION BY activity_id ORDER BY sample_time) AS n,
+           count(*) OVER (PARTITION BY activity_id) AS total
+    FROM points
+)
+SELECT activity_id, lat, lon FROM ranked
+WHERE (n - 1) %% greatest(1, (total + 254) / 255) = 0 OR n = total
+ORDER BY activity_id, n
+"""
+
+
+async def _fill_routes_from_streams(
+    cur: AsyncCursor[DictRow], athlete_id: UUID, rows: list[dict[str, object]],
+) -> None:
+    missing = [row for row in rows if row.get("has_gps") and not row.get("summary_polyline")]
+    if not missing:
+        return
+    keys = [str(row["activity_id"]) for row in missing]
+    bounds = coarse_utc_bounds_for_activities(missing)
+    await cur.execute(_ROUTE_SAMPLES_SQL, (athlete_id, keys, *bounds))
+    routes: defaultdict[str, list[tuple[float, float]]] = defaultdict(list)
+    for point in await cur.fetchall():
+        routes[point["activity_id"]].append((point["lat"], point["lon"]))
+    for row in missing:
+        points = routes[str(row["activity_id"])]
+        if len(set(points)) >= _MIN_ROUTE_POINTS:
+            row["summary_polyline"] = encode_polyline(points)
 
 
 class ActivityReadRepo:
@@ -40,7 +84,9 @@ class ActivityReadRepo:
         """
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, start, end))
-            return [dict(row) for row in await cur.fetchall()]
+            rows = [dict(row) for row in await cur.fetchall()]
+            await _fill_routes_from_streams(cur, athlete_id, rows)
+            return rows
 
     async def get_by_id(self, athlete_id: UUID, activity_id: str) -> dict[str, object] | None:
         query = """

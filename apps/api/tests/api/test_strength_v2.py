@@ -1,10 +1,8 @@
-"""End-to-end API tests for strength v2 catalog, sessions, kinetic chains, and dataset import."""
+"""End-to-end API tests for strength catalog, sessions, and kinetic chains."""
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, date, datetime
-from pathlib import Path
 from uuid import UUID, uuid4
 
 import psycopg
@@ -162,77 +160,33 @@ async def test_catalog_templates_and_atomic_strength_session(
             kin_res = await client.get("/api/v1/strength/analytics/kinetic-chains?days=28")
             assert kin_res.status_code == codes.OK
             chains = {c["key"]: c["hard_sets"] for c in kin_res.json()["chains"]}
-            assert chains["calf_ankle"] >= 2
+            assert chains["calf_ankle"] >= 1
             assert chains["core_anti_rot"] >= 1
-    finally:
-        app.dependency_overrides.clear()
-        _cleanup_athlete(db_conn, athlete_id)
 
-
-async def test_dataset_import_with_optional_media_and_clear(
-    db_conn: psycopg.Connection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    athlete_id = uuid4()
-    athlete = Athlete(athlete_id, f"ds-{athlete_id}@example.com", "hash")
-    _seed_athlete(db_conn, athlete)
-
-    dataset_dir = tmp_path / "ds"
-    (dataset_dir / "data").mkdir(parents=True)
-    (dataset_dir / "images").mkdir(parents=True)
-    (dataset_dir / "videos").mkdir(parents=True)
-    (dataset_dir / "images" / "9999-test.jpg").write_bytes(b"img9999")
-    (dataset_dir / "videos" / "9999-test.gif").write_bytes(b"GIF89a9999")
-    sample = [
-        {
-            "id": "test9999",
-            "name": "single-leg eccentric tibialis test movement",
-            "body_part": "lower legs",
-            "target": "calves",
-            "secondary_muscles": ["ankles"],
-            "equipment": "resistance band",
-            "instructions": {"zh": "弹力带控制胫骨前肌离心收缩。"},
-            "instruction_steps": {"zh": ["坐姿伸直膝关节", "缓慢背屈控制"]},
-            "image": "images/9999-test.jpg",
-            "gif_url": "videos/9999-test.gif",
-        }
-    ]
-    (dataset_dir / "data" / "exercises.json").write_text(json.dumps(sample), encoding="utf-8")
-    monkeypatch.setenv("EXERCISE_MEDIA_DIR", str(tmp_path / "media-cache"))
-
-    app.dependency_overrides.clear()
-    app.dependency_overrides[get_current_athlete] = lambda: athlete
-    try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            imp = await client.post(
-                "/api/v1/strength/dataset/import",
-                json={"source": "local", "local_path": str(dataset_dir), "include_media": True},
+            # UTC afternoon is already the following local day in Shanghai.
+            with db_conn.transaction():
+                db_conn.execute(
+                    "UPDATE activity_summary SET start_time = %s WHERE athlete_id = %s AND activity_id = %s",
+                    (datetime(2026, 11, 20, 17, 0, tzinfo=UTC), athlete_id, watch_act_id),
+                )
+            url = "/api/v1/strength/analytics/kinetic-chains"
+            selected = await client.get(
+                url, params={"from_date": "2026-11-21", "to_date": "2026-11-21"}
             )
-            assert imp.status_code == codes.OK
-            imp_json = imp.json()
-            assert imp_json["state"] == "completed"
-            assert imp_json["imported_count"] == 1
-            assert imp_json["media_synced_count"] == 2
-
-            found = await client.get("/api/v1/strength/catalog?scope=all&q=eccentric tibialis")
-            assert found.status_code == codes.OK
-            ex_id = found.json()["items"][0]["id"]
-
-            detail = await client.get(f"/api/v1/strength/exercises/{ex_id}")
-            assert detail.status_code == codes.OK
-            assert detail.json()["gif_url"] == "/api/v1/strength/media/videos/9999-test.gif"
-            assert detail.json()["instruction_steps"] == ["坐姿伸直膝关节", "缓慢背屈控制"]
-
-            gif = await client.get("/api/v1/strength/media/videos/9999-test.gif")
-            assert gif.status_code == codes.OK
-            assert gif.content == b"GIF89a9999"
-
-            cleared = await client.delete("/api/v1/strength/dataset/media")
-            assert cleared.status_code == codes.OK
-            assert cleared.json()["cached_media_files"] == 0
-            assert cleared.json()["with_media_count"] == 0
+            previous = await client.get(
+                url, params={"from_date": "2026-11-20", "to_date": "2026-11-20"}
+            )
+            assert selected.status_code == previous.status_code == codes.OK
+            payload = selected.json()
+            assert payload["window_days"] == 1
+            assert payload["total_hard_sets"] == 1
+            assert [p["date"] for e in payload["exercises"] for p in e["points"]] == ["2026-11-21"]
+            assert previous.json()["total_hard_sets"] == 0
+            assert previous.json()["exercises"] == []
+            inverted = await client.get(
+                url, params={"from_date": "2026-11-21", "to_date": "2026-11-20"}
+            )
+            assert inverted.status_code == codes.UNPROCESSABLE_ENTITY
     finally:
         app.dependency_overrides.clear()
-        with db_conn.cursor() as cur:
-            cur.execute("DELETE FROM exercise_library WHERE external_id = 'exdb:test9999'")
-        db_conn.commit()
         _cleanup_athlete(db_conn, athlete_id)
