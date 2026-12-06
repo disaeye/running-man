@@ -4,7 +4,7 @@ Personal running and strength training workbench for Intervals.icu activity sync
 
 ## Quickstart
 
-Prerequisites: PostgreSQL 15+, Python 3.12+, Node.js 22+ (via nvm).
+Prerequisites: PostgreSQL 18 + pgvector (`infra/docker/compose.yaml`, loopback `5433`), Python 3.12+, Node.js 22+ (via nvm).
 
 ```bash
 # Backend (port 31004 dev)
@@ -34,7 +34,7 @@ Intervals.icu / FIT / GPX / Strength Log / exercises-dataset
        │
        ▼
 +------------------+      +-------------------------------+
-| FastAPI (31001)  | ---> | PostgreSQL 18                 |
+| FastAPI (31001)  | ---> | PostgreSQL 18 + pgvector (5433) |
 | presentation     |      | activity_summary, streams,    |
 | application      |      | derived_metric_facts, goals,  |
 | domain           |      | strength_*, contracts/v1      |
@@ -80,6 +80,11 @@ python scripts/reconcile_intervals_icu.py --athlete-id <uuid> --days 90
 | `apps/web/shared/lib/chart-tokens.ts` | Runtime OKLCH-to-hex reader for Mist Violet × Sky Blue × Warm Apricot light & obsidian dark themes |
 | `apps/web/shared/config/nav-config.ts` | Single source of truth for `4 + 1` athlete-centric navigation |
 | `apps/web/DESIGN.md` | Normative Design System 4.0 token, mobile-first & layout contract |
+| `apps/api/src/application/events/` | Outbound domain events: written in `domain_events` with the change, dispatched to the agent when configured |
+| `apps/api/src/application/plan/draft_commit.py` | Athlete-approved plan drafts: idempotent commit, baseline check, re-validation |
+| `apps/api/src/domain/workout/proposal_rules.py` | Deterministic review of a proposed week (shared constraints with the generator) |
+| `contracts/agent/v1/` | Agent event contract, rendered by `scripts/generate_agent_contract.py` |
+| `docs/agent/`, `docs/adr/` | Agent adaptation plan and decision records |
 | `scripts/` | Gates (`run_gates.py`), atomic deploy (`deploy-web.sh`), backup & benchmarks |
 
 See `docs/architecture.md`, `docs/api-versioning.md`, `docs/clean-code.md`, `docs/operations.md`, and `docs/product-gap-analysis.md`.

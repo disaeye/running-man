@@ -12,7 +12,7 @@ Browser → https://running.532333.xyz → openresty
 ```
 
 Systemd user units: `running-man-api.service` (31001), `running-man-web.service` (31000).
-All project ports stay within `31000–31099`: `31000` prod web, `31001` prod API, `31002` gate E2E web, `31003` dev web, `31004` dev API.
+All project ports stay within `31000–31099`: `31000` prod web, `31001` prod API, `31002` gate E2E web, `31003` dev web, `31004` dev API. The database sits outside that range: PostgreSQL on `127.0.0.1:5433` (compose); the old 1Panel container on `5432` stays untouched until retired.
 
 ```bash
 systemctl --user status  running-man-api.service running-man-web.service
@@ -26,7 +26,7 @@ Key rules:
 - **Production must use `next start`, never `next dev`.** WebSocket HMR fails behind CDN.
 - **Kill local Next.js by port, never by name.** Never `pkill -f "next-server"`; use `node apps/web/scripts/kill-port.mjs <port>`.
 - **Python 3.12.15** via pyenv (`.python-version`); sync backend with `uv sync --frozen --extra dev --all-groups`.
-- **PostgreSQL 18** in Docker on port `5432`; test DB is `wind_runner_test` (`TEST_DATABASE_URL` or derived by `apps/api/testsupport.py`).
+- **PostgreSQL 18 + pgvector** runs from `infra/docker/compose.yaml` on `127.0.0.1:5433`: `sudo docker compose -f infra/docker/compose.yaml --env-file infra/docker/.env up -d`. Never modify the old 1Panel container; moving databases is `python3 scripts/postgres_migrate.py` (`docs/postgres-migration.md`). Test DB is `wind_runner_test` (`TEST_DATABASE_URL` or derived by `apps/api/testsupport.py`). The host has no PostgreSQL client tools: dump/restore go through the containers. alembic falls back to `apps/api/.env` (= production); inside pytest that fallback is refused, tests must pass `DATABASE_URL` = test DSN.
 - **Never install system packages, create DBs/roles, or start unmanaged services without asking.**
 
 ## Critical deployment rule
@@ -43,6 +43,8 @@ Gates build separately into `.next-gate`.
 ## Architecture & backend
 
 Backend layers in `apps/api/src/`: `presentation` → `application` → `domain` (pure Python math for TSS/PMC/physiology) → `infrastructure` (raw psycopg SQL, FIT/GPX/TCX parsers, `intervals/` client). Legacy `strava/` integration is deprecated.
+
+Agent groundwork (no agent service runs yet; see `docs/agent/`): `application/events/` records outbound domain events in `domain_events` (same transaction as the change) and a dispatcher hands them to an agent only when `AGENT_INTERNAL_URL` is set. `application/plan/draft_commit.py` commits an athlete-approved plan draft exactly once (`plan_revisions.agent_draft_id`), only on an unchanged baseline, and only after `domain/workout/proposal_rules.py` re-validates it. The vocabulary lives in `contracts/agent/v1/` and is rendered by `scripts/generate_agent_contract.py`.
 
 ## Frontend code structure (Design System 4.0)
 
@@ -72,7 +74,7 @@ Aliases: `@shared/*` → `./shared/*`, `@features/*` → `./features/*` (prefer 
 
 ## Environment variables & common commands
 
-`apps/api/.env`: `DATABASE_URL`, `JWT_SECRET`, `WEBHOOK_SECRET`. `apps/web/.env`: `API_URL` (`http://127.0.0.1:31001`).
+`apps/api/.env`: `DATABASE_URL`, `JWT_SECRET`, `WEBHOOK_SECRET`; optional `AGENT_INTERNAL_URL` + `AGENT_EVENTS_SECRET` (empty = the domain-event dispatcher stays idle). `apps/web/.env`: `API_URL` (`http://127.0.0.1:31001`).
 
 ```bash
 python3 scripts/run_gates.py            # fast gates + contract + @smoke e2e

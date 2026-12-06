@@ -89,6 +89,28 @@ Important tables:
 | `training_phases` | Training phase periods (base/build/peak/taper/recovery) |
 | `user_integrations` | Data source connections (Intervals.icu, Strava) |
 | `notifications` | User notification inbox |
+| `plan_revisions` | Whole-plan snapshots per generation; `agent_draft_id` is the idempotency key for agent-committed drafts |
+| `domain_events` | Outbound events to the agent service, written in the same transaction as the change |
+
+## Outbound domain events and agent draft commits
+
+State changes the agent service must hear about are recorded in `domain_events`
+by the same transaction that made them (`application/events/outbox.py`):
+workout sync, wellness sync, a proposed plan adjustment, a fired notification, a
+committed draft, an account deletion. The payload shape of every event comes
+from `contracts/agent/v1/events.yaml` and is checked at write time. A
+dispatcher in the API lifespan delivers pending rows to `AGENT_INTERNAL_URL`
+with an HMAC signature, backing off and giving up after 20 attempts; with the
+URL unset it stays idle and rows simply wait. `account_deleted` is written after
+the cascade with the id in `subject_id` and removed once delivered.
+
+An agent-confirmed plan change goes through `application/plan/draft_commit.py`:
+the revision row is inserted under the draft's unique id (a repeated commit
+returns the first revision), every touched session is compared with the
+baseline the athlete saw, and `domain/workout/proposal_rules.py` re-validates
+the resulting week before `draft_changes.py` applies it. The rules share
+`domain/workout/plan_constraints.py` with the generator, so a plan the
+generator would never produce is also one the validator never accepts.
 
 ## New API routes (v0)
 

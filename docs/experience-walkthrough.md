@@ -35,7 +35,7 @@
 ## 测试器材
 
 - 真实授权账户（Intervals.icu）完成导入，数字与来源网页核对。
-- 测试数据库：`postgresql://wind_runner_test@127.0.0.1:5432/wind_runner_test`（`TEST_DATABASE_URL`）。
+- 测试数据库：由 `apps/api/testsupport.py` 从 `DATABASE_URL` 派生（同一角色，库名换成 `wind_runner_test`，新集群端口 `5433`）；可用 `TEST_DATABASE_URL` 覆盖。
 - Playwright 连真实后端与独立测试账户（`apps/web` e2e）。
 - 专项用例沿用设计文档第 9 节：重复导入、时区变化、缺失数据、活动修改、训练中断。
 

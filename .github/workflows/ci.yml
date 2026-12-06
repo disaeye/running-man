@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -125,6 +125,9 @@ jobs:
       - name: Generate semantic registries
         run: python scripts/generate_data_contract.py contracts/v1 --json
 
+      - name: Generate agent contract (and refuse drift)
+        run: python scripts/generate_agent_contract.py --json --check
+
       - name: Check generated registry drift
         run: python scripts/check_generated_data_contract.py --json
 
@@ -183,7 +186,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -201,6 +204,11 @@ jobs:
       TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/test_running_man
       JWT_SECRET: ci-jwt-secret-not-used-in-unit-tests
       NEXT_PUBLIC_API_URL: http://127.0.0.1:31001
+      # The browser measurement gates read the *deployed* app on :31000 with a
+      # QA token, which CI does not run. Declaring the opt-out reports them as
+      # SKIPPED with a reason instead of recording a pass for a measurement that
+      # never happened.
+      MEASURE_ALLOW_SKIP: "1"
 
     steps:
       - uses: actions/checkout@v4

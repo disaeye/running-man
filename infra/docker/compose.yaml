@@ -1,0 +1,35 @@
+# PostgreSQL 18 + pgvector for every Running Man database (data service, tests, agent).
+#
+# Managed here, not by 1Panel: the old container on 5432 stays untouched until this
+# one has taken over (docs/postgres-migration.md). Bound to loopback only; the
+# application connects through 127.0.0.1 so nothing else needs the port.
+#
+#   sudo docker compose --env-file .env -f infra/docker/compose.yaml up -d
+#   sudo docker compose -f infra/docker/compose.yaml exec postgres pg_isready
+#
+# PG 18 images keep the cluster at /var/lib/postgresql/18/docker, so the volume is
+# mounted at /var/lib/postgresql (not .../data). init/ runs once, on first start.
+name: running-man
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: running-man-postgres
+    restart: unless-stopped
+    stop_grace_period: 1m
+    env_file: .env
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -q -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  postgres-data:

@@ -12,6 +12,8 @@
 | `RCLONE_REMOTE` | Remote path prefix for encrypted backup ciphertext and manifests |
 | `WEBHOOK_SECRET` | Shared secret the Intervals.icu webhook must echo |
 | `JWT_SECRET` | API token signing secret and stored integration credential key |
+| `AGENT_INTERNAL_URL` | Optional: the agent's inbound endpoint (see `docs/domain-events.md`). Empty = the domain-event dispatcher stays idle |
+| `AGENT_EVENTS_SECRET` | Optional: HMAC-SHA256 key for the `X-Signature` on delivered domain events; required together with the URL |
 
 Intervals.icu API credentials are not environment variables. They live in
 `user_integrations.credentials`, encrypted with a key derived from `JWT_SECRET`.
@@ -27,8 +29,9 @@ export DATABASE_URL='postgresql://...'
 ./scripts/backup.sh
 ```
 
-The script writes `backups/backup_<timestamp>.sql` using `pg_dump`. Keep at
-least one recent off-host copy before running migrations or bulk imports.
+The script writes `backups/backup_<timestamp>.sql` using `pg_dump`. This host has no client
+tools, so dump inside the container: `sudo docker compose -f infra/docker/compose.yaml exec -T postgres pg_dump -U wind_runner wind_runner | gzip > backups/backup_$(date -u +%Y%m%d_%H%M%S).sql.gz` (see `docs/postgres-migration.md`).
+Keep at least one recent off-host copy before running migrations or bulk imports.
 
 Encrypted off-host backups use `age` major version 1 and `rclone` major version
 1 or 3. The current production NAS has `rclone v3.67.5-DEV`; test fixtures
@@ -70,16 +73,12 @@ That keeps the credential out of version control and lets the suite run without
 anyone exporting it. The derivation refuses to run when the result would name the
 source database.
 
-The role needs `CREATE` on the `public` schema of `wind_runner_test`; the
-database-backed tests build their own schema there. PostgreSQL 15 and later do
-not grant that to `PUBLIC` by default:
-
-```sql
-GRANT CREATE ON SCHEMA public TO wind_runner;
-```
-
-Run it against `wind_runner_test` only. Without it every DB-backed test fails with
-`permission denied for schema public`.
+On the compose cluster (`infra/docker/compose.yaml`) `wind_runner_test` is owned
+by `wind_runner`, and PostgreSQL 15+ gives the owner `CREATE` on `public` through
+`pg_database_owner`: nothing to grant. The old 1Panel cluster needed
+`GRANT CREATE ON SCHEMA public TO wind_runner;` against `wind_runner_test` only.
+The test database also carries reference rows (sport, metric and source
+definitions, the exercise library) that no migration creates, so it is moved, never rebuilt: `python3 scripts/postgres_migrate.py test-db` (`docs/postgres-migration.md`).
 
 ## Gate cache and parallel execution
 
@@ -101,7 +100,7 @@ stored passes (gitignored).
 ## Restore drill
 
 ```bash
-export TEST_DATABASE_URL='postgresql://user:pw@127.0.0.1:5432/test_running_man'
+export TEST_DATABASE_URL='postgresql://user:pw@127.0.0.1:5433/test_running_man'
 ./scripts/restore.sh backups/<file>.sql
 python scripts/verify_restore.py "$DATABASE_URL" "$TEST_DATABASE_URL"
 ```
@@ -112,7 +111,7 @@ identity file, restore into the disposable `TEST_DATABASE_URL`, then run schema
 lifecycle verification against the manifest revision:
 
 ```bash
-export TEST_DATABASE_URL='postgresql://user:pw@127.0.0.1:5432/todo12_restore_schema'
+export TEST_DATABASE_URL='postgresql://user:pw@127.0.0.1:5433/todo12_restore_schema'
 export BACKUP_AGE_IDENTITY_FILE='/run/secrets/running-man/backup-age-identity.txt'
 export RCLONE_CONFIG='/run/secrets/running-man/rclone.conf'
 ./scripts/restore.sh --encrypted-offsite 'remote:running-man/backups/<file>.manifest.json'
@@ -131,7 +130,7 @@ Fresh-schema lifecycle drill:
 ```bash
 uv run --project apps/api python scripts/verify_schema_lifecycle.py \
   --create-fresh \
-  --admin-database-url 'postgresql://user:pw@127.0.0.1:5432/postgres' \
+  --admin-database-url 'postgresql://user:pw@127.0.0.1:5433/postgres' \
   --database-name todo12_schema_lifecycle \
   --exercise-reversibility \
   --json

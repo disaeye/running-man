@@ -39,7 +39,7 @@
 ## 需要新建的部分
 
 1. `WorkoutExecution` 与完成评估：活动与处方的关联表，训练量、强度、主要步骤的评估，关联存在歧义时交给用户确认。属于设计阶段三的核心。（关联链路已接通：手动录入经 `event_id`、同步活动经 `POST /api/v1/calendar/{event_id}/link` 与日视图的关联区块，五对象分类结果写入 `training_calendar.session_classification`；独立关联表待建。）
-2. ~~`PlanRevision` 与 `DecisionRecord`~~：`plan_revisions` 表已建，每次生成写入整份快照（课表与阶段），`training_calendar.revision_id` 指向所属版本，已完成或手动修改的行保留当时处方；单课调整的决策记录由 `plan_adjustments` 承载（pending / applied / reverted）。
+2. ~~`PlanRevision` 与 `DecisionRecord`~~：`plan_revisions` 表已建，每次生成写入整份快照（课表与阶段），`training_calendar.revision_id` 指向所属版本，已完成或手动修改的行保留当时处方；单课调整的决策记录由 `plan_adjustments` 承载（pending / applied / reverted）。运动员采纳的 Agent 课表草稿也落在同一对表里：`plan_revisions.agent_draft_id` 是幂等回执，`plan_adjustments.agent_draft_id` 关闭被草稿取代的单课提案（`application/plan/draft_commit.py`）。
 3. MapLibre GL JS：当前路线展示由 `features/activity` 的自有实现承担，设计指定 MapLibre，属于新依赖。
 4. Celery + Redis：pyproject 无相关依赖；当前后台工作由请求内计算与 recompute worker（API lifespan 内启动）承担。属于新增部署组件，引入前需确认主机资源与运维方式。
 5. S3 兼容对象存储：原始数据当前存 `activity_summary.raw_data` JSONB；设计要求大型原始文件与时序文件外置存储。
@@ -56,5 +56,5 @@
 | 一 可靠记录与活动回顾 | 同步、活动列表详情、导出、分享基本运行 | 同步体验缺口（见 `docs/sync-experience.md`）；隐私控制与导出默认项 |
 | 二 理解积累与能力变化 | 周统计、PMC、insights、生理估计已有 | 训练连续性指标、阶段报告导出 |
 | 三 完整训练计划 | 目标、生成器、日历、处方、计划版本已有 | `WorkoutExecution` 独立关联表 |
-| 四 动态调整 | HRV/心率漂移触发、待确认、按比例缩减、自动检测已接通 | 更多触发输入（TSB、readiness）与自动调整授权设置 |
+| 四 动态调整 | HRV/心率漂移触发、待确认、按比例缩减、自动检测已接通；Agent 草稿的确定性校验与幂等提交已就绪（`proposal_rules.py`、`draft_commit.py`），等待 Agent 服务接入 | 更多触发输入（TSB、readiness）与自动调整授权设置；Agent 服务（Phase 1） |
 | 五 个体化验证 | 阶段里程碑自动核验（阶段累计跑量） | 阶段能力检查、个人参数更新、长期报告 |
