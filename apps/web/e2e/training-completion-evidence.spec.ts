@@ -27,7 +27,7 @@ test("unrelated strength work does not fill running completion rings or replace 
   await expect(missing.getByText("未完成", { exact: true })).toBeVisible();
   await expect(zero.getByRole("img", { name: "实绩 TSS 0" }).locator("span")).toHaveCSS("width", "8px");
   await expect(missing.getByRole("img", { name: "实绩 负荷缺测" }).locator("span")).toHaveCSS("border-top-style", "dashed");
-  await expect(summary.getByText("已知峰值 0", { exact: true })).toBeVisible();
+  await expect(summary.getByText("本周最高 0", { exact: true })).toBeVisible();
 });
 
 for (const [width, height] of [[390, 844], [1280, 800]] as const) {
@@ -89,7 +89,8 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
     const summary = page.getByTestId("training-period-summary");
     const ring = summary.getByRole("img", { name: "完成度：时长 25%", exact: true });
     await expect(ring).toBeVisible();
-    await expect(ring.locator("circle[pathLength]")).toHaveCount(1);
+    await expect(ring.locator("circle[pathLength]")).toHaveCount(0);
+    await expect(ring.locator('[style*="width: 25%"]')).toHaveCount(1);
     await expect(summary.locator("dd").filter({ hasText: /1\s*\/\s*4\s*次/ })).toBeVisible();
     for (const day of ["2026-11-02", "2026-11-03"]) {
       const row = page.getByTestId(`plan-week-day-${day}`);

@@ -53,7 +53,8 @@ test.describe("training interactions", () => {
     await page.goto("/training");
     await expect(page.getByTestId("training-period-summary")).toBeVisible({ timeout: 15000 });
     await page.getByRole("button", { name: "上一周" }).click();
-    await expect(page.getByTestId("training-period-summary")).toContainText("该周训练汇总");
+    await expect(page.getByTestId("training-period-summary")).toContainText("训练汇总");
+    await expect(page.getByTestId("training-period-summary")).toContainText("10-26 – 11-01");
     await page.getByTestId("training-add-button").click();
     await page.getByRole("button", { name: /编排单日课表/ }).click();
     await expect(page.locator("#wb-date")).toHaveValue("2026-10-26");

@@ -158,8 +158,9 @@ test.describe("connection state consistency", () => {
     await expect(page.getByRole("link", { name: "去连接" })).toHaveCount(0);
     const home = page.getByTestId("training-calendar-page");
     await expect(home).not.toContainText("未连接数据源");
-    await expect(home).toContainText("已连接，等待首次同步");
     await expect(home).not.toContainText("数据已过期");
+    await page.getByTestId("training-more").click();
+    await expect(page.getByRole("button", { name: "同步" })).toHaveAttribute("title", /已连接，等待首次同步/);
   });
 
   test("a disconnected account is asked to connect", async ({ page }) => {
@@ -169,7 +170,8 @@ test.describe("connection state consistency", () => {
     const setup = page.getByTestId("home-starting-point");
     await expect(setup).toBeVisible();
     await expect(page.getByRole("link", { name: "去连接" })).toHaveCount(1);
-    await expect(page.getByTestId("training-calendar-page")).toContainText("未连接数据源");
+    await page.getByTestId("training-more").click();
+    await expect(page.getByRole("link", { name: "未连接数据源" })).toBeVisible();
   });
 
   test("old but present data keeps the dashboard and never reads as unconnected", async ({
@@ -181,8 +183,9 @@ test.describe("connection state consistency", () => {
     await expect(page.getByTestId("training-period-summary")).toBeVisible();
     await expect(page.getByTestId("home-starting-point")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "去连接" })).toHaveCount(0);
-    await expect(page.getByTestId("training-calendar-page")).toContainText("数据截至");
     await expect(page.getByTestId("training-calendar-page")).not.toContainText("数据已过期");
     await expect(page.getByTestId("training-calendar-page")).not.toContainText("未连接数据源");
+    await page.getByTestId("training-more").click();
+    await expect(page.getByRole("button", { name: "同步" })).toHaveAttribute("title", /数据截至/);
   });
 });

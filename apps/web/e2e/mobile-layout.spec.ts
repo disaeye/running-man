@@ -38,10 +38,14 @@ async function geometry(page: Page): Promise<Geometry> {
       }
     }
 
-    const scrollAncestor = (el: Element): boolean => {
-      for (let node = el.parentElement; node; node = node.parentElement) {
-        const overflow = getComputedStyle(node).overflowX;
-        if (overflow === "auto" || overflow === "scroll") return true;
+    const hiddenOrScrolling = (el: Element): boolean => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        if (node.classList.contains("sr-only")) return true;
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden" || style.clipPath === "inset(50%)") {
+          return true;
+        }
+        if (style.overflowX === "auto" || style.overflowX === "scroll") return true;
       }
       return false;
     };
@@ -51,7 +55,7 @@ async function geometry(page: Page): Promise<Geometry> {
       const textNode = textNodes.currentNode;
       const text = textNode.textContent?.trim();
       const parent = textNode.parentElement;
-      if (!text || !parent || getComputedStyle(parent).display === "none" || scrollAncestor(parent)) {
+      if (!text || !parent || hiddenOrScrolling(parent)) {
         continue;
       }
       const range = document.createRange();

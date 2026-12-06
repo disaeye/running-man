@@ -101,7 +101,7 @@ test.describe("training cognition", () => {
     await expect(summary.getByRole("img", { name: /完成度/ })).toHaveCount(0);
     await expect(summary.locator("[data-pulse-day]")).toHaveCount(7);
     await expect(summary.getByRole("img", { name: /2026-11-03：实绩 TSS 0；2026-11-04：实绩 负荷不完整；2026-11-05：无训练/ })).toBeVisible();
-    await expect(summary.getByText("已知峰值 0", { exact: true })).toBeVisible();
+    await expect(summary.getByText("本周最高 0", { exact: true })).toBeVisible();
     const mark = (day: string, kind: string) => summary.locator(`[data-pulse-day="${day}"] [data-pulse-mark="${kind}"]`);
     await expect(mark("2026-11-03", "zero")).toHaveCSS("height", "8px");
     await expect(mark("2026-11-04", "missing")).toHaveCSS("border-top-style", "dashed");
@@ -132,13 +132,16 @@ test.describe("training cognition", () => {
     await mockTraining(page, {});
     await page.goto("/training?date=2026-10-28");
     await expect(page.getByRole("button", { name: "回到今天", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "同步", exact: true })).toBeVisible();
+    const more = page.getByTestId("training-more");
+    await expect(more).toBeVisible();
     const add = page.getByTestId("training-add-button");
     await expect(add).toBeVisible();
     await expect.poll(async () => {
       const box = await add.boundingBox();
       return box ? box.x + box.width : Infinity;
     }).toBeLessThanOrEqual(390);
+    await more.click();
+    await expect(page.getByRole("button", { name: "同步", exact: true })).toBeVisible();
   });
 
   test("今天待完成时周列表给出课名与时长", async ({ page }) => {

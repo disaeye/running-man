@@ -71,6 +71,9 @@ test.describe("home page information flow", () => {
       const card = page.getByTestId("home-vdot-card");
       await expect(recovery.getByText("跑力 VDOT", { exact: true })).toBeVisible();
       await expect(card.getByText(/VDOT\s+\d|^[+-]\d+\.\d$/)).toHaveCount(0);
+      // The pillar grid mounts when it nears the viewport, so a reader scrolls
+      // to reach it; the assertion below is unchanged.
+      await page.getByTestId("home-below-fold-shell").scrollIntoViewIfNeeded();
       const aerobic = page.getByTestId("home-pillars-card").locator('[data-pillar-key="aerobic"]');
       await expect(aerobic.getByRole("link", { name: "有氧跑力", exact: true })).toHaveAttribute("href", "/analysis?tab=performance&focus=aerobic");
       const ruler = card.getByRole("figure", { name: "四距离配速对比标尺" });
@@ -81,6 +84,21 @@ test.describe("home page information flow", () => {
       await expect(ruler).toHaveCount(0);
     });
   }
+
+  test("a keyboard user reaches the below-fold grid without scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    // The grid is deferred so its chunk stays out of the first-screen bundle.
+    await expect(page.getByTestId("home-below-fold-shell")).toBeVisible();
+    await expect(page.getByTestId("home-pillars-card")).toHaveCount(0);
+
+    // Without the Tab trigger its links would be absent from the DOM and focus
+    // would skip them, so a keyboard reader could never reach them.
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("home-pillars-card")).toBeVisible();
+    await expect(page.getByTestId("home-pillars-card").getByRole("link").first()).toBeVisible();
+  });
 
   test("desktop training week summary on /training is in the first screen", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

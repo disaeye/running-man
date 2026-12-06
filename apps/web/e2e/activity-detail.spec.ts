@@ -96,9 +96,9 @@ test.describe("activity workflow", () => {
       { timeout: 15000 },
     );
     await page.getByTestId("session-classification-disclosure").getByRole("button").first().click();
-    await expect(page.getByTestId("session-quality-metrics")).toContainText("证据");
-    await expect(page.getByTestId("session-quality-metrics")).toContainText("置信度");
-    await expect(page.getByTestId("session-quality-metrics")).toContainText("工作配速波动");
+    await expect(page.getByTestId("session-quality-metrics")).toContainText("判断依据");
+    await expect(page.getByTestId("session-quality-metrics")).toContainText("把握程度");
+    await expect(page.getByTestId("session-quality-metrics")).toContainText("配速稳定度");
   });
 
   test("shows stored classification in the training archive", async ({ page }) => {
@@ -121,12 +121,12 @@ test.describe("activity workflow", () => {
       timeout: 15000,
     });
 
-    await expect(page.getByLabel("搜索训练名称")).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "搜索训练名称" })).toBeVisible();
     await expect(page.getByRole("button", { name: "GPS", exact: true })).toBeVisible();
-    await expect(page.getByLabel("活动类型")).toBeVisible();
-    await expect(page.getByLabel("训练强度")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "活动类型" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "训练强度" })).toBeVisible();
 
-    const typeSelect = page.getByLabel("活动类型");
+    const typeSelect = page.getByRole("combobox", { name: "活动类型" });
     await expect
       .poll(async () => typeSelect.locator("option").allInnerTexts(), { timeout: 15000 })
       .toEqual([
@@ -145,11 +145,11 @@ test.describe("activity workflow", () => {
     await page.getByRole("button", { name: "GPS", exact: true }).click();
     await expect(page).toHaveURL(/[?&]gps=1/);
 
-    await page.getByLabel("搜索训练名称").fill("间歇");
+    await page.getByRole("searchbox", { name: "搜索训练名称" }).fill("间歇");
     await expect(page).toHaveURL(/[?&]q=/);
 
     await page.goto("/training?view=log&intensity=hard");
-    await expect(page.getByLabel("训练强度")).toHaveValue("hard");
+    await expect(page.getByRole("combobox", { name: "训练强度" })).toHaveValue("hard");
     await expect(page).toHaveURL(/intensity=hard/);
   });
 
@@ -191,7 +191,7 @@ test.describe("activity workflow", () => {
 
   test("鼠标和触摸都能读取运动流对应时刻", async ({ page }) => {
     await page.goto(`/activities/${await findRunWithPace(page.request)}`);
-    const chart = page.getByTestId("stream-chart-pace").locator("div.touch-pan-y");
+    const chart = page.getByTestId("stream-chart-pace").locator("[data-chart-stream-surface]");
     await chart.scrollIntoViewIfNeeded();
     const box = await chart.boundingBox();
     expect(box).not.toBeNull();
@@ -200,7 +200,7 @@ test.describe("activity workflow", () => {
     const before = await page.getByTestId("stream-chart-pace").innerText();
     await chart.dispatchEvent("pointermove", { pointerType: "mouse", bubbles: true, clientX: box.x + box.width * 0.4, clientY: box.y + 20 });
     await expect.poll(() => page.getByTestId("stream-chart-pace").innerText()).not.toBe(before);
-    await expect(chart.locator("circle")).toHaveAttribute("fill", "var(--color-accent)");
+    await expect(chart.locator("circle")).toHaveAttribute("fill", "var(--color-chart-pace)");
     const mouseText = await page.getByTestId("stream-chart-pace").innerText();
     await chart.dispatchEvent("pointerdown", { pointerType: "touch", pointerId: 1, bubbles: true, clientX: box.x + box.width * 0.6, clientY: box.y + 20 });
     await chart.dispatchEvent("pointermove", { pointerType: "touch", pointerId: 1, bubbles: true, clientX: box.x + box.width * 0.7, clientY: box.y + 20 });

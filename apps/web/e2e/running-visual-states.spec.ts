@@ -80,6 +80,9 @@ for (const width of [390, 1280]) {
         } });
       });
       await page.goto("/");
+      // The phase track lives below the fold and mounts as it nears the
+      // viewport, so scroll to it the way a reader does.
+      await page.getByTestId("home-below-fold-shell").scrollIntoViewIfNeeded();
       const track = page.getByTestId("home-phase-track");
       await expect(track.locator("span:not([aria-hidden] *)")).toHaveText(["基础期", "强化期", "巅峰期", "减量期"]);
       await expect(track.locator('[aria-current="step"]')).toHaveText("强化期");
@@ -90,7 +93,7 @@ for (const width of [390, 1280]) {
       await page.goto("/me?section=gear");
       const gear = page.getByTestId("profile-gear-summary");
       const row = gear.getByRole("listitem").filter({ hasText: "日常训练鞋 · QA 场景" });
-      await expect(row).toContainText("320.0 / 800 km");
+      await expect(row).toContainText("320.0 km / 800 km");
       await expect(row.locator("[data-shoe-wear] rect").last()).toHaveAttribute("width", "24.8");
       await expect(gear.getByRole("button", { name: "新增跑鞋" })).toBeVisible();
       await row.getByRole("button", { name: "标记退役" }).click();

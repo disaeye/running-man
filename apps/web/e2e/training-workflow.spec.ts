@@ -17,6 +17,7 @@ test.describe("training workflow", () => {
       await gotoCalendar(page);
       await expect(page.locator('[data-shell-region="main"] h1')).toHaveText("训练");
       await expect(page.getByTestId("calendar-view-switch").getByRole("button", { name: "记录" })).toBeVisible();
+      await page.getByTestId("training-more").click();
       await expect(page.getByRole("link", { name: "记录力量" })).toHaveAttribute("href", "/strength");
     });
 
@@ -26,6 +27,7 @@ test.describe("training workflow", () => {
       await page.waitForURL(/\/training\?view=log/);
       await expect(page.getByTestId("activities-page")).toBeVisible({ timeout: 15000 });
       await page.goto("/training");
+      await page.getByTestId("training-more").click();
       await page.getByRole("link", { name: "记录力量" }).click();
       await page.waitForURL(/\/strength$/);
       await expect(page.getByTestId("add-exercise-button")).toBeVisible({ timeout: 15000 });
@@ -108,7 +110,7 @@ test.describe("training workflow", () => {
       await page.goto("/training");
       const summary = page.getByTestId("training-period-summary");
       await expect(summary).toBeVisible({ timeout: 15000 });
-      await expect(summary).toContainText(/本周(完成度|训练汇总)/);
+      await expect(summary).toContainText(/完成度|训练汇总/);
       await expect(summary).toContainText("次数");
       await expect(summary).toContainText("距离");
       await expect(summary).toContainText("时长");
@@ -144,6 +146,7 @@ test.describe("training workflow", () => {
 
     test("the strength family chip filters the calendar in place", async ({ page }) => {
       await gotoCalendar(page);
+      await page.getByTestId("training-more").click();
       const strengthBtn = page.getByRole("button", { name: "力量", exact: true });
       await strengthBtn.click();
       await expect(page).toHaveURL(/\/training\?.*sport=strength/);

@@ -7,6 +7,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Strength Flow", () => {
   test("unified training home links directly to the strength workbench", async ({ page }) => {
     await page.goto("/training");
+    await page.getByTestId("training-more").click();
     const link = page.getByRole("link", { name: "记录力量" });
     await expect(link).toBeVisible({ timeout: 10000 });
     await expect(link).toHaveAttribute("href", "/strength");

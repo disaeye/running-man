@@ -37,6 +37,7 @@ test.describe("goals settings strength", () => {
   test.describe("strength workflow", () => {
     test("unified training workbench links directly to the strength workbench", async ({ page }) => {
       await page.goto("/training");
+      await page.getByTestId("training-more").click();
       const link = page.getByRole("link", { name: "记录力量" });
       await expect(link).toHaveAttribute("href", "/strength");
       await link.click();
