@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import type { TermKey } from "@shared/config/terms";
 import { PageCard } from "@shared/ui/Card";
 import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
+import { READER_TERMS } from "@shared/config/reader-terms";
 import { useToast } from "@shared/ui/Toast";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
@@ -73,7 +74,7 @@ export function ActivityLoadLevels({
     <PageCard title="强度与负荷">
       <div className="space-y-4">
         <Level
-          label="IF 强度系数"
+          label={READER_TERMS.intensityFactor}
           termKey="IF"
           value={intensityFactor}
           format={(value) => value.toFixed(2)}
@@ -88,7 +89,7 @@ export function ActivityLoadLevels({
           ]}
         />
         <Level
-          label={isStrength ? "训练负荷 TSS" : "rTSS 跑步训练负荷"}
+          label={isStrength ? "训练负荷" : READER_TERMS.rTSS}
           termKey="TSS"
           value={trainingStress}
           format={(value) => value.toFixed(1)}
@@ -111,7 +112,7 @@ export function ActivityLoadLevels({
               className="focus-ring tactile flex min-h-11 items-center gap-2 rounded-lg text-left text-xs font-medium text-text-secondary hover:text-text-primary lg:min-h-10"
             >
               <span>RPE 主观用力</span>
-              <span className="num rounded-md bg-surface-overlay px-2 py-0.5 text-caption1 font-semibold text-text-primary">
+              <span className="num rounded-full bg-surface-overlay px-2 py-0.5 text-caption1 font-semibold text-text-primary">
                 {shownRpe != null ? `${shownRpe} / 10` : "未记录"}
               </span>
               <span className="text-caption1 text-accent-strong">{rpeOpen ? "收起" : shownRpe != null ? "修改" : "记录"}</span>

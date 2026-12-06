@@ -2,21 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { callOrvalValidated } from "@shared/api/orval-adapter";
-import { getRecomputeStatusApiV1DataRecomputeStatusGet } from "@shared/api/generated/clients";
-import * as Generated from "@shared/api/generated/model";
+import type { RecomputeJobStatusResponseOutput } from "@shared/api/generated/model/recomputeJobStatusResponse.zod";
+import { apiFetch } from "@shared/lib/api";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 
 export function useRecomputeStatus() {
   const { mutate: globalMutate } = useSWRConfig();
   const completedKey = useRef<string | null>(null);
-  const { data, error, isLoading, mutate } = useSWR(
+  const { data, error, isLoading, mutate } = useSWR<RecomputeJobStatusResponseOutput>(
     ["/data/recompute-status", {}],
-    () =>
-      callOrvalValidated(
-        (fetchFn) => getRecomputeStatusApiV1DataRecomputeStatusGet({}, fetchFn),
-        Generated.RecomputeJobStatusResponse,
-      ),
+    () => apiFetch<RecomputeJobStatusResponseOutput>("/data/recompute-status"),
     { refreshInterval: 2000, revalidateOnFocus: true },
   );
 

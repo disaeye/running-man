@@ -1,7 +1,7 @@
 "use client";
 
 import { useRecomputeStatus } from "@features/data/hooks/useRecomputeStatus";
-import { useSyncJob } from "@features/data/hooks/useSyncJobs";
+import { useSyncJob } from "@features/data/hooks/useSyncJobPoll";
 
 /**
  * Lives in the signed-in shell, so every surface learns when data changes.

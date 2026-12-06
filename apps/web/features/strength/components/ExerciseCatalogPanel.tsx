@@ -157,7 +157,7 @@ export function ExerciseCatalogPanel({
                     </span>
                     <span className="flex w-full min-w-0 items-center gap-1.5 text-caption1 text-text-muted">
                       {item.runner_chain ? (
-                        <Badge variant="accent">{RUNNER_CHAIN_LABEL[item.runner_chain] ?? item.runner_chain}</Badge>
+                        <Badge variant="neutral">{RUNNER_CHAIN_LABEL[item.runner_chain] ?? item.runner_chain}</Badge>
                       ) : null}
                       <span className="shrink-0">{item.equipment ?? item.category}</span>
                       <span aria-hidden="true" className="shrink-0">·</span>

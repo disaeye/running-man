@@ -36,9 +36,9 @@ export function GoalManageSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="rounded-t-3xl sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:-translate-x-1/2"
+        className="rounded-t-2xl sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:-translate-x-1/2"
       >
-        <SheetHeader className="border-b border-border-subtle/60 pb-3">
+        <SheetHeader className="border-b border-border-subtle/80 pb-3">
           <SheetTitle className="text-body font-semibold">
             管理全部目标 ({goals.length})
           </SheetTitle>
@@ -84,7 +84,7 @@ export function GoalManageSheet({
                         }`}
                       >
                         {goal.title}
-                        {goal.is_primary ? <Tag tone="primary">主目标</Tag> : null}
+                        {goal.is_primary ? <Tag tone="muted">主目标</Tag> : null}
                         {overdue ? <Tag tone="warn">已过期</Tag> : null}
                       </span>
                       <span className="block text-caption1 text-text-muted">

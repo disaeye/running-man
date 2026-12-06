@@ -13,7 +13,7 @@
  * 基准不足（有值点少于两个）时 note 为 null，但 value 照常显示——单点也是一次测量。
  */
 
-import { HEART_RATE_UNIT } from "@shared/config/terms";
+import { HEART_RATE_UNIT } from "@shared/config/units";
 
 export type ReadinessFactorKey = "sleep" | "resting_hr" | "hrv" | "tsb" | "atl_velocity";
 

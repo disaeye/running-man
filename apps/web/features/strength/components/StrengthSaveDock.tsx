@@ -20,7 +20,7 @@ export function StrengthSaveDock({
   onSave,
 }: StrengthSaveDockProps) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle/75 bg-rail/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)] lg:hidden">
+    <div data-testid="strength-save-dock" className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle/75 bg-rail/96 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)] lg:hidden">
       <div className="mx-auto flex max-w-screen-md items-center justify-between gap-3">
         <p className="num text-caption1 text-text-secondary">
           {exerciseCount} 动作 · {setsCount} 组 · {volumeKg} kg

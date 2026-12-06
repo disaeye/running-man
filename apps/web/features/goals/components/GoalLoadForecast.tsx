@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@shared/ui/EmptyState";
 import { useMemo } from "react";
 import { PageCard } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
@@ -76,17 +77,18 @@ export function GoalLoadForecast({ today, targetDate, timezone }: { today: strin
       action={<Badge variant="warning">规划预测</Badge>}
     >
       {!pmc.data.length ? (
-        <p className="py-10 text-subheadline text-text-muted">暂无负荷记录</p>
+        <EmptyState variant="chart" title="暂无负荷记录" />
       ) : (
         <div className="space-y-3">
           <TelemetryChart
-            height={220}
+            height="standard"
+            title="预计负荷走势"
             markZeroLine
             labels={forecastLabels}
             lines={[
-              { data: pmc.data.map((point) => point.ctl), colorKey: "ctl", label: "CTL 体能", format: (v) => v.toFixed(1) },
-              { data: pmc.data.map((point) => point.tsb), colorKey: "tsb", label: "TSB 状态", format: (v) => v.toFixed(1) },
-              { data: futureSeries, colorKey: "ctl", lineStyle: "dashed", label: "计划 CTL 推演", format: (v) => v.toFixed(1) },
+              { data: pmc.data.map((point) => point.ctl), colorKey: "series1", label: "CTL 体能", format: (v) => v.toFixed(1) },
+              { data: pmc.data.map((point) => point.tsb), colorKey: "series2", label: "TSB 状态", format: (v) => v.toFixed(1) },
+              { data: futureSeries, colorKey: "series3", lineStyle: "dashed", label: "计划 CTL 推演", format: (v) => v.toFixed(1) },
             ]}
           />
           <p className="text-caption1 text-text-muted">
@@ -94,7 +96,7 @@ export function GoalLoadForecast({ today, targetDate, timezone }: { today: strin
             {missingTss ? " · 部分课表未估算负荷" : ""}
           </p>
           <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-2.5 text-caption1">
-            <Badge variant={plannedTssDays > 0 ? "accent" : "neutral"}>
+            <Badge variant="neutral">
               {plannedTssDays ? `${plannedTssDays} 节高强度课` : "课表未标记高强度"}
             </Badge>
             <Badge variant={plannedFuture.length > 0 ? "neutral" : "warning"}>

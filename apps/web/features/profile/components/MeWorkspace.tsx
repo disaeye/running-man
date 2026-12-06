@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { getSportConfig } from "@shared/config/sport-config";
 import {
   resolveSettingsSection,
   settingsSectionUrl,
@@ -74,7 +73,6 @@ export function MeWorkspace() {
     [thresholds.entries, readings, zones, profile],
   );
 
-  const sportLabel = profile?.preferred_sport ? getSportConfig(profile.preferred_sport).label : "跑步";
   const grade = gradeQuery.data?.grade ?? null;
   const ageGradedPct = gradeQuery.data?.age_graded_pct ?? null;
   const gradeLabel = grade
@@ -86,8 +84,10 @@ export function MeWorkspace() {
     readings.bodyFatPct ? `体脂 ${readings.bodyFatPct.value.toFixed(1)}%` : null,
     profile?.height_cm ? `身高 ${Math.round(profile.height_cm)} cm` : null,
     ability.data?.vdot ? `VDOT ${ability.data.vdot.toFixed(1)}` : null,
-    lifetime.distance_m != null ? `累计 ${Math.round(lifetime.distance_m / 1000)} km` : null,
   ];
+  // Rendered as the hero card's display-scale number instead of one more
+  // caption note, so the page opens on a quantity rather than a field list.
+  const lifetimeKm = lifetime.distance_m != null ? Math.round(lifetime.distance_m / 1000) : null;
 
   const connected = sync.data?.status === "connected";
   const lastSyncText = sync.data?.last_sync ? sync.data.last_sync.slice(0, 10) : NO_VALUE;
@@ -109,9 +109,9 @@ export function MeWorkspace() {
               onSelectSection={selectSection}
               name={profile?.name}
               gradeLabel={gradeLabel}
-              sportLabel={sportLabel}
               weeklyDays={profile?.weekly_training_days}
               bodyNotes={bodyNotes}
+              lifetimeKm={lifetimeKm}
               connected={connected}
               lastSyncText={lastSyncText}
             />

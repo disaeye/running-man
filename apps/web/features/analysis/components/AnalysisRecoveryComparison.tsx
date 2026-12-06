@@ -24,29 +24,29 @@ export function AnalysisRecoveryComparison({
   const panels = [
     {
       key: "tss",
-      title: "每日 TSS",
-      colorKey: "ctl" as const,
+      title: "每日训练负荷",
+      colorKey: "series1" as const,
       data: mergedDays.map((day) => tssByDay.get(day) ?? 0),
       format: (v: number) => `${v.toFixed(0)}`,
     },
     {
       key: "hrv",
-      title: "HRV (ms)",
-      colorKey: "tsb" as const,
+      title: "心率变异性 HRV",
+      colorKey: "series2" as const,
       data: mergedDays.map((day) => wellnessByDay.get(day)?.hrv ?? null),
       format: (v: number) => `${v.toFixed(0)} ms`,
     },
     {
       key: "rhr",
-      title: "静息心率 (bpm)",
-      colorKey: "atl" as const,
+      title: "静息心率",
+      colorKey: "series3" as const,
       data: mergedDays.map((day) => wellnessByDay.get(day)?.resting_hr ?? null),
       format: (v: number) => `${v.toFixed(0)} bpm`,
     },
     {
       key: "sleep",
-      title: "睡眠时长 (h)",
-      colorKey: "sleep" as const,
+      title: "睡眠时长",
+      colorKey: "series4" as const,
       data: mergedDays.map((day) => {
         const secs = wellnessByDay.get(day)?.sleep_secs;
         return secs != null ? secs / 3600 : null;
@@ -67,7 +67,8 @@ export function AnalysisRecoveryComparison({
             <div key={panel.key} className="space-y-1.5 rounded-lg border border-border-subtle bg-surface-overlay/50 p-3">
               <div className="text-caption1 font-medium text-text-secondary">{panel.title}</div>
               <TelemetryChart
-                height={140}
+                height="stream"
+                title={panel.title}
                 labels={labels}
                 lines={[{ data: panel.data, colorKey: panel.colorKey, label: panel.title, format: panel.format }]}
                 emptyMessage={`暂无${panel.title}记录`}

@@ -133,7 +133,7 @@ function QualityIssueRow({ issue }: { issue: QualityIssue }) {
   const Icon = issue.severity === "error" ? AlertTriangle : issue.severity === "warning" ? AlertTriangle : Info;
   const color = issue.severity === "error" ? "text-error" : issue.severity === "warning" ? "text-warning" : "text-info";
   return (
-    <li className="flex items-start gap-2 rounded-md bg-surface-base px-3 py-2 text-subheadline">
+    <li className="flex items-start gap-2 rounded-lg bg-surface-base px-3 py-2 text-subheadline">
       <Icon className={`mt-0.5 size-4 shrink-0 ${color}`} aria-hidden />
       <span className="flex-1 text-text-primary">{issue.label}</span>
       {issue.count != null && <span className="font-mono text-caption1 tabular-nums text-text-muted">{issue.count} 条</span>}

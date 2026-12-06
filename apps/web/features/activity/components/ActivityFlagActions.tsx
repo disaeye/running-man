@@ -35,7 +35,7 @@ export function ActivityFlagActions({
         disabled={pending}
         title="保留在活动列表中，但不计入跑步统计、最佳成绩与心率区间分析"
         onClick={() => void ignore(activityId).then(after)}
-        className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-border/70 bg-card/60 px-3 text-caption1 font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground disabled:opacity-50"
+        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card/60 px-3 text-caption1 font-medium text-text-muted transition-colors hover:bg-surface-card hover:text-text-primary disabled:opacity-50"
       >
         <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
         <span>忽略</span>
@@ -66,7 +66,7 @@ export function ActivityFlagActions({
           disabled={pending}
           title="移入回收站：从列表隐藏，且同步不会再次导入。可恢复。"
           onClick={() => setConfirmingDelete(true)}
-          className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-border/70 bg-card/60 px-3 text-caption1 font-medium text-muted-foreground transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card/60 px-3 text-caption1 font-medium text-text-muted transition-colors hover:border-error/40 hover:bg-error/10 hover:text-error disabled:opacity-50"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>删除</span>

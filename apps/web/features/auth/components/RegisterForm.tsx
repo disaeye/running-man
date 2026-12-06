@@ -163,7 +163,7 @@ export function RegisterForm() {
 
       <p className="text-center text-caption1 text-text-muted">
         已有账号？{" "}
-        <Link href={loginHref} className="focus-ring inline-flex min-h-11 items-center rounded-md px-1.5 text-accent-strong underline underline-offset-4">
+        <Link href={loginHref} className="focus-ring inline-flex min-h-11 items-center rounded-lg px-1.5 text-accent-strong underline underline-offset-4">
           登录
         </Link>
       </p>

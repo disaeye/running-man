@@ -153,7 +153,7 @@ export function SettingsZones({
             <h2 className="text-caption1 font-semibold text-text-secondary">心率与配速区间</h2>
             {zoneTab === "hr" && hasOverrides && <Badge variant="info">已自定义边界</Badge>}
             {zoneTab === "pace" && thresholdPace != null && (
-              <span className="rounded-md bg-surface-overlay px-2 py-0.5 font-mono text-caption1 tabular-nums text-text-primary">
+              <span className="rounded-full bg-surface-overlay px-2 py-0.5 font-mono text-caption1 tabular-nums text-text-primary">
                 阈值基准 {formatPaceFromSeconds(thresholdPace)} /km
               </span>
             )}

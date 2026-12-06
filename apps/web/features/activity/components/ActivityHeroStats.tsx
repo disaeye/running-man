@@ -1,8 +1,12 @@
 "use client";
 
+import { Card } from "@shared/ui/Card";
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
-import { formatDuration, formatPaceFromSeconds } from "@shared/lib/format";
+import { READER_TERMS } from "@shared/config/reader-terms";
+import { formatDistance, formatDuration, formatPaceFromSeconds } from "@shared/lib/format";
+import { splitUnit } from "@features/activity/components/SplitRow";
 import { NO_VALUE } from "@shared/lib/use-data-state";
+import { sharedElementStyle } from "@shared/lib/shared-element";
 
 interface ActivityHeroStatsProps {
   readonly distanceM: number | null | undefined;
@@ -16,6 +20,8 @@ interface ActivityHeroStatsProps {
   readonly cadenceSpm: number | null;
   readonly tss?: number | null;
   readonly isRun: boolean;
+  /** Pairs the distance reading with the list row it was opened from. */
+  readonly activityId?: string;
 }
 
 /**
@@ -33,13 +39,18 @@ export function ActivityHeroStats({
   cadenceSpm,
   tss,
   isRun,
+  activityId,
 }: ActivityHeroStatsProps) {
   const primaryItems: readonly StatItem[] = [
     {
       key: "distance",
       label: "距离",
       tone: "strain",
-      value: distanceM != null ? (distanceM / 1000).toFixed(2) : null,
+      value: distanceM != null ? splitUnit(formatDistance(distanceM)).value : null,
+      // 距离是纯数值，可以 count-up；配速与用时是格式化字符串，不插值。
+      numeric: distanceM != null ? distanceM / 1000 : null,
+      format: (value) => value.toFixed(1),
+      sharedElement: activityId ? sharedElementStyle("activity-distance", activityId) : undefined,
       unit: "km",
     },
     {
@@ -57,9 +68,11 @@ export function ActivityHeroStats({
     },
     {
       key: "load",
-      label: tss != null ? "训练负荷 rTSS" : "消耗热量",
+      label: tss != null ? READER_TERMS.rTSS : "消耗热量",
       tone: "warm",
       value: tss != null ? String(Math.round(tss)) : caloriesVal !== NO_VALUE ? caloriesVal : null,
+      numeric: tss,
+      format: (value) => String(Math.round(value)),
       unit: tss != null ? undefined : "kcal",
       delta: tss != null && caloriesVal !== NO_VALUE ? `${caloriesVal} kcal` : null,
       termKey: tss != null ? "TSS" : undefined,
@@ -101,10 +114,11 @@ export function ActivityHeroStats({
 
   return (
     <div className="space-y-3">
-      <StatStrip items={primaryItems} columns={4} />
-      <div className="rounded-2xl border border-border-subtle bg-surface-card p-3 sm:p-4">
+      {/* 这一页的结论是距离：给它 display 级字号，其余三格保持常规读数。 */}
+      <StatStrip items={primaryItems} columns={4} emphasis />
+      <Card padding="sm">
         <StatStrip items={secondaryItems} columns={4} compact bordered={false} />
-      </div>
+      </Card>
     </div>
   );
 }

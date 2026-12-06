@@ -1,12 +1,25 @@
 "use client";
 
-import { useRef } from "react";
-import { CalendarDaySheet, type DaySheetMode } from "@features/calendar/components/CalendarDaySheet";
-import { TrainingAddSheet } from "@features/training/components/TrainingAddSheet";
-import { PlanGenerateDialog } from "@features/plan/components/PlanGenerateDialog";
+import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { DialogSkeleton } from "@shared/ui/DialogSkeleton";
+import type { DaySheetMode } from "@features/calendar/components/CalendarDaySheet";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";
+
+const CalendarDaySheet = dynamic(
+  () => import("@features/calendar/components/CalendarDaySheet").then((m) => m.CalendarDaySheet),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
+const TrainingAddSheet = dynamic(
+  () => import("@features/training/components/TrainingAddSheet").then((m) => m.TrainingAddSheet),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
+const PlanGenerateDialog = dynamic(
+  () => import("@features/plan/components/PlanGenerateDialog").then((m) => m.PlanGenerateDialog),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
 
 interface HomeTrainingSheetsProps {
   readonly editingDate: string | null;
@@ -58,51 +71,65 @@ export function HomeTrainingSheets({
   onGenerated,
 }: HomeTrainingSheetsProps) {
   const generatePendingRef = useRef(false);
+  const [daySheetMounted, setDaySheetMounted] = useState(editingDate != null);
+  const [addMounted, setAddMounted] = useState(addOpen);
+  const [generateMounted, setGenerateMounted] = useState(generateOpen);
+
+  if (editingDate != null && !daySheetMounted) setDaySheetMounted(true);
+  if (addOpen && !addMounted) setAddMounted(true);
+  if (generateOpen && !generateMounted) setGenerateMounted(true);
+
   return (
     <>
-      <CalendarDaySheet
-        selectedDate={editingDate}
-        today={today}
-        returnTo={returnTo}
-        activities={selectedActivities}
-        editingEvent={selectedEvents[0]}
-        events={selectedEvents}
-        confirmedActivities={confirmedActivities}
-        initialMode={sheetMode}
-        defaultSport={defaultSport}
-        wellness={wellness}
-        wellnessLoading={wellnessLoading}
-        wellnessError={wellnessError}
-        onRetryWellness={onRetryWellness}
-        onSave={onSave}
-        onClose={onCloseDaySheet}
-        onActivitySaved={onSave}
-      />
-      <TrainingAddSheet
-        open={addOpen}
-        date={defaultAddDate}
-        defaultSport={defaultSport}
-        onOpenChange={onAddOpenChange}
-        onOpenGenerate={() => {
-          generatePendingRef.current = true;
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (generatePendingRef.current) {
-            generatePendingRef.current = false;
-            onOpenGenerate();
-            return;
-          }
-          document.querySelector<HTMLElement>('[data-testid="training-add-button"]')?.focus();
-        }}
-        onSaved={onSave}
-      />
-      <PlanGenerateDialog
-        open={generateOpen}
-        onClose={onCloseGenerate}
-        onGenerated={onGenerated}
-        trainingDays={trainingDays}
-      />
+      {daySheetMounted ? (
+        <CalendarDaySheet
+          selectedDate={editingDate}
+          today={today}
+          returnTo={returnTo}
+          activities={selectedActivities}
+          editingEvent={selectedEvents[0]}
+          events={selectedEvents}
+          confirmedActivities={confirmedActivities}
+          initialMode={sheetMode}
+          defaultSport={defaultSport}
+          wellness={wellness}
+          wellnessLoading={wellnessLoading}
+          wellnessError={wellnessError}
+          onRetryWellness={onRetryWellness}
+          onSave={onSave}
+          onClose={onCloseDaySheet}
+          onActivitySaved={onSave}
+        />
+      ) : null}
+      {addMounted ? (
+        <TrainingAddSheet
+          open={addOpen}
+          date={defaultAddDate}
+          defaultSport={defaultSport}
+          onOpenChange={onAddOpenChange}
+          onOpenGenerate={() => {
+            generatePendingRef.current = true;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (generatePendingRef.current) {
+              generatePendingRef.current = false;
+              onOpenGenerate();
+              return;
+            }
+            document.querySelector<HTMLElement>('[data-testid="training-add-button"]')?.focus();
+          }}
+          onSaved={onSave}
+        />
+      ) : null}
+      {generateMounted ? (
+        <PlanGenerateDialog
+          open={generateOpen}
+          onClose={onCloseGenerate}
+          onGenerated={onGenerated}
+          trainingDays={trainingDays}
+        />
+      ) : null}
     </>
   );
 }

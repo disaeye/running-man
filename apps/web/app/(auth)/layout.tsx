@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Card } from "@shared/ui/Card";
 
 /**
  * Sign-in and registration are not content: indexing them wastes crawl budget
@@ -60,9 +61,9 @@ export default function AuthLayout({
               从 Intervals.icu 导入活动，把训练数据变成今天的决定。
             </p>
           </div>
-          <div className="w-full rounded-2xl border border-border-subtle bg-surface-card p-6 shadow-[var(--shadow-panel)]">
+          <Card padding="lg" className="w-full shadow-[var(--shadow-panel)]">
             {children}
-          </div>
+          </Card>
         </div>
       </main>
     </div>

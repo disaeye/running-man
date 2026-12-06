@@ -27,7 +27,7 @@ export default function PrimitiveShowcasePage() {
       <div className="mb-6 rounded-lg border border-warning/30 bg-warning/10 p-4">
         <p className="text-subheadline font-medium text-warning">Dev/Test Only — Design System 3.0 Primitives</p>
         <p className="mt-1 text-caption1 text-text-muted">
-          Precision Instrument Workbench tokens from <code className="rounded bg-surface-overlay px-1">globals.css</code>.
+          Precision Instrument Workbench tokens from <code className="rounded-lg bg-surface-overlay px-1">globals.css</code>.
         </p>
       </div>
 

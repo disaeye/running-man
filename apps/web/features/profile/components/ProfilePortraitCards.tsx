@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { Badge } from "@shared/ui/Badge";
 import { PageCard } from "@shared/ui/Card";
 import { DistanceMedalSvg } from "@shared/ui/RunningVisuals";
+import { Skeleton } from "@shared/ui/Skeleton";
 import { TextLink } from "@shared/ui/TextLink";
 import { profileSectionUrl } from "@shared/config/canonical-routes";
 import { activityDetailUrl } from "@shared/config/training-nav";
@@ -67,7 +68,15 @@ export function ProfilePbGrid() {
       action={<TextLink href="/goals" arrow>查看目标</TextLink>}
     >
       {loading ? (
-        <p className="text-caption1 text-text-muted">正在读取个人最佳成绩…</p>
+        <div
+          aria-busy="true"
+          aria-label="正在读取个人最佳成绩"
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+        >
+          {CANONICAL_PBS.map((slot) => (
+            <Skeleton key={slot.key} variant="rectangular" className="h-[118px] w-full sm:h-24" />
+          ))}
+        </div>
       ) : error ? (
         <p role="alert" className="text-caption1 text-error">无法读取个人最佳成绩：{error}</p>
       ) : (
@@ -98,7 +107,7 @@ export function ProfilePbGrid() {
                   </div>
                   <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </div>
-                <div className="num mt-1 text-title3 font-bold tabular-nums text-text-primary sm:text-title2">
+                <div className="num mt-1 text-conclusion font-bold tabular-nums text-text-primary sm:text-title2">
                   {record.value_formatted}
                 </div>
                 <div className="num text-caption1 tabular-nums text-text-muted">{record.date}</div>

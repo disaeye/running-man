@@ -20,7 +20,7 @@ const SORENESS_OPTS = [
 
 const READINESS_BADGE: Record<string, BadgeVariant> = {
   high: "success",
-  moderate: "accent",
+  moderate: "warm",
   recovery: "warning",
   rest: "error",
 };
@@ -183,7 +183,7 @@ export function TodayReadinessCard({
                 aria-pressed={selected}
                 className={`tactile focus-ring min-h-11 rounded-lg border text-caption1 font-medium transition-colors lg:min-h-10 ${
                   selected
-                    ? "border-primary/45 bg-tint-strain font-semibold text-accent-strong"
+                    ? "border-primary/45 bg-primary/8 font-semibold text-accent-strong"
                     : "border-transparent bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
                 }`}
               >

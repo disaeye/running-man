@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { AlertTriangle, MoreHorizontal, RotateCcw, Share2 } from "lucide-react";
 import { Card } from "@shared/ui/Card";
 import { Page } from "@shared/ui/PageHeader";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shared/ui/sheet";
+import { DialogSkeleton } from "@shared/ui/DialogSkeleton";
 import { ActivityDetailSkeleton } from "@features/activity/components/ActivityDetailSkeleton";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
@@ -20,12 +21,19 @@ import { useActivityStreams } from "@features/activity/hooks/useActivityStreams"
 import { useActivityReportPrefetch } from "@features/activity/hooks/useActivityReportPrefetch";
 import { groupStreams } from "@shared/types/activity";
 import { computeAvailability, extractId } from "@features/activity/lib/activity-detail";
-import { DataAvailabilityCard } from "@features/activity/components/DataAvailabilityCard";
 import { ActivityReport } from "@features/activity/components/ActivityReport";
 import { SessionClassificationPanel } from "@features/activity/components/SessionClassificationPanel";
-import { ShareDialog } from "@features/activity/components/ShareDialog";
-import { ActivityFlagActions } from "@features/activity/components/ActivityFlagActions";
 import { activityDisplayName, activityOriginalName } from "@features/activity/lib/activity-display-name";
+import { sharedElementStyle } from "@shared/lib/shared-element";
+
+const ShareDialog = dynamic(
+  () => import("@features/activity/components/ShareDialog").then((m) => m.ShareDialog),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
+const ActivityAdminSheet = dynamic(
+  () => import("@features/activity/components/ActivityAdminSheet").then((m) => m.ActivityAdminSheet),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
 
 export default function ActivityDetailPage() {
   const params = useParams();
@@ -39,7 +47,9 @@ export default function ActivityDetailPage() {
   const classification = byActivityId.get(id) ?? null;
   const streamsQuery = useActivityStreams(id);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareMounted, setShareMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
   const [retryingStreams, setRetryingStreams] = useState(false);
   useActivityReportPrefetch(id);
 
@@ -106,58 +116,74 @@ export default function ActivityDetailPage() {
 
   return (
     <div className="content-arrival">
-    <Page
-      title={activityDisplayName(activity, classification)}
-      meta={formatTime(activity.start_time)}
-      back
-      onBack={handleBack}
-      right={
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setShareOpen(true)}>
-            <Share2 className="size-4" aria-hidden="true" />
-            分享
-          </Button>
-          <Button type="button" variant="outline" size="sm" aria-label="更多操作" onClick={() => setMenuOpen(true)} data-testid="activity-admin-menu">
-            <MoreHorizontal className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      }
-    >
-      <div data-testid="activity-detail-page" className="space-y-4">
-        <ActivityReport
-          activityId={id}
-          classificationSlot={!config.isStrength ? <SessionClassificationPanel activityId={id} originalName={activityOriginalName(activity)} /> : null}
-        />
-      </div>
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent
-          side="bottom"
-          className="sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2"
-        >
-          <SheetHeader className="border-b border-border-subtle">
-            <SheetTitle className="text-body font-semibold">活动诊断与管理</SheetTitle>
-          </SheetHeader>
-          <div className="p-4 pb-6">
-            <DataAvailabilityCard
-              rows={[
-                { label: "GPS 轨迹", ok: availability.hasGps },
-                { label: "心率流", ok: activity.has_hr ?? false },
-                { label: "步频/踏频", ok: activity.has_cadence ?? false },
-                { label: "天气", ok: activity.weather != null },
-              ]}
-              source={activity.source || ""}
-              fileType={activity.file_type || ""}
-              onRetryStreams={canRetryStreams ? () => void handleRetryStreams() : undefined}
-              retryingStreams={retryingStreams}
-              actions={<ActivityFlagActions activityId={id} onDone={() => { setMenuOpen(false); router.push("/training?view=log"); }} />}
-            />
+      <Page
+        title={activityDisplayName(activity, classification)}
+        titleStyle={sharedElementStyle("activity-title", activity.activity_id)}
+        meta={formatTime(activity.start_time)}
+        back
+        onBack={handleBack}
+        right={
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setShareMounted(true);
+                setShareOpen(true);
+              }}
+            >
+              <Share2 className="size-4" aria-hidden="true" />
+              分享
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label="更多操作"
+              onClick={() => {
+                setMenuMounted(true);
+                setMenuOpen(true);
+              }}
+              data-testid="activity-admin-menu"
+            >
+              <MoreHorizontal className="size-4" aria-hidden="true" />
+            </Button>
           </div>
-        </SheetContent>
-      </Sheet>
+        }
+      >
+        <div data-testid="activity-detail-page" className="space-y-4">
+          <ActivityReport
+            activityId={id}
+            classificationSlot={!config.isStrength ? <SessionClassificationPanel activityId={id} originalName={activityOriginalName(activity)} /> : null}
+          />
+        </div>
 
-      <ShareDialog activityId={id} open={shareOpen} onClose={() => setShareOpen(false)} />
-    </Page>
+        {menuMounted ? (
+          <ActivityAdminSheet
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            activityId={id}
+            hasGps={availability.hasGps}
+            hasHr={activity.has_hr ?? false}
+            hasCadence={activity.has_cadence ?? false}
+            hasWeather={activity.weather != null}
+            source={activity.source || ""}
+            fileType={activity.file_type || ""}
+            canRetryStreams={canRetryStreams}
+            retryingStreams={retryingStreams}
+            onRetryStreams={() => void handleRetryStreams()}
+            onFlagDone={() => {
+              setMenuOpen(false);
+              router.push("/training?view=log");
+            }}
+          />
+        ) : null}
+
+        {shareMounted ? (
+          <ShareDialog activityId={id} open={shareOpen} onClose={() => setShareOpen(false)} />
+        ) : null}
+      </Page>
     </div>
   );
 }

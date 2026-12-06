@@ -65,7 +65,7 @@ export function AnalysisEnduranceRetentionCard({
             key={row.key}
             className="grid min-h-12 grid-cols-[3.25rem_1fr_auto] items-center gap-2 py-2 text-subheadline"
           >
-            <span className="inline-flex h-6 w-11 items-center justify-center rounded-md bg-surface-overlay text-caption1 font-semibold text-text-primary">
+            <span className="inline-flex h-6 w-11 items-center justify-center rounded-full bg-surface-overlay text-caption1 font-semibold text-text-primary">
               {row.label}
             </span>
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
@@ -82,7 +82,7 @@ export function AnalysisEnduranceRetentionCard({
               {row.pbFormatted && row.pbActivityId ? (
                 <Link
                   href={activityDetailUrl(row.pbActivityId, "/analysis?tab=performance&focus=endurance")}
-                  className="focus-ring num inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-caption1 font-medium text-accent-strong hover:underline lg:min-h-10"
+                  className="focus-ring num inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-caption1 font-medium text-accent-strong hover:underline lg:min-h-10"
                 >
                   <span>PB {row.pbFormatted}</span>
                   {row.pbVdot != null ? (

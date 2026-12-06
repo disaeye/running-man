@@ -184,6 +184,7 @@ function EnduranceReport({
         cadenceSpm={cadenceSpm}
         tss={tssValue}
         isRun={sportCfg.isRun}
+        activityId={activityId}
       />
 
       <PageGrid>

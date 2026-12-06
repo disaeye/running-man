@@ -1,7 +1,7 @@
 "use client";
 
 import type { ProfileSectionId } from "@shared/config/canonical-routes";
-import { Card } from "@shared/ui/Card";
+import { Card, HeroCard } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
 import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
 import { NO_VALUE } from "@shared/lib/use-data-state";
@@ -22,11 +22,12 @@ interface ProfileSidebarCardProps {
   readonly onSelectSection: (next: ProfileSectionId) => void;
   readonly name: string | null | undefined;
   readonly gradeLabel: string | null;
-  readonly sportLabel: string;
   readonly weeklyDays: number | null | undefined;
   readonly bodyNotes: readonly (string | null)[];
   readonly connected: boolean;
   readonly lastSyncText: string;
+  /** 累计里程（km，取整）。首屏的 display 级数字：这一页的“量”而不是又一行字段。 */
+  readonly lifetimeKm?: number | null;
 }
 
 export function ProfileSidebarCard({
@@ -34,20 +35,28 @@ export function ProfileSidebarCard({
   onSelectSection,
   name,
   gradeLabel,
-  sportLabel,
   weeklyDays,
   bodyNotes,
   connected,
   lastSyncText,
+  lifetimeKm = null,
 }: ProfileSidebarCardProps) {
   const cleanNotes = bodyNotes.filter((item): item is string => Boolean(item));
   const initial = name?.trim().slice(0, 1) || "跑";
+  const conclusion =
+    lifetimeKm != null && weeklyDays != null
+      ? `你已累计 ${lifetimeKm} km 跑量，每周训练 ${weeklyDays} 天。`
+      : lifetimeKm != null
+        ? `你已累计 ${lifetimeKm} km 跑量，继续保持训练节奏。`
+        : weeklyDays != null
+          ? `你目前每周训练 ${weeklyDays} 天，跑量正在积累。`
+          : "开始记录训练，逐步建立你的跑者档案。";
 
   return (
     <div className="space-y-3">
-      <Card variant="action" className="hero-focal-card gap-3">
+      <HeroCard className="gap-3">
         <div className="flex items-center gap-3">
-          <div className="num grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint-strain text-title3 font-bold text-accent-strong ring-1 ring-primary/20">
+          <div className="num grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface-overlay text-title3 font-bold text-text-secondary ring-1 ring-border-subtle">
             {initial}
           </div>
           <div className="min-w-0 flex-1">
@@ -55,10 +64,26 @@ export function ProfileSidebarCard({
               <h2 className="truncate text-title3 font-bold text-text-primary">{name?.trim() || "未设置姓名"}</h2>
               {gradeLabel ? <Badge dot variant="info">{gradeLabel}</Badge> : null}
             </div>
-            <p className="mt-0.5 text-caption1 text-text-secondary">
-              {sportLabel} · {weeklyDays != null ? `每周 ${weeklyDays} 天` : `训练天数${NO_VALUE}`}
+            <p data-testid="me-hero-conclusion" className="mt-0.5 text-callout font-medium text-text-secondary">
+              {conclusion}
             </p>
           </div>
+        </div>
+
+        {/*
+          Always rendered, and at the same font size in both states: when this
+          block was conditional, the lifetime query resolving after first paint
+          pushed everything below it down and Lighthouse measured /me CLS
+          0.047 → 0.213. A reserved line with a placeholder keeps the box the
+          same height whether or not the number has arrived.
+        */}
+        <div className="flex items-baseline gap-1.5 border-t border-border-subtle pt-2.5">
+          <span data-testid="me-hero-metric" className="num text-metric-xl font-bold tracking-tight tabular-nums text-text-primary">
+            {lifetimeKm ?? NO_VALUE}
+          </span>
+          <span className="text-caption1 font-normal text-text-muted">
+            {lifetimeKm == null ? "累计里程" : "km 累计里程"}
+          </span>
         </div>
 
         {cleanNotes.length > 0 ? (
@@ -73,7 +98,7 @@ export function ProfileSidebarCard({
             {connected ? `已连接 · ${lastSyncText}` : "未连接"}
           </Badge>
         </div>
-      </Card>
+      </HeroCard>
 
       <Card padding="sm" className="hidden lg:flex">
         <nav aria-label="设置分区" className="flex flex-col gap-1">
@@ -87,7 +112,7 @@ export function ProfileSidebarCard({
                 onClick={() => onSelectSection(item.id)}
                 className={`focus-ring tactile flex min-h-10 items-center justify-between rounded-xl px-3 text-left text-subheadline transition-colors ${
                   active
-                    ? "bg-tint-strain font-semibold text-accent-strong"
+                    ? "bg-surface-overlay font-semibold text-text-primary ring-1 ring-border-subtle"
                     : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary"
                 }`}
               >

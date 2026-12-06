@@ -29,8 +29,9 @@ const STATE_LABEL: Record<WeekDay["state"], string> = {
 const STATE_VARIANT: Record<WeekDay["state"], BadgeVariant> = {
   completed: "success",
   partial: "warning",
-  upcoming: "accent",
-  missed: "warning",
+  // An upcoming plan is a neutral fact, not an interactive/current state.
+  upcoming: "neutral",
+  missed: "neutral",
   unplanned: "neutral",
   empty: "neutral",
 };
@@ -42,7 +43,7 @@ interface TrainingWeekGridDesktopProps {
 }
 
 const CELL_WASH: Record<ReturnType<typeof workoutDomainFromDay>, string> = {
-  strain: "bg-tint-strain/55",
+  strain: "bg-surface-subtle/85",
   warm: "bg-tint-warm/65",
   recovery: "bg-tint-recovery/50",
   sleep: "bg-tint-sleep/50",
@@ -82,7 +83,7 @@ export function TrainingWeekGridDesktop({
             className={cn(
               "group flex min-h-[164px] flex-col justify-between rounded-xl p-2.5 transition-colors",
               isToday
-                ? "bg-tint-strain/80 ring-1 ring-inset ring-primary/35"
+                ? "bg-surface-subtle/85 ring-1 ring-inset ring-primary/35"
                 : empty
                   ? "bg-surface-subtle/75 hover:bg-surface-subtle"
                   : CELL_WASH[domain],
@@ -199,12 +200,12 @@ export function TrainingWeekGridDesktop({
               <div className="mt-2 space-y-1.5">
                 <div role="img" aria-label={loadLabel} title={loadLabel} className="flex h-2 items-center">
                   {value == null ? (
-                    <span className="h-2 w-3 rounded-sm border border-dashed border-text-muted" />
+                    <span className="h-2 w-3 rounded-full border border-dashed border-text-muted" />
                   ) : value === 0 ? (
-                    <span className={cn("size-2 rounded-full", kind === "planned" ? "border border-dashed border-domain-strain" : style.barClass)} />
+                    <span className={cn("size-2 rounded-full", kind === "planned" ? "border border-dashed border-chart-load" : style.barClass)} />
                   ) : (
                     <div className="h-1.5 w-full rounded-full bg-surface-card/85">
-                      <div style={{ width: `${tssPct}%` }} className={cn("h-full min-w-px rounded-full", kind === "planned" ? "border border-dashed border-domain-strain bg-tint-strain" : style.barClass)} />
+                      <div style={{ width: `${tssPct}%` }} className={cn("h-full min-w-px rounded-full", kind === "planned" ? "border border-dashed border-chart-load bg-chart-load/10" : style.barClass)} />
                     </div>
                   )}
                 </div>

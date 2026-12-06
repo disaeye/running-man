@@ -18,13 +18,11 @@ import {
   updateGoal,
   deleteGoal,
 } from "@features/goals/hooks/useGoals";
-import { GoalForm, type GoalFormData } from "@features/goals/components/GoalForm";
-import { GoalAbandonDialog } from "@features/goals/components/GoalAbandonDialog";
+import type { GoalFormData } from "@features/goals/components/GoalForm";
 import { GoalSelector } from "@features/goals/components/GoalSelector";
-import { GoalManageSheet } from "@features/goals/components/GoalManageSheet";
+import { GoalOverlays } from "@features/goals/components/GoalOverlays";
 import { GoalDetailArea } from "@features/goals/components/GoalDetailArea";
 import { GoalsPageSkeleton } from "@features/goals/components/GoalsPageSkeleton";
-import { PlanGenerateDialog } from "@features/plan/components/PlanGenerateDialog";
 import type { Goal } from "@shared/types/goals";
 
 export default function GoalsPage() {
@@ -203,46 +201,41 @@ export default function GoalsPage() {
         </PageCard>
       )}
 
-      <GoalManageSheet
-        open={manageOpen}
-        goals={sorted}
-        selectedId={detailGoal?.goal_id ?? null}
-        onOpenChange={setManageOpen}
-        onSelect={(id) => setSelectedId(id)}
-        onEdit={openEdit}
-        onAbandon={(goal) => {
+      <GoalOverlays
+        manageOpen={manageOpen}
+        sortedGoals={sorted}
+        selectedGoalId={detailGoal?.goal_id ?? null}
+        onManageOpenChange={setManageOpen}
+        onSelectGoal={(id) => setSelectedId(id)}
+        onEditGoal={openEdit}
+        onAbandonGoal={(goal) => {
           setAbandonError(null);
           setAbandoningGoal(goal);
         }}
-      />
-
-      <GoalForm
-        open={formOpen}
-        onClose={() => { setFormOpen(false); setEditingGoal(null); setInitialPreset(null); }}
-        onSubmit={handleSubmit}
+        formOpen={formOpen}
         editingGoal={editingGoal}
         initialPreset={initialPreset}
         submitting={submitting}
         submitError={submitError}
-      />
-      <GoalAbandonDialog
-        open={abandoningGoal != null}
-        goalTitle={abandoningGoal?.title ?? ""}
+        onCloseForm={() => {
+          setFormOpen(false);
+          setEditingGoal(null);
+          setInitialPreset(null);
+        }}
+        onSubmitForm={handleSubmit}
+        abandoningGoal={abandoningGoal}
         abandoning={abandoning}
-        error={abandonError}
-        onCancel={() => setAbandoningGoal(null)}
-        onConfirm={() => void confirmAbandon()}
-      />
-      <PlanGenerateDialog
-        open={generateOpen}
-        onClose={() => setGenerateOpen(false)}
+        abandonError={abandonError}
+        onCancelAbandon={() => setAbandoningGoal(null)}
+        onConfirmAbandon={() => void confirmAbandon()}
+        generateOpen={generateOpen}
+        onCloseGenerate={() => setGenerateOpen(false)}
         onGenerated={() => {
           void Promise.all([
             invalidatePlanDependents(mutate, detailGoal?.goal_id ?? null),
             refresh(),
           ]);
         }}
-        initialGoalId={detailGoal?.goal_id}
       />
     </Page>
   );

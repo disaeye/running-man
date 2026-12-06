@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Flag } from "lucide-react";
-import { Card } from "@shared/ui/Card";
+import { Card, InsetGroup } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { PhaseTrackDiagram, ShoeWearSvg } from "@shared/ui/RunningVisuals";
@@ -64,7 +64,7 @@ export function PrimaryGoalShoeCard({
         </div>
 
         {goal ? (
-          <div className="space-y-3 rounded-xl bg-surface-subtle p-3.5">
+          <InsetGroup className="space-y-3 bg-surface-subtle p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="break-words text-callout font-semibold text-text-primary">
@@ -108,20 +108,20 @@ export function PrimaryGoalShoeCard({
             </div>
 
             <PhaseTrackDiagram phases={phases} />
-          </div>
+          </InsetGroup>
         ) : (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-subtle p-3.5">
+          <InsetGroup className="flex items-center justify-between gap-2 bg-surface-subtle p-3.5">
             <span className="text-subheadline font-medium text-text-primary">暂无赛季目标</span>
             <Button asChild size="sm" variant="secondary">
               <Link href="/goals">设定目标</Link>
             </Button>
-          </div>
+          </InsetGroup>
         )}
       </div>
 
-      <div
+      <InsetGroup
         className={cn(
-          "space-y-2 rounded-xl p-3.5",
+          "space-y-2 p-3.5",
           shoeWarm ? "bg-tint-warm" : "bg-surface-subtle",
         )}
       >
@@ -154,7 +154,7 @@ export function PrimaryGoalShoeCard({
             </Button>
           </div>
         )}
-      </div>
+      </InsetGroup>
     </Card>
   );
 }

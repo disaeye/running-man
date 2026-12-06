@@ -14,7 +14,7 @@ import { PlanRevisionsEntry } from "./PlanRevisionsEntry";
 const PHASE_PALETTE = [
   { block: "bg-surface-card text-text-secondary shadow-[var(--shadow-card)]", dot: "bg-fill-warm", active: "bg-primary text-on-primary shadow-[var(--shadow-card)] font-semibold" },
   { block: "bg-tint-warm text-domain-warm", dot: "bg-fill-warm", active: "bg-primary text-on-primary shadow-[var(--shadow-card)] font-semibold" },
-  { block: "bg-tint-strain text-domain-strain", dot: "bg-fill-strain", active: "bg-primary text-on-primary shadow-[var(--shadow-card)] font-semibold" },
+  { block: "bg-surface-subtle text-text-secondary", dot: "bg-text-muted", active: "bg-primary text-on-primary shadow-[var(--shadow-card)] font-semibold" },
   { block: "bg-tint-recovery text-domain-recovery", dot: "bg-fill-recovery", active: "bg-primary text-on-primary shadow-[var(--shadow-card)] font-semibold" },
 ] as const;
 
@@ -92,14 +92,14 @@ export function GoalPhases({
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
                       className={`size-2 shrink-0 rounded-full ${
-                        active ? "bg-fill-strain" : done ? "bg-fill-recovery" : tone.dot
+                        active ? "bg-primary" : done ? "bg-fill-recovery" : tone.dot
                       }`}
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-subheadline font-medium text-text-primary">
                         <span>{phaseLabel(phase.name)}</span>
                         <span className="num text-caption1 font-normal text-text-muted">{weeksOf(phase)} 周</span>
-                        {active ? <Badge dot variant="accent">当前阶段</Badge> : null}
+                        {active ? <Badge dot variant="current">当前阶段</Badge> : null}
                       </div>
                       <div className="num text-caption1 text-text-muted">{phase.start_date} – {phase.end_date}</div>
                     </div>

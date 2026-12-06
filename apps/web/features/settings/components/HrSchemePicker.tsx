@@ -59,7 +59,8 @@ export function HrSchemePicker({ current, options, saving, citation, onSelect }:
               aria-pressed={active}
               data-testid={`hr-scheme-${option.key}`}
               onClick={() => void onSelect(option.key)}
-              className={`focus-ring min-h-11 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+              // 14px 轨道内不再放 12px 圆角的选项（同心规则：14 − 4 = 10px）。
+              className={`focus-ring min-h-11 border px-3 py-2.5 text-left transition-colors ${
                 active
                   ? "border-accent/40 bg-surface-raised shadow-[var(--shadow-card)]"
                   : option.available

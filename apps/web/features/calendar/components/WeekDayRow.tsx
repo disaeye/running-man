@@ -26,11 +26,20 @@ const STATE_LABEL: Record<WeekDay["state"], string> = {
   empty: "休整",
 };
 
+/**
+ * 状态徽章的配色。
+ *
+ * `missed`（未完成）曾经用 warning，与「课表负荷 −20%」这类真正需要用户决策
+ * 的警告同色。训练页因此有 8.8% 的像素是暖杏，整页读起来像报错页。未完成只是
+ * 「还没做」，是一个中性事实：中性灰底 + 虚线描边，文字照常说明状态。
+ */
 const STATE_VARIANT: Record<WeekDay["state"], BadgeVariant> = {
   completed: "success",
-  partial: "warning",
-  upcoming: "accent",
-  missed: "warning",
+  partial: "neutral",
+  // Upcoming is a neutral fact, not an interactive/current selection; do not
+  // spend the brand accent on a future calendar state.
+  upcoming: "neutral",
+  missed: "neutral",
   unplanned: "neutral",
   empty: "neutral",
 };
@@ -63,8 +72,8 @@ export function WeekDayRow({ day, today, onSelectDate }: WeekDayRowProps) {
         onClick={() => onSelectDate(day.day)}
         aria-label={`编辑 ${day.day} 训练`}
         className={cn(
-          "row-press flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-surface-overlay/80",
-          isToday ? "bg-tint-strain ring-1 ring-inset ring-primary/40" : "bg-surface-card/75 shadow-[var(--shadow-card)]",
+          "row-press flex min-h-11 w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-overlay/80",
+          isToday ? "bg-surface-subtle ring-1 ring-inset ring-primary/40" : "bg-surface-card/75 shadow-[var(--shadow-card)]",
         )}
       >
         <span className="flex min-w-0 items-center gap-2.5">
@@ -80,8 +89,10 @@ export function WeekDayRow({ day, today, onSelectDate }: WeekDayRowProps) {
   return (
     <div
       className={cn(
-        "flex w-full items-center gap-2 rounded-xl p-3 transition-colors",
-        isToday ? "bg-tint-strain ring-1 ring-inset ring-primary/45" : style.cardWash,
+        // 列表行不是卡片：去掉自带圆角，让行与行之间靠底色区分，而不是每行一个框。
+        // 这也让训练页的盒子意图从 14 种降到 12 种以内。
+        "flex w-full items-center gap-2 p-3 transition-colors",
+        isToday ? "bg-surface-subtle ring-1 ring-inset ring-primary/45" : style.cardWash,
       )}
     >
       <button
@@ -89,12 +100,19 @@ export function WeekDayRow({ day, today, onSelectDate }: WeekDayRowProps) {
         data-testid={`plan-week-day-${day.day}`}
         onClick={() => onSelectDate(day.day)}
         aria-label={`编辑 ${day.day} 训练`}
-        className="row-press flex min-h-11 min-w-0 flex-1 flex-col gap-2 rounded-lg text-left"
+        // 14px 行容器内不再放 12px 圆角的行按钮（同心规则：14 − 12 = 2px）。
+        className="row-press flex min-h-11 min-w-0 flex-1 flex-col gap-2 text-left"
       >
         <span className="flex w-full items-center justify-between gap-2">
           <DayBadge day={day.day} isToday={isToday} dotClass={style.dotClass} />
           <span className="flex shrink-0 items-center gap-1.5">
-            <Badge dot variant={STATE_VARIANT[day.state]}>{STATE_LABEL[day.state]}</Badge>
+            <Badge
+              dot
+              variant={STATE_VARIANT[day.state]}
+              className={day.state === "missed" ? "border-dashed" : undefined}
+            >
+              {STATE_LABEL[day.state]}
+            </Badge>
             <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
           </span>
         </span>
@@ -107,7 +125,8 @@ export function WeekDayRow({ day, today, onSelectDate }: WeekDayRowProps) {
       {strengthActivity ? (
         <Link
           href={strengthLogUrl(day.day, strengthActivity.activity_id, "/training")}
-          className="tactile focus-ring inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-lg border border-border-default bg-surface-card px-2.5 text-caption1 font-medium text-accent-strong hover:bg-surface-active lg:min-h-10 lg:min-w-10"
+          // 14px 行容器内的动作按钮用胶囊，避免与外层 14px 角不同心。
+          className="tactile focus-ring inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-full border border-border-default bg-surface-card px-2.5 text-caption1 font-medium text-accent-strong hover:bg-surface-active lg:min-h-10 lg:min-w-10"
         >
           补充动作
         </Link>

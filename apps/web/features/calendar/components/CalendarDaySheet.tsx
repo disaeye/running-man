@@ -4,10 +4,26 @@ import { useState } from "react";
 import Link from "next/link";
 import { Drawer } from "@shared/ui/Drawer";
 import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
-import { DayReviewSection } from "@features/calendar/components/DayReviewSection";
-import { WorkoutBuilderV2 } from "@features/calendar/components/WorkoutBuilderV2";
-import { ManualActivityForm } from "@features/activity/components/ManualActivityForm";
+import { Skeleton } from "@shared/ui/Skeleton";
+import dynamic from "next/dynamic";
 import { strengthLogUrl } from "@shared/config/training-nav";
+
+const DrawerBodySkeleton = () => (
+  <Skeleton variant="rectangular" height={160} className="w-full" />
+);
+
+const DayReviewSection = dynamic(
+  () => import("@features/calendar/components/DayReviewSection").then((m) => m.DayReviewSection),
+  { ssr: false, loading: DrawerBodySkeleton },
+);
+const WorkoutBuilderV2 = dynamic(
+  () => import("@features/calendar/components/WorkoutBuilderV2").then((m) => m.WorkoutBuilderV2),
+  { ssr: false, loading: DrawerBodySkeleton },
+);
+const ManualActivityForm = dynamic(
+  () => import("@features/activity/components/ManualActivityForm").then((m) => m.ManualActivityForm),
+  { ssr: false, loading: DrawerBodySkeleton },
+);
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { WellnessPoint } from "@features/health/hooks/useWellness";

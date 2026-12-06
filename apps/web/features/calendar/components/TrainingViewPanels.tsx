@@ -32,7 +32,7 @@ export interface ViewPanelsProps {
 
 export function TrainingViewPanels(props: ViewPanelsProps) {
   if (!props.resolved || props.loading) {
-    return <TrainingSkeleton view={props.view} />;
+    return <TrainingSkeleton key="skeleton" view={props.view} />;
   }
   if (props.error) {
     return (
@@ -100,7 +100,7 @@ function TrainingSkeleton({ view }: { readonly view: Exclude<CalendarView, "log"
   }
   return (
     <div className="space-y-4" data-testid="training-loading-skeleton">
-      <Card>
+      <Card className="min-h-[280px] lg:min-h-[180px]">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />

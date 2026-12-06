@@ -118,7 +118,7 @@ export function GoalDetailArea({ goalId, onGenerate }: {
                   {goal.start_date ? ` · 起算 ${goal.start_date}` : ""}
                 </p>
               </div>
-              {goal.is_primary ? <Badge variant="accent">主目标</Badge> : null}
+              {goal.is_primary ? <Badge variant="current">主目标</Badge> : null}
             </div>
           </Card>
 

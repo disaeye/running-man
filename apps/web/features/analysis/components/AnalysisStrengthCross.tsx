@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@shared/ui/EmptyState";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
@@ -142,14 +143,15 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
                   })}
                 </div>
                 <TelemetryChart
-                  height={200}
+                  height="standard"
+                  title={`${activeExercise.name_cn} 力量趋势`}
                   yScale
                   labels={activeExercise.points.map((p) => p.date.slice(5))}
                   provenance={`${from} – ${to} · ${activeExercise.name_cn}`}
                   lines={[
                     {
                       data: seriesData,
-                      colorKey: "accent",
+                      colorKey: "series1",
                       area: true,
                       label: isDuration ? "单组最佳时长" : "预估 1RM / 负重",
                       format: (v) => (isDuration ? `${Math.round(v)}s` : `${v.toFixed(1)} kg`),
@@ -190,7 +192,7 @@ export function AnalysisStrengthCross({ from, to }: { readonly from: string; rea
             ))}
           </div>
         ) : (
-          <p className="py-6 text-center text-subheadline text-text-muted">暂无力量课程</p>
+          <EmptyState variant="inline" title="暂无力量课程" />
         )}
       </PageCard>
     </div>

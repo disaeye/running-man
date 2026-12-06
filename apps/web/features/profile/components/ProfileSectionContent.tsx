@@ -1,14 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { TermKey } from "@shared/config/terms";
 import type { ProfileSectionId } from "@shared/config/canonical-routes";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
 import { PageCard } from "@shared/ui/Card";
 import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
+import { Skeleton } from "@shared/ui/Skeleton";
 import { ThemeModeSelector } from "@shared/ui/ThemeToggle";
-import { ExerciseDatasetSourceCard } from "@features/data/components/ExerciseDatasetSourceCard";
-import { NoticeStrip } from "@features/profile/components/NoticeStrip";
 import { ProfilePbGrid, ProfilePendingSetup } from "@features/profile/components/ProfilePortraitCards";
 import { ProfileZonesCard } from "@features/profile/components/ProfileZonesCard";
 import type { ParameterSource, PhysiologyParameter } from "@features/profile/lib/physiology-parameters";
@@ -16,13 +16,48 @@ import type { UserProfile } from "@shared/lib/auth";
 import type { HrScheme, ZoneOverride, ZonesResponseView } from "@features/settings/hooks/useZoneOverrides";
 import { SettingsTrainingParams } from "@features/settings/components/SettingsTrainingParams";
 import { SettingsZones } from "@features/settings/components/SettingsZones";
-import { SettingsDataSection } from "@features/settings/components/SettingsDataSection";
-import { ShoeManager } from "@features/settings/components/ShoeManager";
-import { RaceResultsSection } from "@features/settings/components/RaceResultsSection";
-import { SettingsProfile } from "@features/settings/components/SettingsProfile";
-import { SettingsPreferences } from "@features/settings/components/SettingsPreferences";
-import { SettingsNotifications } from "@features/settings/components/SettingsNotifications";
-import { SettingsSignOut } from "@features/settings/components/SettingsSignOut";
+
+const SectionSkeleton = () => (
+  <Skeleton variant="rectangular" height={180} className="w-full" />
+);
+
+const NoticeStrip = dynamic(
+  () => import("@features/profile/components/NoticeStrip").then((m) => m.NoticeStrip),
+  { ssr: false, loading: () => null },
+);
+
+const SettingsDataSection = dynamic(
+  () => import("@features/settings/components/SettingsDataSection").then((m) => m.SettingsDataSection),
+  { ssr: false, loading: SectionSkeleton },
+);
+const ExerciseDatasetSourceCard = dynamic(
+  () => import("@features/data/components/ExerciseDatasetSourceCard").then((m) => m.ExerciseDatasetSourceCard),
+  { ssr: false, loading: SectionSkeleton },
+);
+const ShoeManager = dynamic(
+  () => import("@features/settings/components/ShoeManager").then((m) => m.ShoeManager),
+  { ssr: false, loading: SectionSkeleton },
+);
+const RaceResultsSection = dynamic(
+  () => import("@features/settings/components/RaceResultsSection").then((m) => m.RaceResultsSection),
+  { ssr: false, loading: SectionSkeleton },
+);
+const SettingsProfile = dynamic(
+  () => import("@features/settings/components/SettingsProfile").then((m) => m.SettingsProfile),
+  { ssr: false, loading: SectionSkeleton },
+);
+const SettingsPreferences = dynamic(
+  () => import("@features/settings/components/SettingsPreferences").then((m) => m.SettingsPreferences),
+  { ssr: false, loading: SectionSkeleton },
+);
+const SettingsNotifications = dynamic(
+  () => import("@features/settings/components/SettingsNotifications").then((m) => m.SettingsNotifications),
+  { ssr: false, loading: SectionSkeleton },
+);
+const SettingsSignOut = dynamic(
+  () => import("@features/settings/components/SettingsSignOut").then((m) => m.SettingsSignOut),
+  { ssr: false, loading: SectionSkeleton },
+);
 
 const PROFILE_PARAM_TERMS: Record<string, TermKey> = {
   vo2max: "VO2MAX",

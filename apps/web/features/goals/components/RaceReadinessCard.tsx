@@ -135,7 +135,7 @@ export function RaceReadinessCard({ goal, daysOverride }: RaceReadinessCardProps
       {error && !loading ? (
         <p className="mt-3 text-caption1 text-error">{error}</p>
       ) : loading ? (
-        <div className="mt-4 h-4 w-2/3 animate-pulse rounded bg-surface-active" aria-hidden="true" />
+        <div className="mt-4 h-4 w-2/3 animate-pulse rounded-lg bg-surface-active" aria-hidden="true" />
       ) : measured && readiness !== null ? (
         <p className="mt-3 text-caption1 leading-relaxed text-text-secondary">
           {readiness.recommendation || "按当前状态调整训练强度。"}

@@ -30,7 +30,7 @@ export function ExerciseDetailDialog({
     <Sheet open={exerciseId != null} onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent
         side="bottom"
-        className="rounded-t-3xl sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2"
+        className="rounded-t-2xl sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2"
       >
         <SheetHeader className="border-b border-border-subtle">
           <SheetTitle className="text-body font-semibold">
@@ -50,7 +50,7 @@ export function ExerciseDetailDialog({
                 <Badge variant="neutral">{detail.category}</Badge>
                 {detail.equipment ? <Badge variant="neutral">{detail.equipment}</Badge> : null}
                 {detail.runner_chain ? (
-                  <Badge variant="accent">{RUNNER_CHAIN_LABEL[detail.runner_chain] ?? detail.runner_chain}</Badge>
+                  <Badge variant="neutral">{RUNNER_CHAIN_LABEL[detail.runner_chain] ?? detail.runner_chain}</Badge>
                 ) : null}
                 {detail.is_unilateral ? <Badge variant="warning">单侧</Badge> : null}
               </div>

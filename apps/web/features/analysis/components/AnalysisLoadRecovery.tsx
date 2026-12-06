@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, PageCard } from "@shared/ui/Card";
+import { Card, InsetGroup, PageCard } from "@shared/ui/Card";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
@@ -30,7 +30,7 @@ const ZONE_BADGE_VARIANT: Readonly<Record<ZoneTone, BadgeVariant>> = {
 const ACWR_BANDS: readonly LinearGaugeBand[] = [
   { key: "under", fromPct: 0, toPct: 40, toneClass: "bg-fill-warm/75" },
   { key: "sweet", fromPct: 40, toPct: 65, toneClass: "bg-fill-recovery/90" },
-  { key: "caution", fromPct: 65, toPct: 75, toneClass: "bg-fill-strain/85" },
+  { key: "caution", fromPct: 65, toPct: 75, toneClass: "bg-chart-load/85" },
   { key: "danger", fromPct: 75, toPct: 100, toneClass: "bg-z5/85" },
 ];
 
@@ -87,7 +87,7 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
           </div>
         </div>
         <StatStrip items={summaryItems} columns={2} bordered={false} />
-        <div className="grid grid-cols-1 gap-4 rounded-xl bg-surface-subtle/80 px-4 py-3 md:grid-cols-2">
+        <InsetGroup className="grid grid-cols-1 gap-4 bg-surface-subtle/80 px-4 py-3 md:grid-cols-2">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-caption1">
               <span className="font-medium text-text-secondary">ACWR 安全走廊 ({acwrBandSummary})</span>
@@ -120,7 +120,7 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
               ariaLabel="训练状态余额 TSB 区间刻度"
             />
           </div>
-        </div>
+        </InsetGroup>
       </Card>
 
       <PageCard
@@ -133,14 +133,15 @@ export function AnalysisLoadRecovery({ from, to, focus }: { from: string; to: st
           <p className="py-10 text-caption1 text-error" role="alert">训练负荷加载失败：{pmc.error}</p>
         ) : (
           <TelemetryChart
-            height={260}
+            height="standard"
+            title="负荷与恢复"
             markZeroLine
             labels={pmcLabels}
-            bars={{ label: "每日 TSS", colorKey: "dataEmphasis", data: pmc.data.map((point) => point.tss), format: (v) => v.toFixed(0) }}
+            bars={{ label: "每日 TSS", colorKey: "series1", data: pmc.data.map((point) => point.tss), format: (v) => v.toFixed(0) }}
             lines={[
-              { data: pmc.data.map((point) => point.ctl), colorKey: "ctl", area: true, label: "CTL 体能", format: (v) => v.toFixed(1) },
-              { data: pmc.data.map((point) => point.atl), colorKey: "atl", lineStyle: "dashed", label: "ATL 疲劳", format: (v) => v.toFixed(1) },
-              { data: pmc.data.map((point) => point.tsb), colorKey: "tsb", lineStyle: "dotted", label: "TSB 状态", format: (v) => v.toFixed(1) },
+              { data: pmc.data.map((point) => point.ctl), colorKey: "series2", area: true, label: "CTL 体能", format: (v) => v.toFixed(1) },
+              { data: pmc.data.map((point) => point.atl), colorKey: "series3", lineStyle: "dashed", label: "ATL 疲劳", format: (v) => v.toFixed(1) },
+              { data: pmc.data.map((point) => point.tsb), colorKey: "series4", lineStyle: "dotted", label: "TSB 状态", format: (v) => v.toFixed(1) },
             ]}
             emptyMessage="所选时段暂无负荷数据"
           />

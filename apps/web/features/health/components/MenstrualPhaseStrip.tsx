@@ -44,7 +44,7 @@ export function MenstrualPhaseStrip({ data }: MenstrualPhaseStripProps) {
             `（预测 ${latest.menstrual_phase_predicted}）`}
         </span>
       </div>
-      <ol className="flex h-8 w-full overflow-hidden rounded-md border border-border-subtle" data-testid="menstrual-phase-strip">
+      <ol className="flex h-8 w-full overflow-hidden rounded-lg border border-border-subtle" data-testid="menstrual-phase-strip">
         {points.map((point) => {
           const phase = point.menstrual_phase ?? 0;
           const changed = point.menstrual_phase !== previousPhase(points, point.day);

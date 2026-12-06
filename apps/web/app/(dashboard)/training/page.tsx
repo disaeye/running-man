@@ -7,7 +7,6 @@ import { HomeSetupCard } from "@features/today/components/HomeSetupCard";
 import { HomeCalendarToolbar } from "@features/calendar/components/HomeCalendarToolbar";
 import type { DaySheetMode } from "@features/calendar/components/CalendarDaySheet";
 import { HomeTrainingSheets } from "@features/calendar/components/HomeTrainingSheets";
-import { TrainingFamilyFilter } from "@features/calendar/components/TrainingFamilyFilter";
 import { TrainingViewPanels } from "@features/calendar/components/TrainingViewPanels";
 import { TrainingLogView } from "@features/activity/components/TrainingLogView";
 import { resolveCalendarView } from "@features/calendar/lib/calendar-view";
@@ -66,6 +65,8 @@ function UnifiedTrainingHome() {
     <div className="page-stack" data-testid="training-calendar-page">
       <HomeCalendarToolbar
         view={view}
+        family={family}
+        onFamilyChange={(next) => patchUrl({ family: next })}
         isCurrentPeriod={h.isCurrentPeriod}
         syncing={h.syncing}
         connection={h.connection}
@@ -80,7 +81,7 @@ function UnifiedTrainingHome() {
         <TrainingLogView />
       ) : (
         <div className="space-y-4">
-          {!h.coachQuery.loading && !h.activities.loading && !h.hasData ? (
+          {h.resolved && !h.coachQuery.loading && !h.activities.loading && !h.hasData ? (
             <HomeSetupCard
               connection={h.connection}
               lastSync={h.integration.data?.last_sync ?? null}
@@ -90,12 +91,10 @@ function UnifiedTrainingHome() {
             />
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <TrainingFamilyFilter family={family} onChange={(next) => patchUrl({ family: next })} />
-            <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
-              {h.periodTitle}
-            </p>
-          </div>
+          {/* 周期标题留在首屏（它是「这是哪一周」的答案）；运动筛选收进工具栏的筛选面板。 */}
+          <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
+            {h.periodTitle}
+          </p>
 
           <TrainingViewPanels
             view={view}

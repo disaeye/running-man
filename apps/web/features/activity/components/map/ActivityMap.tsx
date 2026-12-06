@@ -12,6 +12,8 @@ import { TrackMeters } from "@features/activity/components/map/TrackMeters";
 import { useElementSize } from "@features/activity/components/map/useElementSize";
 import { useTrackPlayback } from "@features/activity/components/map/useTrackPlayback";
 import { GpsTrack } from "@features/activity/components/GpsTrack";
+import { ROUTE_SPEED_RAMP, rampGradient } from "@shared/lib/chart-subject";
+import { useTheme } from "@shared/lib/theme-provider";
 import type { StreamMap } from "@shared/types/activity";
 
 interface ActivityMapProps {
@@ -27,6 +29,7 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
   const [tilesFailed, setTilesFailed] = useState(false);
   const { ref, size } = useElementSize<HTMLDivElement>();
   const playback = useTrackPlayback();
+  const { resolved: resolvedTheme } = useTheme();
 
   useEffect(() => {
     if (hoverTimeSec != null && playback.playing) {
@@ -103,6 +106,7 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
                 originY={view.originY}
                 width={Math.ceil(size?.width ?? 0)}
                 height={mapHeight}
+                theme={resolvedTheme}
                 onTileError={() => setTilesFailed(true)}
               />
               <RouteOverlay
@@ -116,12 +120,16 @@ export function ActivityMap({ streams, hoverTimeSec = null }: ActivityMapProps) 
               <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full border border-border-default bg-surface-card/95 px-2.5 py-1 text-caption1 text-muted-foreground">
                 {playback.playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                 <span className="num" data-testid="map-progress">
-                  {(cumKm[headIdx] ?? 0).toFixed(2)} / {totalKm.toFixed(2)} km
+                  {(cumKm[headIdx] ?? 0).toFixed(1)} / {totalKm.toFixed(1)} km
                 </span>
               </div>
               <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-2 rounded-full border border-border-default bg-surface-card/95 px-2.5 py-1 text-caption1 text-muted-foreground">
                 <span>慢</span>
-                <span className="h-1.5 w-10 rounded-full bg-gradient-to-r from-[var(--color-destructive)] via-[var(--color-warning)] to-[var(--color-success)]" aria-hidden />
+                <span
+                  className="h-1.5 w-10 rounded-full"
+                  style={{ backgroundImage: rampGradient(ROUTE_SPEED_RAMP) }}
+                  aria-hidden
+                />
                 <span>快</span>
               </div>
             </>

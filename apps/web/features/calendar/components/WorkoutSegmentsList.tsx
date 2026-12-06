@@ -50,7 +50,7 @@ export function WorkoutSegmentsList({
                 <button
                   type="button"
                   onClick={() => onMove(index, -1)}
-                  className="flex size-9 items-center justify-center rounded-md text-text-muted hover:text-text-primary"
+                  className="flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text-primary"
                   aria-label={`上移 ${SEGMENT_TYPE_LABEL[s.segment_type]} 段落`}
                 >
                   <ArrowUp className="size-3.5" aria-hidden />
@@ -60,7 +60,7 @@ export function WorkoutSegmentsList({
                 <button
                   type="button"
                   onClick={() => onMove(index, 1)}
-                  className="flex size-9 items-center justify-center rounded-md text-text-muted hover:text-text-primary"
+                  className="flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text-primary"
                   aria-label={`下移 ${SEGMENT_TYPE_LABEL[s.segment_type]} 段落`}
                 >
                   <ArrowDown className="size-3.5" aria-hidden />
@@ -69,7 +69,7 @@ export function WorkoutSegmentsList({
               <button
                 type="button"
                 onClick={() => onRemove(s.id)}
-                className="flex size-11 items-center justify-center rounded-md text-text-muted hover:text-error"
+                className="flex size-11 items-center justify-center rounded-lg text-text-muted hover:text-error"
                 aria-label={`移除 ${SEGMENT_TYPE_LABEL[s.segment_type]} 段落`}
               >
                 <X className="size-4" aria-hidden />

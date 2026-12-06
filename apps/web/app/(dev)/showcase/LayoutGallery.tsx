@@ -67,9 +67,10 @@ export function LayoutGallery() {
         <ShowcaseHeading title="TelemetryChart" subtitle="Unified ECharts instrument canvas" />
         <Card padding="md" className="mt-4">
           <TelemetryChart
-            height={160}
+            height="stream"
+            title="CTL 示意"
             labels={SPARK_LABELS}
-            lines={[{ label: "CTL", data: SPARK_DATA, colorKey: "ctl" }]}
+            lines={[{ label: "CTL", data: SPARK_DATA, colorKey: "series1" }]}
           />
         </Card>
       </div>

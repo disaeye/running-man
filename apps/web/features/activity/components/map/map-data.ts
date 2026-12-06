@@ -1,6 +1,7 @@
 "use client";
 
 import type { GpsTrackPoint } from "@features/activity/lib/gps-track";
+import { HR_INTENSITY_RAMP, ROUTE_SPEED_RAMP, rampColor } from "@shared/lib/chart-subject";
 import type { StreamMap, StreamPoint } from "@shared/types/activity";
 
 export interface TrackSample {
@@ -49,22 +50,23 @@ function nearestValueLookup(rows: readonly StreamPoint[]): (timeSec: number) => 
   };
 }
 
-/** 慢（红）→ 中（黄）→ 快（绿），与配速着色图例一致 */
+/**
+ * Slow → fast along a neutral-to-blue ramp.
+ *
+ * Deliberately not red → amber → blue: red is the status colour for danger, and
+ * painting the slowest stretch of a route with it told a colour-blind reader the
+ * run went wrong. The ends come from `chart-subject.ts` so P1-1 can swap the
+ * tokens without touching this function.
+ */
 export function speedToColor(speed: number | null, min: number, max: number): string {
   if (speed == null || max === min) return NO_DATA_COLOR;
   const ratio = Math.min(1, Math.max(0, (speed - min) / (max - min)));
-  if (ratio <= 0.5) {
-    return `color-mix(in oklab, var(--color-error) ${((1 - ratio) * 2 * 100).toFixed(0)}%, var(--color-warning))`;
-  }
-  return `color-mix(in oklab, var(--color-warning) ${((1 - ratio) * 2 * 100).toFixed(0)}%, var(--color-success))`;
+  return rampColor(ROUTE_SPEED_RAMP, ratio);
 }
 
-/** 低（主色）→ 中（警告）→ 高（危险），对应心率强度 */
+/** Low → high along the primary-to-warning ramp: a hard effort is a real warning. */
 export function hrToColor(hr: number | null, min: number, max: number): string {
   if (hr == null || max === min) return NO_DATA_COLOR;
   const ratio = Math.min(1, Math.max(0, (hr - min) / (max - min)));
-  if (ratio <= 0.5) {
-    return `color-mix(in oklab, var(--color-primary) ${((1 - ratio) * 2 * 100).toFixed(0)}%, var(--color-warning))`;
-  }
-  return `color-mix(in oklab, var(--color-warning) ${((1 - ratio) * 2 * 100).toFixed(0)}%, var(--color-destructive))`;
+  return rampColor(HR_INTENSITY_RAMP, ratio);
 }

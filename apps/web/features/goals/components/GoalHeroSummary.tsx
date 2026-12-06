@@ -63,12 +63,28 @@ export function GoalHeroSummary({
   const isPastDue = Boolean(today && goal.target_date && goal.target_date < today && goal.status === "active");
   const isRaceDay = Boolean(today && goal.target_date && goal.target_date === today && goal.status === "active");
 
+  // 一句人话：这一页的结论，而不是又一个日期。
+  const conclusion = isAchieved
+    ? "这个目标已经达成"
+    : isAbandoned
+      ? "这个目标已放弃"
+      : isRaceDay
+        ? "今天就是比赛日"
+        : isPastDue
+          ? "比赛日已过，还没有记录成绩"
+          : days == null
+            ? "还没有设定比赛日期"
+            : days > 0
+              ? `距离比赛还有 ${days} 天`
+              : "比赛日就是今天";
+
   return (
     <div data-testid="goal-race-summary" className="space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1">
           {goal.is_primary ? <Badge dot variant="warm">主目标</Badge> : null}
-          <h2 className="text-title1 font-bold tracking-tight text-text-primary">{goal.title}</h2>
+          <h2 className="text-metric-xl font-bold tracking-tight text-text-primary">{goal.title}</h2>
+          <p className="text-headline font-semibold text-text-primary">{conclusion}</p>
           <p className="num text-caption1 text-text-muted">
             {goal.target_date ?? NO_VALUE}
             {goal.race_distance_m ? ` · ${(goal.race_distance_m / 1000).toFixed(2)} km` : ""}
@@ -83,7 +99,7 @@ export function GoalHeroSummary({
           ) : isPastDue ? (
             <Badge dot variant="warning">待记录</Badge>
           ) : isRaceDay ? (
-            <Badge dot variant="accent">比赛日</Badge>
+            <Badge dot variant="current">比赛日</Badge>
           ) : days == null ? (
             <div className="text-subheadline font-medium text-text-muted">{NO_VALUE}</div>
           ) : (

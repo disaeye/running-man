@@ -10,10 +10,7 @@ import { apiErrorMessage } from "@shared/lib/api";
 import { useSyncDetail } from "@features/data/hooks/useSyncDetail";
 import { isJobActive, useSyncJob, useSourceCoverage } from "@features/data/hooks/useSyncJobs";
 import { useIntervalsActions } from "@features/data/hooks/useIntervalsActions";
-import { IntervalsConnectDialog } from "./IntervalsConnectDialog";
-import { BackfillDialog } from "./BackfillDialog";
-import { ResyncDialog } from "./ResyncDialog";
-import { DisconnectConfirmDialog } from "./DisconnectConfirmDialog";
+import { IntervalsDialogs } from "./IntervalsDialogs";
 import { formatRelativeTime } from "@shared/lib/format";
 import {
   LastSyncDetailBlock,
@@ -236,20 +233,26 @@ export function IntervalsSourceCard({
         <p className="mt-2 text-caption1 text-error">检测到 {integration.error_count} 个同步错误</p>
       ) : null}
 
-      <IntervalsConnectDialog
-        open={dialogOpen}
-        onClose={() => { setConnectError(null); setDialogOpen(false); }}
+      <IntervalsDialogs
+        dialogOpen={dialogOpen}
+        onCloseConnect={() => { setConnectError(null); setDialogOpen(false); }}
         athleteId={athleteId}
         setAthleteId={(v) => { setConnectError(null); setAthleteId(v); }}
         apiKey={apiKey}
         setApiKey={(v) => { setConnectError(null); setApiKey(v); }}
-        error={connectError}
-        isBusy={busy}
+        connectError={connectError}
+        busy={busy}
         onConnect={handleConnect}
+        backfillOpen={backfillOpen}
+        onCloseBackfill={() => setBackfillOpen(false)}
+        onStartBackfill={handleStartBackfill}
+        resyncOpen={resyncOpen}
+        onCloseResync={() => setResyncOpen(false)}
+        onConfirmResync={handleResync}
+        disconnectOpen={disconnectOpen}
+        onCloseDisconnect={() => setDisconnectOpen(false)}
+        onConfirmDisconnect={handleConfirmDisconnect}
       />
-      <BackfillDialog open={backfillOpen} onClose={() => setBackfillOpen(false)} onStartBackfill={handleStartBackfill} isBusy={busy === "backfill"} />
-      <ResyncDialog open={resyncOpen} onClose={() => setResyncOpen(false)} onConfirm={handleResync} isBusy={busy === "resync"} />
-      <DisconnectConfirmDialog open={disconnectOpen} onClose={() => setDisconnectOpen(false)} onConfirm={handleConfirmDisconnect} isBusy={busy === "disconnect"} />
     </Card>
   );
 }

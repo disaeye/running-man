@@ -7,7 +7,7 @@ import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { StatStrip, type StatItem } from "@shared/ui/StatStrip";
 import { activityDetailUrl, strengthLogUrl } from "@shared/config/training-nav";
-import { formatDuration, formatPaceFromSeconds } from "@shared/lib/format";
+import { formatDistance, formatDuration, formatPaceFromSeconds } from "@shared/lib/format";
 import { workoutTypeLabel } from "@features/today/lib/session-label";
 import {
   buildStructuredSteps,
@@ -101,7 +101,7 @@ export function TodaySessionCard({
           value: isStrength
             ? formatDuration(completedToday.duration_s)
             : completedToday.distance_m != null
-              ? (completedToday.distance_m / 1000).toFixed(2)
+              ? formatDistance(completedToday.distance_m).split(" ")[0]
               : null,
           unit: isStrength ? undefined : "km",
         },
@@ -213,7 +213,7 @@ export function TodaySessionCard({
                   key={step.key}
                   title={step.label}
                   style={{ width: `${step.widthPct}%`, height: `${step.heightPct}%` }}
-                  className={`rounded-xs ${SKYLINE_STEP_OPACITY[step.zoneClass] ?? "bg-on-dark/80"}`}
+                  className={`rounded-full ${SKYLINE_STEP_OPACITY[step.zoneClass] ?? "bg-on-dark/80"}`}
                 />
               ))}
             </div>

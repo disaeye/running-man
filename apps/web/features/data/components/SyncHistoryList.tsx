@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { Card } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
+import { DialogSkeleton } from "@shared/ui/DialogSkeleton";
 import { useSyncRuns, type SyncRunRow } from "../hooks/useSyncRuns";
-import { SyncHistoryDetailDialog } from "./SyncHistoryDetailDialog";
 import { formatRelativeTime } from "@shared/lib/format";
+
+const SyncHistoryDetailDialog = dynamic(
+  () => import("./SyncHistoryDetailDialog").then((m) => m.SyncHistoryDetailDialog),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
 
 type StatusVariant = "success" | "warning" | "error" | "info" | "neutral";
 
@@ -89,7 +95,7 @@ export function SyncHistoryList() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSourceFilter(tab.id)}
-                className={`px-2.5 py-1 rounded-md text-caption1 transition-colors ${
+                className={`px-2.5 py-1 rounded-full text-caption1 transition-colors ${
                   sourceFilter === tab.id
                     ? "bg-surface-card text-text-primary font-medium shadow-xs"
                     : "text-text-secondary hover:text-text-primary"
@@ -112,7 +118,7 @@ export function SyncHistoryList() {
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-2.5 py-1 rounded-md text-caption1 transition-colors ${
+                className={`px-2.5 py-1 rounded-full text-caption1 transition-colors ${
                   statusFilter === tab.id
                     ? "bg-surface-card text-text-primary font-medium shadow-xs"
                     : "text-text-secondary hover:text-text-primary"
@@ -148,7 +154,7 @@ export function SyncHistoryList() {
           <div className="space-y-2"><p className="font-medium text-text-secondary">暂无符合条件的同步记录</p><p className="text-caption1 text-text-muted">发起手动同步或连接数据源后，每次同步的详细吞吐和健康数据将在此记录。</p></div>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-surface-card">
+        <Card padding="none" className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-caption1">
             <thead>
               <tr className="border-b border-border-default bg-surface-sunken/60 text-text-secondary font-medium">
@@ -234,17 +240,19 @@ export function SyncHistoryList() {
               })}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
 
       {/* Sync Run Detail Modal */}
-      <SyncHistoryDetailDialog
-        run={selectedRun}
-        open={selectedRun !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedRun(null);
-        }}
-      />
+      {selectedRun !== null ? (
+        <SyncHistoryDetailDialog
+          run={selectedRun}
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelectedRun(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

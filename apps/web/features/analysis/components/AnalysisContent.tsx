@@ -1,18 +1,41 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PageCard } from "@shared/ui/Card";
 import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
-import { DateRangePicker } from "@shared/ui/DateRangePicker";
+import { FilterPanel } from "@shared/ui/FilterPanel";
+import { Skeleton } from "@shared/ui/Skeleton";
 import { athleteRange, useAthleteTimezoneState } from "@shared/lib/training-day";
 import { analysisTabUrl, resolveAnalysisPageTab, type AnalysisTabId } from "@shared/config/canonical-routes";
+import type { RangePreset } from "./AnalysisRangePanel";
+
 import { AnalysisLoadRecovery } from "./AnalysisLoadRecovery";
 import { AnalysisPerformance } from "./AnalysisPerformance";
 import { AnalysisStrengthCross } from "./AnalysisStrengthCross";
-import { AnalysisBodyLife } from "./AnalysisBodyLife";
 
-type RangePreset = "28" | "84" | "180" | "custom";
+const TabSkeleton = () => (
+  <div className="space-y-4" aria-busy="true">
+    <Skeleton variant="rectangular" height={120} />
+    <Skeleton variant="rectangular" height={260} />
+  </div>
+);
+
+const FilterBodySkeleton = () => (
+  <div className="space-y-3" aria-busy="true">
+    <Skeleton variant="rectangular" height={44} />
+  </div>
+);
+
+const AnalysisRangePanel = dynamic(
+  () => import("./AnalysisRangePanel").then((m) => m.AnalysisRangePanel),
+  { ssr: false, loading: FilterBodySkeleton },
+);
+const AnalysisBodyLife = dynamic(
+  () => import("./AnalysisBodyLife").then((m) => m.AnalysisBodyLife),
+  { ssr: false, loading: TabSkeleton },
+);
 
 const TABS: readonly { value: AnalysisTabId; label: string }[] = [
   { value: "performance", label: "能力演进" },
@@ -28,13 +51,6 @@ const FOCUS_LABEL: Record<string, string> = {
   strength: "力量均衡",
   adherence: "计划执行",
 };
-
-const RANGE_OPTIONS: readonly { value: RangePreset; label: string }[] = [
-  { value: "28", label: "4周" },
-  { value: "84", label: "12周" },
-  { value: "180", label: "半年" },
-  { value: "custom", label: "自定义" },
-];
 
 export function AnalysisContent() {
   const searchParams = useSearchParams();
@@ -107,38 +123,22 @@ export function AnalysisContent() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-        <SegmentedTabs asTabs ariaLabel="分析维度" options={TABS} value={tab} onChange={switchTab} className="w-full sm:w-auto" fullWidth />
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <div role="group" aria-label="分析时间窗口" className="flex flex-wrap items-center gap-1.5">
-            {RANGE_OPTIONS.map((opt) => {
-              const selected = activeRangeValue === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => handleRangeChange(opt.value)}
-                  className={`tactile focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3.5 text-caption1 transition-colors lg:min-h-10 ${
-                    selected
-                      ? "bg-tint-strain font-semibold text-accent-strong"
-                      : "bg-surface-card font-medium text-text-secondary shadow-[var(--shadow-card)] hover:text-text-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          {custom ? (
-            <DateRangePicker
-              from={effectiveCustom.from}
-              to={effectiveCustom.to}
-              onChange={updateCustomRange}
-              showQuickRanges={false}
+      <div className="flex items-center gap-2">
+        <SegmentedTabs asTabs ariaLabel="分析维度" options={TABS} value={tab} onChange={switchTab} className="min-w-0 flex-1" fullWidth />
+        <FilterPanel
+          label="时间"
+          activeCount={activeRangeValue === "custom" ? 1 : 0}
+          testId="analysis-range"
+          renderContent={() => (
+            <AnalysisRangePanel
+              activeRangeValue={activeRangeValue}
+              custom={custom}
+              effectiveCustom={effectiveCustom}
+              onRangeChange={handleRangeChange}
+              onUpdateCustomRange={updateCustomRange}
             />
-          ) : null}
-        </div>
+          )}
+        />
       </div>
 
       {focusName ? (

@@ -56,7 +56,7 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
       </div>
 
       <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[232px_1fr] sm:gap-5">
-        <div className="flex items-center justify-center rounded-xl bg-surface-subtle/60 py-2">
+        <div className="flex items-center justify-center bg-surface-subtle/60 py-3">
           <CapabilityRadar pillars={pillars} />
         </div>
 
@@ -73,13 +73,15 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
                 data-pillar-key={row.key}
                 className={cn(
                   "flex items-center justify-between gap-2 transition-colors",
-                  row.isBottleneck ? "my-1 rounded-xl bg-tint-warm px-3 py-1" : "py-0.5",
+                  // 短板行用 2px 暖杏左描边 + 中性底色（同 ReadinessPrescriptionCard），
+                  // 既标出唯一短板又避免整行浅杏底在长页面上把全页警告色推破 2% 上限；不设圆角以保持同心规则。
+                  row.isBottleneck ? "my-1 border-l-2 border-domain-warm bg-surface-overlay/60 px-3 py-3" : "py-0.5",
                 )}
               >
                 <Link
                   href={detailHref}
                   className={cn(
-                    "focus-ring row-press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-1.5 text-subheadline lg:min-h-10",
+                    "focus-ring row-press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-1.5 text-subheadline lg:min-h-10",
                     !row.isBottleneck && "-mx-1.5",
                   )}
                 >
@@ -104,8 +106,7 @@ export function CapabilityPillarsCard({ pillars }: CapabilityPillarsCardProps) {
                 {showStrengthCta ? (
                   <Link
                     href={strengthLogUrl(null, null, "/")}
-                    className="focus-ring tactile inline-flex min-h-11 shrink-0 items-center rounded-full bg-surface-card px-2.5 text-caption1 font-medium text-accent-strong shadow-[var(--shadow-card)] hover:bg-surface-active lg:min-h-10"
-                  >
+                    className="focus-ring tactile inline-flex min-h-11 shrink-0 items-center rounded-full bg-surface-card px-2.5 text-caption1 font-medium text-accent-strong shadow-[var(--shadow-card)] hover:bg-surface-active lg:min-h-10"                  >
                     去练
                   </Link>
                 ) : null}

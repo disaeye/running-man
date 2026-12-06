@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@shared/ui/EmptyState";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DataTable, type DataColumn } from "@shared/ui/DataTable";
@@ -16,6 +17,7 @@ import { activityDetailUrl } from "@shared/config/training-nav";
 import { getSportConfig } from "@shared/config/sport-config";
 import { useSessionClassifications } from "@features/activity/hooks/useSessionClassifications";
 import { activityDisplayName } from "@features/activity/lib/activity-display-name";
+import { sharedElementStyle } from "@shared/lib/shared-element";
 import { toneStyle, workoutDomainFromActivity } from "@features/calendar/lib/workout-tone";
 import { ActivitySummaryRow } from "@features/activity/components/ActivitySummaryRow";
 
@@ -98,7 +100,13 @@ export function ActivityTable({
       render: (row) => (
         <div className="flex items-center gap-2">
           <SportGlyph sport={row.sport} className="text-text-muted" />
-          <Link href={activityHref(row.activity_id)} className="focus-ring font-medium text-text-primary hover:text-accent-strong hover:underline">
+          <Link
+            href={activityHref(row.activity_id)}
+            className="focus-ring truncate font-medium text-text-primary hover:text-accent-strong hover:underline"
+            title={activityDisplayName(row, getCls(row.activity_id))}
+            // PC 表格与移动卡片都要成对，否则桌面端点进去只是整页淡入。
+            style={sharedElementStyle("activity-title", row.activity_id)}
+          >
             {activityDisplayName(row, getCls(row.activity_id))}
           </Link>
           <MiniRouteThumbnail polyline={row.summary_polyline} sportColor={getSportConfig(row.sport).color} compact />
@@ -173,6 +181,7 @@ export function ActivityTable({
         columns={columns}
         initialSortKey="date"
         initialSortDir="desc"
+        stagger
         onRowClick={(row) => router.push(activityHref(row.activity_id))}
         renderMobileRow={(row) => (
           <ActivitySummaryRow
@@ -183,7 +192,7 @@ export function ActivityTable({
         )}
         empty={
           <Card padding="lg">
-            <p className="text-center text-subheadline text-text-muted">所选范围内暂无活动记录</p>
+            <EmptyState variant="inline" title="所选范围内暂无活动记录" />
           </Card>
         }
       />

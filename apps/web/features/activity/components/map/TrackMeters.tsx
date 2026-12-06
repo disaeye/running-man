@@ -99,7 +99,7 @@ function Meter({
   const headPoint = headPointOf(values, domain, headIdx);
 
   return (
-    <div className="min-w-0 flex-1 rounded-2xl border border-border-default bg-surface-card/95 p-2">
+    <div className="min-w-0 flex-1 rounded-lg border border-border-default bg-surface-card/95 p-2">
       <div className="flex items-baseline justify-between gap-1 text-caption1 text-muted-foreground">
         <span className="shrink-0">{label}</span>
         <span className="num truncate text-caption1 text-text-primary">

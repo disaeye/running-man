@@ -139,7 +139,7 @@ export function LoginForm() {
 
       <p className="text-center text-caption1 text-text-muted">
         还没有账号？{" "}
-        <Link href={registerHref} className="focus-ring inline-flex min-h-11 items-center rounded-md px-1.5 text-accent-strong underline underline-offset-4">
+        <Link href={registerHref} className="focus-ring inline-flex min-h-11 items-center rounded-lg px-1.5 text-accent-strong underline underline-offset-4">
           创建账号
         </Link>
       </p>

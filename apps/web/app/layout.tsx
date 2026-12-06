@@ -47,7 +47,7 @@ export const metadata: Metadata = {
 
 /*
  * viewport-fit=cover 开启 iOS 刘海与底栏安全区 env(safe-area-inset-*)；
- * 默认启动浅色画布 #F5F6FA（夜间 #0B0B0F），镜像 --color-surface-sunken。
+ * 默认启动浅色画布 #F5F6FA（夜间 #0C0C11），镜像 --color-surface-sunken。
  */
 export const viewport: Viewport = {
   width: "device-width",
@@ -67,7 +67,7 @@ const THEME_BOOTSTRAP_SCRIPT = `(() => {
     var root = document.documentElement;
     root.classList.toggle("dark", isDark);
     root.style.colorScheme = isDark ? "dark" : "light";
-    var color = isDark ? "#0B0B0F" : "#F5F6FA";
+    var color = isDark ? "#0C0C11" : "#F5F6FA";
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) {
       if (i === 0) metas[i].setAttribute("content", color);

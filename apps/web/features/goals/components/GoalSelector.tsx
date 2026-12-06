@@ -26,7 +26,7 @@ export function GoalSelector({ goals, selectedId, onSelect }: {
             }`}
           >
             <span className="max-w-40 truncate">{goal.title}</span>
-            {goal.is_primary ? <Badge variant="accent">主</Badge> : null}
+            {goal.is_primary ? <Badge variant="current">主</Badge> : null}
             {goal.status !== "active" ? (
               <Badge variant="neutral">{goal.status === "achieved" ? "已达成" : "已放弃"}</Badge>
             ) : null}

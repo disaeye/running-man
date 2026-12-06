@@ -101,11 +101,11 @@ export function SyncErrorRetryList({ errors, source, jobId }: SyncErrorRetryList
                   <span className="font-mono font-medium text-text-primary truncate">
                     {actId}
                   </span>
-                  <span className="text-caption1 px-1.5 py-0.5 rounded bg-surface-sunken text-text-muted">
+                  <span className="text-caption1 rounded-lg bg-surface-sunken px-1.5 py-0.5 text-text-muted">
                     {KIND_LABEL[kind]}
                   </span>
                   {isFixed && (
-                    <span className="text-caption1 px-1.5 py-0.5 rounded bg-success/15 text-success font-medium">
+                    <span className="text-caption1 rounded-lg bg-success/15 px-1.5 py-0.5 font-medium text-success">
                       已重试
                     </span>
                   )}

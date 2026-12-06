@@ -9,7 +9,7 @@ import { DailyLoadPulse } from "@features/calendar/components/DailyLoadPulse";
 
 const ROWS = [
   { key: "sessions", label: "次数", unit: "次", digits: 0 },
-  { key: "distanceKm", label: "距离", unit: "km", digits: 1, dot: "bg-fill-strain" },
+  { key: "distanceKm", label: "距离", unit: "km", digits: 1, dot: "bg-chart-pace" },
   { key: "durationMin", label: "时长", unit: "分钟", digits: 0, dot: "bg-fill-recovery" },
   { key: "tss", label: "TSS", unit: "", digits: 0 },
 ] as const;
@@ -23,25 +23,35 @@ function metricRatio(comparison: PeriodComparison, key: MetricKey): number | nul
   return 100 * actual / planned;
 }
 
-function DualCompletionRing({ distance, duration }: { readonly distance: number | null; readonly duration: number | null }) {
-  const rings = [
-    { label: "距离", radius: 26, pct: distance, stroke: "var(--color-fill-strain)" },
-    { label: "时长", radius: 18, pct: duration, stroke: "var(--color-fill-recovery)" },
-  ].flatMap((ring) => ring.pct == null ? [] : [{ ...ring, pct: ring.pct }]);
-  if (!rings.length) return null;
-  const label = rings.map(({ label, pct }) => `${label} ${Math.round(pct)}%`).join("，");
+/**
+ * 完成度：数字 + 细进度条。
+ *
+ * This was two concentric rings in a 68px SVG. At 0/3 it drew as an empty ring,
+ * which reads as a spinner that never finished loading rather than as "nothing
+ * done yet" — the one state a training summary shows most often. A number says
+ * it in one glance, and a thin bar still shows the proportion.
+ */
+function CompletionMeter({ distance, duration }: { readonly distance: number | null; readonly duration: number | null }) {
+  const rows = [
+    { label: "距离", pct: distance, fill: "bg-chart-pace" },
+    { label: "时长", pct: duration, fill: "bg-fill-recovery" },
+  ].flatMap((row) => row.pct == null ? [] : [{ ...row, pct: row.pct }]);
+  if (!rows.length) return null;
+  const label = rows.map(({ label, pct }) => `${label} ${Math.round(pct)}%`).join("，");
   return (
-    <svg width={68} height={68} viewBox="0 0 68 68" className="-rotate-90 shrink-0" role="img" aria-label={`完成度：${label}`}>
-      {rings.map(({ radius, pct, stroke }) => (
-        <g key={radius}>
-          <circle cx={34} cy={34} r={radius} fill="none" stroke="var(--color-surface-overlay)" strokeWidth={6} />
-          {pct > 0 ? (
-            <circle cx={34} cy={34} r={radius} fill="none" stroke={stroke} strokeWidth={6}
-              pathLength={100} strokeDasharray={pct < 100 ? `${pct} 100` : undefined} />
-          ) : null}
-        </g>
+    <div role="img" aria-label={`完成度：${label}`} className="w-20 shrink-0 space-y-1.5">
+      {rows.map(({ label, pct, fill }) => (
+        <div key={label} className="min-w-0">
+          <div className="flex items-baseline justify-between gap-1 text-caption1">
+            <span className="text-text-muted">{label}</span>
+            <span className="num font-semibold text-text-primary">{Math.round(pct)}%</span>
+          </div>
+          <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-surface-overlay">
+            {pct > 0 ? <span aria-hidden="true" style={{ width: `${Math.min(100, pct)}%` }} className={`block h-full rounded-full ${fill}`} /> : null}
+          </div>
+        </div>
       ))}
-    </svg>
+    </div>
   );
 }
 
@@ -60,8 +70,11 @@ function PeriodMetrics({ comparison }: { readonly comparison: PeriodComparison }
               {row.label}
               {pct != null && "dot" in row ? <span className="num font-medium text-text-secondary">{Math.round(pct)}%</span> : null}
             </dt>
-            <dd className="num mt-0.5 flex flex-wrap items-baseline gap-x-1 text-subheadline font-semibold text-text-primary sm:text-callout">
-              <span>{actualKnown ? metric.actual.toFixed(row.digits) : NO_VALUE}</span>
+            {/* 首屏的展示级数字：本周完成次数是这一页的结论 */}
+            <dd className="num mt-0.5 flex flex-wrap items-baseline gap-x-1 font-semibold text-text-primary">
+              <span className={row.key === "sessions" ? "text-metric-xl font-bold tracking-tight" : "text-subheadline sm:text-callout"}>
+                {actualKnown ? metric.actual.toFixed(row.digits) : NO_VALUE}
+              </span>
               {plannedKnown ? <span className="text-caption1 font-normal text-text-muted">/ {metric.planned.toFixed(row.digits)}</span> : null}
               {(actualKnown || plannedKnown) && row.unit ? <span className="text-caption1 font-normal text-text-muted">{row.unit}</span> : null}
             </dd>
@@ -83,12 +96,26 @@ export function TrainingPeriodSummary({ comparison, periodKind, isCurrentPeriod,
   const prefix = `${isCurrentPeriod ? "本" : "该"}${noun}`;
   const family = FAMILY_LABELS[comparison.family as keyof typeof FAMILY_LABELS] ?? "全部运动";
   const hasPulse = Boolean(days?.length);
+  // 一句人话：这一页的结论，而不是又一个指标名。
+  const sessions = comparison.metrics.sessions;
+  const planned = comparison.plannedKnown.sessions ? sessions.planned : null;
+  const actual = comparison.actualKnown.sessions ? sessions.actual : null;
+  const conclusion =
+    actual == null
+      ? `${prefix}还没有记录`
+      : planned == null
+        ? `${prefix}已完成 ${actual.toFixed(0)} 次训练`
+        : actual >= planned
+          ? `${prefix}计划已全部完成`
+          : `${prefix}还差 ${(planned - actual).toFixed(0)} 次训练`;
   return (
     <PageCard
       testId="training-period-summary"
-      title={`${prefix}${comparison.hasPlan ? "完成度" : "训练汇总"}`}
+      hero
+      title={conclusion}
       subtitle={
         <span className="inline-flex flex-wrap items-center gap-x-2">
+          <span>{comparison.hasPlan ? "完成度" : "训练汇总"}</span>
           <span data-testid="period-range">{periodLabel(comparison.from, comparison.to)}</span>
           <span>· {family}</span>
           {!comparison.hasPlan ? <span>· 该{noun}尚未编排计划</span> : null}
@@ -100,7 +127,7 @@ export function TrainingPeriodSummary({ comparison, periodKind, isCurrentPeriod,
     >
       <div className={cn("grid items-center gap-3", hasPulse && "lg:grid-cols-12 lg:gap-4")}>
         <div className={cn("flex items-center gap-3.5", hasPulse && "lg:col-span-8")}>
-          <DualCompletionRing distance={metricRatio(comparison, "distanceKm")} duration={metricRatio(comparison, "durationMin")} />
+          <CompletionMeter distance={metricRatio(comparison, "distanceKm")} duration={metricRatio(comparison, "durationMin")} />
           <PeriodMetrics comparison={comparison} />
         </div>
         {hasPulse && days ? <div className="lg:col-span-4"><DailyLoadPulse days={days} /></div> : null}

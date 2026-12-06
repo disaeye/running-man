@@ -30,7 +30,7 @@ export function RunnerChainBadge({ chain }: { readonly chain: string }) {
   if (!art) return null;
   const label = RUNNER_CHAIN_LABEL[chain] ?? chain;
   return (
-    <Badge variant="accent" data-runner-chain={chain} className="size-7 justify-center px-0 py-0" title={label}>
+    <Badge variant="neutral" data-runner-chain={chain} className="size-7 justify-center px-0 py-0" title={label}>
       <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden="true" data-anatomy-glyph={chain}>
         <path d={art.outline} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         <path d={art.muscle} fill="currentColor" data-target-muscle={chain} />

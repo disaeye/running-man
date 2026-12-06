@@ -21,7 +21,7 @@ interface VdotEquivalenceCardProps {
 const PACE_ZONES = [
   { key: "easy", code: "E 轻松", bar: "bg-fill-recovery/65" },
   { key: "marathon", code: "M 马拉松", bar: "bg-fill-recovery" },
-  { key: "threshold", code: "T 乳酸阈", bar: "bg-fill-strain" },
+  { key: "threshold", code: "T 乳酸阈", bar: "bg-chart-pace" },
   { key: "interval", code: "I 间歇", bar: "bg-fill-warm/80" },
   { key: "repetition", code: "R 重复", bar: "bg-fill-warm" },
 ] as const;

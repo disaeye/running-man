@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Badge } from "@shared/ui/Badge";
+import { Card } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
 import { formatRelativeTime } from "@shared/lib/format";
 import type { IntegrationStatus } from "@features/data/hooks/useIntegrations";
@@ -90,7 +91,7 @@ export function SyncStatusOverview({
         </div>
       )}
       {/* Connected Sources Status */}
-      <div className="flex flex-col justify-between rounded-2xl bg-surface-card p-4">
+      <Card className="flex flex-col justify-between">
         <div>
           <span className="text-caption1 font-medium text-text-muted">
             数据源连接状态
@@ -118,10 +119,10 @@ export function SyncStatusOverview({
               : "未连接"}
           </Badge>
         </div>
-      </div>
+      </Card>
 
       {/* Latest Sync Snapshot */}
-      <div className="flex flex-col justify-between rounded-2xl bg-surface-card p-4">
+      <Card className="flex flex-col justify-between">
         <div>
           <span className="text-caption1 font-medium text-text-muted">
             {activeJob ? "实时同步进度" : "最近一次同步"}
@@ -174,10 +175,10 @@ export function SyncStatusOverview({
                 ? "这次同步没有留下运行记录"
                 : "暂无同步记录"}
         </div>
-      </div>
+      </Card>
 
       {/* Synchronized Volume stats */}
-      <div className="flex flex-col justify-between rounded-2xl bg-surface-card p-4">
+      <Card className="flex flex-col justify-between">
         <div>
           <span className="text-caption1 font-medium text-text-muted">
             近期入库与流数据
@@ -205,10 +206,10 @@ export function SyncStatusOverview({
             <div>首次同步拉取近 30 天，更早数据用「导入历史」</div>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Sync Health & Quick Action */}
-      <div className="flex flex-col justify-between rounded-2xl bg-surface-card p-4">
+      <Card className="flex flex-col justify-between">
         <div>
           <span className="text-caption1 font-medium text-text-muted">
             同步稳定性
@@ -259,7 +260,7 @@ export function SyncStatusOverview({
             </span>
           )}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

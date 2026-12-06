@@ -175,7 +175,8 @@ export function GpsTrack({ streams, hoverTimeSec = null }: GpsTrackProps) {
           <circle r="12" fill="var(--color-background)" fillOpacity="0.6" stroke="var(--color-border)" strokeWidth="0.8" />
           <path d="M 0 -8 L 3.5 3 L 0 1 L -3.5 3 Z" fill="var(--color-destructive)" />
           <path d="M 0 8 L 3.5 3 L 0 1 L -3.5 3 Z" fill="var(--color-muted-foreground)" />
-          <text y="-14" textAnchor="middle" fill="var(--color-muted-foreground)" fontSize="9" fontWeight="bold">N</text>
+          {/* 指北针字母在 600 宽 viewBox 缩放到 330px 时只有约 5px，不可读；
+              箭头本身已表达方向，字母待 P3 重做地图时以 HTML 覆盖层补回。 */}
         </g>
       </svg>
 

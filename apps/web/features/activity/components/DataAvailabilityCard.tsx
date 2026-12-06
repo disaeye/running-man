@@ -34,7 +34,7 @@ export function DataAvailabilityCard({
           {rows.map((m) => (
             <span
               key={m.label}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-caption1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption1 font-medium ${
                 m.ok
                   ? "bg-success/12 text-success"
                   : "bg-surface-overlay text-text-muted"
@@ -56,12 +56,12 @@ export function DataAvailabilityCard({
           <div className="flex flex-wrap items-center gap-2">
             <span>文件与来源：</span>
             {source ? (
-              <span className="inline-flex items-center rounded-md bg-surface-overlay px-2 py-0.5 text-caption1 text-text-secondary">
+              <span className="inline-flex items-center rounded-full bg-surface-overlay px-2 py-0.5 text-caption1 text-text-secondary">
                 {source}
               </span>
             ) : null}
             {fileType ? (
-              <span className="inline-flex items-center rounded-md bg-surface-overlay px-2 py-0.5 font-mono text-caption1 uppercase text-text-secondary">
+              <span className="inline-flex items-center rounded-full bg-surface-overlay px-2 py-0.5 font-mono text-caption1 uppercase text-text-secondary">
                 {fileType}
               </span>
             ) : null}

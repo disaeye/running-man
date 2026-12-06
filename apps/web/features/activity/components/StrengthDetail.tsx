@@ -96,7 +96,7 @@ export function StrengthDetail({ activityId }: { readonly activityId: string }) 
                     </thead>
                     <tbody className="font-mono tabular-nums text-text-secondary">
                       {exercise.sets.map((set) => (
-                        <tr key={set.id} className="border-b border-border-subtle/40 last:border-0">
+                        <tr key={set.id} className="border-b border-border-subtle/80 last:border-0">
                           <td className="py-2 pr-2 font-sans text-text-primary">{set.set_number}</td>
                           <td className="px-2 py-2">{set.weight_kg == null ? "未记录" : `${set.weight_kg.toFixed(1)} kg`}</td>
                           <td className="px-2 py-2">{set.reps}</td>

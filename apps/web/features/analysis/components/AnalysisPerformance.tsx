@@ -67,7 +67,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       value: vo2max != null ? vo2max.value.toFixed(1) : insufficient ? "样本不足" : null,
       unit: vo2max != null ? "ml/kg/min" : undefined,
       delta: vo2max != null ? vo2max.day.slice(5) : null,
-      detail: <InlineSparkline samples={wellnessHistory.filter(({ day }) => inWindow(day)).map(({ day, vo2max }) => ({ day, value: vo2max }))} color="var(--color-fill-strain)" label="所选时段的 VO2max 走势" />,
+      detail: <InlineSparkline samples={wellnessHistory.filter(({ day }) => inWindow(day)).map(({ day, vo2max }) => ({ day, value: vo2max }))} color="var(--color-chart-pace)" label="所选时段的 VO2max 走势" />,
     },
     {
       key: "lthr",
@@ -75,7 +75,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       tone: "strain",
       value: lthrValue != null ? String(lthrValue) : insufficient ? "样本不足" : null,
       unit: lthrValue != null ? "bpm" : undefined,
-      detail: <InlineSparkline samples={thresholdSamples("lthr")} color="var(--color-fill-strain)" label="所选时段的阈值心率走势" />,
+      detail: <InlineSparkline samples={thresholdSamples("lthr")} color="var(--color-chart-heart-rate)" label="所选时段的阈值心率走势" />,
     },
     {
       key: "tp",
@@ -104,15 +104,16 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
 
   return (
     <div className="space-y-4" data-testid="analysis-performance">
-      <PageCard title="核心生理阈值与跑力基线">
-        <StatStrip items={statItems} columns={4} bordered={false} />
+      <PageCard hero title="核心生理阈值与跑力基线">
+        <StatStrip items={statItems} columns={4} bordered={false} emphasis />
       </PageCard>
 
       <PageGrid>
         <GridSpan span={6}>
           <PageCard title="阈值配速趋势" indicatorTone="strain" className="h-full">
             <TelemetryChart
-              height={220}
+              height="standard"
+              title="阈值配速，越高越快"
               invertY
               yScale
               formatYTick={(v) => formatPaceFromSeconds(Math.round(v))}
@@ -120,7 +121,7 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
               lines={[
                 {
                   data: paces.map((entry) => entry.threshold_pace ?? null),
-                  colorKey: "atl",
+                  colorKey: "chartPace",
                   area: true,
                   label: "阈值配速",
                   format: (v) => `${formatPaceFromSeconds(Math.round(v))}/km`,
@@ -134,13 +135,14 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
         <GridSpan span={6}>
           <PageCard title="有氧效率系数 EF" indicatorTone="strain" className="h-full">
             <TelemetryChart
-              height={220}
+              height="standard"
+              title="有氧效率系数"
               yScale
               labels={efPoints.map((point) => point.day.slice(5))}
               lines={[
                 {
                   data: efPoints.map((point) => point.value),
-                  colorKey: "ctl",
+                  colorKey: "chartLoad",
                   area: true,
                   label: "效率 EF",
                   format: (v) => `${v.toFixed(2)} m/beat`,

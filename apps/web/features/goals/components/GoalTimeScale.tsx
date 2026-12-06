@@ -34,7 +34,7 @@ export function GoalTimeScale(times: GoalTimeScaleProps) {
   const gap = target && predicted ? Math.round(predicted.seconds - target.seconds) : null;
 
   return (
-    <figure data-testid="goal-time-scale" className="space-y-2 rounded-xl bg-tint-strain/65 px-3 py-2.5">
+    <figure data-testid="goal-time-scale" className="space-y-2 bg-surface-overlay/60 px-3 py-2.5">
       <figcaption className="flex flex-wrap items-center justify-between gap-x-2 text-caption1 text-text-secondary">
         <span className="inline-flex items-center gap-1.5 font-medium"><Flag className="size-3.5" aria-hidden="true" />冲线时间轴</span>
         {gap != null ? <span className="num font-semibold text-text-primary">{gap === 0 ? "与目标持平" : `${gap < 0 ? "领先" : "差"} ${formatClock(Math.abs(gap))}`}</span> : null}
@@ -49,7 +49,7 @@ export function GoalTimeScale(times: GoalTimeScaleProps) {
             <div aria-hidden="true" className={`relative h-6 border-t border-border-subtle bg-surface-card/75 ${index === lanes.length - 1 ? "border-b" : ""}`}>
               {target ? <span className="absolute inset-y-0 border-l border-dashed border-domain-warm/55" style={{ left: `${position(target.seconds)}%` }} /> : null}
               <span className="absolute left-0 top-1/2 h-0.5 -translate-y-1/2" style={{ width: `${position(seconds)}%`, backgroundColor: color }} />
-              <span className="absolute top-1/2 h-3 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-sm" style={{ left: `${position(seconds)}%`, backgroundColor: color }} />
+              <span className="absolute top-1/2 h-3 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${position(seconds)}%`, backgroundColor: color }} />
             </div>
             <div className="num py-1 text-right text-caption1 font-semibold text-text-primary">
               <span className="block">{formatClock(seconds)}</span>

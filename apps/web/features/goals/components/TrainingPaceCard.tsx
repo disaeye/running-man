@@ -66,7 +66,7 @@ export function TrainingPaceCard({ goalId }: { goalId: string }) {
   return (
     <PageCard
       title="跑力与训练配速"
-      action={plan?.vdot != null ? <Tag tone="primary">VDOT {plan.vdot.toFixed(1)}</Tag> : undefined}
+      action={plan?.vdot != null ? <Tag tone="muted">VDOT {plan.vdot.toFixed(1)}</Tag> : undefined}
     >
       <div className="flex flex-col gap-2 sm:grid sm:grid-cols-5 sm:gap-2">
         {paces.map((pace) => {

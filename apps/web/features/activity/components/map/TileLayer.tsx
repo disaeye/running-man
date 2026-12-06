@@ -13,6 +13,8 @@ interface TileLayerProps {
   originY: number;
   width: number;
   height: number;
+  /** 底图主题；跟随页面的明暗模式，否则亮色页里会嵌一块近黑矩形 */
+  theme: "light" | "dark";
   onTileError: () => void;
 }
 
@@ -24,8 +26,8 @@ interface TileView {
 }
 
 /** 平铺当前视口覆盖的瓦片，经度方向环绕取模；显示尺寸按 scale 放大。 */
-export function TileLayer({ zoom, scale, originX, originY, width, height, onTileError }: TileLayerProps) {
-  const tiles = buildTiles(zoom, scale, originX, originY, width, height);
+export function TileLayer({ zoom, scale, originX, originY, width, height, theme, onTileError }: TileLayerProps) {
+  const tiles = buildTiles(zoom, scale, originX, originY, width, height, theme);
   const tilePx = Math.ceil(TILE_SIZE * scale) + 1;
   return (
     <>
@@ -53,7 +55,15 @@ export function TileLayer({ zoom, scale, originX, originY, width, height, onTile
   );
 }
 
-function buildTiles(zoom: number, scale: number, originX: number, originY: number, width: number, height: number): TileView[] {
+function buildTiles(
+  zoom: number,
+  scale: number,
+  originX: number,
+  originY: number,
+  width: number,
+  height: number,
+  theme: "light" | "dark",
+): TileView[] {
   const n = 2 ** zoom;
   // 世界像素原点从连续缩放级别换算回瓦片所在的整数级别。
   const originTileX = originX / scale;
@@ -70,8 +80,8 @@ function buildTiles(zoom: number, scale: number, originX: number, originY: numbe
     for (let tx = x0; tx <= x1; tx += 1) {
       const wrappedX = ((tx % n) + n) % n;
       tiles.push({
-        key: `${zoom}/${tx}/${ty}`,
-        src: `/tiles/${zoom}/${wrappedX}/${ty}.png`,
+        key: `${theme}/${zoom}/${tx}/${ty}`,
+        src: `/tiles/${zoom}/${wrappedX}/${ty}.png?theme=${theme}`,
         left: (tx * TILE_SIZE - originTileX) * scale,
         top: (ty * TILE_SIZE - originTileY) * scale,
       });

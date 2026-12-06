@@ -144,7 +144,7 @@ export function TrainingMonthView({
                 inMonth
                   ? "bg-surface-subtle/60 sm:border-border-subtle sm:bg-surface-card"
                   : "bg-transparent opacity-60 sm:opacity-100 sm:border-border-subtle/70 sm:bg-surface-subtle/60"
-              } ${iso === today ? "ring-1 ring-primary bg-tint-strain/55 sm:bg-surface-card" : ""}`}
+              } ${iso === today ? "ring-1 ring-primary bg-primary/8 sm:bg-surface-card" : ""}`}
             >
               <div className="flex items-center justify-between gap-1">
                 <span

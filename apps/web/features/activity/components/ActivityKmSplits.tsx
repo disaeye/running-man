@@ -6,7 +6,7 @@ import type { ActivityLap } from "@features/activity/hooks/useActivityLaps";
 import { buildTimeline, splitByDistance, validSplitSampleTime } from "@features/activity/lib/splits";
 import { fastestPaceIndex } from "@features/activity/components/SplitRow";
 import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
-import { formatPaceFromSeconds } from "@shared/lib/format";
+import { formatDistance, formatPaceFromSeconds } from "@shared/lib/format";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 
 interface SplitItem {
@@ -165,7 +165,7 @@ export function ActivityKmSplits({
               </span>
               <span className="num text-right text-text-muted">
                 {split.avgHr != null ? `${split.avgHr} bpm` : NO_VALUE} ·{" "}
-                <span className={split.partial ? "text-warning" : undefined}>{split.distanceKm.toFixed(2)} km</span>
+                <span className={split.partial ? "text-warning" : undefined}>{formatDistance(split.distanceKm * 1000)}</span>
               </span>
             </button>
           );

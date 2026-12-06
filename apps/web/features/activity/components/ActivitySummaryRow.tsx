@@ -12,6 +12,7 @@ import {
 import { getSportConfig } from "@shared/config/sport-config";
 import { activityLocalDay, useAthleteTimezoneState } from "@shared/lib/training-day";
 import { activityDisplayName } from "@features/activity/lib/activity-display-name";
+import { sharedElementStyle } from "@shared/lib/shared-element";
 import { MiniRouteThumbnail } from "@features/activity/components/MiniRouteThumbnail";
 import { toneStyle, workoutDomainFromActivity } from "@features/calendar/lib/workout-tone";
 import { NO_VALUE } from "@shared/lib/use-data-state";
@@ -57,7 +58,7 @@ export function ActivitySummaryRow({
               ? "bg-tint-warm text-domain-warm"
               : domain === "recovery"
                 ? "bg-tint-recovery text-domain-recovery"
-                : "bg-tint-strain text-accent-strong",
+                : "bg-surface-overlay text-text-secondary",
           )}
         >
           <SportGlyph sport={activity.sport} className="size-4" />
@@ -68,6 +69,9 @@ export function ActivitySummaryRow({
             <span
               data-testid="session-card-label"
               className="truncate text-subheadline font-semibold text-text-primary"
+              title={activityDisplayName(activity, classification)}
+              // 与详情页标题成对：点进去时标题连续过渡，而不是整页淡入。
+              style={sharedElementStyle("activity-title", activity.activity_id)}
             >
               {activityDisplayName(activity, classification)}
             </span>
@@ -84,7 +88,12 @@ export function ActivitySummaryRow({
           >
             <span>{day}</span>
             {!sport.isStrength && activity.distance_m != null ? (
-              <span className="font-medium text-text-primary">{formatDistance(activity.distance_m)}</span>
+              <span
+                className="font-medium text-text-primary"
+                style={sharedElementStyle("activity-distance", activity.activity_id)}
+              >
+                {formatDistance(activity.distance_m)}
+              </span>
             ) : null}
             <span>{formatDuration(activity.duration_s)}</span>
             {!sport.isStrength && activity.avg_speed ? (

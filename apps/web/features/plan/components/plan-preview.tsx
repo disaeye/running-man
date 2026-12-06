@@ -113,7 +113,7 @@ export function PlanPreview({ preview }: { preview: GeneratePreview }) {
           {preview.phases.map((phase) => (
             <li
               key={`${phase.name}-${phase.start_date}`}
-              className="rounded-md bg-surface-card/70 px-2 py-1 text-caption1 text-text-secondary"
+              className="rounded-full bg-surface-card/70 px-2 py-1 text-caption1 text-text-secondary"
             >
               {PHASE_LABELS[phase.name] ?? phase.name} · {phase.start_date.slice(5)}–{phase.end_date.slice(5)}
             </li>

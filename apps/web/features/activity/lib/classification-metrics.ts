@@ -1,4 +1,5 @@
 import type { SessionClassificationResponseOutput } from "@shared/api/generated/model";
+import { READER_TERMS } from "@shared/config/reader-terms";
 
 export type SessionClassificationItem = SessionClassificationResponseOutput;
 
@@ -11,12 +12,12 @@ export function qualityMetrics(item: SessionClassificationItem): string[] {
   const q = item.quality;
   const s = item.session_classification;
   return [
-    `证据 ${s.evidence_grade}`,
-    `置信度 ${s.confidence.toFixed(2)}`,
-    metric("工作里程完成度", q.work_distance_match),
-    metric("结构匹配", q.structure_match),
-    metric("配速达成", q.pace_attainment),
-    metric("工作配速波动", q.work_pace_cv),
-    metric("恢复/工作", q.recovery_ratio),
+    `${READER_TERMS.evidenceGrade} ${s.evidence_grade}`,
+    `${READER_TERMS.confidence} ${s.confidence.toFixed(2)}`,
+    metric(READER_TERMS.workDistanceMatch, q.work_distance_match),
+    metric(READER_TERMS.structureMatch, q.structure_match),
+    metric(READER_TERMS.paceAttainment, q.pace_attainment),
+    metric(READER_TERMS.workPaceVariation, q.work_pace_cv),
+    metric(READER_TERMS.recoveryRatio, q.recovery_ratio),
   ];
 }

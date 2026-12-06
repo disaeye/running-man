@@ -1,6 +1,7 @@
 "use client";
 
 import { ActivitySummaryRow } from "@features/activity/components/ActivitySummaryRow";
+import { Card } from "@shared/ui/Card";
 import {
   useSessionClassifications,
   type SessionClassificationItem,
@@ -28,13 +29,13 @@ export function SessionCard({
   const stored = classification !== undefined ? classification : byActivityId.get(activity.activity_id);
 
   return (
-    <div data-testid="session-card" className="rounded-2xl border border-border-subtle bg-surface-card">
+    <Card padding="none" data-testid="session-card">
       <ActivitySummaryRow
         activity={activity}
         classification={stored}
         href={activityDetailUrl(activity.activity_id, returnTo)}
         onClick={onClick}
       />
-    </div>
+    </Card>
   );
 }

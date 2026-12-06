@@ -17,17 +17,22 @@ export interface WorkoutToneStyle {
 const DOMAIN_STYLE: Record<WorkoutDomain, WorkoutToneStyle> = {
   strain: {
     domain: "strain",
-    badge: "info",
-    dotClass: "bg-fill-strain",
-    barClass: "bg-fill-strain",
-    cardWash: "bg-tint-strain/55",
+    // Ordinary workload is data, not an interactive/current-state cue. Keep
+    // list rows and badges neutral; the purple chart-load token is reserved for
+    // actual quantitative encodings in charts and load bars.
+    badge: "neutral",
+    dotClass: "bg-text-muted",
+    barClass: "bg-chart-load",
+    cardWash: "bg-surface-subtle/85",
   },
   warm: {
     domain: "warm",
     badge: "warm",
     dotClass: "bg-fill-warm",
     barClass: "bg-fill-warm",
-    cardWash: "bg-tint-warm/65",
+    // 一行日程不是需要决策的警告：整行铺杏曾让训练页 8.8% 的像素变成暖色。
+    // 语义留在圆点与徽章上，行本身保持中性。
+    cardWash: "bg-surface-subtle/85",
   },
   recovery: {
     domain: "recovery",
@@ -47,7 +52,9 @@ const DOMAIN_STYLE: Record<WorkoutDomain, WorkoutToneStyle> = {
     domain: "neutral",
     badge: "neutral",
     dotClass: "bg-text-muted",
-    barClass: "bg-fill-strain",
+    // A load bar is a quantitative data mark; do not reuse the legacy brand-
+    // violet `fill-strain` alias for an ordinary neutral day.
+    barClass: "bg-chart-load",
     cardWash: "bg-surface-subtle/85",
   },
 };

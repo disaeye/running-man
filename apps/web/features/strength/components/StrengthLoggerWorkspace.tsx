@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, Dumbbell, Plus } from "lucide-react";
 import { useSWRConfig } from "swr";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
+import { useHaptics } from "@shared/lib/use-haptics";
 import { activityDetailUrl, trainingReturnUrl } from "@shared/config/training-nav";
 import { athleteToday, useAthleteTimezoneState } from "@shared/lib/training-day";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
@@ -13,9 +15,17 @@ import { Page } from "@shared/ui/PageHeader";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { Card } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
-import { ExerciseDetailDialog } from "./ExerciseDetailDialog";
-import { ExercisePickerSheet } from "./ExercisePickerSheet";
+import { DialogSkeleton } from "@shared/ui/DialogSkeleton";
 import { ExerciseCatalogPanel } from "./ExerciseCatalogPanel";
+
+const ExerciseDetailDialog = dynamic(
+  () => import("./ExerciseDetailDialog").then((m) => m.ExerciseDetailDialog),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
+const ExercisePickerSheet = dynamic(
+  () => import("./ExercisePickerSheet").then((m) => m.ExercisePickerSheet),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
 import { StrengthDraftCard } from "./StrengthDraftCard";
 import { StrengthTemplateGrid } from "./StrengthTemplateGrid";
 import { StrengthTopControls } from "./StrengthTopControls";
@@ -42,6 +52,7 @@ import type {
 } from "../types";
 
 export function StrengthLoggerWorkspace() {
+  const { tap } = useHaptics();
   const router = useRouter();
   const searchParams = useSearchParams();
   const activityIdParam = searchParams.get("activityId");
@@ -61,7 +72,12 @@ export function StrengthLoggerWorkspace() {
   const [templates, setTemplates] = useState<readonly StrengthTemplateDTO[]>([]);
   const [watchMeta, setWatchMeta] = useState<{ durationS: number | null; avgHr: number | null } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerMounted, setPickerMounted] = useState(false);
   const [inspectId, setInspectId] = useState<number | null>(null);
+  const [detailMounted, setDetailMounted] = useState(false);
+
+  if (pickerOpen && !pickerMounted) setPickerMounted(true);
+  if (inspectId != null && !detailMounted) setDetailMounted(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -146,6 +162,7 @@ export function StrengthLoggerWorkspace() {
       clearStrengthDraft();
       setPendingRestore(null);
       await invalidateDataCards(mutate);
+      tap();
     } catch (caught) {
       setError(apiErrorMessage(caught, "保存力量训练失败"));
     } finally {
@@ -235,8 +252,12 @@ export function StrengthLoggerWorkspace() {
             </Card>
           </GridSpan>
         </PageGrid>
-        <ExercisePickerSheet open={pickerOpen} onOpenChange={setPickerOpen} onSelectExercise={addExercise} onInspectExercise={(id) => setInspectId(id)} />
-        <ExerciseDetailDialog exerciseId={inspectId} onClose={() => setInspectId(null)} onAddExercise={(detail) => addExercise(detail)} />
+        {pickerMounted ? (
+          <ExercisePickerSheet open={pickerOpen} onOpenChange={setPickerOpen} onSelectExercise={addExercise} onInspectExercise={(id) => setInspectId(id)} />
+        ) : null}
+        {detailMounted ? (
+          <ExerciseDetailDialog exerciseId={inspectId} onClose={() => setInspectId(null)} onAddExercise={(detail) => addExercise(detail)} />
+        ) : null}
       </div>
       <StrengthSaveDock exerciseCount={drafts.length} setsCount={totals.sets} volumeKg={totals.vol} disabled={saveDisabled} saving={saving} onSave={() => void handleSave()} />
     </Page>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CheckCircle2, SlidersHorizontal } from "lucide-react";
 import { useSWRConfig } from "swr";
-import { Card } from "@shared/ui/Card";
+import { HeroCard } from "@shared/ui/Card";
 import { Badge, type BadgeVariant } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { useToast } from "@shared/ui/Toast";
@@ -25,13 +25,20 @@ import { workoutTypeLabel } from "../lib/session-label";
 import { buildStructuredSteps } from "../lib/workout-steps";
 import type { BaselineCorridorItem } from "../lib/athlete-corridors";
 import { HeroCorridorGrid, HeroStatusSpotlight } from "./ReadinessHeroParts";
-import { TodayWorkoutExecuteDialog } from "./TodayWorkoutExecuteDialog";
+import dynamic from "next/dynamic";
+import { DialogSkeleton } from "@shared/ui/DialogSkeleton";
+
+// 打卡弹窗点开才需要：238 行组件 + 表单与请求依赖，不该进首屏 chunk。
+const TodayWorkoutExecuteDialog = dynamic(
+  () => import("./TodayWorkoutExecuteDialog").then((m) => m.TodayWorkoutExecuteDialog),
+  { ssr: false, loading: () => <DialogSkeleton /> },
+);
 
 const READINESS_BADGE: Record<string, BadgeVariant> = {
   high: "success", moderate: "info", recovery: "warning", rest: "error",
 };
 const STEP_TONE: Record<string, string> = {
-  "bg-z1": "bg-fill-recovery/55", "bg-z2": "bg-fill-recovery", "bg-z3": "bg-fill-strain",
+  "bg-z1": "bg-fill-recovery/55", "bg-z2": "bg-fill-recovery", "bg-z3": "bg-chart-load",
   "bg-z4": "bg-fill-warm/85", "bg-z5": "bg-fill-warm",
 };
 
@@ -92,6 +99,7 @@ export function ReadinessPrescriptionCard({
   onReloadHome, className,
 }: ReadinessPrescriptionCardProps) {
   const [executeOpen, setExecuteOpen] = useState(false);
+  const [executeMounted, setExecuteMounted] = useState(false);
   const [adjustBusy, setAdjustBusy] = useState(false);
   const { toast } = useToast();
   const { mutate } = useSWRConfig();
@@ -135,7 +143,7 @@ export function ReadinessPrescriptionCard({
   };
 
   return (
-    <Card as="section" padding="md" variant="action" data-testid="home-readiness-hero" className={cn("hero-focal-card h-full justify-between gap-2.5 sm:gap-3.5", className)}>
+    <HeroCard as="section" data-testid="home-readiness-hero" className={cn("h-full justify-between", className)}>
       <div className="space-y-2.5 sm:space-y-3">
         <HeroStatusSpotlight
           assessedScore={assessedScore}
@@ -158,7 +166,7 @@ export function ReadinessPrescriptionCard({
       <div data-testid="home-workout" className="space-y-2 border-t border-border-subtle pt-2.5 sm:space-y-2.5 sm:pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Badge dot variant={completedToday ? "success" : todayEvent ? "accent" : "neutral"}>
+            <Badge dot variant={completedToday ? "success" : todayEvent ? "current" : "neutral"}>
               {completedToday ? "今日已完成" : todayEvent ? "今日计划" : "今日建议"}
             </Badge>
             <span className="text-subheadline font-semibold text-text-primary sm:text-callout">
@@ -170,7 +178,9 @@ export function ReadinessPrescriptionCard({
           </span>
         </div>
         {pendingAdjustment ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-domain-warm/30 bg-tint-warm px-3 py-1.5 sm:py-2">
+          // 依据区：整块橙色底会让首屏杏色占到 12%，读起来像报错页。改为中性底 +
+          // 一条语义描边，保留「需要你决定」的信息而不与主角卡争视觉重量。
+          <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-domain-warm bg-surface-overlay/60 px-3 py-3">
             <div className="min-w-0 flex-1 space-y-0.5 text-caption1 text-text-primary">
               <div className="inline-flex items-center gap-1 font-semibold text-domain-warm">
                 <SlidersHorizontal className="size-3.5" aria-hidden="true" />
@@ -190,7 +200,7 @@ export function ReadinessPrescriptionCard({
         {structuredSteps.length > 0 ? (
           <div className="flex h-7 w-full items-end gap-0.5 rounded-lg bg-surface-subtle p-1" aria-hidden="true">
             {structuredSteps.map((step) => (
-              <div key={step.key} title={step.label} style={{ width: `${step.widthPct}%`, height: `${step.heightPct}%` }} className={cn("bar-grow rounded-xs", STEP_TONE[step.zoneClass] ?? "bg-fill-recovery")} />
+              <div key={step.key} title={step.label} style={{ width: `${step.widthPct}%`, height: `${step.heightPct}%` }} className={cn("bar-grow rounded-full", STEP_TONE[step.zoneClass] ?? "bg-fill-recovery")} />
             ))}
           </div>
         ) : null}
@@ -204,7 +214,16 @@ export function ReadinessPrescriptionCard({
               </Link>
             </Button>
           ) : (
-            <Button type="button" size="default" variant="default" data-testid="home-primary-cta" onClick={() => setExecuteOpen(true)}>
+            <Button
+              type="button"
+              size="default"
+              variant="default"
+              data-testid="home-primary-cta"
+              onClick={() => {
+                setExecuteMounted(true);
+                setExecuteOpen(true);
+              }}
+            >
               <CheckCircle2 className="size-4" aria-hidden="true" />
               <span>记录今日训练</span>
             </Button>
@@ -218,19 +237,22 @@ export function ReadinessPrescriptionCard({
         </div>
       </div>
 
-      <TodayWorkoutExecuteDialog
-        open={executeOpen}
-        onOpenChange={setExecuteOpen}
-        today={today}
-        workoutTitle={workoutTitle}
-        summaryText={summaryText}
-        reasonText={reasonText}
-        defaultDurationMin={durationMin}
-        defaultDistanceKm={todayEvent?.predicted_distance_m != null ? todayEvent.predicted_distance_m / 1000 : null}
-        eventId={todayEvent?.event_id ?? null}
-        steps={structuredSteps}
-        onLogged={onReloadHome}
-      />
-    </Card>
+      {/* 只在首次打开后挂载：避免首屏加载弹窗 chunk，同时保留关闭退场过渡。 */}
+      {executeMounted ? (
+        <TodayWorkoutExecuteDialog
+          open={executeOpen}
+          onOpenChange={setExecuteOpen}
+          today={today}
+          workoutTitle={workoutTitle}
+          summaryText={summaryText}
+          reasonText={reasonText}
+          defaultDurationMin={durationMin}
+          defaultDistanceKm={todayEvent?.predicted_distance_m != null ? todayEvent.predicted_distance_m / 1000 : null}
+          eventId={todayEvent?.event_id ?? null}
+          steps={structuredSteps}
+          onLogged={onReloadHome}
+        />
+      ) : null}
+    </HeroCard>
   );
 }

@@ -57,27 +57,31 @@ function StatusMetricsRow({
   return (
     <div
       aria-label="当前核心状态指标"
-      className="grid grid-cols-3 divide-x divide-primary/15 border-t border-primary/15 pt-2 sm:pt-2.5"
+      className="grid grid-cols-3 divide-x divide-border-subtle border-t border-border-subtle pt-2 sm:pt-2.5"
     >
       <div className="min-w-0 pr-2">
         <div className="text-caption1 text-text-muted">跑力 VDOT</div>
         <div className="mt-0.5 flex items-baseline gap-1.5">
-          <span className="num text-title2 font-bold tracking-tight text-accent-strong sm:text-metric-lg">
+          {/* 展示级数字：28px 在 103px 宽的格子里放得下 "47.5"，但必须不换行 */}
+          <span className="num whitespace-nowrap text-conclusion font-bold tracking-tight text-text-primary sm:text-metric-lg">
             {vdot != null ? vdot.toFixed(1) : NO_VALUE}
           </span>
-          {delta ? <span className={cn("num text-caption1", delta.tone)}>{delta.text}</span> : null}
+          {delta ? <span className={cn("num whitespace-nowrap text-caption1", delta.tone)}>{delta.text}</span> : null}
         </div>
       </div>
 
       <div className="min-w-0 px-2 sm:px-3">
         <div className="flex items-baseline justify-between gap-1 text-caption1 text-text-muted">
-          <span>阈值配速</span>
+          <span>
+            阈值配速
+            {thresholdPaceS != null ? <span className="num ml-0.5 sm:hidden">/km</span> : null}
+          </span>
           {lthr != null ? <span className="num hidden sm:inline">LTHR {Math.round(lthr)}</span> : null}
         </div>
-        <div className="num mt-0.5 text-title2 font-bold tracking-tight text-text-primary sm:text-metric-lg">
+        <div className="num mt-0.5 whitespace-nowrap text-conclusion font-bold tracking-tight text-text-primary sm:text-metric-lg">
           {paceValue}
           {thresholdPaceS != null ? (
-            <span className="ml-0.5 text-caption1 font-normal text-text-muted">/km</span>
+            <span className="ml-0.5 hidden text-caption1 font-normal text-text-muted sm:inline">/km</span>
           ) : null}
         </div>
       </div>
@@ -89,7 +93,7 @@ function StatusMetricsRow({
             <span className="num hidden sm:inline">{vo2maxObservedOn.slice(5)}</span>
           ) : null}
         </div>
-        <div className="num mt-0.5 text-title2 font-bold tracking-tight text-text-primary sm:text-metric-lg">
+        <div className="num mt-0.5 whitespace-nowrap text-conclusion font-bold tracking-tight text-text-primary sm:text-metric-lg">
           {vo2max != null ? vo2max.toFixed(1) : NO_VALUE}
         </div>
       </div>
@@ -118,13 +122,13 @@ export function HeroStatusSpotlight({
     <section
       data-testid="home-recovery"
       aria-label="今日就绪度"
-      className="space-y-2.5 rounded-xl bg-tint-strain/65 p-3 sm:space-y-3 sm:p-4"
+      className="space-y-2.5 bg-surface-subtle/90 p-3 sm:space-y-3"
     >
       <div className="flex items-center gap-3 sm:gap-4">
         <ReadinessArcGauge
           score={assessedScore}
           level={assessedScore != null ? level : null}
-          size={104}
+          size={112}
         />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -177,8 +181,10 @@ export function HeroCorridorGrid({ corridors }: { readonly corridors: readonly B
             aria-label={summary}
             title={summary}
             className={cn(
-              "space-y-2 rounded-xl p-2.5 sm:p-3",
-              isWarn ? "border border-domain-warm/30 bg-tint-warm" : "bg-surface-subtle/90",
+              "space-y-2 p-3",
+              // 依据区：短板格保留语义描边与图标色，但不再整块铺橙——首屏杏色
+              // 实测 12%，读起来像报错页。
+              isWarn ? "border-l-2 border-domain-warm bg-surface-subtle/90" : "bg-surface-subtle/90",
             )}
           >
             <div className="flex items-center gap-2" aria-hidden="true">
@@ -205,8 +211,12 @@ export function HeroCorridorGrid({ corridors }: { readonly corridors: readonly B
                 <span
                   style={{ left: `${c.markerPct}%` }}
                   className={cn(
-                    "absolute -top-0.5 size-3 -translate-x-1/2 rounded-full ring-2 ring-surface-card",
-                    isWarn ? "bg-fill-warm" : "bg-fill-recovery",
+                    // A read-only marker, not a thumb: a vertical tick crossing the
+                    // track, exactly like `LinearGauge`. A round knob with a white
+                    // ring is what a slider looks like, and this 2×2 grid is
+                    // `role="img"` — an affordance a reader would try to drag.
+                    "absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
+                    isWarn ? "bg-fill-warm" : "bg-text-primary",
                   )}
                 />
               ) : null}

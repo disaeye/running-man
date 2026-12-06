@@ -12,13 +12,14 @@ import { useToast } from "@shared/ui/Toast";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 import { strengthLogUrl } from "@shared/config/training-nav";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
+import { useHaptics } from "@shared/lib/use-haptics";
 import { cn } from "@shared/lib/utils";
 import type { StructuredStepBar } from "../lib/workout-steps";
 
 const STEP_TONE: Record<string, string> = {
   "bg-z1": "bg-fill-recovery/55",
   "bg-z2": "bg-fill-recovery",
-  "bg-z3": "bg-fill-strain",
+  "bg-z3": "bg-chart-load",
   "bg-z4": "bg-fill-warm/85",
   "bg-z5": "bg-fill-warm",
 };
@@ -54,6 +55,7 @@ export function TodayWorkoutExecuteDialog({
   steps,
   onLogged,
 }: TodayWorkoutExecuteDialogProps) {
+  const { tap } = useHaptics();
   const { mutate } = useSWRConfig();
   const { toast } = useToast();
   const submitBtnRef = useRef<HTMLButtonElement>(null);
@@ -104,6 +106,7 @@ export function TodayWorkoutExecuteDialog({
       });
       await invalidateDataCards(mutate);
       if (onLogged) await onLogged();
+      tap();
       toast("今日训练打卡成功", "success");
       onOpenChange(false);
     } catch (caught) {
@@ -125,7 +128,7 @@ export function TodayWorkoutExecuteDialog({
       >
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="accent" dot>今日快速打卡</Badge>
+            <Badge variant="current" dot>今日快速打卡</Badge>
             <span className="num text-caption1 text-text-muted">{today}</span>
           </div>
           <DialogTitle className="mt-1 text-title2">{workoutTitle}</DialogTitle>
@@ -146,7 +149,7 @@ export function TodayWorkoutExecuteDialog({
                   key={step.key}
                   title={step.label}
                   style={{ width: `${step.widthPct}%`, height: `${step.heightPct}%` }}
-                  className={cn("rounded-xs", STEP_TONE[step.zoneClass] ?? "bg-fill-recovery")}
+                  className={cn("rounded-full", STEP_TONE[step.zoneClass] ?? "bg-fill-recovery")}
                 />
               ))}
             </div>
@@ -188,7 +191,7 @@ export function TodayWorkoutExecuteDialog({
                   onClick={() => setRpe(v)}
                   aria-pressed={rpe === v}
                   className={cn(
-                    "focus-ring num min-h-11 min-w-10 rounded-md text-caption1 font-medium transition-colors lg:min-h-9",
+                    "focus-ring num min-h-11 min-w-10 rounded-lg text-caption1 font-medium transition-colors lg:min-h-9",
                     rpe === v
                       ? "bg-surface-raised font-semibold text-accent-strong shadow-[var(--shadow-card)]"
                       : "text-text-secondary hover:text-text-primary",

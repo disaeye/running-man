@@ -19,7 +19,7 @@ export function StrengthTemplateGrid({
               key={tpl.template_key}
               type="button"
               onClick={() => onSelect(tpl)}
-              className="focus-ring tactile flex flex-col items-start gap-2.5 rounded-2xl border border-border-subtle/45 bg-surface-card p-4 text-left shadow-[var(--shadow-card)] transition-all hover:border-primary/30 hover:bg-surface-raised hover:shadow-[var(--shadow-panel)] dark:border-border-subtle"
+              className="focus-ring tactile flex flex-col items-start gap-2.5 rounded-lg border border-border-subtle/80 bg-surface-card p-4 text-left shadow-[var(--shadow-card)] transition-all hover:border-primary/30 hover:bg-surface-raised hover:shadow-[var(--shadow-panel)] dark:border-border-subtle"
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="min-w-0 font-semibold text-text-primary">{tpl.title}</span>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Circle, Flag, Pencil, Plus } from "lucide-react";
 import { Button } from "@shared/ui/button";
+import { EmptyState } from "@shared/ui/EmptyState";
 import { formatDate } from "@shared/lib/format";
 import type { Milestone } from "@shared/types/goals";
 import type { MilestoneDraft } from "@features/goals/hooks/useGoals";
@@ -64,19 +65,22 @@ export function MilestoneList({
   return (
     <div className="flex h-full flex-col">
       {ordered.length === 0 && !creating ? (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border-default bg-surface-overlay/45 px-4 py-6 text-center">
-          <Flag className="mb-2 size-5 text-domain-warm" aria-hidden="true" />
-          <p className="text-subheadline font-medium text-text-primary">还没有里程碑</p>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={saving}
-            className="mt-3"
-            onClick={() => { setCreating(true); setEditingId(null); setError(null); }}
-          >
-            <Plus aria-hidden="true" className="size-4" />添加
-          </Button>
-        </div>
+        <EmptyState
+          className="flex-1"
+          icon={<Flag className="text-domain-warm" aria-hidden="true" />}
+          title="还没有里程碑"
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={saving}
+              className="rounded-full"
+              onClick={() => { setCreating(true); setEditingId(null); setError(null); }}
+            >
+              <Plus aria-hidden="true" className="size-4" />添加
+            </Button>
+          }
+        />
       ) : (
         <div className="mb-3 flex items-center justify-end">
           <Button variant="ghost" size="sm" disabled={saving} onClick={() => { setCreating(true); setEditingId(null); setError(null); }}>

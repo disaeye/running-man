@@ -19,7 +19,7 @@ export function LastSyncDetailBlock({
   const durationMs = detail.duration_ms;
   if (durationMs == null && !counts) return null;
   return (
-    <div className="mt-2 rounded-md bg-surface-overlay px-3 py-2 text-caption1 text-text-secondary">
+    <div className="mt-2 rounded-lg bg-surface-overlay px-3 py-2 text-caption1 text-text-secondary">
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <span>新增/更新 {counts?.activities_upserted ?? 0} 条</span>
         <span>去重 {counts?.activities_deduped ?? 0} 条</span>
@@ -50,7 +50,7 @@ export function SyncProgressBanner({ active, job }: { active: boolean; job?: Syn
     job && job.windowsTotal > 0 ? ` · 窗口 ${job.windowsDone}/${job.windowsTotal}` : "";
   const countText = job ? ` · 已新增 ${job.activitiesUpserted} / 流 ${job.streamsInserted}` : "";
   return (
-    <div className="mt-2 rounded-md border border-accent/30 bg-accent/10 px-3 py-2 text-caption1 text-accent-strong">
+    <div className="mt-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-caption1 text-accent-strong">
       {phase
         ? `同步进行中：${phase}${windowText}${countText}`
         : "正在从 Intervals.icu 拉取活动与健康数据… 请稍候，完成后会自动刷新。"}
@@ -66,7 +66,7 @@ export function SyncErrorLine({ message }: { message: string | null | undefined 
 export function SyncResultBlock({ result }: { result: SyncResult | null }) {
   if (!result) return null;
   return (
-    <div className="mt-2 animate-in fade-in rounded-md bg-success/10 px-3 py-2 text-caption1 text-success">
+    <div className="mt-2 animate-in fade-in rounded-lg bg-success/10 px-3 py-2 text-caption1 text-success">
       同步结果：新增/更新 {result.upserted} 条，去重 {result.deduplicated} 条，共处理{" "}
       {result.total_processed} 条
     </div>

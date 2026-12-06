@@ -146,7 +146,7 @@ export function ZoneEditor({
             barPct: Math.min(100, z.zone * 20),
           };
           const barClass = zoneBgClass(z.zone);
-          const inputCls = `focus-ring min-h-10 w-full rounded-md border bg-surface-sunken px-2.5 text-right font-mono text-caption1 tabular-nums text-text-primary ${error ? "border-error" : "border-border-subtle"}`;
+          const inputCls = `focus-ring min-h-10 w-full rounded-lg border bg-surface-sunken px-2.5 text-right font-mono text-caption1 tabular-nums text-text-primary ${error ? "border-error" : "border-border-subtle"}`;
 
           return (
             <li

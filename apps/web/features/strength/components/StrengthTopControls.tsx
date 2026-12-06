@@ -49,7 +49,7 @@ export function StrengthTopControls({
   return (
     <>
       {pendingRestore && exerciseCount === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-tint-strain px-4 py-3 text-caption1">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-subtle px-4 py-3 text-caption1">
           <span className="font-medium text-text-primary">
             检测到未保存的力量训练草稿（{pendingRestore.drafts.length} 个动作）
           </span>
@@ -83,7 +83,7 @@ export function StrengthTopControls({
                   onClick={() => onRpeChange(opt.value)}
                   aria-pressed={rpe === opt.value}
                   title={`RPE ${opt.value} ${opt.label}`}
-                    className={`focus-ring num flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-md px-1.5 text-caption1 transition-colors lg:min-h-10 lg:min-w-10 ${
+                    className={`focus-ring num flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-lg px-1.5 text-caption1 transition-colors lg:min-h-10 lg:min-w-10 ${
                     rpe === opt.value
                       ? "bg-surface-raised font-semibold text-accent-strong shadow-[var(--shadow-card)]"
                       : "text-text-secondary hover:bg-surface-active hover:text-text-primary"
@@ -97,16 +97,18 @@ export function StrengthTopControls({
           </div>
         </div>
 
-        <div className="num flex flex-wrap items-center justify-between gap-2 text-caption1 text-text-secondary">
-          <div className="flex flex-wrap items-center gap-3">
-            <span>{exerciseCount} 个动作</span>
-            <span>·</span>
-            <span>{totals.sets} 组完成</span>
-            <span>·</span>
-            <span>总容量 {totals.vol} kg</span>
+        {/* 这一页的结论是总容量：给它 display 级字号，动作数与组数作为依据。 */}
+        <div className="num flex flex-wrap items-end justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-conclusion font-bold tracking-tight text-text-primary">
+              {totals.vol}
+              <span className="ml-1 text-caption1 font-normal text-text-muted">kg 总容量</span>
+            </span>
+            <span className="text-caption1 text-text-secondary">{exerciseCount} 个动作</span>
+            <span className="text-caption1 text-text-secondary">{totals.sets} 组完成</span>
           </div>
           {watchMeta ? (
-            <Badge variant="accent">
+            <Badge variant="neutral">
               手表记录{watchMeta.durationS ? ` · ${Math.round(watchMeta.durationS / 60)} 分钟` : ""}
               {watchMeta.avgHr ? ` · ${watchMeta.avgHr} bpm` : ""}
             </Badge>

@@ -1,5 +1,6 @@
 import type { Exercise } from "@features/strength/hooks/useExercises";
 import { PageCard } from "@shared/ui/Card";
+import { EmptyState } from "@shared/ui/EmptyState";
 
 export interface DraftSet {
   id: string;
@@ -33,7 +34,7 @@ interface PickerProps {
 }
 
 export function DraftExerciseList({ drafts, onAddSet, onRemoveExercise, onRemoveSet, onUpdateSet }: DraftListProps) {
-  if (drafts.length === 0) return <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">点击下方按钮添加训练动作</div>;
+  if (drafts.length === 0) return <EmptyState variant="inline" title="点击下方按钮添加训练动作" />;
   return <div className="space-y-3">{drafts.map((draft) => <PageCard key={draft.id} title={draft.exercise.name_cn} action={<button type="button" onClick={() => onRemoveExercise(draft.id)} className="text-xs text-muted-foreground">移除</button>}>
     <div className="space-y-2">{draft.sets.map((set, setIndex) => <div key={set.id} className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2"><span className="num w-6 text-sm text-muted-foreground">{setIndex + 1}</span><SetInput label="重量" value={set.weight_kg} placeholder="kg" onChange={(value) => onUpdateSet(draft.id, set.id, "weight_kg", value)} /><SetInput label="次数" value={set.reps} placeholder="次" onChange={(value) => onUpdateSet(draft.id, set.id, "reps", value)} /><SetInput label="RPE" value={set.rpe} placeholder="RPE" onChange={(value) => onUpdateSet(draft.id, set.id, "rpe", value)} /><input type="checkbox" checked={set.completed} onChange={(event) => onUpdateSet(draft.id, set.id, "completed", event.target.checked)} aria-label={`第 ${setIndex + 1} 组已完成`} className="size-4 accent-primary" /><button type="button" onClick={() => onRemoveSet(draft.id, set.id)} className="text-xs text-muted-foreground" aria-label="删除这组">×</button></div>)}</div>
     <div className="mt-3 flex justify-between text-xs"><button type="button" onClick={() => onAddSet(draft.id)} className="text-accent-strong">+ 添加组</button><span className="text-muted-foreground">{`${draft.sets.length} 组`}</span></div>
@@ -41,7 +42,7 @@ export function DraftExerciseList({ drafts, onAddSet, onRemoveExercise, onRemove
 }
 
 function SetInput({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (value: string) => void }) {
-  return <input type="number" inputMode="decimal" min="0" step="0.5" value={value} placeholder={placeholder} aria-label={label} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 text-right text-sm num outline-none focus:border-primary" />;
+  return <input type="number" inputMode="decimal" min="0" step="0.5" value={value} placeholder={placeholder} aria-label={label} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 rounded-lg border bg-background px-2 py-1.5 text-right text-sm num outline-none focus:border-primary" />;
 }
 
 export function ExercisePickerOverlay({ exercises, loading, query, onQueryChange, onSelect, onClose }: PickerProps) {

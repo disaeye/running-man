@@ -192,7 +192,7 @@ function UploadHistoryRow({ record }: { record: UploadRecord }) {
   };
 
   return (
-    <li className="flex items-center justify-between rounded-md bg-surface-base px-3 py-2">
+    <li className="flex items-center justify-between rounded-lg bg-surface-base px-3 py-2">
       <div className="flex flex-col">
         <span className="text-caption1 text-text-primary truncate max-w-48">{record.filename}</span>
         <span className="text-caption1 text-text-muted">

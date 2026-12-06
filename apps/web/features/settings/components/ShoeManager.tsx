@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatDistance } from "@shared/lib/format";
 import useSWR, { useSWRConfig } from "swr";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { DisclosureCard } from "@shared/ui/DisclosureCard";
@@ -163,7 +164,7 @@ export function ShoeManager({ defaultOpen = false }: { readonly defaultOpen?: bo
                   <p className="text-caption1 text-text-muted">{[shoe.brand, shoe.model].filter(Boolean).join(" · ")}</p>
                 ) : null}
                 <p className="font-mono tabular-nums text-caption1 text-text-secondary">
-                  {(shoe.mileage_m / 1000).toFixed(1)} / {RETIREMENT_KM} km · {shoe.total_activities} 次 · 最近 {lastUsedLabel(shoe.last_used_at)}
+                  {formatDistance(shoe.mileage_m)} / {RETIREMENT_KM} km · {shoe.total_activities} 次 · 最近 {lastUsedLabel(shoe.last_used_at)}
                 </p>
                 {shoe.purchase_date || shoe.notes ? (
                   <p className="text-caption1 text-text-muted">

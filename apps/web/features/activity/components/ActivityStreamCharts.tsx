@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { StreamMap } from "@shared/types/activity";
 import { formatPaceFromSeconds } from "@shared/lib/format";
+import { CHART_SUBJECT_TOKEN } from "@shared/lib/chart-subject";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { StreamMiniChart } from "@features/activity/components/StreamMiniChart";
 import { altitudeSeries, formatElapsed, heartRateSeries, paceSeries, sharedDomain } from "@features/activity/lib/stream-series";
@@ -45,10 +46,10 @@ export function ActivityStreamCharts({
       {domain ? (
         <>
           <div className="space-y-3" data-testid="stream-charts">
-            <StreamMiniChart title="配速" unit="/km" points={pace} domain={domain} color="var(--color-ctl)" invertY formatValue={(value) => formatPaceFromSeconds(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-pace" />
-            <StreamMiniChart title="心率" unit="bpm" points={hr} domain={domain} color="var(--color-hr-rest)" formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-hr" />
+            <StreamMiniChart title="配速" unit="/km" points={pace} domain={domain} color={CHART_SUBJECT_TOKEN.pace} invertY formatValue={(value) => formatPaceFromSeconds(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-pace" />
+            <StreamMiniChart title="心率" unit="bpm" points={hr} domain={domain} color={CHART_SUBJECT_TOKEN.heartRate} formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-hr" />
             {altitude.length > 1 ? (
-              <StreamMiniChart title="海拔" unit="m" points={altitude} domain={domain} color="var(--color-weight)" formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-altitude" />
+              <StreamMiniChart title="海拔" unit="m" points={altitude} domain={domain} color={CHART_SUBJECT_TOKEN.altitude} formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-altitude" />
             ) : null}
           </div>
           <TimeAxis domain={domain} hoverTimeSec={hoverTimeSec} />
@@ -80,7 +81,7 @@ function TimeAxis({ domain, hoverTimeSec }: { domain: { start: number; end: numb
       <div className="relative flex justify-between text-caption1 text-muted-foreground">
         {ticks.map((tick) => <span key={tick.key} className="num">{formatElapsed(tick.seconds)}</span>)}
         {hoverRatio != null ? (
-          <span className="num pointer-events-none absolute top-0 -translate-x-1/2 rounded-md bg-primary px-1.5 py-0.5 text-caption1 text-on-primary shadow-sm" style={{ left: `${Math.min(0.96, Math.max(0.04, hoverRatio)) * 100}%` }}>
+          <span className="num pointer-events-none absolute top-0 -translate-x-1/2 rounded-full bg-primary px-1.5 py-0.5 text-caption1 text-on-primary shadow-sm" style={{ left: `${Math.min(0.96, Math.max(0.04, hoverRatio)) * 100}%` }}>
             {formatElapsed(elapsed ?? 0)}
           </span>
         ) : null}

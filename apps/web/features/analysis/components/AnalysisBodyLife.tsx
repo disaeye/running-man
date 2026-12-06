@@ -1,22 +1,44 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Card, PageCard } from "@shared/ui/Card";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { Button } from "@shared/ui/button";
 import { Badge } from "@shared/ui/Badge";
+import { Skeleton } from "@shared/ui/Skeleton";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { TelemetryChart } from "@shared/ui/TelemetryChart";
 import { useWellness } from "@features/health/hooks/useWellness";
 import { SleepAnalysis } from "@features/health/components/SleepAnalysis";
-import { BloodPressureChart } from "@features/health/components/BloodPressureChart";
-import { NutritionChart } from "@features/health/components/NutritionChart";
-import { SubjectiveRatingsChart, hasSubjectiveData } from "@features/health/components/SubjectiveRatingsChart";
-import { MenstrualPhaseStrip } from "@features/health/components/MenstrualPhaseStrip";
-import { WellnessMetricChart } from "@features/health/components/WellnessMetricChart";
-
+import { hasSubjectiveData } from "@features/health/components/SubjectiveRatingsChart";
 import { InlineSparkline } from "./InlineSparkline";
+
+const ChartBoxSkeleton = () => (
+  <Skeleton variant="rectangular" height={220} className="w-full" />
+);
+
+const SubjectiveRatingsChart = dynamic(
+  () => import("@features/health/components/SubjectiveRatingsChart").then((m) => m.SubjectiveRatingsChart),
+  { ssr: false, loading: ChartBoxSkeleton },
+);
+const WellnessMetricChart = dynamic(
+  () => import("@features/health/components/WellnessMetricChart").then((m) => m.WellnessMetricChart),
+  { ssr: false, loading: ChartBoxSkeleton },
+);
+const BloodPressureChart = dynamic(
+  () => import("@features/health/components/BloodPressureChart").then((m) => m.BloodPressureChart),
+  { ssr: false, loading: ChartBoxSkeleton },
+);
+const NutritionChart = dynamic(
+  () => import("@features/health/components/NutritionChart").then((m) => m.NutritionChart),
+  { ssr: false, loading: ChartBoxSkeleton },
+);
+const MenstrualPhaseStrip = dynamic(
+  () => import("@features/health/components/MenstrualPhaseStrip").then((m) => m.MenstrualPhaseStrip),
+  { ssr: false, loading: () => <Skeleton variant="rectangular" height={64} className="w-full" /> },
+);
 
 export function AnalysisBodyLife({ from, to }: { from: string; to: string }) {
   const wellness = useWellness(from, to);
@@ -85,7 +107,7 @@ export function AnalysisBodyLife({ from, to }: { from: string; to: string }) {
             <div key={tile.key} className="flex flex-col justify-between lg:px-5 lg:first:pl-0 lg:last:pr-0">
               <div className="text-caption1 text-text-muted">{tile.label}</div>
               <div className="mt-1 flex items-baseline gap-1">
-                <span className="num text-title1 font-bold tracking-tight text-text-primary sm:text-metric-lg">
+                <span className="num text-conclusion font-bold tracking-tight text-text-primary sm:text-metric-lg">
                   {tile.value}
                 </span>
                 {tile.unit ? <span className="text-caption1 text-text-muted">{tile.unit}</span> : null}
@@ -101,13 +123,14 @@ export function AnalysisBodyLife({ from, to }: { from: string; to: string }) {
         <GridSpan span={6}>
           <PageCard title="体重趋势" action={<Badge dot variant="sleep">健康日志</Badge>} className="h-full">
             <TelemetryChart
-              height={230}
+              height="standard"
+              title="体重趋势"
               yScale
               labels={weight.map((point) => point.day.slice(5))}
               lines={[
                 {
                   data: weight.map((point) => point.weight ?? null),
-                  colorKey: "weight",
+                  colorKey: "chartAltitude",
                   area: true,
                   label: "体重",
                   format: (v) => `${v.toFixed(1)} kg`,

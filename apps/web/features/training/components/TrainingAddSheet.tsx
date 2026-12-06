@@ -4,10 +4,27 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Dumbbell } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shared/ui/sheet";
-import { ImportPanel } from "@features/data/components/ImportPanel";
-import { ManualActivityForm } from "@features/activity/components/ManualActivityForm";
-import { WorkoutBuilderV2 } from "@features/calendar/components/WorkoutBuilderV2";
+import { Skeleton } from "@shared/ui/Skeleton";
+import dynamic from "next/dynamic";
 import { strengthLogUrl } from "@shared/config/training-nav";
+
+const SheetBodySkeleton = () => (
+  <Skeleton variant="rectangular" height={160} className="w-full" />
+);
+
+// 表单与导入组件只在进入对应子菜单时加载。
+const ImportPanel = dynamic(
+  () => import("@features/data/components/ImportPanel").then((m) => m.ImportPanel),
+  { ssr: false, loading: SheetBodySkeleton },
+);
+const ManualActivityForm = dynamic(
+  () => import("@features/activity/components/ManualActivityForm").then((m) => m.ManualActivityForm),
+  { ssr: false, loading: SheetBodySkeleton },
+);
+const WorkoutBuilderV2 = dynamic(
+  () => import("@features/calendar/components/WorkoutBuilderV2").then((m) => m.WorkoutBuilderV2),
+  { ssr: false, loading: SheetBodySkeleton },
+);
 
 type Action = "plan" | "manual" | "import";
 
@@ -59,9 +76,9 @@ export function TrainingAddSheet({
       <SheetContent
         side="bottom"
         onCloseAutoFocus={onCloseAutoFocus}
-        className="rounded-t-3xl sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:-translate-x-1/2"
+        className="rounded-t-2xl sm:inset-x-auto sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:-translate-x-1/2"
       >
-        <SheetHeader className="sticky top-0 z-10 border-b border-border-subtle/60 bg-surface-card">
+        <SheetHeader className="sticky top-0 z-10 border-b border-border-subtle/80 bg-surface-card">
           <div className="flex items-center gap-2 pr-10">
             {action !== null ? (
               <button

@@ -11,11 +11,12 @@ export function WeeklyDistanceCard({ from, to }: { readonly from: string; readon
   return (
     <PageCard title="周跑量对比" className="h-full">
       <TelemetryChart
-        height={220}
+        height="standard"
+        title="周跑量"
         labels={weekly.weeks.map((week) => week.week.slice(5))}
         bars={{
           label: "周跑量",
-          colorKey: "accent",
+          colorKey: "series1",
           data: weekly.weeks.map((week) => week.actual_distance_m / 1000),
           format: (value) => `${value.toFixed(1)} km`,
         }}

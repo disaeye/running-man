@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formatDistance } from "@shared/lib/format";
 import {
   Select,
   SelectContent,
@@ -48,7 +49,7 @@ export function PlanGoalPicker({
       )}
       {selected?.race_distance_m && (
         <span className="text-caption1 text-text-muted">
-          比赛距离 {(selected.race_distance_m / 1000).toFixed(2)} 公里
+          比赛距离 {formatDistance(selected.race_distance_m)}
           {selected.race_target_time_s
             ? ` · 目标完赛用时 ${Math.floor(selected.race_target_time_s / 3600)}:${String(Math.floor(selected.race_target_time_s / 60) % 60).padStart(2, "0")}`
             : ""}

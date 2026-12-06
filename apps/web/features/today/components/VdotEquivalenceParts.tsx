@@ -41,7 +41,7 @@ function PbCell({ row }: { readonly row: DistanceEquivalenceRow }) {
       <Link
         href={activityDetailUrl(row.pbActivityId, "/")}
         aria-label={`${row.label} PB ${row.pbFormatted}，查看活动`}
-        className="focus-ring num inline-flex min-h-11 min-w-11 flex-wrap items-center justify-end gap-x-1 rounded-md px-1 text-caption1 font-medium text-accent-strong hover:underline lg:min-h-10"
+        className="focus-ring num inline-flex min-h-11 min-w-11 flex-wrap items-center justify-end gap-x-1 rounded-lg px-1 text-caption1 font-medium text-accent-strong hover:underline lg:min-h-10"
       >
         {content}
         <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
@@ -66,9 +66,9 @@ export function DistancePaceRuler({ rows }: { readonly rows: readonly DistanceEq
   const max = Math.max(...paces);
   const pos = (pace: number) => max > min ? 4 + 92 * (pace - min) / (max - min) : 50;
   return (
-    <figure aria-label="四距离配速对比标尺" className="space-y-1 rounded-xl bg-surface-subtle px-3 py-2.5">
+    <figure aria-label="四距离配速对比标尺" className="space-y-1 bg-surface-subtle px-3 py-3">
       <figcaption className="flex flex-wrap items-center gap-x-3 text-caption1 text-text-secondary">
-        <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-fill-strain" aria-hidden="true" />等效</span>
+        <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-chart-pace" aria-hidden="true" />等效</span>
         <span className="flex items-center gap-1.5"><i className="size-2 rotate-45 bg-fill-recovery" aria-hidden="true" />PB</span>
         <span className="ml-auto">快 → 慢 · /km</span>
       </figcaption>
@@ -86,7 +86,7 @@ export function DistancePaceRuler({ rows }: { readonly rows: readonly DistanceEq
             <div className="flex justify-end text-right"><PbCell row={row} /></div>
             <div className="relative col-span-2 col-start-2 h-4">
               <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-border-subtle" />
-              {row.equivalentPaceS != null ? <span aria-hidden="true" className="absolute top-0 size-2 -translate-x-1/2 rounded-full bg-fill-strain" style={{ left: `${pos(row.equivalentPaceS)}%` }} /> : null}
+              {row.equivalentPaceS != null ? <span aria-hidden="true" className="absolute top-0 size-2 -translate-x-1/2 rounded-full bg-chart-pace" style={{ left: `${pos(row.equivalentPaceS)}%` }} /> : null}
               {row.pbPace != null ? (
                 <>
                   <span aria-hidden="true" className="absolute bottom-0 size-2 -translate-x-1/2 rotate-45 bg-fill-recovery" style={{ left: `${pos(row.pbPace)}%` }} />
