@@ -28,6 +28,20 @@ export const OKABE_ITO: readonly string[] = [
 ];
 
 export interface ChartColors {
+  /** Data series, assigned in order. A chart must not borrow a status token. */
+  series1: string;
+  series2: string;
+  series3: string;
+  series4: string;
+  series5: string;
+  series6: string;
+  /** One fixed colour per single-metric subject. */
+  chartPace: string;
+  chartHeartRate: string;
+  chartAltitude: string;
+  chartLoad: string;
+  chartPower: string;
+  chartCadence: string;
   ctl: string;
   atl: string;
   tsb: string;
@@ -197,6 +211,18 @@ function readVar(name: string): string {
 /** Read all chart-relevant CSS variables. Call inside useEffect. */
 export function getChartColors(): ChartColors {
   return {
+    series1: readVar("--color-series-1"),
+    series2: readVar("--color-series-2"),
+    series3: readVar("--color-series-3"),
+    series4: readVar("--color-series-4"),
+    series5: readVar("--color-series-5"),
+    series6: readVar("--color-series-6"),
+    chartPace: readVar("--color-chart-pace"),
+    chartHeartRate: readVar("--color-chart-heart-rate"),
+    chartAltitude: readVar("--color-chart-altitude"),
+    chartLoad: readVar("--color-chart-load"),
+    chartPower: readVar("--color-chart-power"),
+    chartCadence: readVar("--color-chart-cadence"),
     ctl: readVar("--color-ctl"),
     atl: readVar("--color-atl"),
     tsb: readVar("--color-tsb"),

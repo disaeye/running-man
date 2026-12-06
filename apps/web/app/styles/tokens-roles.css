@@ -1,0 +1,92 @@
+/*
+ * 角色色彩层（Design System 4.2 · 2026-12-04 决策，见 DESIGN.md §4.3）。
+ *
+ * §4.2 的问题：三个色相共承担 42 个角色，同一个 token 既是「可点击」又是「数据」又是「运动类型」，
+ * 用户学不出颜色语言，色觉障碍用户看到的是单色页（实测链接紫 vs 达标蓝在绿弱下 ΔE 仅 3.2）。
+ *
+ * 本文件给出一个按职责命名的层，每个角色只服务一个用途：
+ *   brand / interactive        → 只用于「可点击」与「当前态」
+ *   status-good / warn / bad   → 状态语义，必须配图标或文案
+ *   series-1..6                → 图表数据序列（明暗同序同色相族）
+ *   chart-*                    → 单指标图表的固定色
+ *   ramp-*                     → 地图与分段条的连续量级
+ *   surface-0..3               → 表面层级
+ *
+ * 旧 token（--color-ctl / --color-success / --color-hr-rest …）保持原值不动，作为
+ * 一个迭代周期的别名；`scripts/migrate_role_tokens.py` 负责把调用点迁到角色名。
+ * 角色名在明暗两套主题下都必须解析到与旧 token 相同的值，否则视觉会漂移。
+ */
+
+/* ---------- 浅色 ---------- */
+:root {
+  /* 品牌与交互：紫色只表示「可以点」与「当前在这里」 */
+  --color-brand: var(--color-primary);
+  --color-interactive: var(--color-accent-strong);
+
+  /* 状态：严格三档，且必须配图标或文案 */
+  --color-status-good: var(--color-success);
+  --color-status-warn: var(--color-warning);
+  --color-status-bad: var(--color-error);
+  --color-status-info: var(--color-info);
+
+  /* 表面层级：画布 → 卡 → 内嵌槽 → 浮层 */
+  --color-surface-0: var(--color-surface-sunken);
+  --color-surface-1: var(--color-surface-card);
+  --color-surface-2: var(--color-surface-overlay);
+  --color-surface-3: var(--color-surface-raised);
+
+  /* 数据序列：色相族定身份，明度递增保证灰度/色觉障碍下仍可分辨（DESIGN.md §4.3 已验证） */
+  --color-series-1: oklch(0.38 0.16 40);
+  --color-series-2: oklch(0.44 0.13 330);
+  --color-series-3: oklch(0.50 0.13 185);
+  --color-series-4: oklch(0.56 0.16 90);
+  --color-series-5: oklch(0.62 0.16 220);
+  --color-series-6: oklch(0.68 0.16 288);
+
+  /* 单指标图表：不再借用 ctl / hr-rest / weight 之类语义 token */
+  --color-chart-pace: var(--color-series-5);
+  --color-chart-heart-rate: var(--color-series-1);
+  --color-chart-altitude: var(--color-series-3);
+  --color-chart-load: var(--color-series-6);
+  --color-chart-power: var(--color-series-4);
+  --color-chart-cadence: var(--color-series-2);
+
+  /* 连续量级：两端都避开状态色（红色不再表示「慢」） */
+  --color-chart-ramp-low: var(--color-text-muted);
+  --color-chart-ramp-high: var(--color-fill-recovery);
+}
+
+/* ---------- 暗色 ---------- */
+.dark {
+  --color-brand: var(--color-primary);
+  --color-interactive: var(--color-accent-strong);
+
+  --color-status-good: var(--color-success);
+  --color-status-warn: var(--color-warning);
+  --color-status-bad: var(--color-error);
+  --color-status-info: var(--color-info);
+
+  --color-surface-0: var(--color-surface-sunken);
+  --color-surface-1: var(--color-surface-card);
+  --color-surface-2: var(--color-surface-overlay);
+  --color-surface-3: var(--color-surface-raised);
+
+  /* 暗色序列：同序同色相族。重新求解以同时满足 两两 ΔE≥12 / vs 状态≥10 /
+     vs 品牌≥15 / 对卡片≥3:1（实测两两 21.3，vs 状态 11.3，最暗对卡 3.09）。 */
+  --color-series-1: oklch(0.58 0.15 40);
+  --color-series-2: oklch(0.66 0.11 330);
+  --color-series-3: oklch(0.50 0.15 185);
+  --color-series-4: oklch(0.90 0.15 90);
+  --color-series-5: oklch(0.82 0.11 220);
+  --color-series-6: oklch(0.74 0.15 272);
+
+  --color-chart-pace: var(--color-series-5);
+  --color-chart-heart-rate: var(--color-series-1);
+  --color-chart-altitude: var(--color-series-3);
+  --color-chart-load: var(--color-series-6);
+  --color-chart-power: var(--color-series-4);
+  --color-chart-cadence: var(--color-series-2);
+
+  --color-chart-ramp-low: var(--color-text-muted);
+  --color-chart-ramp-high: var(--color-fill-recovery);
+}

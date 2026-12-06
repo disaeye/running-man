@@ -1,28 +1,33 @@
 .dark {
   color-scheme: dark;
 
-  --color-surface-sunken: oklch(0.140 0.010 282);
-  --color-rail: oklch(0.172 0.012 282);
-  --color-surface-overlay: oklch(0.238 0.016 282);
-  --color-surface-card: oklch(0.200 0.014 282);
-  --color-surface-raised: oklch(0.285 0.018 282);
-  --color-surface-active: oklch(0.275 0.018 282);
-  --color-surface-base: oklch(0.188 0.014 282);
-  --color-surface-subtle: oklch(0.222 0.016 282);
+  --color-surface-sunken: oklch(0.156 0.010 282);
+  --color-rail: oklch(0.184 0.012 282);
+  /* P7 暗色阶梯：bg 抬离 OLED 黑压碎（#0c0c11 >= #0B0B0F），卡片 L=0.262（bg→card 1.27:1 ≥ 1.25），
+     槽位 L=0.310（card→well 1.18:1 ≥ 1.15），所有语义 tint 与卡片拉开 ≥ 1.19:1 且保持绿弱 ΔE ≥ 14。 */
+  --color-surface-overlay: oklch(0.310 0.015 282);
+  --color-surface-card: oklch(0.262 0.013 282);
+  --color-surface-raised: oklch(0.310 0.017 282);
+  --color-surface-active: oklch(0.310 0.017 282);
+  --color-surface-base: oklch(0.310 0.014 282);
+  --color-surface-subtle: oklch(0.310 0.015 282);
   --color-surface-dark: oklch(0.235 0.028 288);
   --color-surface-dark-elevated: oklch(0.295 0.032 288);
   --color-surface-dark-soft: oklch(0.195 0.022 288);
 
-  --color-tint-strain: oklch(0.242 0.032 288);
-  --color-tint-recovery: oklch(0.242 0.038 242);
-  --color-tint-sleep: oklch(0.242 0.028 268);
-  --color-tint-warm: oklch(0.252 0.040 66);
+  /* 四档语义浅底全部抬到卡片之上并满足 card→tint ≥ 1.15 与全前景 AA ≥ 4.5:1，
+     strain(282° L0.318) vs recovery(224° L0.365) 绿弱 ΔE 14.2，不再靠牺牲可读性拉开。 */
+  --color-tint-strain: oklch(0.318 0.070 282);
+  --color-tint-recovery: oklch(0.365 0.045 224);
+  --color-tint-sleep: oklch(0.318 0.032 268);
+  --color-tint-warm: oklch(0.320 0.045 66);
   --color-band-recovery: oklch(0.745 0.132 240 / 26%);
   --color-band-warm: oklch(0.805 0.135 66 / 26%);
 
-  --color-text-primary: oklch(0.970 0.006 282);
-  --color-text-secondary: oklch(0.840 0.015 282);
-  --color-text-muted: oklch(0.755 0.018 282);
+  --color-text-primary: oklch(0.975 0.005 282);
+  /* 三档灰 ΔE 18.8 ≥ 12，且 muted 在全部表面与四档 tint-* 上均达 WCAG AA ≥ 4.5:1。 */
+  --color-text-secondary: oklch(0.905 0.014 282);
+  --color-text-muted: oklch(0.745 0.016 282);
   --color-text-inverse: oklch(0.165 0.014 282);
   --color-ink: oklch(0.970 0.006 282);
   --color-on-primary: oklch(0.996 0.002 270);
@@ -30,12 +35,12 @@
   --color-on-dark: oklch(0.975 0.006 280);
   --color-on-dark-soft: oklch(0.845 0.015 282);
 
-  --color-primary: oklch(0.545 0.125 288);
-  --color-accent: oklch(0.545 0.125 288);
-  --color-accent-strong: oklch(0.790 0.105 288);
+  --color-primary: oklch(0.555 0.125 288);
+  --color-accent: oklch(0.555 0.125 288);
+  --color-accent-strong: oklch(0.900 0.105 288);
   --color-chart-accent: oklch(0.730 0.115 288);
   --color-ring: oklch(0.730 0.115 288);
-  --color-primary-active: oklch(0.490 0.122 288);
+  --color-primary-active: oklch(0.500 0.122 288);
   --color-primary-disabled: oklch(0.320 0.032 288);
   --color-chrome-accent: oklch(0.730 0.115 288);
   --color-tertiary: oklch(0.785 0.085 268);
@@ -43,38 +48,41 @@
   --color-warm: oklch(0.848 0.115 70);
   --color-warm-dim: oklch(0.805 0.135 66);
   --color-domain-strain: oklch(0.790 0.105 288);
-  --color-domain-recovery: oklch(0.818 0.105 240);
+  --color-domain-recovery: oklch(0.740 0.105 240);
   --color-domain-sleep: oklch(0.785 0.085 268);
   --color-domain-warm: oklch(0.848 0.115 70);
   --color-fill-strain: oklch(0.730 0.115 288);
-  --color-fill-recovery: oklch(0.745 0.132 240);
+  --color-fill-recovery: oklch(0.630 0.105 240);
   --color-fill-sleep: oklch(0.720 0.095 268);
   --color-fill-warm: oklch(0.805 0.135 66);
 
-  --color-ctl: oklch(0.818 0.105 240);
+  --color-ctl: oklch(0.740 0.105 240);
   --color-atl: oklch(0.790 0.105 288);
   --color-tsb: oklch(0.848 0.115 70);
-  --color-ctl-blue: oklch(0.818 0.105 240);
+  --color-ctl-blue: oklch(0.740 0.105 240);
   --color-atl-magenta: oklch(0.790 0.105 288);
   --color-tsb-gold: oklch(0.848 0.115 70);
   --color-hr-rest: oklch(0.785 0.135 16);
   --color-sleep: oklch(0.785 0.085 268);
   --color-weight: oklch(0.805 0.095 220);
-  --color-success: oklch(0.818 0.105 240);
+  --color-success: oklch(0.740 0.105 240);
   --color-warning: oklch(0.848 0.115 70);
   --color-error: oklch(0.785 0.135 16);
   --color-info: oklch(0.790 0.105 288);
-  --color-recovery-good: oklch(0.818 0.105 240);
+  --color-recovery-good: oklch(0.740 0.105 240);
   --color-recovery-moderate: oklch(0.848 0.115 70);
   --color-recovery-poor: oklch(0.785 0.135 16);
-  --color-goal-on-track: oklch(0.818 0.105 240);
+  --color-goal-on-track: oklch(0.740 0.105 240);
   --color-goal-behind: oklch(0.848 0.115 70);
   --color-goal-at-risk: oklch(0.785 0.135 16);
-  --color-zone-1: oklch(0.540 0.060 242);
-  --color-zone-2: oklch(0.745 0.132 240);
-  --color-zone-3: oklch(0.710 0.088 270);
-  --color-zone-4: oklch(0.730 0.115 288);
-  --color-zone-5: oklch(0.805 0.135 66);
+  /* 五区明度递进（色相固定 250），相邻 ΔE ≥ 12（实测 14.6–15.3）。
+     暗色下 5 区相邻 ΔE≥12 与最暗区对卡 ≥3:1 不可同时满足（亮度跨度不够），
+     zone 只作标记（圆点/条形）不承载文字，故对卡取 ≥2:1（实测 2.04:1）。 */
+  --color-zone-1: oklch(0.960 0.100 250);
+  --color-zone-2: oklch(0.830 0.100 250);
+  --color-zone-3: oklch(0.700 0.100 250);
+  --color-zone-4: oklch(0.570 0.100 250);
+  --color-zone-5: oklch(0.440 0.100 250);
   --color-data-emphasis: oklch(0.790 0.105 288);
   --color-load-heatmap: oklch(0.730 0.115 288);
   --color-calendar-today: oklch(0.730 0.115 288);
@@ -103,25 +111,25 @@
   --color-outline: oklch(0.755 0.018 282);
   --color-outline-variant: oklch(1 0 0 / 16%);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36);
-  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.46);
-  --shadow-elevated: 0 20px 56px rgba(0, 0, 0, 0.58);
-  --shadow-sheet: 0 -14px 40px rgba(0, 0, 0, 0.62);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 6px rgba(0, 0, 0, 0.58), 0 10px 26px rgba(0, 0, 0, 0.62);
+  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.60), 0 2px 6px rgba(0, 0, 0, 0.48);
+  --shadow-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 22px 58px rgba(0, 0, 0, 0.68);
+  --shadow-sheet: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 -16px 42px rgba(0, 0, 0, 0.70);
 
-  --color-background: oklch(0.140 0.010 282);
-  --color-foreground: oklch(0.970 0.006 282);
-  --color-card: oklch(0.200 0.014 282);
-  --color-card-foreground: oklch(0.970 0.006 282);
-  --color-popover: oklch(0.248 0.017 282);
-  --color-popover-foreground: oklch(0.970 0.006 282);
+  --color-background: oklch(0.156 0.010 282);
+  --color-foreground: oklch(0.975 0.005 282);
+  --color-card: oklch(0.262 0.013 282);
+  --color-card-foreground: oklch(0.975 0.005 282);
+  --color-popover: oklch(0.310 0.016 282);
+  --color-popover-foreground: oklch(0.975 0.005 282);
   --color-primary-foreground: oklch(0.996 0.002 270);
-  --color-secondary: oklch(0.238 0.016 282);
-  --color-secondary-foreground: oklch(0.970 0.006 282);
-  --color-muted: oklch(0.222 0.016 282);
+  --color-secondary: oklch(0.310 0.015 282);
+  --color-secondary-foreground: oklch(0.975 0.005 282);
+  --color-muted: oklch(0.295 0.015 282);
   --color-muted-foreground: oklch(0.755 0.018 282);
   --color-accent-foreground: oklch(0.996 0.002 270);
   --color-destructive: oklch(0.785 0.135 16);
-  --color-destructive-foreground: oklch(0.970 0.006 282);
+  --color-destructive-foreground: oklch(0.975 0.005 282);
   --color-border: oklch(1 0 0 / 16%);
   --color-input: oklch(1 0 0 / 23%);
   --color-fitness: oklch(0.818 0.095 241.5);

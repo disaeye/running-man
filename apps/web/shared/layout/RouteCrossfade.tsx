@@ -37,11 +37,13 @@ export function RouteCrossfade() {
   }, [routeKey]);
 
   useEffect(() => {
-    const start = (
-      document as Document & { startViewTransition?: StartViewTransition }
-    ).startViewTransition;
-    if (!start) return;
+    // `startViewTransition` must be called on `document`: detaching the method and
+    // invoking it as a bare function throws `TypeError: Illegal invocation`,
+    // which killed every client-side navigation that went through a link.
+    const doc = document as Document & { startViewTransition?: StartViewTransition };
+    if (typeof doc.startViewTransition !== "function") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start: StartViewTransition = (callback) => doc.startViewTransition!(callback);
 
     const onClick = (event: MouseEvent) => {
       if (

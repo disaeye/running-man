@@ -68,7 +68,7 @@ function SheetContent({
           side === "top" &&
             "inset-x-0 top-0 h-auto max-h-[calc(100dvh-2rem)] rounded-b-2xl border-b border-border-default data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
           side === "bottom" &&
-            "inset-x-0 bottom-0 h-auto max-h-[calc(100dvh-2rem)] rounded-t-3xl border-t border-border-default data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+            "inset-x-0 bottom-0 h-auto max-h-[calc(100dvh-2rem)] rounded-t-2xl border-t border-border-default data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           className
         )}
         {...props}
@@ -85,7 +85,7 @@ function SheetContent({
           {children}
         </div>
         {showCloseButton && (
-          <SheetPrimitive.Close className="tactile absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close className="tactile absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
             <span className="sr-only">关闭</span>
           </SheetPrimitive.Close>

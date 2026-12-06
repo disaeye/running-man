@@ -6,7 +6,6 @@ import {
   LegendComponent,
   MarkAreaComponent,
   MarkLineComponent,
-  TooltipComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { v7DarkTheme, v7LightTheme } from "@shared/lib/chart-preset";
@@ -36,7 +35,6 @@ export function ensureTelemetryECharts(): void {
     LineChart,
     BarChart,
     GridComponent,
-    TooltipComponent,
     LegendComponent,
     MarkLineComponent,
     MarkAreaComponent,
@@ -100,7 +98,7 @@ export function buildTelemetryOption({
   const seriesList: Record<string, unknown>[] = [];
 
   if (bars) {
-    const barColor = resolveSeriesColor(colors, bars.colorKey ?? "dataEmphasis");
+    const barColor = resolveSeriesColor(colors, bars.colorKey);
     seriesList.push({
       id: bars.id ?? `bar-${bars.label}`,
       name: bars.label,
@@ -115,7 +113,7 @@ export function buildTelemetryOption({
   }
 
   lines.forEach((line, idx) => {
-    const color = resolveSeriesColor(colors, line.colorKey ?? "accent");
+    const color = resolveSeriesColor(colors, line.colorKey);
     const validCount = line.data.filter((v) => v != null && Number.isFinite(v)).length;
     seriesList.push({
       id: line.id ?? `line-${line.label}`,
@@ -167,10 +165,10 @@ export function buildTelemetryOption({
     grid: { left: 8, right: 12, top: 12, bottom: 8, containLabel: true },
     tooltip: {
       trigger: "axis",
-      triggerOn: "mousemove|click",
+      triggerOn: "none",
       confine: true,
       enterable: false,
-      axisPointer: { type: "line", snap: true },
+      axisPointer: { type: "none", snap: false },
       backgroundColor: colors.surfaceRaised,
       borderColor: colors.borderDefault,
       borderWidth: 1,

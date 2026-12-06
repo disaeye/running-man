@@ -6,7 +6,8 @@ export default defineConfig({
       target: "../../contracts/v1/openapi.json",
     },
     output: {
-      target: "./shared/api/generated/clients.ts",
+      mode: "tags-split",
+      target: "./shared/api/generated/endpoints/clients.ts",
       schemas: {
         path: "./shared/api/generated/model",
         type: "zod",

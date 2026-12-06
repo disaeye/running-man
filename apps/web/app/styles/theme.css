@@ -47,6 +47,34 @@
   --color-accent-strong: var(--color-accent-strong);
   --color-on-accent: var(--color-on-accent);
   --color-chart-accent: var(--color-chart-accent);
+  --color-series-1: var(--color-series-1);
+  --color-series-2: var(--color-series-2);
+  --color-series-3: var(--color-series-3);
+  --color-series-4: var(--color-series-4);
+  --color-series-5: var(--color-series-5);
+  --color-series-6: var(--color-series-6);
+  --color-chart-pace: var(--color-chart-pace);
+  --color-chart-heart-rate: var(--color-chart-heart-rate);
+  --color-chart-altitude: var(--color-chart-altitude);
+  --color-chart-load: var(--color-chart-load);
+  --color-chart-power: var(--color-chart-power);
+  --color-chart-cadence: var(--color-chart-cadence);
+  --color-chart-ramp-low: var(--color-chart-ramp-low);
+  --color-chart-ramp-high: var(--color-chart-ramp-high);
+  --color-series-1: var(--color-series-1);
+  --color-series-2: var(--color-series-2);
+  --color-series-3: var(--color-series-3);
+  --color-series-4: var(--color-series-4);
+  --color-series-5: var(--color-series-5);
+  --color-series-6: var(--color-series-6);
+  --color-chart-pace: var(--color-chart-pace);
+  --color-chart-heart-rate: var(--color-chart-heart-rate);
+  --color-chart-altitude: var(--color-chart-altitude);
+  --color-chart-load: var(--color-chart-load);
+  --color-chart-power: var(--color-chart-power);
+  --color-chart-cadence: var(--color-chart-cadence);
+  --color-chart-ramp-low: var(--color-chart-ramp-low);
+  --color-chart-ramp-high: var(--color-chart-ramp-high);
   --color-tertiary: var(--color-tertiary);
   --color-tertiary-dim: var(--color-tertiary-dim);
   --color-warm: var(--color-warm);
@@ -154,7 +182,7 @@
   --text-subheadline--line-height: 1.5;
   --text-footnote: 0.8125rem;
   --text-footnote--line-height: 1.5;
-  --text-caption1: 0.75rem;
+  --text-caption1: 0.8125rem;
   --text-caption1--line-height: 1.5;
   --text-caption2: 0.6875rem;
 
@@ -170,9 +198,7 @@
   --shadow-md: var(--shadow-panel);
   --shadow-lg: var(--shadow-elevated);
 
-  --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 0.875rem;
   --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
 }

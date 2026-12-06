@@ -1,10 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { cn } from "@shared/lib/utils";
 import { NO_VALUE } from "@shared/lib/use-data-state";
-import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
+import { useCountUp } from "@shared/lib/use-count-up";
 import type { TermKey } from "@shared/config/terms";
+
+const MetricInlineDisclosure = dynamic(
+  () => import("@shared/ui/MetricInlineDisclosure").then((m) => m.MetricInlineDisclosure),
+  { ssr: false, loading: () => null },
+);
 
 export type StatDomainTone = "neutral" | "strain" | "recovery" | "sleep" | "warm";
 
@@ -12,6 +18,17 @@ export interface StatItem {
   readonly key: string;
   readonly label: string;
   readonly value: string | null | undefined;
+  /**
+   * The number behind `value`, when there is one. Supplying it lets the strip
+   * count the reading up when it changes; `value` stays the string to show
+   * before and after the animation, so a formatted pace or a duration is never
+   * rounded mid-flight by the animation itself.
+   */
+  readonly numeric?: number | null;
+  /** Formats `numeric` at animation time. Defaults to `value`. */
+  readonly format?: (value: number) => string;
+  /** A `view-transition-name` that pairs this reading with a list row's. */
+  readonly sharedElement?: { viewTransitionName: string };
   readonly unit?: string;
   readonly delta?: string | null;
   readonly deltaTone?: "neutral" | "positive" | "negative" | "warn";
@@ -28,6 +45,12 @@ interface StatStripProps {
   readonly columns?: 2 | 3 | 4 | 6 | 8;
   readonly compact?: boolean;
   readonly bordered?: boolean;
+  /**
+   * Render the first item's value at display scale. A screen whose conclusion
+   * is one number should say so; `check_type_budget.mjs` requires every screen
+   * to show at least one glyph at 28px or larger.
+   */
+  readonly emphasis?: boolean;
   readonly surface?: "light" | "dark";
   readonly className?: string;
   readonly extraSlot?: ReactNode;
@@ -42,11 +65,23 @@ const COLS_CLASS: Record<NonNullable<StatStripProps["columns"]>, string> = {
 };
 
 const TONE_DOT: Record<Exclude<StatDomainTone, "neutral">, string> = {
-  strain: "bg-fill-strain",
+  strain: "bg-chart-load",
   recovery: "bg-fill-recovery",
   sleep: "bg-fill-sleep",
   warm: "bg-fill-warm",
 };
+
+/**
+ * A stat's reading, counted up when it changes.
+ *
+ * The animation only runs when `numeric` is supplied and its value moves; the
+ * first paint shows the final string, so nothing is delayed or shifted.
+ */
+function StatValue({ item }: { readonly item: StatItem }) {
+  const animated = useCountUp(item.numeric);
+  const text = item.numeric != null && animated != null && item.format ? item.format(animated) : item.value;
+  return <span style={item.sharedElement}>{text}</span>;
+}
 
 const DELTA_CAPSULE: Record<NonNullable<StatItem["deltaTone"]>, string> = {
   neutral: "border border-border-subtle bg-surface-overlay text-text-secondary",
@@ -65,6 +100,7 @@ export function StatStrip({
   columns = 4,
   compact = false,
   bordered = true,
+  emphasis = false,
   surface = "light",
   className,
 }: StatStripProps) {
@@ -82,7 +118,7 @@ export function StatStrip({
         isDark
           ? "gap-2.5"
           : bordered
-            ? "gap-x-5 gap-y-4 rounded-2xl border border-border-subtle/45 bg-surface-card p-4 shadow-[var(--shadow-card)] dark:border-border-subtle sm:p-5"
+            ? "gap-x-5 gap-y-4 rounded-2xl border border-border-subtle/80 bg-surface-card p-4 shadow-[var(--shadow-card)] dark:border-border-subtle sm:p-5"
             : openDivider,
         COLS_CLASS[columns],
         className,
@@ -132,10 +168,18 @@ export function StatStrip({
                   "num truncate tracking-tight",
                   missing
                     ? cn("text-subheadline font-medium", isDark ? "text-on-dark-soft" : "text-text-muted")
-                    : cn("font-bold", isDark ? "text-on-dark" : "text-text-primary", compact ? "text-title2" : "text-title1 sm:text-metric-lg"),
+                    : cn(
+                        "font-bold",
+                        isDark ? "text-on-dark" : "text-text-primary",
+                        emphasis && idx === 0
+                          ? "text-metric-xl"
+                          : compact
+                            ? "text-title2"
+                            : "text-title1 sm:text-metric-lg",
+                      ),
                 )}
               >
-                {missing ? NO_VALUE : item.value}
+                {missing ? NO_VALUE : <StatValue item={item} />}
                 {!missing && item.unit ? (
                   <>
                     {" "}

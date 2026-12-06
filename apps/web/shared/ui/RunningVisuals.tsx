@@ -74,7 +74,7 @@ export function DistanceMedalSvg({
         y="21.5"
         textAnchor="middle"
         fill={achieved ? "var(--color-domain-recovery)" : "var(--color-text-muted)"}
-        fontSize="10"
+        fontSize="12.5"
         fontWeight="700"
       >
         {code}

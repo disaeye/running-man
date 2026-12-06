@@ -32,7 +32,7 @@ export function Checkbox({ checked, onChange, ariaLabel, className }: CheckboxPr
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none size-5 rounded border border-border-default bg-surface-card transition-colors peer-checked:border-accent-strong peer-checked:bg-accent-strong"
+        className="pointer-events-none size-5 rounded-lg border border-border-default bg-surface-card transition-colors peer-checked:border-accent-strong peer-checked:bg-accent-strong"
       />
       <Check
         aria-hidden="true"

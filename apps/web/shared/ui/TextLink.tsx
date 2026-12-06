@@ -20,7 +20,7 @@ export function TextLink({ href, children, arrow = false, className = "", testId
       href={href}
       data-testid={testId}
       className={cn(
-        "tactile focus-ring inline-flex min-h-11 min-w-11 items-center gap-1 rounded-md px-1 text-subheadline font-medium text-accent-strong hover:underline hover:underline-offset-4 lg:min-h-10 lg:min-w-10",
+        "tactile focus-ring inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-1 text-subheadline font-medium text-accent-strong hover:underline hover:underline-offset-4 lg:min-h-10 lg:min-w-10",
         className,
       )}
     >

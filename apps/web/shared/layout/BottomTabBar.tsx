@@ -26,7 +26,7 @@ export function BottomTabBar() {
       data-shell-region="bottom"
       data-layout-token="mobile-nav"
       data-safe-area="bottom"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle/75 bg-rail/88 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 select-none lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle/75 bg-rail/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 select-none lg:hidden"
     >
       <div data-nav-row className="relative mx-auto grid h-16 max-w-lg grid-cols-4">
         {activeIndex >= 0 ? (

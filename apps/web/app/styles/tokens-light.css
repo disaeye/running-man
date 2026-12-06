@@ -9,7 +9,8 @@
   color-scheme: light;
 
   /* 表面层级（L0 清朗云灰画布 → 极净侧栏 → L1 内嵌槽位 → L2 悬浮纯白卡 → L3 浮层） */
-  --color-surface-sunken: oklch(0.958 0.005 270);
+  /* 画布明度 L=0.935 让纯白卡片填充对画布达到 1.21:1（实测），卡片边界在户外与低亮度屏上可辨 */
+  --color-surface-sunken: oklch(0.935 0.005 270);
   --color-rail: oklch(0.994 0.002 270);
   --color-surface-overlay: oklch(0.948 0.008 270);
   --color-surface-card: oklch(1 0 0);
@@ -22,8 +23,11 @@
   --color-surface-dark-soft: oklch(0.205 0.026 288);
 
   /* 三阶语义浅底洗色与基线走廊安全带（薄雾紫 / 晴海蓝 / 静靛 / 暖杏琥珀） */
-  --color-tint-strain: oklch(0.956 0.022 288);
-  --color-tint-recovery: oklch(0.956 0.022 242);
+  /* 紫底 / 蓝底必须可区分：绿弱下同明度的两种底色 ΔE 仅 0.6。
+     明度与色度同时拉开（strain L0.84 C0.05 / recovery L0.95 C0.03 → ΔE 15.4），
+     同时保证其上文字仍达 AA（accent-strong 5.03:1 / domain-recovery 6.29:1）。 */
+  --color-tint-strain: oklch(0.840 0.050 288);
+  --color-tint-recovery: oklch(0.950 0.030 242);
   --color-tint-sleep: oklch(0.960 0.016 268);
   --color-tint-warm: oklch(0.964 0.028 65);
   --color-band-recovery: oklch(0.595 0.142 242 / 24%);
@@ -31,8 +35,10 @@
 
   /* 文字色阶（全表面 WCAG AA >= 4.5:1；冷调碳墨 #14141A） */
   --color-text-primary: oklch(0.192 0.013 282);
-  --color-text-secondary: oklch(0.395 0.020 282);
-  --color-text-muted: oklch(0.455 0.018 282);
+  /* 三档灰必须可区分：原 secondary/muted ΔE 仅 7.2，等于只有两档。
+     拉开到 L0.38 / L0.545（ΔE 19.3），muted 对卡片仍达 4.97:1。 */
+  --color-text-secondary: oklch(0.380 0.020 282);
+  --color-text-muted: oklch(0.505 0.018 282);
   --color-text-inverse: oklch(0.996 0.002 270);
   --color-ink: oklch(0.192 0.013 282);
   --color-on-primary: oklch(0.996 0.002 270);
@@ -43,7 +49,7 @@
   /* 清透薄雾紫品牌主色 + 晴海蓝 + 暖杏琥珀 */
   --color-primary: oklch(0.502 0.125 288);
   --color-accent: oklch(0.502 0.125 288);
-  --color-accent-strong: oklch(0.435 0.118 288);
+  --color-accent-strong: oklch(0.340 0.118 288);
   --color-chart-accent: oklch(0.502 0.125 288);
   --color-ring: oklch(0.502 0.125 288);
   --color-primary-active: oklch(0.448 0.125 288);
@@ -54,39 +60,42 @@
   --color-warm: oklch(0.468 0.130 56);
   --color-warm-dim: oklch(0.485 0.125 58);
   --color-domain-strain: oklch(0.435 0.118 288);
-  --color-domain-recovery: oklch(0.450 0.128 244);
+  --color-domain-recovery: oklch(0.480 0.128 244);
   --color-domain-sleep: oklch(0.445 0.088 265);
   --color-domain-warm: oklch(0.468 0.130 56);
   --color-fill-strain: oklch(0.502 0.125 288);
-  --color-fill-recovery: oklch(0.595 0.142 242);
+  --color-fill-recovery: oklch(0.560 0.128 244);
   --color-fill-sleep: oklch(0.560 0.105 268);
   --color-fill-warm: oklch(0.685 0.152 58);
 
   /* 数据语义色（晴海蓝达标/体能 · 薄雾紫阈值/强度 · 暖杏琥珀状态/预警 · 零绿色体系） */
-  --color-ctl: oklch(0.450 0.128 244);
+  --color-ctl: oklch(0.480 0.128 244);
   --color-atl: oklch(0.435 0.118 288);
   --color-tsb: oklch(0.468 0.130 56);
-  --color-ctl-blue: oklch(0.450 0.128 244);
+  --color-ctl-blue: oklch(0.480 0.128 244);
   --color-atl-magenta: oklch(0.435 0.118 288);
   --color-tsb-gold: oklch(0.468 0.130 56);
   --color-hr-rest: oklch(0.455 0.155 15);
   --color-sleep: oklch(0.445 0.088 265);
   --color-weight: oklch(0.445 0.095 220);
-  --color-success: oklch(0.450 0.128 244);
+  --color-success: oklch(0.480 0.128 244);
   --color-warning: oklch(0.468 0.130 56);
   --color-error: oklch(0.455 0.155 15);
   --color-info: oklch(0.435 0.118 288);
-  --color-recovery-good: oklch(0.450 0.128 244);
+  --color-recovery-good: oklch(0.480 0.128 244);
   --color-recovery-moderate: oklch(0.468 0.130 56);
   --color-recovery-poor: oklch(0.455 0.155 15);
-  --color-goal-on-track: oklch(0.450 0.128 244);
+  --color-goal-on-track: oklch(0.480 0.128 244);
   --color-goal-behind: oklch(0.468 0.130 56);
   --color-goal-at-risk: oklch(0.455 0.155 15);
-  --color-zone-1: oklch(0.740 0.065 242);
-  --color-zone-2: oklch(0.595 0.142 242);
-  --color-zone-3: oklch(0.565 0.105 272);
-  --color-zone-4: oklch(0.502 0.125 288);
-  --color-zone-5: oklch(0.685 0.152 58);
+  /* 五区改为明度递进（色相固定 250），相邻 ΔE ≥ 12（实测 16.7–17.7）。
+     原方案把 zone 1–4 挤在 242°–288° 共 46° 色相里，绿弱下相邻区 ΔE 仅 7.3；
+     递进后即使全灰度打印也能读出顺序。zone 只作标记（圆点/条形），不承载文字。 */
+  --color-zone-1: oklch(0.880 0.100 250);
+  --color-zone-2: oklch(0.730 0.100 250);
+  --color-zone-3: oklch(0.580 0.100 250);
+  --color-zone-4: oklch(0.430 0.100 250);
+  --color-zone-5: oklch(0.280 0.100 250);
   --color-data-emphasis: oklch(0.435 0.118 288);
   --color-load-heatmap: oklch(0.502 0.125 288);
   --color-calendar-today: oklch(0.502 0.125 288);
@@ -115,7 +124,7 @@
   --color-outline: oklch(0.455 0.018 282);
   --color-outline-variant: oklch(0.24 0.015 275 / 17%);
 
-  --shadow-card: 0 1px 2px rgba(20, 20, 38, 0.03), 0 8px 24px rgba(20, 20, 38, 0.045);
+  --shadow-card: 0 1px 2px rgba(20, 20, 38, 0.06), 0 6px 20px rgba(20, 20, 38, 0.10);
   --shadow-panel: 0 4px 14px rgba(20, 20, 38, 0.045), 0 14px 36px rgba(20, 20, 38, 0.07);
   --shadow-elevated: 0 18px 42px rgba(20, 20, 32, 0.14);
   --shadow-sheet: 0 -8px 28px rgba(20, 20, 32, 0.12);

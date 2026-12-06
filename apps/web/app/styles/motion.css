@@ -12,13 +12,13 @@
 }
 .row-press:active { background-color: var(--color-surface-active); transform: scale(0.992); transition-duration: var(--duration-press); }
 
-a.text-accent-strong:not([class*="bg-primary"]) {
+a.text-accent-strong:not([class*="bg-primary"]):not([data-indicator-key]) {
   color: var(--color-accent-strong);
   text-decoration-line: underline;
   text-decoration-color: var(--color-border-default);
   text-underline-offset: 4px;
 }
-a.text-accent-strong:not([class*="bg-primary"]):hover { color: var(--color-text-primary); }
+a.text-accent-strong:not([class*="bg-primary"]):not([data-indicator-key]):hover { color: var(--color-text-primary); }
 
 .motion-indicator {
   position: absolute;
@@ -26,7 +26,10 @@ a.text-accent-strong:not([class*="bg-primary"]):hover { color: var(--color-text-
   left: 0;
   z-index: 0;
   pointer-events: none;
-  border-radius: var(--radius-md);
+  /* The sliding pill is a capsule, like every other selected-state surface. An
+   * 8px corner here was a fifth radius tier that no class-level gate could see,
+   * because it came from a custom property rather than a `rounded-*` class. */
+  border-radius: 999px;
   transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
     width 220ms cubic-bezier(0.32, 0.72, 0, 1),
     height 220ms cubic-bezier(0.32, 0.72, 0, 1),
@@ -36,14 +39,6 @@ a.text-accent-strong:not([class*="bg-primary"]):hover { color: var(--color-text-
 .motion-indicator[data-variant="surface-pill"] {
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-card);
-}
-.motion-indicator[data-variant="accent-pill"] {
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-card);
-}
-.motion-indicator[data-variant="underline"] {
-  background: var(--color-primary);
-  border-radius: 2px;
 }
 
 .arc-sweep {
@@ -66,11 +61,6 @@ a.text-accent-strong:not([class*="bg-primary"]):hover { color: var(--color-text-
   }
 }
 
-.fill-motion {
-  width: 100%;
-  transform-origin: left center;
-  transition: transform var(--duration-normal) var(--ease-enter);
-}
 
 .skeleton-shimmer {
   position: relative;
@@ -127,9 +117,72 @@ html[data-theme-vt]::view-transition-new(root) { z-index: 9999; }
 @keyframes week-next { from { opacity: 0.5; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes week-previous { from { opacity: 0.5; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
 
-.uplot { font-family: var(--font-sans); color: var(--color-text-secondary); }
-.u-legend { font-size: var(--text-caption1, 12px); color: var(--color-text-secondary); }
-.u-legend th { color: var(--color-text-primary); }
-.u-cursor-x, .u-cursor-y { border-color: var(--color-text-muted) !important; }
-.u-select { background: color-mix(in srgb, var(--color-primary) 10%, transparent) !important; }
-.u-axis { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 11px; color: var(--color-text-muted); }
+/* ---- 图表入场（P5-2）----
+ * 绘图区高度由 ChartFrame 固定占位，数据到达不会移动页面；这里只负责「长出来」。
+ * 折线从左到右生长（clip-path），柱从基线生长（scaleY），空态→图表淡入。
+ * 全部在 prefers-reduced-motion 下关闭。 */
+.chart-plot { position: relative; }
+.chart-plot[data-chart-draw="ready"] { animation: chart-plot-in var(--duration-normal) var(--ease-default) both; }
+@keyframes chart-plot-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* SVG 折线：沿 x 轴揭示，等价于「从左画到右」。 */
+.chart-plot[data-chart-draw="ready"] svg path[fill="none"],
+.chart-plot[data-chart-draw="ready"] svg polyline {
+  animation: chart-line-draw var(--duration-focal) var(--ease-enter) both;
+}
+@keyframes chart-line-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* 柱与条：从基线向上生长。 */
+.chart-plot[data-chart-draw="ready"] [data-chart-bar],
+.chart-plot[data-chart-draw="ready"] .chart-bar {
+  transform-origin: bottom center;
+  animation: chart-bar-grow var(--duration-focal) var(--ease-enter) both;
+}
+@keyframes chart-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-plot[data-chart-draw="ready"],
+  .chart-plot[data-chart-draw="ready"] svg path[fill="none"],
+  .chart-plot[data-chart-draw="ready"] svg polyline,
+  .chart-plot[data-chart-draw="ready"] [data-chart-bar],
+  .chart-plot[data-chart-draw="ready"] .chart-bar {
+    animation: none;
+  }
+}
+
+/* ---- 列表错峰入场（P5-3）----
+ * 筛选或周期切换后，列表重排的每一行依次进入，读者能看出「这是一组新结果」
+ * 而不是整块瞬间替换。步进 40ms，上限 8 项——再往后延迟会让长列表显得拖沓。
+ * 首次渲染不播放：首屏要的是内容立刻可读，不是入场动画。
+ * 步进由 --stagger-index 驱动，行数变化时不需要重新生成规则。 */
+.stagger-item {
+  animation: stagger-in var(--duration-normal) var(--ease-enter) both;
+  animation-delay: calc(min(var(--stagger-index, 0), 7) * 40ms);
+}
+@keyframes stagger-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-item { animation: none; }
+}
+
+/* ---- 数据更新高亮（P5-5）----
+ * 同步落地后，刚变化的行短暂提亮再淡出，读者能看出「这行变了」而不是自己
+ * 记错了数字。1.2s 足够被注意到，又不会滞留成状态色。 */
+.data-updated {
+  animation: data-updated 1200ms var(--ease-default) both;
+}
+@keyframes data-updated {
+  0% { background-color: var(--color-tint-recovery); }
+  100% { background-color: transparent; }
+}
+
+/* ---- 触感（P5-5）---- */
+@media (prefers-reduced-motion: reduce) {
+  .data-updated { animation: none; }
+}

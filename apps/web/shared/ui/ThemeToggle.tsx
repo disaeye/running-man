@@ -82,7 +82,7 @@ export function ThemeModeSelector({ className }: { readonly className?: string }
               setMode(option.value, origin);
             }}
             className={cn(
-              "tactile focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2.5 text-caption1 transition-colors lg:min-h-10",
+              "tactile focus-ring inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-caption1 transition-colors lg:min-h-10",
               selected
                 ? "bg-surface-raised font-semibold text-text-primary shadow-[var(--shadow-card)]"
                 : "font-medium text-text-secondary hover:text-text-primary",

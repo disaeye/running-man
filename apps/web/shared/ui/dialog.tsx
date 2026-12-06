@@ -81,7 +81,7 @@ function DialogContent({
           mobileSheet
             ? cn(
                 /* 手机：贴底抽屉，顶部 28px 圆角，从底部升起 */
-                "inset-x-0 bottom-0 max-h-[calc(100dvh-2rem)] translate-x-0 translate-y-0 rounded-t-3xl rounded-b-none border-t border-border-subtle data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
+                "inset-x-0 bottom-0 max-h-[calc(100dvh-2rem)] translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none border-t border-border-subtle data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
                 /* sm 及以上：恢复居中模态，宽高同时受视口安全边界约束 */
                 "sm:inset-x-auto sm:bottom-auto sm:top-[50%] sm:left-[50%] sm:w-[calc(100vw-2rem)] sm:max-h-[calc(100dvh-3rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:border-border-default sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:max-w-lg",
               )
@@ -107,7 +107,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="tactile absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="tactile absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">关闭</span>

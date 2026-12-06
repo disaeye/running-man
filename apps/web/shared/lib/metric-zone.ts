@@ -1,7 +1,8 @@
+import type { MetricKey } from "@shared/config/generated/metric-registry";
 import {
-  METRIC_REGISTRY,
-  type MetricKey,
-} from "@shared/config/generated/metric-registry";
+  METRIC_ZONES,
+  type MetricZoneDefinition as RegistryZone,
+} from "@shared/config/generated/metric-zones";
 
 /**
  * Resolved display zones for a metric.
@@ -29,14 +30,6 @@ export interface MetricZone {
   readonly tone: ZoneTone;
 }
 
-interface RegistryZone {
-  readonly min?: number;
-  readonly max?: number;
-  readonly label: string;
-  readonly tone: string;
-  readonly description: string;
-}
-
 /** Compact labels for chips, chart legends and axis marks. */
 const SHORT_LABELS: Readonly<Record<string, string>> = {
   过载风险: "风险",
@@ -58,8 +51,7 @@ const TONES: ReadonlySet<string> = new Set(["safe", "caution", "danger", "neutra
 const cache = new Map<MetricKey, readonly MetricZone[]>();
 
 function rawZones(key: MetricKey): readonly RegistryZone[] {
-  const definition = METRIC_REGISTRY[key] as { zones?: readonly RegistryZone[] };
-  return definition.zones ?? [];
+  return METRIC_ZONES[key] ?? [];
 }
 
 /** Every metric that carries bands in the contract. */

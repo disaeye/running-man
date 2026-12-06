@@ -2,6 +2,11 @@
   "name": "web",
   "version": "0.2.0",
   "private": true,
+  "sideEffects": [
+    "*.css",
+    "**/*.css",
+    "vitest.setup.ts"
+  ],
   "scripts": {
     "dev": "NEXT_DIST_DIR=.next-dev next dev -p 31003",
     "build": "next build",
@@ -11,7 +16,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:visual": "npx playwright test e2e/visual-baseline.spec.ts",
-    "api:generate": "orval --config orval.config.ts",
+    "api:generate": "orval --config orval.config.ts && node scripts/write-generated-clients-barrel.mjs",
     "api:check": "node scripts/api-check.mjs",
     "qa:auth-bootstrap": "../../apps/api/.venv/bin/python ../../scripts/bootstrap_web_qa_auth.py",
     "qa:service-preflight": "node scripts/service-preflight.mjs",
@@ -34,7 +39,6 @@
     "react-hook-form": "^7.80.0",
     "swr": "^2.4.2",
     "tailwind-merge": "^3.6.0",
-    "uplot": "^1.6.32",
     "zod": "4.4.3"
   },
   "devDependencies": {

@@ -24,8 +24,17 @@ interface LinearGaugeProps {
 }
 
 /**
- * 线性生理刻度尺原语：用于就绪度 0–100 三色段、ACWR 0.8–1.3 安全走廊与 TSB 状态带。
- * 严格遵循几何克制原则，禁止自绘圆环表盘。
+ * 线性生理刻度尺：就绪度 0–100 三色段、ACWR 0.8–1.3 安全走廊与 TSB 状态带。
+ *
+ * It is a read-only scale, and it must not look like a slider: the pointer is a
+ * fixed marker on a banded track, with no thumb and no drag affordance. A
+ * reader has to be able to tell "this is a measurement" from "this is a control"
+ * without touching it.
+ *
+ * A ring is not banned — `ReadinessArcGauge` is the one radial instrument, and
+ * it earns it by being the single hero number on the home screen. The rule is
+ * that a *secondary* reading stays linear: a ring per metric turns a page into
+ * a dashboard of dials.
  */
 export function LinearGauge({
   valuePct,
@@ -66,14 +75,15 @@ export function LinearGauge({
         </div>
 
         {clamped != null ? (
+          // A read-only marker, not a thumb: a vertical tick that crosses the
+          // track. A round knob with a ring is exactly what a slider looks
+          // like, and a reader would try to drag it.
           <span
             aria-hidden="true"
             style={{ left: `${clamped}%` }}
             className={cn(
-              "absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow-[var(--shadow-card)]",
-              dark
-                ? "border-surface-dark bg-on-dark"
-                : "border-surface-card bg-text-primary",
+              "absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
+              dark ? "bg-on-dark" : "bg-text-primary",
             )}
           />
         ) : null}

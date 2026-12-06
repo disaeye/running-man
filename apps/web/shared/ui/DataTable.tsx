@@ -3,6 +3,7 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { staggerStyle, useStaggerList } from "@shared/lib/use-stagger-list";
 
 const DESKTOP_TABLE_MEDIA = "(min-width: 768px)";
 
@@ -45,6 +46,12 @@ interface DataTableProps<T> {
   readonly initialSortKey?: string;
   readonly initialSortDir?: "asc" | "desc";
   readonly className?: string;
+  /**
+   * Let rows enter one after another when the set changes (a filter, a period
+   * switch, a sync landing). The first render never staggers, so the first
+   * screen stays immediately readable.
+   */
+  readonly stagger?: boolean;
 }
 
 /**
@@ -60,8 +67,26 @@ export function DataTable<T>({
   initialSortKey,
   initialSortDir = "desc",
   className,
+  stagger: staggerOnChange = false,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(initialSortKey ?? null);
+  const staggerChanging = useStaggerList(rows.length);
+  // A row whose object identity changed since the last render was just
+  // re-fetched. Highlighting it for a moment tells the reader "this row moved"
+  // instead of leaving them to notice a number swapping silently.
+  // Held in state, not a ref: React 19 types `useRef` as read-only, and the
+  // comparison has to be part of this render to decide the class name.
+  const [previousRows, setPreviousRows] = useState(() => new Map<string, unknown>());
+  const updatedKeys = new Set<string>();
+  for (const row of rows) {
+    const key = rowKey(row);
+    const before = previousRows.get(key);
+    if (before !== undefined && before !== row) updatedKeys.add(key);
+  }
+  if (previousRows.size !== rows.length || rows.some((row) => previousRows.get(rowKey(row)) !== row)) {
+    setPreviousRows(new Map(rows.map((row) => [rowKey(row), row] as const)));
+  }
+  const stagger = staggerOnChange && staggerChanging;
   const [sortDir, setSortDir] = useState<"asc" | "desc">(initialSortDir);
   const isDesktopTable = useSyncExternalStore(
     subscribeDesktopTable,
@@ -106,8 +131,14 @@ export function DataTable<T>({
     <div className={cn("overflow-hidden rounded-2xl border border-border-subtle bg-surface-card", className)}>
       {showMobile && renderMobileRow ? (
         <div className="divide-y divide-border-subtle">
-          {sortedRows.map((row) => (
-            <div key={rowKey(row)}>{renderMobileRow(row)}</div>
+          {sortedRows.map((row, index) => (
+            <div
+              key={rowKey(row)}
+              className={cn(stagger && "stagger-item", updatedKeys.has(rowKey(row)) && "data-updated")}
+              style={stagger ? staggerStyle(index) : undefined}
+            >
+              {renderMobileRow(row)}
+            </div>
           ))}
         </div>
       ) : (
@@ -133,7 +164,7 @@ export function DataTable<T>({
                           type="button"
                           onClick={() => toggleSort(col.key)}
                           className={cn(
-                            "focus-ring inline-flex min-h-11 items-center gap-1 rounded-md px-1 hover:text-text-primary lg:min-h-10",
+                            "focus-ring inline-flex min-h-11 items-center gap-1 rounded-lg px-1 hover:text-text-primary lg:min-h-10",
                             alignRight && "ml-auto flex-row-reverse",
                           )}
                         >
@@ -157,14 +188,17 @@ export function DataTable<T>({
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {sortedRows.map((row) => (
+              {sortedRows.map((row, index) => (
                 <tr
                   key={rowKey(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={cn(
                     "row-press text-subheadline transition-colors hover:bg-surface-overlay/55",
                     onRowClick && "cursor-pointer",
+                    stagger && "stagger-item",
+                    updatedKeys.has(rowKey(row)) && "data-updated",
                   )}
+                  style={stagger ? staggerStyle(index) : undefined}
                 >
                   {columns.map((col) => (
                     <td

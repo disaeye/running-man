@@ -12,6 +12,17 @@ export interface PageHeaderProps {
   /** 置于标题右侧的内联分段切换槽（例如 周历 | 月历 | 记录）。 */
   readonly inlineControl?: ReactNode;
   readonly action?: ReactNode;
+  /**
+   * A `view-transition-name` for the heading, so a list row's title can morph
+   * into this page's title instead of cross-fading with the rest of the page.
+   */
+  readonly titleStyle?: { viewTransitionName: string };
+  /**
+   * Put `inlineControl` and `action` on one row even on mobile. The training
+   * page stacked them, which pushed its first card to 210px; a page whose
+   * header is a view switch plus one action does not need two rows for it.
+   */
+  readonly singleRow?: boolean;
   readonly back?: boolean;
   readonly onBack?: () => void;
   readonly children?: ReactNode;
@@ -27,6 +38,8 @@ export function PageHeader({
   description,
   inlineControl,
   action,
+  titleStyle,
+  singleRow = false,
   back = false,
   onBack,
   children,
@@ -38,6 +51,7 @@ export function PageHeader({
     <div className={cn("flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5", compactRow && "flex-col sm:flex-row sm:items-baseline")}>
       <h1
         data-page-title
+        style={titleStyle}
         className={cn(
           "min-w-0 font-semibold leading-snug tracking-tight text-text-primary text-title2 sm:text-display-sm",
           compactRow ? "max-w-full truncate" : "shrink-0 break-words",
@@ -56,7 +70,7 @@ export function PageHeader({
       <div
         className={cn(
           "flex gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
-          compactRow ? "flex-row items-center justify-between" : "flex-col",
+          compactRow || singleRow ? "flex-row items-center justify-between" : "flex-col",
         )}
       >
         {back ? (
@@ -84,13 +98,13 @@ export function PageHeader({
             )}
           >
             {inlineControl ? (
-              <div className="w-full sm:mr-auto sm:w-auto">{inlineControl}</div>
+              <div className={cn("w-full sm:mr-auto sm:w-auto", singleRow && "min-w-0 flex-1")}>{inlineControl}</div>
             ) : null}
             {action ? (
               <div
                 className={cn(
                   "flex items-center justify-end gap-2",
-                  compactRow ? "shrink-0" : "w-full flex-wrap sm:w-auto sm:flex-nowrap",
+                  compactRow || singleRow ? "shrink-0" : "w-full flex-wrap sm:w-auto sm:flex-nowrap",
                 )}
               >
                 {action}
@@ -117,6 +131,7 @@ export function Page({
   right,
   back,
   onBack,
+  titleStyle,
   children,
 }: {
   readonly title: ReactNode;
@@ -125,6 +140,7 @@ export function Page({
   readonly right?: ReactNode;
   readonly back?: boolean;
   readonly onBack?: () => void;
+  readonly titleStyle?: { viewTransitionName: string };
   readonly children: ReactNode;
 }) {
   return (
@@ -136,6 +152,7 @@ export function Page({
         action={right}
         back={back}
         onBack={onBack}
+        titleStyle={titleStyle}
       />
       <div className="space-y-4">{children}</div>
     </div>

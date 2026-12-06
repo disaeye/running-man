@@ -10,7 +10,9 @@ interface InsetBlockProps extends HTMLAttributes<HTMLDivElement> {
 
 const TONE_STYLES: Record<InsetBlockTone, string> = {
   default: "bg-surface-subtle",
-  accent: "bg-tint-strain",
+  // Accent is a generic emphasis slot, not permission to paint a static panel
+  // with the interactive brand violet. Use the surface role instead.
+  accent: "bg-surface-overlay",
   warn: "bg-tint-warm",
 };
 

@@ -1,18 +1,26 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useChartConfig } from "@shared/hooks/useChartConfig";
-import { useECharts } from "@shared/hooks/useECharts";
-import { ChartDataSummary } from "@shared/ui/ChartDataSummary";
+import { ChartFrame, type ChartHeight, type ChartLegendEntry } from "@shared/ui/ChartFrame";
+import { Skeleton } from "@shared/ui/Skeleton";
 import { buildTelemetrySummary } from "@shared/ui/telemetry-chart-summary";
+import { scrubPointIndex, scrubValueLabel } from "@shared/lib/chart-scrub";
 import {
-  buildTelemetryOption,
-  ensureTelemetryECharts,
   resolveSeriesColor,
   type TelemetryBarSeries,
   type TelemetryLineSeries,
   type TelemetryReferenceBand,
-} from "@shared/ui/telemetry-chart-options";
+} from "@shared/ui/telemetry-chart-types";
+
+const TelemetryCanvas = dynamic(
+  () => import("@shared/ui/TelemetryCanvas").then((m) => m.TelemetryCanvas),
+  {
+    ssr: false,
+    loading: () => <Skeleton variant="rectangular" height="100%" className="h-full w-full" />,
+  },
+);
 
 interface TelemetryChartProps {
   readonly labels: readonly string[];
@@ -25,15 +33,23 @@ interface TelemetryChartProps {
   readonly yMin?: number;
   readonly yMax?: number;
   readonly formatYTick?: (value: number) => string;
-  readonly height?: number;
+  /** One of the three plot heights; a raw pixel height is no longer accepted. */
+  readonly height?: ChartHeight;
+  /** A conclusion, not a metric name. */
+  readonly title?: string;
+  readonly subtitle?: string;
   readonly provenance?: string;
   readonly emptyMessage?: string;
   readonly testId?: string;
 }
 
 /**
- * 全站唯一 ECharts 遥测图表原语。
- * 内置顶部最新读数栏、安全参考带、响应式画布与无障碍数据摘要。
+ * Chart frame + lazy ECharts adapter.
+ *
+ * `ChartFrame` owns the fixed-height plot box, legend, empty state and
+ * accessible `ChartDataSummary`; ECharts loads dynamically inside that fixed
+ * box only when there is data to draw, eliminating CLS and keeping ECharts out
+ * of non-chart pages.
  */
 export function TelemetryChart({
   labels,
@@ -46,13 +62,13 @@ export function TelemetryChart({
   yMin,
   yMax,
   formatYTick,
-  height = 240,
+  height = "standard",
+  title,
+  subtitle,
   provenance,
   emptyMessage = "该时间范围暂无数据",
   testId,
 }: TelemetryChartProps) {
-  ensureTelemetryECharts();
-  const containerRef = useRef<HTMLDivElement>(null);
   const chartConfig = useChartConfig();
 
   const hasData = useMemo(() => {
@@ -61,127 +77,86 @@ export function TelemetryChart({
     return (lineHas || barHas) && labels.length > 0;
   }, [lines, bars, labels]);
 
-  useECharts(
-    containerRef,
-    () =>
-      buildTelemetryOption({
-        colors: chartConfig.colors,
-        labels,
-        lines,
-        bars,
-        referenceBand,
-        markZeroLine,
-        invertY,
-        yScale,
-        yMin,
-        yMax,
-        formatYTick,
-      }),
-    [chartConfig.colors, labels, lines, bars, referenceBand, markZeroLine, invertY, yScale, yMin, yMax, formatYTick],
-    { chartConfig },
-  );
-
   const summaryItems = useMemo(
     () => buildTelemetrySummary(lines, bars, labels),
     [lines, bars, labels],
   );
-
-  const latestHeader = useMemo(() => {
-    const firstSeries = lines[0] ?? (bars ? { label: bars.label, data: bars.data, colorKey: bars.colorKey, format: bars.format } : null);
-    if (!firstSeries) return null;
-    let lastIdx = -1;
-    for (let i = firstSeries.data.length - 1; i >= 0; i -= 1) {
-      if (firstSeries.data[i] != null && Number.isFinite(firstSeries.data[i])) {
-        lastIdx = i;
-        break;
-      }
-    }
-    if (lastIdx < 0) return null;
-    const latestValues = lines
-      .map((l) => {
-        const val = l.data[lastIdx];
-        if (val == null || !Number.isFinite(val)) return null;
-        return {
-          label: l.label,
-          text: l.format ? l.format(val) : val.toFixed(1),
-          color: resolveSeriesColor(chartConfig.colors, l.colorKey ?? "accent"),
-          lineStyle: l.lineStyle ?? "solid",
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-    const barEntry =
-      bars && bars.data[lastIdx] != null && Number.isFinite(bars.data[lastIdx])
-        ? [
-            {
-              label: bars.label,
-              text: bars.format ? bars.format(bars.data[lastIdx]!) : bars.data[lastIdx]!.toFixed(1),
-              color: resolveSeriesColor(chartConfig.colors, bars.colorKey ?? "dataEmphasis"),
-              lineStyle: "bar" as const,
-            },
-          ]
-        : [];
-    return {
-      at: labels[lastIdx] ?? "",
-      entries: [...barEntry, ...latestValues],
+  const accessibleLabel = title ?? lines[0]?.label ?? bars?.label ?? "趋势图";
+  const scrubLabel = useMemo(() => {
+    const series = [...(bars ? [bars] : []), ...lines];
+    return (ratio: number) => {
+      const index = scrubPointIndex(ratio, labels.length);
+      const readings = series.flatMap((item) => {
+        const value = item.data[index];
+        if (value == null || !Number.isFinite(value)) return [];
+        const text = item.format ? item.format(value) : String(value);
+        return [scrubValueLabel(item.label, text)];
+      });
+      return `${labels[index] ?? ""} ${readings.join("，")}`.trim();
     };
-  }, [lines, bars, labels, chartConfig]);
+  }, [bars, lines, labels]);
 
-  if (!hasData) {
-    return (
-      <div
-        data-testid={testId}
-        style={{ height }}
-        className="flex items-center justify-center rounded-lg bg-surface-overlay/60 text-caption1 text-text-muted"
-      >
-        {emptyMessage}
-      </div>
-    );
-  }
+  /** Every series, with its latest reading — the legend ECharts had switched off. */
+  const legend = useMemo<ChartLegendEntry[]>(() => {
+    const entries: ChartLegendEntry[] = [];
+    const lastIndex = (data: readonly (number | null)[]) => {
+      for (let i = data.length - 1; i >= 0; i -= 1) {
+        if (data[i] != null && Number.isFinite(data[i])) return i;
+      }
+      return -1;
+    };
+    if (bars) {
+      const at = lastIndex(bars.data);
+      entries.push({
+        label: bars.label,
+        color: resolveSeriesColor(chartConfig.colors, bars.colorKey),
+        lineStyle: "bar",
+        value: at >= 0 && bars.data[at] != null
+          ? (bars.format ? bars.format(bars.data[at]!) : bars.data[at]!.toFixed(1))
+          : undefined,
+      });
+    }
+    for (const line of lines) {
+      const at = lastIndex(line.data);
+      entries.push({
+        label: line.label,
+        color: resolveSeriesColor(chartConfig.colors, line.colorKey),
+        lineStyle: line.lineStyle ?? "solid",
+        value: at >= 0 && line.data[at] != null
+          ? (line.format ? line.format(line.data[at]!) : line.data[at]!.toFixed(1))
+          : undefined,
+      });
+    }
+    return entries;
+  }, [lines, bars, chartConfig.colors]);
 
   return (
-    <div data-testid={testId} className="space-y-2">
-      {latestHeader && (latestHeader.entries.length > 0 || referenceBand?.label) ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-caption1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {latestHeader.at ? <span className="num text-text-muted">{latestHeader.at}</span> : null}
-            {latestHeader.entries.map((entry) => (
-              <span key={entry.label} className="num inline-flex items-center gap-1.5 text-text-primary">
-                {entry.lineStyle === "dashed" || entry.lineStyle === "dotted" ? (
-                  <span
-                    aria-hidden="true"
-                    className={`w-3.5 shrink-0 border-t-2 ${
-                      entry.lineStyle === "dotted" ? "border-dotted" : "border-dashed"
-                    }`}
-                    style={{ borderColor: entry.color }}
-                  />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className={`shrink-0 ${
-                      entry.lineStyle === "bar" ? "size-2 rounded-xs" : "size-2 rounded-full"
-                    }`}
-                    style={{ backgroundColor: entry.color }}
-                  />
-                )}
-                <span>{entry.label}</span>
-                <span className="font-semibold">{entry.text}</span>
-              </span>
-            ))}
-          </div>
-          {referenceBand?.label ? (
-            <span className="text-caption1 font-medium text-success">{referenceBand.label}</span>
-          ) : null}
-        </div>
+    <ChartFrame
+      ariaLabel={accessibleLabel}
+      title={title ?? legend[0]?.label ?? "趋势"}
+      subtitle={subtitle}
+      height={height}
+      legend={legend.length > 1 ? legend : undefined}
+      empty={hasData ? undefined : emptyMessage}
+      provenance={provenance}
+      summary={summaryItems}
+      scrubLabel={scrubLabel}
+      testId={testId}
+    >
+      {hasData ? (
+        <TelemetryCanvas
+          labels={labels}
+          lines={lines}
+          bars={bars}
+          referenceBand={referenceBand}
+          markZeroLine={markZeroLine}
+          invertY={invertY}
+          yScale={yScale}
+          yMin={yMin}
+          yMax={yMax}
+          formatYTick={formatYTick}
+        />
       ) : null}
-
-      <div ref={containerRef} style={{ height }} className="w-full" />
-
-      {provenance || summaryItems.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          {provenance ? <p className="text-caption1 text-text-muted">{provenance}</p> : <span />}
-          {summaryItems.length > 0 ? <ChartDataSummary items={summaryItems} /> : null}
-        </div>
-      ) : null}
-    </div>
+    </ChartFrame>
   );
 }

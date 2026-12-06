@@ -1,4 +1,4 @@
-import { HEART_RATE_UNIT } from "@shared/config/terms";
+import { HEART_RATE_UNIT } from "@shared/config/units";
 
 /**
  * 时钟式显示：一小时以内 `40:12`，一小时以上 `1:31:20`。

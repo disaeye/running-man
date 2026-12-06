@@ -16,6 +16,12 @@ const nextConfig = {
     // parallel workers with free memory.
     webpackMemoryOptimizations: true,
     memoryBasedWorkersCount: true,
+    optimizePackageImports: [
+      "lucide-react",
+      "radix-ui",
+      "@shared/api/generated/clients",
+      "@shared/api/generated/model",
+    ],
   },
   async headers() {
     // HTML documents and RSC payloads are served from the same URL with

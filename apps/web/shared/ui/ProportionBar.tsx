@@ -76,7 +76,7 @@ export function ProportionBar({
                 onMouseEnter={() => setActiveKey(seg.key)}
                 onMouseLeave={() => setActiveKey(null)}
                 className={cn(
-                  "rounded-md px-1 py-1 transition-colors",
+                  "rounded-lg px-1 py-1 transition-colors",
                   focused
                     ? dark
                       ? "bg-surface-dark-elevated"

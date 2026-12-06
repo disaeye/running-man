@@ -71,7 +71,7 @@ export function MetricInlineDisclosure({
               role="dialog"
               aria-modal="true"
               aria-label={ariaLabel}
-              className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border-default bg-surface-raised px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 shadow-elevated"
+              className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-border-default bg-surface-raised px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 shadow-elevated"
             >
               <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border-default" aria-hidden="true" />
               <div className="mb-2.5 flex items-center justify-between gap-2">

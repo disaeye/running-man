@@ -1,4 +1,5 @@
 import { type HTMLAttributes } from "react";
+import { cn } from "@shared/lib/utils";
 
 interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   variant?: "text" | "circular" | "rectangular";
@@ -6,6 +7,15 @@ interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   height?: string | number;
 }
 
+/**
+ * Loading placeholder.
+ *
+ * The variant owns the corner so a skeleton never invents a fifth radius tier:
+ * a text line and a circle are capsules, a block is 12px. A call site that
+ * stands in for a real container passes that container's own radius
+ * (`rounded-2xl` for a panel), and `cn()` lets it win over the variant default
+ * instead of leaving two radius classes to fight over stylesheet order.
+ */
 export function Skeleton({
   variant = "text",
   width,
@@ -13,13 +23,10 @@ export function Skeleton({
   className = "",
   ...props
 }: SkeletonProps) {
-  const baseClasses =
-    "skeleton-shimmer rounded-md";
-
   const variantClasses = {
-    text: "h-4 w-full",
+    text: "h-4 w-full rounded-full",
     circular: "rounded-full",
-    rectangular: "",
+    rectangular: "rounded-lg",
   };
 
   const style: React.CSSProperties = {};
@@ -29,11 +36,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={`
-        ${baseClasses}
-        ${variantClasses[variant]}
-        ${className}
-      `.trim()}
+      className={cn("skeleton-shimmer", variantClasses[variant], className)}
       style={style}
       {...props}
     />

@@ -43,12 +43,13 @@ export function buildBaseOption({ colors, seriesHints = [] }: BuildBaseOptionPar
     },
     tooltip: {
       trigger: "axis",
+      triggerOn: "none",
       backgroundColor: colors.surfaceRaised,
       borderColor: colors.borderDefault,
       borderWidth: 1,
       padding: [8, 12],
       textStyle: { color: colors.textPrimary, fontSize: 12 },
-      axisPointer: { lineStyle: { color: colors.borderDefault, type: "dashed" } },
+      axisPointer: { type: "none" },
     },
     legend: {
       top: 0,

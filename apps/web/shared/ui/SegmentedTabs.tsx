@@ -126,7 +126,7 @@ export function SegmentedTabs<T extends string>({
             onClick={() => onChange(entry.value)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              "tactile focus-ring relative z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md whitespace-nowrap transition-colors lg:min-h-10 lg:min-w-10",
+              "tactile focus-ring relative z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full whitespace-nowrap transition-colors lg:min-h-10 lg:min-w-10",
               sizeClass,
               stateClass,
             )}

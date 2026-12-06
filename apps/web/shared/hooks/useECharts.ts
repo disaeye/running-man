@@ -14,9 +14,18 @@ function mergeChartOption(baseOption: EChartsCoreOption, option: EChartsCoreOpti
 }
 
 /**
- * Shared hook managing ECharts lifecycle (init / resize / setOption / dispose).
- * Handles conditional container mounts (e.g. empty-state -> chart when async data arrives)
- * and light/dark theme switches atomically inside one effect.
+ * Shared hook managing the ECharts lifecycle (init / resize / setOption / dispose).
+ *
+ * A theme switch does **not** recreate the chart. It used to: any change of
+ * `themeName` ran `dispose()` + `init()`, and with `lazyUpdate` the canvas
+ * blanked for a frame on every light/dark toggle. The registered themes are
+ * identical — both are transparent with the same text and grid defaults — and
+ * every actual colour arrives through `chartConfig.colors` in the option, so a
+ * rebuild bought nothing and cost a visible flash. The chart is now created once
+ * per container and repainted in place.
+ *
+ * A container change still needs a fresh instance: the canvas is bound to the
+ * element it was initialised on.
  */
 export function useECharts(
   containerRef: React.RefObject<HTMLDivElement | null>,
@@ -27,7 +36,6 @@ export function useECharts(
   const chartRef = useRef<echarts.ECharts | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const roRef = useRef<ResizeObserver | null>(null);
-  const themeRef = useRef<string>("");
   const themeName = options.chartConfig?.isDark ? "v7-dark" : "v7-light";
 
   useEffect(() => {
@@ -51,13 +59,12 @@ export function useECharts(
       return;
     }
 
-    if (!chartRef.current || hostRef.current !== el || themeRef.current !== themeName) {
+    if (!chartRef.current || hostRef.current !== el) {
       roRef.current?.disconnect();
       chartRef.current?.dispose();
       const chart = echarts.init(el, themeName);
       chartRef.current = chart;
       hostRef.current = el;
-      themeRef.current = themeName;
 
       const ro = new ResizeObserver(() => {
         chart.resize();

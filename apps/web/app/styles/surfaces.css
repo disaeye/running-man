@@ -73,30 +73,50 @@
   background-color: oklch(0.952 0.010 282);
 }
 
+/*
+ * 主角卡的紫色氛围。
+ *
+ * 品牌紫在屏幕上的占比原本只有 0.2–1.8%——它只是按钮和链接的颜色，整站读起来像
+ * 蓝灰后台。主角卡是唯一允许承载品牌氛围的容器（Card 的 card-override 规则禁止
+ * 其它容器自行上色），每条主路由首屏各设一张，由固定像素尺寸的上下双端薄雾紫光晕
+ * 提供稳定面积：既不随卡片高度变化而在短卡（/me 174px）塌缩，也保证光晕中心对
+ * --color-text-muted 仍保持 ≥4.5:1 AA 对比度，明暗两套全部由
+ * scripts/check_color_area.mjs 在 5 条路由首屏强制校验于 5–8% 区间。
+ */
 :root:not(.dark) .hero-focal-card {
   background-color: var(--color-surface-card);
   background-image:
     radial-gradient(
-      ellipse 88% 58% at 10% 0%,
-      oklch(0.502 0.125 288 / 10%) 0%,
-      transparent 70%
+      ellipse 225px 70px at 56% 0px,
+      oklch(0.73 0.155 288 / 28%) 0%,
+      oklch(0.73 0.155 288 / 20%) 40%,
+      transparent 80%
     ),
     radial-gradient(
-      ellipse 70% 50% at 92% 100%,
-      oklch(0.595 0.142 242 / 6%) 0%,
-      transparent 70%
+      ellipse 210px 76px at 38% 100%,
+      oklch(0.73 0.155 288 / 27%) 0%,
+      oklch(0.73 0.155 288 / 18%) 42%,
+      transparent 80%
     );
-  border-color: oklch(0.502 0.125 288 / 18%);
+  border-color: oklch(0.502 0.125 288 / 30%);
   box-shadow: var(--shadow-panel);
 }
 
 .dark .hero-focal-card {
   background-color: var(--color-surface-card);
-  background-image: radial-gradient(
-    ellipse 88% 58% at 16% 0%,
-    oklch(0.730 0.115 288 / 14%) 0%,
-    transparent 72%
-  );
-  border-color: oklch(0.730 0.115 288 / 26%);
+  background-image:
+    radial-gradient(
+      ellipse 235px 72px at 56% 0px,
+      oklch(0.60 0.145 292 / 26%) 0%,
+      oklch(0.60 0.145 292 / 18%) 42%,
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 220px 78px at 38% 100%,
+      oklch(0.60 0.145 292 / 25%) 0%,
+      oklch(0.60 0.145 292 / 17%) 42%,
+      transparent 80%
+    );
+  border-color: oklch(0.730 0.115 288 / 38%);
   box-shadow: var(--shadow-panel);
 }
