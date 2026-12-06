@@ -17,6 +17,14 @@ out/
 .env
 .env.local
 .env.*.local
+# A rotated env snapshot is still a full credential file; the bare `.env`
+# pattern matches the exact name only, so this one slipped through.
+.env.before-pg-switch
+.env.before-*
+
+# Local Postgres dumps taken by scripts/postgres_migrate.py (contain account
+# data, tens of MB) — never commit.
+backups/
 
 # Optional local exercise dataset media cache
 apps/api/.data/
