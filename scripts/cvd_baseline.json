@@ -1,0 +1,26 @@
+{
+  "measured": {
+    "light|interactive vs status-good": 17.1,
+    "light|tint: strain vs recovery": 15.4,
+    "light|text: secondary vs muted": 14.8,
+    "light|zone 1 vs 2": 16.7,
+    "light|zone 2 vs 3": 17.3,
+    "light|zone 3 vs 4": 17.6,
+    "light|zone 4 vs 5": 17.0,
+    "light|series pairwise": 17.9,
+    "light|series vs brand": 16.9,
+    "light|series vs status": 10.2,
+    "light|series vs surface contrast": 3.03,
+    "dark|interactive vs status-good": 15.9,
+    "dark|tint: strain vs recovery": 14.2,
+    "dark|text: secondary vs muted": 18.8,
+    "dark|zone 1 vs 2": 14.6,
+    "dark|zone 2 vs 3": 14.9,
+    "dark|zone 3 vs 4": 15.2,
+    "dark|zone 4 vs 5": 15.3,
+    "dark|series pairwise": 21.3,
+    "dark|series vs brand": 20.3,
+    "dark|series vs status": 11.3,
+    "dark|series vs surface contrast": 3.02
+  }
+}

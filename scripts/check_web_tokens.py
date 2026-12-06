@@ -1,20 +1,34 @@
 """Reject panel styling that bypasses the design tokens.
 
-Design-system invariants checked mechanically:
+Design-system invariants checked mechanically (rules live in
+`web_tokens_rules.py`, one function per invariant):
 
   A. `glass-surface` / `backdrop-blur-*` outside `shared/layout/`. Glass is
      chrome only — navigation bar / tab dock.
   B. A panel surface with the wrong radius, or arbitrary `rounded-[...]`
-     overrides. Panel radius is 16px (`rounded-2xl`); `rounded-xl` is the
-     legacy panel radius and `rounded-3xl` belongs to dialogs and sheets.
+     overrides. Panel radius is 20px (`rounded-2xl`, `--radius-2xl: 1.25rem`);
+     `rounded-xl` is the legacy panel radius.
   C. A raw Tailwind palette colour (`bg-emerald-500`, `text-sky-400`).
   D. A colour token declared in `:root` but omitted from `@theme inline`.
   E. `text-caption2` carrying CJK content (at 11px Chinese glyphs smear; CJK
      starts at `text-caption1`), including multi-line / interpolated labels.
   F. Missing measurement concatenated directly with a unit string (`未记录 bpm`).
+  G. A radius outside the whitelist. Only `rounded-2xl` (20) / `rounded-xl` (14)
+     / `rounded-lg` (12) / `rounded-full` are tokenized, plus `rounded-none`.
+     `rounded-xs` (2), `rounded-sm` (4), `rounded-md` (8), `rounded-3xl` (28), a
+     bare `rounded` (4) and a side-only `rounded-t` (4) all add a corner tier
+     the scale does not have, and each one breaks the concentric rule.
+  H. A hand-rolled panel: a card surface (`bg-surface-card` / `bg-card`) painted
+     on a panel radius outside `shared/ui/`. Panels come from `Card`, so a
+     component that paints its own cannot pick up the accent/tone/hero variants.
+
+Known violations live in `scripts/web_tokens_exemptions.json` and are checked in
+both directions: a new violation fails, and an exemption that no longer
+reproduces also fails, which keeps the list shrinking. Each entry records the
+phase that removes it.
 
 Usage:
-  scripts/check_web_tokens.py [--json]
+  scripts/check_web_tokens.py [--json] [--exemptions PATH] [--write-exemptions PATH]
 """
 
 from __future__ import annotations
@@ -23,59 +37,20 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import asdict
 from pathlib import Path
 from typing import Final
 
-from web_stylesheet import read_web_stylesheet
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from web_stylesheet import read_web_stylesheet  # noqa: E402
+from web_tokens_rules import Finding, scan_lines  # noqa: E402
 
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
 WEB_DIR: Final = REPO_ROOT / "apps" / "web"
 SCAN_ROOTS: Final = (WEB_DIR / "app", WEB_DIR / "features", WEB_DIR / "shared")
 SUFFIXES: Final = (".ts", ".tsx")
-
-# Chrome owns the glass treatment.
-GLASS_ALLOWED_PREFIX: Final = "shared/layout/"
-
-# The standalone marketing surface uses display-scale type and accent-coloured
-# headings on purpose.
-FILL_AS_TEXT_EXEMPT_PREFIX: Final = "app/(public)/landing/"
-
-FILL_AS_TEXT: Final = re.compile(r"(?<![\w-])text-(?:primary)(?![\w-])")
-
-GLASS: Final = re.compile(r"\bglass-surface(-strong)?\b")
-BACKDROP_BLUR: Final = re.compile(r"\bbackdrop-blur(?:-[a-z0-9]+|-\[[^\]]+\])?\b")
-PANEL_SURFACE: Final = re.compile(r"\b(?:bg-surface-card|bg-card)\b")
-LEGACY_PANEL_RADIUS: Final = re.compile(r"\brounded-(?:xl|3xl)\b")
-ARBITRARY_RADIUS: Final = re.compile(r"\brounded(?:-[trblxy]{1,2})?-\[[^\]]+\]")
-
-PALETTE: Final = re.compile(
-    r"\b(?:bg|text|border|ring|from|to|via)-"
-    r"(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald"
-    r"|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-"
-    r"(?:50|[1-9]00|950)\b"
-)
-
-# `text-caption2` whose text node (single or multi-line up to 3 lines) carries CJK.
-CAPTION2_CJK: Final = re.compile(r"text-caption2[^>]*>\s*([^<{]{1,60})")
-CAPTION2_INTERPOLATED_CJK: Final = re.compile(
-    r"\{\s*(?:[a-zA-Z_]\w*\.)?(?:label|hint|note|display_line|formatWindow|formatRelativeTime|TRIGGER_LABEL|STATUS_LABEL)\b"
-)
-CJK: Final = re.compile(r"[\u4e00-\u9fff]")
-
-# Empty-value placeholders other than NO_VALUE.
-EMPTY_PLACEHOLDER: Final = re.compile(r"\"—\"|'—'|>—<|\"——\"|'——'|>——<")
-NO_VALUE_WITH_UNIT: Final = re.compile(
-    r"(?:\$\{NO_VALUE\}|NO_VALUE\s*\+\s*[\"']|[\"']未记录)\s*(?:bpm|km|min|/km|kcal|spm|rpm|ms|kg|cm|W|h|m)\b"
-)
-
-
-@dataclass(frozen=True, slots=True)
-class Finding:
-    rule: str
-    path: str
-    line: int
-    detail: str
+DEFAULT_EXEMPTIONS: Final = REPO_ROOT / "scripts" / "web_tokens_exemptions.json"
 
 
 def source_files() -> list[Path]:
@@ -89,105 +64,12 @@ def source_files() -> list[Path]:
     return files
 
 
-def _caption2_segment(lines: list[str], start_idx: int) -> str | None:
-    """Extract the JSX text snippet after the opening tag carrying text-caption2."""
-    window = "\n".join(lines[start_idx : min(len(lines), start_idx + 4)])
-    pos = window.find("text-caption2")
-    if pos < 0:
-        return None
-    gt = window.find(">", pos)
-    if gt < 0:
-        return None
-    tail = window[gt + 1 :]
-    close = tail.find("</")
-    return tail[:close] if close >= 0 else tail.splitlines()[0]
-
-
 def scan(path: Path) -> list[Finding]:
-    relative = path.relative_to(WEB_DIR).as_posix()
-    is_test = ".test." in path.name or ".spec." in path.name
-    findings: list[Finding] = []
-    lines = path.read_text(encoding="utf-8").splitlines()
-    for number, text in enumerate(lines, 1):
-        if GLASS.search(text) and not relative.startswith(GLASS_ALLOWED_PREFIX):
-            findings.append(
-                Finding("panel-glass", relative, number, "glass is chrome-only; panels use bg-surface-card")
-            )
-        if BACKDROP_BLUR.search(text) and not relative.startswith(GLASS_ALLOWED_PREFIX):
-            findings.append(
-                Finding(
-                    "panel-backdrop-blur",
-                    relative,
-                    number,
-                    "backdrop-blur is chrome-only (shared/layout/); panels and sheets use opaque bg-surface-card",
-                )
-            )
-        if PANEL_SURFACE.search(text) and LEGACY_PANEL_RADIUS.search(text):
-            findings.append(
-                Finding(
-                    "panel-radius",
-                    relative,
-                    number,
-                    "panel surfaces are rounded-2xl (14px); rounded-xl is the legacy "
-                    "panel radius and rounded-3xl (24px) belongs to dialogs and sheets",
-                )
-            )
-        if not is_test and ARBITRARY_RADIUS.search(text):
-            findings.append(
-                Finding(
-                    "arbitrary-radius",
-                    relative,
-                    number,
-                    "use tokenized rounded-* classes (e.g. rounded-2xl, rounded-3xl, rounded-full) instead of arbitrary rounded-[...]",
-                )
-            )
-        if FILL_AS_TEXT.search(text) and not relative.startswith(FILL_AS_TEXT_EXEMPT_PREFIX):
-            findings.append(
-                Finding(
-                    "fill-as-text",
-                    relative,
-                    number,
-                    "accent/primary are fills; text uses text-accent-strong",
-                )
-            )
-        for match in PALETTE.finditer(text):
-            findings.append(
-                Finding("raw-palette", relative, number, f"{match.group(0)} is not a design token")
-            )
-        if not is_test and "text-caption2" in text:
-            seg = _caption2_segment(lines, number - 1)
-            inline_hit = any(CJK.search(m.group(1)) for m in CAPTION2_CJK.finditer(text))
-            multiline_hit = seg is not None and (
-                bool(CJK.search(seg)) or bool(CAPTION2_INTERPOLATED_CJK.search(seg))
-            )
-            if inline_hit or multiline_hit:
-                findings.append(
-                    Finding(
-                        "caption2-cjk",
-                        relative,
-                        number,
-                        "text-caption2 is 11px and Latin-only; Chinese starts at text-caption1",
-                    )
-                )
-        if EMPTY_PLACEHOLDER.search(text):
-            findings.append(
-                Finding(
-                    "empty-placeholder",
-                    relative,
-                    number,
-                    "use NO_VALUE from @shared/lib/use-data-state for a missing measurement",
-                )
-            )
-        if not is_test and NO_VALUE_WITH_UNIT.search(text):
-            findings.append(
-                Finding(
-                    "no-value-with-unit",
-                    relative,
-                    number,
-                    "do not concatenate NO_VALUE or '未记录' directly with a unit string",
-                )
-            )
-    return findings
+    return scan_lines(
+        path.relative_to(WEB_DIR).as_posix(),
+        path.read_text(encoding="utf-8").splitlines(),
+        is_test=".test." in path.name or ".spec." in path.name,
+    )
 
 
 def theme_coverage() -> list[Finding]:
@@ -214,24 +96,82 @@ def _tokens_in_block(css: str, opener: str) -> set[str]:
     return set(re.findall(r"^\s*--color-([a-z0-9-]+)\s*:", body, re.M))
 
 
+def finding_key(finding: Finding) -> str:
+    return f"{finding.rule}|{finding.path}|{finding.line}|{finding.detail}"
+
+
+def load_exemptions(path: Path) -> dict[str, dict[str, object]]:
+    if not path.exists():
+        raise SystemExit(f"{path} does not exist; create it with --write-exemptions")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise SystemExit(f"{path} is unreadable: {error}") from error
+    return {entry["key"]: entry for entry in payload.get("exemptions", [])}
+
+
+def write_exemptions(path: Path, findings: list[Finding], note: str) -> None:
+    unique = {finding_key(finding): finding for finding in findings}
+    entries = sorted(
+        ({"key": key, **asdict(finding), "remove_by": note} for key, finding in unique.items()),
+        key=lambda entry: entry["key"],
+    )
+    path.write_text(
+        json.dumps({"exemptions": entries}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def collect() -> list[Finding]:
+    findings: list[Finding] = []
+    for path in source_files():
+        findings.extend(scan(path))
+    findings.extend(theme_coverage())
+    return findings
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--json", action="store_true", help="machine-readable output")
+    parser.add_argument("--exemptions", type=Path, default=DEFAULT_EXEMPTIONS, help="known violations")
+    parser.add_argument("--write-exemptions", type=Path, default=None, help="record current findings")
+    parser.add_argument("--note", default="unassigned", help="phase that removes each exemption")
     args = parser.parse_args(argv[1:])
 
-    files = source_files()
-    findings: list[Finding] = []
-    for path in files:
-        findings.extend(scan(path))
-    findings.extend(theme_coverage())
+    findings = collect()
+    if args.write_exemptions is not None:
+        write_exemptions(args.write_exemptions, findings, args.note)
+        print(f"wrote {len(findings)} exemption(s) to {args.write_exemptions}")
+        return 0
+
+    exemptions = load_exemptions(args.exemptions)
+    current = {finding_key(f): f for f in findings}
+    new = [current[key] for key in sorted(current.keys() - exemptions.keys())]
+    stale = [exemptions[key] for key in sorted(exemptions.keys() - current.keys())]
 
     if args.json:
-        print(json.dumps({"findings": [asdict(f) for f in findings]}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {
+                    "new": [asdict(f) for f in new],
+                    "stale": stale,
+                    "open": len(current),
+                    "recorded": len(exemptions),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
-        for finding in findings:
+        for finding in new:
             print(f"{finding.path}:{finding.line}: [{finding.rule}] {finding.detail}")
-        print(f"\n{len(findings)} finding(s) across {len(files)} files")
-    return 1 if findings else 0
+        for entry in stale:
+            print(f"[stale] {entry['path']}:{entry['line']}: [{entry['rule']}] fixed, remove its exemption")
+        print(
+            f"\n{len(new)} new violation(s), {len(stale)} stale exemption(s), "
+            f"{len(current)} open of {len(exemptions)} recorded"
+        )
+    return 1 if new or stale else 0
 
 
 if __name__ == "__main__":

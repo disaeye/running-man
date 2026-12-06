@@ -27,6 +27,7 @@ TYPESCRIPT_OUTPUTS: Final = {
     "sport-registry.ts": "sports",
     "stream-metric-registry.ts": "stream_metrics",
     "metric-registry.ts": "metrics",
+    "metric-zones.ts": "metric_zones",
     "algorithm-registry.ts": "algorithms",
     "readiness-bands.ts": "readiness_bands",
 }
@@ -141,6 +142,8 @@ def render_python_readiness_bands(entries: list[dict[str, object]]) -> str:
 
 
 def render_typescript(collection: str, contract: Contract) -> str:
+    if collection == "metric_zones":
+        return render_typescript_metric_zones(contract.metrics)
     entries = getattr(contract, collection)
     if collection == "readiness_bands":
         return render_typescript_readiness_bands(entries)
@@ -166,6 +169,27 @@ def render_typescript(collection: str, contract: Contract) -> str:
         f"  const canonicalKey = {singular.upper()}_ALIASES[key];\n"
         f"  return canonicalKey === undefined ? undefined : {registry_name}[canonicalKey];\n"
         f"}}\n"
+    )
+
+
+def render_typescript_metric_zones(entries: list[dict[str, object]]) -> str:
+    zoned = {
+        str(entry["key"]): entry["zones"]
+        for entry in published(entries)
+        if entry.get("zones")
+    }
+    return (
+        f"{GENERATED_HEADER_TS}\n"
+        f"import type {{ MetricKey }} from \"./metric-registry\";\n\n"
+        f"export interface MetricZoneDefinition {{\n"
+        f"  readonly min?: number;\n"
+        f"  readonly max?: number;\n"
+        f"  readonly label: string;\n"
+        f"  readonly tone: string;\n"
+        f"  readonly description: string;\n"
+        f"}}\n\n"
+        f"export const METRIC_ZONES: Partial<Record<MetricKey, readonly MetricZoneDefinition[]>> = "
+        f"{typescript_literal(zoned)} as const;\n"
     )
 
 

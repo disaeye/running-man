@@ -43,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_e2e as _e2e  # noqa: E402
 from gate_execute import Gate, Snapshot, execute, openapi_baseline, say  # noqa: E402
 import gate_scheduler  # noqa: E402
+from gate_contract import contract_gates  # noqa: E402
 
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
 API_DIR: Final = REPO_ROOT / "apps" / "api"
@@ -53,12 +54,6 @@ WEB_DIR: Final = REPO_ROOT / "apps" / "web"
 API_INPUTS: Final = ("apps/api", "scripts", "contracts")
 WEB_INPUTS: Final = ("apps/web", "scripts", "contracts")
 E2E_INPUTS: Final = WEB_INPUTS + ("apps/api/src", "apps/api/main.py", "apps/api/.env")
-SIZE_INPUTS: Final = ("apps", "docs", "scripts", "CLAUDE.md", "README.md", "CONTRIBUTING.md")
-CONTRACT_INPUTS: Final = ("contracts", "scripts", "apps/api/src", "apps/web")
-GENERATED_OUTPUTS: Final = (
-    "apps/api/src/domain/generated",
-    "apps/web/shared/config/generated",
-)
 GENERATE_SLUG: Final = "contract-generate-semantic-registries"
 BUILD_SLUG: Final = "web-next-build"
 # Admission order for the worker pool: the longest gates claim slots first, so a
@@ -126,34 +121,6 @@ def api_gates() -> list[Gate]:
     ]
 
 
-def contract_gates() -> list[Gate]:
-    python = str(API_DIR / ".venv/bin/python")
-    hint = "generated files differ from the index — if you just ran generate_data_contract.py or edited generators, commit the output"
-    inputs: tuple[str, ...] = CONTRACT_INPUTS
-    return [
-        Gate("contract", "validate v1 contract", [python, "scripts/validate_data_contract.py", "contracts/v1", "--json"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "grading contract (CAA / WMA)", [python, "scripts/check_grading_contract.py", "--json"], REPO_ROOT, inputs=inputs),
-        Gate(
-            "contract",
-            "generate semantic registries",
-            [python, "scripts/generate_data_contract.py", "contracts/v1", "--json"],
-            REPO_ROOT,
-            invalidates_snapshot=True,
-            inputs=CONTRACT_INPUTS,
-            excludes=GENERATED_OUTPUTS,
-        ),
-        Gate("contract", "check generated registry drift", [python, "scripts/check_generated_data_contract.py", "--json"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "metric semantics (web)", [python, "scripts/check_metric_semantics.py"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "confirmed source examples", [python, "scripts/verify_confirmed_source.py"], REPO_ROOT, inputs=("docs", "scripts")),
-        Gate("contract", "design tokens vs DESIGN.md", [python, "scripts/check_design_tokens.py"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "web tokens (panels, palette, type)", [python, "scripts/check_web_tokens.py"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "token contrast (WCAG AA)", [python, "scripts/check_contrast.py", "--baseline", "scripts/contrast_baseline.json"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "algorithm reference values", [python, "scripts/check_algorithm_references.py"], REPO_ROOT, inputs=inputs),
-        Gate("contract", "generated files checked in", ["git", "diff", "--exit-code", "--", "apps/api/src/domain/generated", "apps/web/shared/config/generated"], REPO_ROOT, failure_hint=hint, inputs=inputs),
-        Gate("contract", "file-size (repo)", ["python3", "scripts/lint_file_size.py"], REPO_ROOT, inputs=SIZE_INPUTS),
-    ]
-
-
 def web_gates() -> list[Gate]:
     return [
         Gate("web", "eslint", ["npm", "run", "lint", "--", "--max-warnings=0", "--cache", "--cache-strategy", "content", "--cache-location", "node_modules/.cache/eslint-gate.cache"], WEB_DIR, 600, inputs=WEB_INPUTS),
@@ -210,7 +177,15 @@ def e2e_gates(scope: str) -> list[Gate]:
         after=(BUILD_SLUG,),
         verify=api_service_probe,
     )
-    return [build_gate(), suite]
+    perf = [
+        Gate(
+            "web", name, cmd, REPO_ROOT, 300,
+            skip_reason=definition.skip_reason, needs_gate_server=True,
+            inputs=WEB_INPUTS, after=(after_slug,), verify=api_service_probe,
+        )
+        for name, cmd, after_slug in _e2e.performance_gates(suite.slug, definition.skip_reason)
+    ]
+    return [build_gate(), suite, *perf]
 
 
 def ensure_node_on_path() -> None:
@@ -263,6 +238,14 @@ def main() -> int:
         for gate in gates:
             if gate.slug != GENERATE_SLUG:
                 gate.after += (GENERATE_SLUG,)
+    # Lighthouse timing is distorted by concurrent builds/tests on 4-core hosts.
+    heavy = tuple(
+        g.slug for g in gates
+        if g.slug in {"api-pytest", "web-eslint", "web-tsc", "web-vitest", BUILD_SLUG, "web-lighthouse-mobile-(gate-build)"}
+    )
+    for gate in gates:
+        if gate.slug == "contract-lighthouse-mobile-budget" and heavy:
+            gate.after += heavy
     gates.sort(
         key=lambda gate: (
             LONGEST_FIRST.index(gate.slug) if gate.slug in LONGEST_FIRST else len(LONGEST_FIRST),

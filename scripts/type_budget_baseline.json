@@ -1,0 +1,70 @@
+{
+  "routes": {
+    "/": {
+      "total": 108,
+      "largest": 40,
+      "auxiliaryShare": 0,
+      "distribution": {
+        "13": 69,
+        "14": 26,
+        "15": 4,
+        "17": 4,
+        "20": 1,
+        "28": 3,
+        "40": 1
+      }
+    },
+    "/training": {
+      "total": 92,
+      "largest": 40,
+      "auxiliaryShare": 0,
+      "distribution": {
+        "13": 78,
+        "14": 11,
+        "15": 1,
+        "20": 1,
+        "40": 1
+      }
+    },
+    "/analysis": {
+      "total": 82,
+      "largest": 40,
+      "auxiliaryShare": 0,
+      "distribution": {
+        "13": 54,
+        "14": 22,
+        "15": 1,
+        "20": 1,
+        "22": 3,
+        "40": 1
+      }
+    },
+    "/me": {
+      "total": 115,
+      "largest": 40,
+      "auxiliaryShare": 0,
+      "distribution": {
+        "13": 67,
+        "14": 39,
+        "15": 1,
+        "16": 1,
+        "17": 2,
+        "20": 1,
+        "28": 3,
+        "40": 1
+      }
+    },
+    "/goals": {
+      "total": 87,
+      "largest": 40,
+      "auxiliaryShare": 0,
+      "distribution": {
+        "13": 65,
+        "14": 18,
+        "15": 2,
+        "20": 1,
+        "40": 1
+      }
+    }
+  }
+}

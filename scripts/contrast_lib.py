@@ -20,6 +20,8 @@ OKLCH: Final = re.compile(
     r"(?:\s*/\s*(?P<a>[\d.]+)(?P<ap>%?))?\s*\)$"
 )
 DECLARATION: Final = re.compile(r"^\s*--color-(?P<name>[a-z0-9-]+)\s*:\s*(?P<value>[^;]+);")
+ALIAS: Final = re.compile(r"^var\(\s*--(?P<target>[A-Za-z0-9-]+)\s*\)$")
+ALIAS_DEPTH: Final = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,36 +86,60 @@ def parse_colour(value: str) -> Rgba | None:
 
 
 def block(css: str, selector: str) -> str:
-    """The body of a top-level rule, matched by its selector."""
-    start = css.find(f"\n{selector} {{")
-    if start == -1:
-        return ""
-    open_brace = css.find("{", start)
-    depth = 0
-    for index in range(open_brace, len(css)):
-        if css[index] == "{":
-            depth += 1
-        elif css[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return css[open_brace + 1 : index]
-    return ""
+    """The bodies of every top-level rule with this selector, concatenated.
+
+    A stylesheet may split one selector across several rules (the palette keeps
+    its role layer in its own file), and a gate that reads only the first rule
+    would silently stop seeing everything declared in the others.
+    """
+    pattern = re.compile(rf"(?m)^{re.escape(selector)} \{{")
+    bodies: list[str] = []
+    for match in pattern.finditer(css):
+        open_brace = css.find("{", match.start())
+        depth = 0
+        for index in range(open_brace, len(css)):
+            if css[index] == "{":
+                depth += 1
+            elif css[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    bodies.append(css[open_brace + 1 : index])
+                    break
+    return "\n".join(bodies)
 
 
 def tokens(css: str, selector: str) -> dict[str, Rgba]:
-    """Direct `--color-<name>: <colour>` declarations in one block.
+    """`--color-<name>` declarations in one block, with `var()` aliases resolved.
 
-    `var(...)` indirection and `@theme inline` are skipped: those re-export a
-    value declared here, so reading them would compare a token to itself.
+    A role token (`--color-status-good`) points at the value it inherits
+    (`--color-success`); a gate that skips `var()` would stop seeing every role
+    token, which is exactly what the palette restructure introduces. Aliases are
+    followed to a concrete colour, and a cycle or an unresolvable target is
+    dropped rather than guessed at.
     """
-    found: dict[str, Rgba] = {}
+    raw: dict[str, str] = {}
     for line in block(css, selector).splitlines():
         match = DECLARATION.match(line)
-        if match is None:
-            continue
-        colour = parse_colour(match.group("value"))
+        if match is not None:
+            raw[match.group("name")] = match.group("value").strip()
+
+    found: dict[str, Rgba] = {}
+    for name in raw:
+        value = raw[name]
+        seen = {name}
+        for _ in range(ALIAS_DEPTH):
+            alias = ALIAS.match(value)
+            if alias is None:
+                break
+            target = alias.group("target").removeprefix("color-")
+            if target in seen or target not in raw:
+                value = ""
+                break
+            seen.add(target)
+            value = raw[target]
+        colour = parse_colour(value)
         if colour is not None:
-            found[f"color-{match.group('name')}"] = colour
+            found[f"color-{name}"] = colour
     return found
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Final
 
-HEAD_REVISION: Final = "v8w9x0y1z2a3"
+HEAD_REVISION: Final = "c9d4e6f8a0b1"
 EXPECTED_TABLES: Final = frozenset({
     "activity_laps",
     "activity_streams",
@@ -12,6 +12,7 @@ EXPECTED_TABLES: Final = frozenset({
     "athletes",
     "computation_runs",
     "derived_metric_facts",
+    "domain_events",
     "exercise_library",
     "ftp_history",
     "gear_assignments",
@@ -26,6 +27,7 @@ EXPECTED_TABLES: Final = frozenset({
     "notification_rules",
     "notifications",
     "plan_adjustments",
+    "plan_revisions",
     "published_metric_results",
     "revoked_tokens",
     "share_tokens",

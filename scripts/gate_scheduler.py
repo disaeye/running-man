@@ -44,20 +44,27 @@ def run_all(
     with ThreadPoolExecutor(max_workers=jobs) as pool:
 
         def submit_ready() -> None:
-            for unit in list(unsubmitted):
-                deps_done = all(by_name[dep].status in FINISHED for dep in unit.after)
-                if not deps_done:
-                    continue
-                unsubmitted.remove(unit)
-                if all(by_name[dep].status in SATISFIED for dep in unit.after):
-                    futures[pool.submit(unit.action)] = unit
-                else:
-                    failed = next(
-                        dep for dep in unit.after if by_name[dep].status not in SATISFIED
-                    )
-                    unit.status = statuses[unit.name] = "BLOCKED"
-                    if announce is not None:
-                        announce(f"  BLOCKED  {unit.name}  (dependency {failed} not satisfied)")
+            # Propagate BLOCKED transitions in list order (a downstream gate may
+            # precede its blocked dependency) so downstream gates are marked
+            # BLOCKED rather than misreported as a dependency cycle.
+            changed = True
+            while changed:
+                changed = False
+                for unit in list(unsubmitted):
+                    deps_done = all(by_name[dep].status in FINISHED for dep in unit.after)
+                    if not deps_done:
+                        continue
+                    unsubmitted.remove(unit)
+                    changed = True
+                    if all(by_name[dep].status in SATISFIED for dep in unit.after):
+                        futures[pool.submit(unit.action)] = unit
+                    else:
+                        failed = next(
+                            dep for dep in unit.after if by_name[dep].status not in SATISFIED
+                        )
+                        unit.status = statuses[unit.name] = "BLOCKED"
+                        if announce is not None:
+                            announce(f"  BLOCKED  {unit.name}  (dependency {failed} not satisfied)")
 
         submit_ready()
         while futures:

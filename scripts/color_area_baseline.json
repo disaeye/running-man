@@ -1,0 +1,214 @@
+{
+  "routes": {
+    "/": {
+      "light": {
+        "first": {
+          "violet": 5.75,
+          "blue": 2.46,
+          "apricot": 0.21,
+          "red": 0,
+          "teal": 0,
+          "neutral": 59.98,
+          "white": 31.61
+        },
+        "full": {
+          "violet": 2.3,
+          "blue": 1.38,
+          "apricot": 0.31,
+          "red": 0,
+          "teal": 0.43,
+          "neutral": 62.04,
+          "white": 33.54
+        }
+      },
+      "dark": {
+        "first": {
+          "violet": 5.34,
+          "blue": 3.44,
+          "apricot": 0.21,
+          "red": 0,
+          "teal": 0,
+          "neutral": 90.06,
+          "white": 0.94
+        },
+        "full": {
+          "violet": 2.12,
+          "blue": 1.78,
+          "apricot": 0.31,
+          "red": 0,
+          "teal": 0.42,
+          "neutral": 94.78,
+          "white": 0.59
+        }
+      }
+    },
+    "/training": {
+      "light": {
+        "first": {
+          "violet": 7.55,
+          "blue": 1.27,
+          "apricot": 0.19,
+          "red": 0.01,
+          "teal": 0.01,
+          "neutral": 30.94,
+          "white": 60.03
+        },
+        "full": {
+          "violet": 5.26,
+          "blue": 1.15,
+          "apricot": 0.13,
+          "red": 0.01,
+          "teal": 0.01,
+          "neutral": 47.97,
+          "white": 45.48
+        }
+      },
+      "dark": {
+        "first": {
+          "violet": 6.8,
+          "blue": 4.99,
+          "apricot": 0.19,
+          "red": 0.01,
+          "teal": 0.01,
+          "neutral": 87.47,
+          "white": 0.53
+        },
+        "full": {
+          "violet": 4.8,
+          "blue": 3.4,
+          "apricot": 0.13,
+          "red": 0.01,
+          "teal": 0.01,
+          "neutral": 91.22,
+          "white": 0.44
+        }
+      }
+    },
+    "/analysis": {
+      "light": {
+        "first": {
+          "violet": 5.31,
+          "blue": 2.66,
+          "apricot": 0,
+          "red": 0.07,
+          "teal": 4.54,
+          "neutral": 23.51,
+          "white": 63.9
+        },
+        "full": {
+          "violet": 2.72,
+          "blue": 1.77,
+          "apricot": 0,
+          "red": 0.03,
+          "teal": 1.83,
+          "neutral": 22.58,
+          "white": 71.07
+        }
+      },
+      "dark": {
+        "first": {
+          "violet": 5.43,
+          "blue": 9.61,
+          "apricot": 0,
+          "red": 0.07,
+          "teal": 0.23,
+          "neutral": 83.86,
+          "white": 0.8
+        },
+        "full": {
+          "violet": 2.28,
+          "blue": 6.9,
+          "apricot": 0,
+          "red": 0.03,
+          "teal": 0.09,
+          "neutral": 90.1,
+          "white": 0.6
+        }
+      }
+    },
+    "/me": {
+      "light": {
+        "first": {
+          "violet": 5.22,
+          "blue": 18.9,
+          "apricot": 0,
+          "red": 0,
+          "teal": 0,
+          "neutral": 35.59,
+          "white": 40.29
+        },
+        "full": {
+          "violet": 1.53,
+          "blue": 5.99,
+          "apricot": 0.41,
+          "red": 0,
+          "teal": 0,
+          "neutral": 28.77,
+          "white": 63.29
+        }
+      },
+      "dark": {
+        "first": {
+          "violet": 5.41,
+          "blue": 20.78,
+          "apricot": 0,
+          "red": 0,
+          "teal": 0,
+          "neutral": 72.79,
+          "white": 1.02
+        },
+        "full": {
+          "violet": 1.59,
+          "blue": 6.56,
+          "apricot": 0.41,
+          "red": 0,
+          "teal": 0.02,
+          "neutral": 90.81,
+          "white": 0.61
+        }
+      }
+    },
+    "/goals": {
+      "light": {
+        "first": {
+          "violet": 5.44,
+          "blue": 3.14,
+          "apricot": 1.06,
+          "red": 0.02,
+          "teal": 0.01,
+          "neutral": 47.1,
+          "white": 43.24
+        },
+        "full": {
+          "violet": 3,
+          "blue": 2.03,
+          "apricot": 1.23,
+          "red": 0.01,
+          "teal": 0,
+          "neutral": 33.75,
+          "white": 59.99
+        }
+      },
+      "dark": {
+        "first": {
+          "violet": 5.36,
+          "blue": 4.77,
+          "apricot": 1.06,
+          "red": 0.02,
+          "teal": 0.01,
+          "neutral": 87.81,
+          "white": 0.98
+        },
+        "full": {
+          "violet": 2.82,
+          "blue": 2.67,
+          "apricot": 1.23,
+          "red": 0.01,
+          "teal": 0,
+          "neutral": 92.68,
+          "white": 0.59
+        }
+      }
+    }
+  }
+}

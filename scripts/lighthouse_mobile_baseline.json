@@ -1,0 +1,35 @@
+{
+  "runs": 3,
+  "metrics": {
+    "/": {
+      "performance": 93,
+      "lcpMs": 1625,
+      "tbtMs": 299,
+      "cls": 0
+    },
+    "/training": {
+      "performance": 78,
+      "lcpMs": 1955,
+      "tbtMs": 969,
+      "cls": 0
+    },
+    "/analysis": {
+      "performance": 70,
+      "lcpMs": 2682,
+      "tbtMs": 1678,
+      "cls": 0
+    },
+    "/me": {
+      "performance": 73,
+      "lcpMs": 2144,
+      "tbtMs": 1010,
+      "cls": 0.0468
+    },
+    "/goals": {
+      "performance": 65,
+      "lcpMs": 1751,
+      "tbtMs": 1090,
+      "cls": 0.23
+    }
+  }
+}

@@ -4,7 +4,9 @@ Static check over `apps/web/app/globals.css`, the JSX that consumes it, and the
 `cva` variant tables that define the controls:
 
 * **R3** a hairline that composites to within 1.25:1 of the fill behind it is not
-  a border, it is a rumour
+  a border, it is a rumour. Checked twice: once on the declared token (over the
+  page canvas), once on every class list that ships, because a `/NN` opacity
+  modifier multiplies the declared alpha at the point of use
 * **R4** body text reaches WCAG AA 4.5:1 on every page surface
 * **R5** text at title3 and above, and graphical objects, reach 3.0:1
 * **R6** a variant's label reaches 4.5:1 on the fill that variant paints
@@ -41,6 +43,7 @@ from typing import Final
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from contrast_cva import Variant, cva_variants  # noqa: E402
+from contrast_borders import scan as border_usage_findings  # noqa: E402
 from contrast_lib import Finding, Rgba, contrast, describe, over, tokens  # noqa: E402
 from contrast_text import BODY_MIN, text_findings  # noqa: E402
 from contrast_variants import variant_findings  # noqa: E402
@@ -57,27 +60,43 @@ CONTAINER_TOKENS: Final = ("color-surface-card", "color-surface-base")
 
 
 def border_findings(colours: dict[str, Rgba], theme: str) -> list[Finding]:
+    """Token layer: the declared hairline against the canvas it is painted on.
+
+    The canvas is the reference, not `surface-card`: a card's border is painted
+    over whatever sits behind the card, and every bordered box in this app sits
+    on the canvas.
+    """
     border = colours.get("color-border-subtle")
-    card = colours.get("color-surface-card")
-    if border is None or card is None:
+    canvas = colours.get("color-surface-sunken")
+    if border is None or canvas is None:
         return []
-    resolved = over(border, card)
-    gap = contrast(resolved, card)
+    resolved = over(border, canvas)
+    gap = contrast(resolved, canvas)
     if gap >= BORDER_VISIBLE_MIN:
         return []
     detail = (
-        f"border-subtle {describe(border)} over surface-card {describe(card)} "
+        f"border-subtle {describe(border)} over surface-sunken {describe(canvas)} "
         f"resolves to {describe(resolved)} = {gap:.2f}:1"
     )
     return [
         Finding(
-            f"R3|{theme}|globals.css|border-subtle/surface-card",
+            f"R3|{theme}|globals.css|border-subtle/surface-sunken",
             "R3",
             theme,
             "globals.css",
             detail,
         )
     ]
+
+
+def usage_sources() -> list[tuple[str, str]]:
+    """Every `.tsx` under the web app, as `(relative path, source)`."""
+    sources: list[tuple[str, str]] = []
+    for path in sorted(WEB_ROOT.rglob("*.tsx")):
+        if "node_modules" in path.parts or ".test." in path.name:
+            continue
+        sources.append((path.relative_to(REPO_ROOT).as_posix(), path.read_text(encoding="utf-8")))
+    return sources
 
 
 def variant_tables() -> list[tuple[str, Variant]]:
@@ -97,15 +116,19 @@ def variant_tables() -> list[tuple[str, Variant]]:
 def collect() -> list[Finding]:
     css = read_web_stylesheet()
     tables = variant_tables()
+    by_theme = {theme: tokens(css, selector) for theme, selector in THEMES}
     findings: list[Finding] = []
-    for theme, selector in THEMES:
-        colours = tokens(css, selector)
+    for theme, _selector in THEMES:
+        colours = by_theme[theme]
         containers = {
             name: colours[name] for name in CONTAINER_TOKENS if name in colours
         }
         findings.extend(border_findings(colours, theme))
         findings.extend(text_findings(colours, theme))
         findings.extend(variant_findings(colours, containers, theme, tables))
+    findings.extend(
+        border_usage_findings(by_theme["light"], by_theme["dark"], usage_sources())
+    )
     return findings
 
 

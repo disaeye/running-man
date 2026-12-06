@@ -21,6 +21,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OPENAPI = REPO_ROOT / "contracts/v1/openapi.json"
+AGENT_EVENTS = REPO_ROOT / "contracts/agent/v1/events.yaml"
 GENERATED_CLIENT = REPO_ROOT / "apps/web/shared/api/generated/clients.ts"
 VERSIONS = REPO_ROOT / "apps/api/alembic/versions"
 
@@ -85,6 +86,9 @@ def manifest() -> dict[str, object]:
             "openapi_sha256": _sha256(OPENAPI),
             "generated_client_sha256": _sha256(GENERATED_CLIENT),
         },
+        # The vocabulary the data service and the agent service share; which
+        # version of it went live decides what the agent can understand.
+        "agent_contract": {"events_yaml_sha256": _sha256(AGENT_EVENTS)},
         "derived_algorithm_versions": algorithm_versions(),
     }
 

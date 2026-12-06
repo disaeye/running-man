@@ -45,20 +45,32 @@ class Finding:
 
 
 def block(css: str, selector: str) -> str:
-    """The body of a top-level rule, matched by its selector."""
-    start = css.find(f"\n{selector} {{")
-    if start == -1:
-        return ""
-    open_brace = css.find("{", start)
-    depth = 0
-    for index in range(open_brace, len(css)):
-        if css[index] == "{":
-            depth += 1
-        elif css[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return css[open_brace + 1 : index]
-    return ""
+    """The bodies of every top-level rule with this selector, concatenated.
+
+    A stylesheet may split one selector across several rules (the palette keeps
+    its role layer in its own file), and a gate that reads only the first rule
+    would silently stop seeing everything declared in the others.
+    """
+    pattern = re.compile(rf"(?m)^{re.escape(selector)} \{{")
+    bodies: list[str] = []
+    for match in pattern.finditer(css):
+        open_brace = css.find("{", match.start())
+        depth = 0
+        for index in range(open_brace, len(css)):
+            if css[index] == "{":
+                depth += 1
+            elif css[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    bodies.append(css[open_brace + 1 : index])
+                    break
+    return "\n".join(bodies)
+
+
+def _self_referential(name: str, value: str) -> bool:
+    """`--x: var(--x)` — Tailwind's re-export of a token already declared."""
+    match = SINGLE_VAR.match(value.strip())
+    return match is not None and match.group(1) == name
 
 
 def declarations(body: str) -> dict[str, str]:
@@ -81,20 +93,28 @@ def normalize(value: str) -> str:
     return f"{round(pixels, 4)}px"
 
 
-SINGLE_VAR: Final = re.compile(r"^var\((--[A-Za-z0-9-]+)\)$")
+SINGLE_VAR: Final = re.compile(r"^var\(\s*(--[A-Za-z0-9-]+)\s*\)$")
+ALIAS_DEPTH: Final = 8
 
 
 def resolve(value: str, table: dict[str, str]) -> str:
-    """Follow `var(--x)` indirection one level.
+    """Follow `var(--x)` indirection to a concrete value.
 
     `@theme inline` re-declares the palette as `var(--color-…)` so Tailwind can
-    read it; those entries are aliases, and the value a document states is the
-    one in `:root`.
+    read it, and the role layer (`tokens-roles.css`) points a role name at the
+    legacy token it inherits. A document states the value a role resolves to, so
+    the chain is followed to its end; a cycle or a dangling target is returned
+    unchanged and will not match any documented value, which fails loudly.
     """
-    match = SINGLE_VAR.match(value.strip())
-    if match and match.group(1) in table:
-        return table[match.group(1)]
-    return value
+    current = value.strip()
+    seen: set[str] = set()
+    for _ in range(ALIAS_DEPTH):
+        match = SINGLE_VAR.match(current)
+        if match is None or match.group(1) in seen or match.group(1) not in table:
+            return current
+        seen.add(match.group(1))
+        current = table[match.group(1)].strip()
+    return current
 
 
 def documented_rows(markdown: str) -> list[tuple[int, str, list[str]]]:
@@ -157,14 +177,19 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv[1:])
 
     css = read_web_stylesheet()
-    # `@theme inline` carries the type scale and re-exports the palette as
-    # `var()` aliases; `:root` carries the actual colour and layout values.
-    root = declarations(block(css, ":root"))
-    theme = declarations(block(css, "@theme inline"))
-    light = dict(root)
-    for name, value in theme.items():
-        light[name] = resolve(value, root)
-    dark = declarations(block(css, ".dark"))
+    # `:root` and `.dark` carry the actual colour and layout values plus the
+    # role layer (`tokens-roles.css`), whose role names point at the legacy
+    # token they inherit. `@theme inline` holds the type scale and radius
+    # tokens, and re-exports the palette to Tailwind as self-referential aliases
+    # (`--x: var(--x)`). So: take the concrete entries from `@theme`, resolve
+    # role aliases against the concrete blocks, and never let a self-referential
+    # alias enter the resolution table — it would turn every alias into a cycle.
+    light_raw = declarations(block(css, ":root"))
+    theme_raw = declarations(block(css, "@theme inline"))
+    light_raw.update({n: v for n, v in theme_raw.items() if n not in light_raw and not _self_referential(n, v)})
+    light = {name: resolve(value, light_raw) for name, value in light_raw.items()}
+    dark_raw = declarations(block(css, ".dark"))
+    dark = {name: resolve(value, dark_raw) for name, value in dark_raw.items()}
     markdown = DESIGN_DOC.read_text(encoding="utf-8")
 
     findings = check(markdown, light, dark)

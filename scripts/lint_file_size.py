@@ -17,6 +17,7 @@ DEFAULT_SUFFIXES = frozenset({".css", ".js", ".jsx", ".md", ".mjs", ".py", ".ts"
 # Orval 根据 OpenAPI 生成每个模型的 zod schema；字段数量由契约决定，
 # 这一目录里的文件只通过 npm run api:generate 重写。
 GENERATED_OPENAPI_MODEL_DIR = "apps/web/shared/api/generated/model"
+GENERATED_OPENAPI_ENDPOINTS_DIR = "apps/web/shared/api/generated/endpoints"
 EXCLUDED_DIRS = frozenset(
     {
         ".cache",
@@ -172,7 +173,11 @@ def main() -> int:
         if f.name == "__init__.py":
             continue
         rel = f.relative_to(REPO_ROOT).as_posix()
-        if rel in ALLOWLIST or rel.startswith(f"{GENERATED_OPENAPI_MODEL_DIR}/"):
+        if (
+            rel in ALLOWLIST
+            or rel.startswith(f"{GENERATED_OPENAPI_MODEL_DIR}/")
+            or rel.startswith(f"{GENERATED_OPENAPI_ENDPOINTS_DIR}/")
+        ):
             continue
         loc = count_loc(f)
         if loc > args.max_loc:

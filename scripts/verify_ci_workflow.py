@@ -27,6 +27,7 @@ API_COMMANDS: Final = [
 ]
 CONTRACT_COMMANDS: Final = [
     "python scripts/validate_data_contract.py contracts/v1 --json",
+    "python scripts/generate_agent_contract.py --json --check",
     "python scripts/generate_data_contract.py contracts/v1 --json",
     "python scripts/check_generated_data_contract.py --json",
 ]

@@ -105,3 +105,21 @@ def e2e_env() -> dict[str, str]:
             env.setdefault("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH", candidate)
             break
     return env
+
+
+def performance_gates(
+    after_slug: str, skip_reason: str | None
+) -> list[tuple[str, list[str], str]]:
+    """Bundle-budget and mobile Lighthouse checks executed against the gate build."""
+    return [
+        (
+            "bundle budget (gate build)",
+            ["node", "scripts/check_bundle_budget.mjs", "--base", E2E_BASE_URL],
+            after_slug,
+        ),
+        (
+            "lighthouse mobile (gate build)",
+            ["node", "scripts/check_lighthouse_mobile.mjs", "--base", E2E_BASE_URL],
+            "web-bundle-budget-(gate-build)",
+        ),
+    ] if skip_reason is None else []

@@ -1,0 +1,24 @@
+{
+  "sizes": {
+    "/": {
+      "kb": 681,
+      "files": 16
+    },
+    "/training": {
+      "kb": 1174,
+      "files": 21
+    },
+    "/analysis": {
+      "kb": 1660,
+      "files": 23
+    },
+    "/me": {
+      "kb": 1181,
+      "files": 21
+    },
+    "/goals": {
+      "kb": 1666,
+      "files": 23
+    }
+  }
+}
