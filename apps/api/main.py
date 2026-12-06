@@ -8,6 +8,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict
 
 from application.computation.queue_worker import start_recompute_worker
+from application.events.dispatcher import start_domain_event_dispatcher
 from application.integrations.sync_jobs import retire_abandoned_jobs
 from infrastructure.db.pool import close_pool, close_sync_pool, open_pool
 from presentation.api import (
@@ -84,6 +85,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     _ = await retire_abandoned_jobs()
     async with anyio.create_task_group() as task_group:
         await start_recompute_worker(task_group)
+        # Idle until AGENT_INTERNAL_URL is set (application/events/dispatcher.py).
+        await start_domain_event_dispatcher(task_group)
         try:
             yield
         finally:

@@ -1,0 +1,101 @@
+version: 1
+# Agent contract v1: the vocabulary the data service and the agent service
+# share. YAML is the only source; scripts/generate_agent_contract.py renders
+# what each side consumes. Additive-only within v1 (docs/api-versioning.md).
+
+# Domain events the data service records in its outbox (domain_events) and
+# hands to the agent at POST /internal/events. Payload field types come from
+# the small set below: string, integer, number, boolean, date, uuid, json,
+# or `T[]` for a list of T.
+domain_events:
+  - key: workout_synced
+    description: 活动计算链对某运动员重算完成（负荷、PMC、课程分类、生理估计、调整检测）；activity_ids 在计算链不携带活动 ID 时为空
+    data_class: athlete_fact
+    payload:
+      activity_ids: string[]
+      trigger: string
+  - key: wellness_updated
+    description: 健康记录写入（睡眠、心率变异性、静息心率或体重）；仅含恢复度输入时才值得唤醒教练
+    data_class: athlete_wellness
+    payload:
+      day: date
+      fields: string[]
+  - key: plan_adjustment_proposed
+    description: 自动检测为一节未来课生成了待确认的调整建议
+    data_class: athlete_fact
+    payload:
+      adjustment_id: uuid
+      event_id: string
+      triggers: string[]
+  - key: notification_raised
+    description: 现有通知规则触发（恢复风险、计划偏离、同步失败、今日提醒）
+    data_class: athlete_fact
+    payload:
+      rule_type: string
+      severity: string
+      day: date
+  - key: plan_committed
+    description: 运动员采纳了一份课表草稿并已落库
+    data_class: athlete_fact
+    payload:
+      draft_id: uuid
+      revision_id: uuid
+  - key: account_deleted
+    description: 账户已删除；运动员 ID 只在事件的 subject_id 里，载荷为空。送达后该事件行即删除
+    data_class: preference
+    payload: {}
+
+# The typed event stream the agent pushes to clients over SSE. Declared here
+# so the client and the agent share one vocabulary; the agent service renders
+# its TypeScript from this file. `ui_card.kind` is an open union: clients must
+# render an unknown kind as a generic card rather than fail.
+agent_events:
+  - key: thinking_delta
+    description: 模型思考过程增量，客户端可折叠展示
+    payload:
+      message_id: string
+      delta: string
+  - key: text_delta
+    description: 正文流式回复增量
+    payload:
+      message_id: string
+      delta: string
+  - key: tool_status
+    description: 工具执行状态；不透传原始参数
+    payload:
+      call_id: string
+      label: string
+      status: string
+      duration_ms: integer
+  - key: ui_card
+    description: 结构化 UI 载荷（图表、来源列表、Diff 等）
+    payload:
+      call_id: string
+      card: json
+  - key: hitl_request
+    description: 课表变更确认请求
+    payload:
+      call_id: string
+      draft_id: uuid
+      scope: string
+      diff: json
+      expires_at: string
+      actions: string[]
+  - key: hitl_resolved
+    description: 草稿已应用、被拒绝或过期
+    payload:
+      draft_id: uuid
+      status: string
+      revision_id: uuid
+  - key: error
+    description: 本轮以错误结束；code 为五类之一（MISSING/STALE/CONFLICT/FORBIDDEN/TRANSIENT）
+    payload:
+      message_id: string
+      code: string
+      message: string
+      request_id: string
+  - key: done
+    description: 本轮推理结束
+    payload:
+      usage: json
+      message_ids: string[]

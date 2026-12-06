@@ -17,6 +17,7 @@ import json
 from typing import Final, cast
 from uuid import UUID
 
+from psycopg import AsyncConnection, AsyncCursor
 from psycopg.rows import DictRow
 
 from infrastructure.db.pool import ConnectionContext, get_pool
@@ -86,32 +87,46 @@ class PlanAdjustmentRepo:
         original_prescription: dict[str, object] | None,
         adjusted_prescription: dict[str, object] | None,
         load_delta_pct: float,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> dict[str, object]:
-        """Record a proposal."""
-        async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                f"""
-                INSERT INTO plan_adjustments (
-                    athlete_id, event_id, trigger_type, trigger_summary,
-                    original_prescription, adjusted_prescription, load_delta_pct, status
-                ) VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, 'pending')
-                RETURNING {_COLUMNS}
-                """,
-                (
-                    athlete_id,
-                    event_id,
-                    trigger_type,
-                    trigger_summary,
-                    json.dumps(original_prescription, ensure_ascii=True)
-                    if original_prescription is not None
-                    else None,
-                    json.dumps(adjusted_prescription, ensure_ascii=True)
-                    if adjusted_prescription is not None
-                    else None,
-                    load_delta_pct,
-                ),
-            )
-            row = await cur.fetchone()
+        """Record a proposal.
+
+        ``conn`` makes the write part of the caller's transaction, so the
+        outbound event that announces it commits with it.
+        """
+        values = (
+            athlete_id,
+            event_id,
+            trigger_type,
+            trigger_summary,
+            json.dumps(original_prescription, ensure_ascii=True)
+            if original_prescription is not None
+            else None,
+            json.dumps(adjusted_prescription, ensure_ascii=True)
+            if adjusted_prescription is not None
+            else None,
+            load_delta_pct,
+        )
+        if conn is None:
+            async with _connect() as own_conn, own_conn.cursor() as cur:
+                return await self._insert(cur, values)
+        async with conn.cursor() as cur:
+            return await self._insert(cur, values)
+
+    async def _insert(
+        self, cur: AsyncCursor[DictRow], values: tuple[object, ...]
+    ) -> dict[str, object]:
+        _ = await cur.execute(
+            f"""
+            INSERT INTO plan_adjustments (
+                athlete_id, event_id, trigger_type, trigger_summary,
+                original_prescription, adjusted_prescription, load_delta_pct, status
+            ) VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, 'pending')
+            RETURNING {_COLUMNS}
+            """,
+            values,
+        )
+        row = await cur.fetchone()
         assert row is not None
         return _row(row)
 
@@ -140,6 +155,30 @@ class PlanAdjustmentRepo:
             )
             row = await cur.fetchone()
         return _row(row) if row is not None else None
+
+    async def apply_for_events(
+        self,
+        conn: AsyncConnection[DictRow],
+        athlete_id: UUID,
+        event_ids: list[str],
+        agent_draft_id: UUID,
+    ) -> int:
+        """Close every pending proposal on these sessions as applied by the draft.
+
+        A proposal the agent's draft supersedes must not keep showing on the
+        Today page after the athlete approved the draft: the two are the same
+        decision seen from two places.
+        """
+        if not event_ids:
+            return 0
+        async with conn.cursor() as cur:
+            _ = await cur.execute(
+                "UPDATE plan_adjustments "
+                "SET status = 'applied', decided_at = now(), agent_draft_id = %s "
+                "WHERE athlete_id = %s AND event_id = ANY(%s) AND status = 'pending'",
+                (agent_draft_id, athlete_id, event_ids),
+            )
+            return cur.rowcount
 
 
 def _row(row: DictRow | object) -> dict[str, object]:

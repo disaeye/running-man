@@ -14,9 +14,11 @@ step, and honours cancellation at phase and window boundaries.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from uuid import UUID
 
 from psycopg import Connection
 
+from application.events.outbox import READINESS_INPUT_FIELDS, record_domain_event_sync
 from application.integrations.sync_job_support import (
     StreamReporter,
     SyncCancelledError,
@@ -25,6 +27,7 @@ from application.integrations.sync_job_support import (
     set_job_window,
 )
 from domain.derived_scopes import HEALTH_CHANGE_SCOPES
+from domain.generated.agent_events import DomainEvent
 from infrastructure.integrations.intervals.client import IntervalsClient
 from infrastructure.integrations.intervals.history import resolve_initial_history_window
 from infrastructure.integrations.intervals.sync import (
@@ -242,6 +245,13 @@ async def _run_wellness_phase(
         return
     progress(conn, job_id, JobProgress(phase="wellness"))
     days = await sync_wellness(athlete_id, client, conn, oldest.isoformat(), newest.isoformat())
+    if days:
+        record_domain_event_sync(
+            conn,
+            UUID(athlete_id),
+            DomainEvent.WELLNESS_UPDATED,
+            {"day": newest.isoformat(), "fields": list(READINESS_INPUT_FIELDS)},
+        )
     progress(
         conn, job_id, JobProgress(phase="wellness", wellness_days=days),
         athlete_id=athlete_id if days else None, scopes=HEALTH_CHANGE_SCOPES,

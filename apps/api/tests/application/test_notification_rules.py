@@ -1,3 +1,4 @@
+import json
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
 from typing import cast
@@ -52,6 +53,13 @@ async def test_sync_failure_rule_fires_for_failed_latest_sync() -> None:
     assert result is not None
     assert result["type"] == "sync_failure"
     assert "401" in str(result["body"])
+    assert conn.events == [
+        (
+            ATHLETE_ID,
+            "notification_raised",
+            {"rule_type": "sync_failure", "severity": result["severity"], "day": "2026-06-23"},
+        )
+    ]
 
 
 async def test_plan_deviation_rule_fires_above_threshold() -> None:
@@ -98,6 +106,7 @@ class FakeConnection:
         self.today_event: dict[str, object] | None = today_event
         self.notifications: list[dict[str, object]] = []
         self.rule_fires: list[tuple[UUID, str, datetime]] = []
+        self.events: list[tuple[UUID, str, dict[str, object]]] = []
 
     def cursor(self) -> "FakeCursor":
         return FakeCursor(self)
@@ -139,6 +148,13 @@ class FakeCursor:
                 (cast(UUID, params[0]), cast(str, params[1]), _at_noon(TARGET_DAY))
             )
             self.row = None
+        elif query.startswith("INSERT INTO domain_events"):
+            # The outbox write that announces the notification to the agent.
+            athlete_id, _subject, event_type, payload, _data_class = params
+            self.conn.events.append(
+                (cast(UUID, athlete_id), cast(str, event_type), json.loads(cast(str, payload)))
+            )
+            self.row = {"event_id": uuid4()}
         return None
 
     async def fetchone(self) -> Mapping[str, object] | None:

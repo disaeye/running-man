@@ -12,6 +12,11 @@ async def get_current_athlete(request: Request) -> Athlete:
     token = request.cookies.get("access_token")
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="missing access token")
+    return await athlete_from_access_token(token)
+
+
+async def athlete_from_access_token(token: str) -> Athlete:
+    """The athlete an access token names; refresh tokens are not accepted here."""
     try:
         claims = decode_token(token, settings.jwt_secret)
         athlete_id = UUID(str(claims["sub"]))
@@ -19,6 +24,10 @@ async def get_current_athlete(request: Request) -> Athlete:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid access token"
         ) from error
+    if claims.get("type") != "access":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid access token"
+        )
     athlete = await AthleteRepo().get_by_id(athlete_id)
     if not athlete:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="athlete not found")

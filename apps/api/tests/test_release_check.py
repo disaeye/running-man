@@ -39,6 +39,7 @@ def test_manifest_records_head_contract_and_algorithms() -> None:
         "openapi_sha256",
         "generated_client_sha256",
     }
+    assert set(cast(dict[str, object], data["agent_contract"])) == {"events_yaml_sha256"}
     assert set(cast(dict[str, object], data["derived_algorithm_versions"])) == {
         "activity_load",
         "pmc",
@@ -65,6 +66,7 @@ def test_manifest_is_written_from_the_deploy_working_directory(tmp_path: Path) -
     assert result.returncode == 0, result.stderr
     data = json.loads(output.read_text())
     assert set(data) == {
+        "agent_contract",
         "api_version",
         "alembic_head",
         "client_contract",

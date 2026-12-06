@@ -19,6 +19,15 @@ _INSERT_SQL = (
     "VALUES (%s, %s, %s, %s::jsonb, %s::jsonb) RETURNING revision_id"
 )
 
+# An agent commit writes its snapshot under the draft's id. A second attempt
+# with the same draft finds the unique key taken and returns nothing, which
+# is how committing twice still writes the plan once.
+_AGENT_INSERT_SQL = (
+    "INSERT INTO plan_revisions (athlete_id, goal_id, reason, events, phases, agent_draft_id) "
+    "VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, %s) "
+    "ON CONFLICT (agent_draft_id) DO NOTHING RETURNING revision_id"
+)
+
 
 def _connect() -> ConnectionContext:
     return get_pool().connection()
@@ -58,6 +67,51 @@ class PlanRevisionRepo:
             row = await cur.fetchone()
         assert row is not None
         return cast(UUID, row["revision_id"])
+
+    async def insert_if_new(
+        self,
+        athlete_id: UUID,
+        goal_id: UUID,
+        reason: str,
+        events: list[dict[str, object]],
+        phases: list[dict[str, object]],
+        agent_draft_id: UUID,
+        conn: AsyncConnection[DictRow],
+    ) -> UUID | None:
+        """Write an agent commit's snapshot; ``None`` when the draft was already committed."""
+        values = (
+            athlete_id,
+            goal_id,
+            reason,
+            json.dumps(events, ensure_ascii=True),
+            json.dumps(phases, ensure_ascii=True),
+            agent_draft_id,
+        )
+        async with conn.cursor() as cur:
+            _ = await cur.execute(_AGENT_INSERT_SQL, values)
+            row = await cur.fetchone()
+        return cast(UUID, row["revision_id"]) if row is not None else None
+
+    async def find_by_agent_draft(
+        self,
+        athlete_id: UUID,
+        agent_draft_id: UUID,
+        conn: AsyncConnection[DictRow] | None = None,
+    ) -> UUID | None:
+        """The revision an agent commit already wrote for this draft, if any."""
+        query = (
+            "SELECT revision_id FROM plan_revisions "
+            "WHERE athlete_id = %s AND agent_draft_id = %s"
+        )
+        if conn is None:
+            async with _connect() as own_conn, own_conn.cursor() as cur:
+                _ = await cur.execute(query, (athlete_id, agent_draft_id))
+                row = await cur.fetchone()
+        else:
+            async with conn.cursor() as cur:
+                _ = await cur.execute(query, (athlete_id, agent_draft_id))
+                row = await cur.fetchone()
+        return cast(UUID, row["revision_id"]) if row is not None else None
 
     async def list_for_goal(self, athlete_id: UUID, goal_id: UUID) -> list[dict[str, object]]:
         """一个目标的全部版本，最新在前。"""

@@ -10,6 +10,7 @@ import psycopg
 from psycopg.rows import DictRow
 
 from application.computation.runs import ComputationRunResult
+from application.events.outbox import record_domain_event
 from application.goals.progress import refresh_active_goal_progress
 from application.load.pmc_facts import recompute_pmc_facts
 from application.load.recompute import recompute_activity_load_facts
@@ -17,6 +18,7 @@ from application.physiology.service import calculate_physiology
 from application.plan.adjustment_pipeline import maybe_detect_adjustments
 from application.run_classification.service import recompute_session_classifications
 from domain.algorithms import algorithm_contract
+from domain.generated.agent_events import DomainEvent
 from domain.generated.algorithms import Algorithm
 from infrastructure.db.pool import get_pool, open_pool
 from infrastructure.repositories.recompute_jobs import RecomputeJobRepo
@@ -57,8 +59,18 @@ async def recompute_after_activity_change(
     await _recompute_classifications(athlete_id)
     await refresh_active_goal_progress(athlete_id)
     await maybe_detect_adjustments(athlete_id)
+    await _record_workout_synced(athlete_id, trigger)
     staleness = await check_athlete_computation_staleness(athlete_id)
     return RecomputeChainResult(activity, pmc, staleness)
+
+
+async def _record_workout_synced(athlete_id: UUID, trigger: str) -> None:
+    """Tell the agent the chain ran; it decides whether that is worth a word."""
+    await open_pool()
+    async with get_pool().connection() as conn:
+        await record_domain_event(
+            conn, athlete_id, DomainEvent.WORKOUT_SYNCED, {"activity_ids": [], "trigger": trigger}
+        )
 
 
 async def _recompute_classifications(athlete_id: UUID) -> None:

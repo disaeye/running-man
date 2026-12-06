@@ -7,7 +7,9 @@ from uuid import UUID
 
 from fastapi.encoders import jsonable_encoder
 
+from domain.generated.agent_events import DOMAIN_EVENT_DEFINITIONS, DomainEvent
 from infrastructure.db.pool import ConnectionContext, get_pool
+from infrastructure.repositories.domain_events import DomainEventRepo
 from presentation.api.account_contracts import (
     AccountExportResource,
     AccountExportResourceName,
@@ -167,13 +169,31 @@ def _connect() -> ConnectionContext:
 
 class AccountRepo:
     async def delete(self, athlete_id: UUID) -> bool:
-        async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                "DELETE FROM activity_streams WHERE athlete_id = %s", (athlete_id,)
-            )
-            _ = await cur.execute("DELETE FROM activity_laps WHERE athlete_id = %s", (athlete_id,))
-            _ = await cur.execute("DELETE FROM athletes WHERE id = %s", (athlete_id,))
-            return cur.rowcount > 0
+        async with _connect() as conn:
+            async with conn.cursor() as cur:
+                _ = await cur.execute(
+                    "DELETE FROM activity_streams WHERE athlete_id = %s", (athlete_id,)
+                )
+                _ = await cur.execute(
+                    "DELETE FROM activity_laps WHERE athlete_id = %s", (athlete_id,)
+                )
+                _ = await cur.execute("DELETE FROM athletes WHERE id = %s", (athlete_id,))
+                deleted = cur.rowcount > 0
+            if deleted:
+                # The cascade has removed the athlete's other events; this one
+                # is written after it, in the same transaction, with the id in
+                # subject_id only, so the agent can purge its own copy of the
+                # account. It is deleted once served.
+                await DomainEventRepo().record(
+                    conn,
+                    subject_id=athlete_id,
+                    event_type=DomainEvent.ACCOUNT_DELETED.value,
+                    payload="{}",
+                    data_class=str(
+                        DOMAIN_EVENT_DEFINITIONS[DomainEvent.ACCOUNT_DELETED.value]["data_class"]
+                    ),
+                )
+            return deleted
 
     async def export(self, athlete_id: UUID) -> tuple[JsonDocument, list[AccountExportResource]]:
         async with _connect() as conn, conn.cursor() as cur:

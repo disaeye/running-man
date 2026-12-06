@@ -8,6 +8,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, UUID
@@ -22,6 +23,40 @@ class WebhookEvent(Base):
     event_type = Column(Text, nullable=False)
     athlete_id = Column(Text, nullable=True)
     received_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class DomainEvent(Base):
+    """An outbound event, written with the change it describes (see the migration)."""
+
+    __tablename__ = "domain_events"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'delivered', 'failed')", name="ck_domain_events_status"
+        ),
+        CheckConstraint(
+            "data_class IN ('public_knowledge', 'athlete_fact', 'athlete_wellness', 'preference')",
+            name="ck_domain_events_data_class",
+        ),
+    )
+
+    event_id = Column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    athlete_id = Column(
+        UUID(as_uuid=True), ForeignKey("athletes.id", ondelete="CASCADE"), nullable=True
+    )
+    subject_id = Column(UUID(as_uuid=True), nullable=False)
+    event_type = Column(Text, nullable=False)
+    payload = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    data_class = Column(Text, nullable=False)
+    status = Column(Text, nullable=False, server_default="pending")
+    attempts = Column(Integer, nullable=False, server_default="0")
+    next_attempt_at = Column(
+        TIMESTAMP(timezone=True), nullable=False, server_default=text("now()")
+    )
+    last_error = Column(Text, nullable=True)
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+    delivered_at = Column(TIMESTAMP(timezone=True), nullable=True)
 
 
 class Goal(Base):
@@ -103,12 +138,17 @@ class PlanAdjustment(Base):
     adjusted_prescription = Column(JSONB, nullable=True)
     load_delta_pct = Column(Double, nullable=True)
     status = Column(Text, nullable=False, server_default="pending")
+    # The agent draft whose approval applied this proposal, when it was one.
+    agent_draft_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 class PlanRevision(Base):
     """One whole-plan snapshot, written by each generation run."""
 
     __tablename__ = "plan_revisions"
+    __table_args__ = (
+        UniqueConstraint("agent_draft_id", name="uq_plan_revisions_agent_draft_id"),
+    )
 
     revision_id = Column(
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
@@ -123,6 +163,9 @@ class PlanRevision(Base):
     events = Column(JSONB, nullable=False)
     phases = Column(JSONB, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+    # Set when an agent draft was committed: committing the same draft again
+    # returns this revision instead of writing the plan twice.
+    agent_draft_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 class Milestone(Base):
@@ -134,7 +177,11 @@ class Milestone(Base):
     goal_id = Column(
         UUID(as_uuid=True), ForeignKey("goals.goal_id", ondelete="CASCADE"), nullable=False
     )
-    phase_id = Column(UUID(as_uuid=True), ForeignKey("training_phases.phase_id"), nullable=True)
+    phase_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("training_phases.phase_id", ondelete="CASCADE"),
+        nullable=True,
+    )
     title = Column(Text, nullable=False)
     target_date = Column(Date, nullable=True)
     target_value = Column(Double, nullable=True)

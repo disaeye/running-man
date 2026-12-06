@@ -16,9 +16,22 @@ from pathlib import Path
 
 import psycopg
 
+import testsupport
+
+TEST_DSN = testsupport.test_dsn()  # not ``from testsupport import test_dsn``:
+# a module-level ``test_*`` name is collected as a test case.
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _scalar(cursor: psycopg.Cursor) -> object:
+    """The single value of the last query; a missing row is a failure, not False."""
+    row = cursor.fetchone()
+    if row is None:
+        raise RuntimeError("query returned no row")
+    return row[0]
 
 
 def _table_exists(cursor: psycopg.Cursor, table_name: str) -> bool:
@@ -30,7 +43,7 @@ def _table_exists(cursor: psycopg.Cursor, table_name: str) -> bool:
         ")",
         (table_name,),
     )
-    return bool(cursor.fetchone()[0])
+    return bool(_scalar(cursor))
 
 
 def _index_exists(cursor: psycopg.Cursor, index_name: str) -> bool:
@@ -42,7 +55,7 @@ def _index_exists(cursor: psycopg.Cursor, index_name: str) -> bool:
         ")",
         (index_name,),
     )
-    return bool(cursor.fetchone()[0])
+    return bool(_scalar(cursor))
 
 
 def _constraint_exists(cursor: psycopg.Cursor, constraint_name: str) -> bool:
@@ -53,16 +66,22 @@ def _constraint_exists(cursor: psycopg.Cursor, constraint_name: str) -> bool:
         ")",
         (constraint_name,),
     )
-    return bool(cursor.fetchone()[0])
+    return bool(_scalar(cursor))
 
 
-def _alembic(*args: str) -> subprocess.CompletedProcess:
-    """Run the project's alembic binary with the given subcommand."""
+def _alembic(*args: str, database_url: str | None = TEST_DSN) -> subprocess.CompletedProcess:
+    """Run the project's alembic binary with the given subcommand.
+
+    alembic reads DATABASE_URL from the environment first and falls back to
+    apps/api/.env, which names production: every run names the test database
+    unless the caller passes ``None`` to prove the fallback is refused.
+    """
     api_dir = Path(__file__).resolve().parents[2]
     venv_alembic = api_dir / ".venv" / "bin" / "alembic"
     alembic_bin = str(venv_alembic) if venv_alembic.exists() else shutil.which("alembic") or "alembic"
-    env = {**os.environ}
-    # Force a clean PYTHONPATH so alembic finds apps/api/src.
+    env = {k: v for k, v in os.environ.items() if k != "DATABASE_URL"}
+    if database_url is not None:
+        env["DATABASE_URL"] = database_url
     return subprocess.run(
         [alembic_bin, *args],
         cwd=str(api_dir),
@@ -86,6 +105,12 @@ class TestHeadUpgrade:
         assert result.returncode == 0, (
             f"alembic upgrade head failed:\nstdout={result.stdout}\nstderr={result.stderr}"
         )
+
+    def test_dotenv_fallback_is_refused_under_pytest(self) -> None:
+        """Without DATABASE_URL, alembic must refuse the .env fallback in a test run."""
+        result = _alembic("current", database_url=None)
+        assert result.returncode != 0
+        assert "refusing" in result.stderr
 
     def test_upgrade_head_is_idempotent(self) -> None:
         first = _alembic("upgrade", "head")
@@ -135,7 +160,7 @@ class TestSyncProvenanceSchema:
                     """,
                     (f"fk_{table}_source_definition",),
                 )
-                assert cur.fetchone()[0], f"{table} should reference source_definitions"
+                assert _scalar(cur), f"{table} should reference source_definitions"
 
     def test_source_records_dedup_key(self, db_conn: psycopg.Connection) -> None:
         with db_conn.cursor() as cur:

@@ -5,6 +5,11 @@ from decimal import Decimal
 from typing import Protocol, cast
 from uuid import UUID
 
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
+from application.events.outbox import record_domain_event
+from domain.generated.agent_events import DomainEvent
 from domain.time import UTC as _FALLBACK_TIMEZONE
 from domain.time import today_in_zone
 from infrastructure.repositories.session_effectiveness import (
@@ -246,7 +251,15 @@ async def _fire_once_per_day(
         notification = await cur.fetchone()
         query = "INSERT INTO notification_rules (athlete_id, rule_type, enabled, last_fired_at, config) VALUES (%s, %s, true, now(), '{}'::jsonb)"
         _ = await cur.execute(query, (athlete_id, payload.rule_type))
-    return dict(notification) if notification else None
+    if notification is None:
+        return None
+    await record_domain_event(
+        cast(AsyncConnection[DictRow], conn),
+        athlete_id,
+        DomainEvent.NOTIFICATION_RAISED,
+        {"rule_type": payload.rule_type, "severity": payload.severity, "day": day.isoformat()},
+    )
+    return dict(notification)
 
 
 async def _already_fired_today(

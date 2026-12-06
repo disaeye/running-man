@@ -16,8 +16,25 @@ pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]
 
 
 def _seed(conn: psycopg.Connection, athlete: UUID, tag: str) -> None:
-    """One row in each table kind the account owns, including the two that blocked."""
+    """One row in each table kind the account owns, including the goal tree that
+    only cascades cleanly when ``milestones.phase_id`` cascades with its phase."""
     with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO goals (goal_id, athlete_id, type, title) VALUES (%s, %s, 'event', %s)",
+            (uuid4(), athlete, f"Goal {tag}"),
+        )
+        cur.execute(
+            "INSERT INTO training_phases (phase_id, goal_id, athlete_id, name, start_date, end_date) "
+            "SELECT %s, goal_id, athlete_id, 'base', '2026-01-01', '2026-02-01' "
+            "FROM goals WHERE athlete_id = %s",
+            (uuid4(), athlete),
+        )
+        cur.execute(
+            "INSERT INTO milestones (goal_id, phase_id, title, target_value, unit) "
+            "SELECT goal_id, phase_id, '阶段跑量', 40, 'km' FROM training_phases "
+            "WHERE athlete_id = %s",
+            (athlete,),
+        )
         cur.execute(
             "INSERT INTO workout_templates (athlete_id, name) VALUES (%s, %s)",
             (athlete, f"Tempo {tag}"),
@@ -97,7 +114,15 @@ async def test_deleting_an_account_leaves_nothing_behind(db_conn: psycopg.Connec
     assert await AccountRepo().delete(owner) is True
 
     assert _rows_left(db_conn, owner) == {}
-    assert sum(_rows_left(db_conn, other).values()) == 6
+    assert sum(_rows_left(db_conn, other).values()) == 8
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT count(*) FROM milestones m JOIN goals g ON g.goal_id = m.goal_id "
+            "WHERE g.athlete_id = %s",
+            (other,),
+        )
+        row = cur.fetchone()
+        assert row is not None and int(row[0]) == 1  # the other account's milestone is untouched
     with db_conn.cursor() as cur:
         cur.execute("DELETE FROM athletes WHERE id = %s", (other,))
     db_conn.commit()

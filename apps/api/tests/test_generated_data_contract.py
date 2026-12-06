@@ -24,7 +24,7 @@ def test_generator_produces_clean_checked_in_registries() -> None:
     )
     payload = json.loads(result.stdout)
     assert result.returncode == 0
-    assert len(payload["files"]) == 13
+    assert len(payload["files"]) == 14
 
 
 def test_checker_accepts_generated_canonical_registries() -> None:

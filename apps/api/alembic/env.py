@@ -54,6 +54,13 @@ def _sqlalchemy_url(raw_url: str) -> str:
 env_database_url = os.environ.get("DATABASE_URL")
 if env_database_url:
     config.set_main_option("sqlalchemy.url", _sqlalchemy_url(env_database_url))
+elif "PYTEST_CURRENT_TEST" in os.environ:
+    # A test that shells out to alembic without DATABASE_URL would otherwise
+    # migrate the application database: refuse the fallback outright.
+    raise RuntimeError(
+        "alembic: DATABASE_URL is not set; refusing the .env fallback inside a "
+        "test run - point alembic at the test database"
+    )
 else:
     env_path = Path(__file__).resolve().parent.parent / ".env"
     if env_path.exists():

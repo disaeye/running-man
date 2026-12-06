@@ -12,7 +12,9 @@ from uuid import UUID
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 
-from domain.insights.load_adjustment import detect_adjustment
+from application.events.outbox import record_domain_event
+from domain.generated.agent_events import DomainEvent
+from domain.insights.load_adjustment import LoadAdjustment, detect_adjustment
 from domain.time import today_in_zone
 from infrastructure.db.pool import get_pool, open_pool
 from infrastructure.repositories.plan_adjustment_inputs import detection_inputs
@@ -74,17 +76,34 @@ async def maybe_detect_adjustments(athlete_id: UUID) -> int:
             original_dict = original if isinstance(original, dict) else None
             adjusted = scaled_prescription(original_dict, adjustment.reduction_pct)
             summary = "；".join(trigger.detail for trigger in adjustment.triggers)
-            await repo.insert(
-                athlete_id,
-                event_id,
-                ",".join(trigger.key for trigger in adjustment.triggers),
-                summary,
-                original_dict,
-                adjusted,
-                -adjustment.reduction_pct,
+            await _propose(
+                conn, repo, athlete_id, event_id, original_dict, adjusted, summary, adjustment
             )
             created += 1
     return created
+
+
+async def _propose(
+    conn: AsyncConnection[DictRow],
+    repo: PlanAdjustmentRepo,
+    athlete_id: UUID,
+    event_id: str,
+    original: dict[str, object] | None,
+    adjusted: dict[str, object] | None,
+    summary: str,
+    adjustment: LoadAdjustment,
+) -> None:
+    """Record the proposal and announce it in the same transaction."""
+    triggers = [trigger.key for trigger in adjustment.triggers]
+    keys = ",".join(triggers)
+    delta = -adjustment.reduction_pct
+    row = await repo.insert(athlete_id, event_id, keys, summary, original, adjusted, delta, conn)
+    await record_domain_event(
+        conn,
+        athlete_id,
+        DomainEvent.PLAN_ADJUSTMENT_PROPOSED,
+        {"adjustment_id": str(row["adjustment_id"]), "event_id": event_id, "triggers": triggers},
+    )
 
 
 async def _athlete_timezone(conn: AsyncConnection[DictRow], athlete_id: UUID) -> str | None:

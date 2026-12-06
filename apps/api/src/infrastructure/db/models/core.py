@@ -179,7 +179,8 @@ class TrainingCalendar(Base):
             name="ck_training_calendar_training_type",
         ),
         CheckConstraint(
-            "plan_source IS NULL OR plan_source IN ('generator', 'intervals_icu', 'manual')",
+            "plan_source IS NULL OR plan_source IN "
+            "('generator', 'intervals_icu', 'manual', 'agent')",
             name="ck_training_calendar_plan_source",
         ),
         CheckConstraint(

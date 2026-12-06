@@ -2,6 +2,13 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
+from domain.workout.plan_constraints import (
+    FLEXIBLE_DAY_CAP_RATIO,
+    PROGRESSION_CAP,
+    PROGRESSION_STEP,
+    RECOVERY_WEEK_FACTOR,
+    has_hard_neighbor,
+)
 from domain.workout.plan_evidence import (
     PlanScience,
     format_plan_expression,
@@ -21,7 +28,6 @@ from domain.workout.prescription import (
     workout_segments,
 )
 
-HARD_WORKOUTS: Final[set[str]] = {LONG, TEMPO, INTERVALS}
 DISTANCE_WEIGHTS: Final[dict[str, float]] = {LONG: 0.35, INTERVALS: 0.20, TEMPO: 0.20}
 MAX_WEEKDAY = 6
 
@@ -107,8 +113,10 @@ def generate_weekly_plan(
         and settings.week_number > 0
         and progression_index == settings.progression_weeks
     )
-    progressed = target_weekly_distance_m * min(1.0 + 0.025 * progression_index, 1.2)
-    target = progressed * (0.7 if recovery_week else 1.0)
+    progressed = target_weekly_distance_m * min(
+        1.0 + PROGRESSION_STEP * progression_index, PROGRESSION_CAP
+    )
+    target = progressed * (RECOVERY_WEEK_FACTOR if recovery_week else 1.0)
     distance_by_day = _target_distance_by_day(workout_types, target)
     return [
         _planned_day(
@@ -158,13 +166,9 @@ def _available_day(candidates: list[int], workout_types: dict[int, str]) -> int 
             continue
         if fallback is None:
             fallback = day
-        if not _has_hard_neighbor(day, workout_types):
+        if not has_hard_neighbor(day, workout_types):
             return day
     return fallback
-
-
-def _has_hard_neighbor(day: int, workout_types: dict[int, str]) -> bool:
-    return any(workout_types.get(neighbor) in HARD_WORKOUTS for neighbor in [day - 1, day + 1])
 
 
 def _target_distance_by_day(
@@ -195,7 +199,7 @@ def _target_distance_by_day(
 def _cap_flexible_days(
     distances: dict[int, float], workout_types: dict[int, str], target_weekly_distance_m: float
 ) -> None:
-    threshold = target_weekly_distance_m / 7 * 0.8
+    threshold = target_weekly_distance_m / 7 * FLEXIBLE_DAY_CAP_RATIO
     surplus = 0.0
     for day, workout_type in workout_types.items():
         if workout_type not in (EASY, RECOVERY) or distances[day] <= threshold:
