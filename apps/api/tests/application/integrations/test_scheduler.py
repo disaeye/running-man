@@ -10,11 +10,18 @@ because "why is my dashboard stale" is answered by that list.
 """
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import psycopg
+import pytest
 
 from application.integrations.scheduler import (
     DUE_TOLERANCE,
     FREQUENCY_INTERVALS,
+    SyncTarget,
     is_due,
+    run_due_syncs,
 )
 
 NOW = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
@@ -77,3 +84,54 @@ class TestFrequencyIntervals:
         # value it can send must map to a defined interval or be manual.
         for frequency in ("hourly", "daily"):
             assert frequency in FREQUENCY_INTERVALS
+
+
+class TestRunDueSyncs:
+    @pytest.mark.no_db
+    async def test_scans_notifications_and_continues_after_unique_violation(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        athlete_one = uuid4()
+        athlete_two = uuid4()
+        targets = [
+            SyncTarget(athlete_one, "intervals_icu", {"api_key": "k1"}, "hourly"),
+            SyncTarget(athlete_two, "intervals_icu", {"api_key": "k2"}, "daily"),
+        ]
+        fake_pool = MagicMock()
+        fake_cm = AsyncMock()
+        fake_conn = MagicMock()
+        fake_cm.__aenter__.return_value = fake_conn
+        fake_pool.connection.return_value = fake_cm
+
+        monkeypatch.setattr("application.integrations.scheduler.open_pool", AsyncMock())
+        monkeypatch.setattr("application.integrations.scheduler.get_pool", lambda: fake_pool)
+        monkeypatch.setattr(
+            "application.integrations.scheduler.collect_targets",
+            AsyncMock(return_value=(targets, ["intervals_icu:manual"])),
+        )
+
+        async def fake_create_sync_job(
+            athlete_id: object, *_args: object
+        ) -> dict[str, object]:
+            if athlete_id == athlete_one:
+                raise psycopg.errors.UniqueViolation("duplicate active job")
+            return {"id": str(uuid4())}
+
+        monkeypatch.setattr(
+            "application.integrations.scheduler.create_sync_job", fake_create_sync_job
+        )
+        run_sync = AsyncMock(return_value=MagicMock(status="success"))
+        monkeypatch.setattr("application.integrations.scheduler.run_sync_job", run_sync)
+        scan_mock = AsyncMock(return_value={"athletes_scanned": 2, "notifications_generated": 3})
+        monkeypatch.setattr("application.integrations.scheduler.scan_all_athletes", scan_mock)
+
+        report = await run_due_syncs(NOW)
+
+        assert report.considered == 3
+        assert report.due == 2
+        assert report.synced == 2
+        assert report.failed == 0
+        assert report.notifications_generated == 3
+        assert "notifications=3" in report.summary()
+        run_sync.assert_awaited_once()
+        scan_mock.assert_awaited_once_with(fake_conn)
