@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 import psycopg
@@ -43,7 +43,7 @@ async def enqueue_activity_recompute(athlete_id: UUID, trigger: str = "manual") 
 
 
 async def recompute_after_activity_change(
-    athlete_id: UUID, trigger: str = "manual"
+    athlete_id: UUID, trigger: str = "manual", *, dirty_from: date | None = None
 ) -> RecomputeChainResult:
     """Bring every derived number back in line with the imported activities.
 
@@ -55,7 +55,7 @@ async def recompute_after_activity_change(
     """
     _ = await calculate_physiology(athlete_id, recompute_load=False)
     activity = await recompute_activity_load_facts(athlete_id, trigger)
-    pmc = await recompute_pmc_facts(athlete_id, trigger)
+    pmc = await recompute_pmc_facts(athlete_id, trigger, dirty_from=dirty_from)
     await _recompute_classifications(athlete_id)
     await refresh_active_goal_progress(athlete_id)
     await maybe_detect_adjustments(athlete_id)

@@ -57,7 +57,7 @@ from presentation.api.strength_analytics import router as strength_analytics_rou
 from presentation.api.zones import router as zones_router
 from presentation.auth.routes import router as auth_router
 from presentation.errors import register_error_handlers
-from presentation.middleware import ApiVersionHeaderMiddleware, ErrorHandlingMiddleware
+from presentation.middleware import ErrorHandlingMiddleware
 from presentation.webhooks.routes import router as webhooks_router
 
 API_V1_PREFIX: Final = "/api/v1"
@@ -102,10 +102,12 @@ app = FastAPI(
     generate_unique_id_function=_operation_id,
 )
 register_error_handlers(app)
-# The error layer is added last, which makes it the outermost user middleware: it
-# sees every exception the inner stack raises, including one thrown by another
-# middleware, and answers with the shared envelope plus the version header.
-app.add_middleware(ApiVersionHeaderMiddleware)
+# The error layer is the only user middleware. It is added last, which makes it
+# outermost: it sees every exception the inner stack raises and answers with the
+# shared envelope, and its ``send_with_ids`` stamps ``X-API-Version`` and
+# ``X-Request-Id`` on every response (including 500s and 404s). A separate
+# ``BaseHTTPMiddleware`` for the version header used to sit inside it; it was
+# redundant and cost ~220 us/request, so it was removed.
 app.add_middleware(ErrorHandlingMiddleware)
 app.include_router(auth_router, prefix=API_V1_PREFIX)
 app.include_router(webhooks_router, prefix=WEBHOOKS_V1_PREFIX)

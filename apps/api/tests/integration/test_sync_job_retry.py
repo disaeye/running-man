@@ -31,7 +31,10 @@ ERRORS: list[dict[str, object]] = [
 async def _job_with_errors(db_conn: psycopg.Connection, athlete_id: UUID) -> UUID:
     job = await SyncJobRepo().create(athlete_id, SOURCE, "incremental", "manual", None, None, 0)
     job_id = UUID(str(job["id"]))
+    # A real finished job: queued -> running -> partial, carrying its item errors.
+    assert sync_jobs.mark_running(db_conn, job_id)
     sync_jobs.store_errors(db_conn, job_id, ERRORS)
+    assert sync_jobs.finish_job(db_conn, job_id, "partial", None)
     db_conn.commit()
     return job_id
 

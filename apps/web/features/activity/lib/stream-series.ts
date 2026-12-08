@@ -103,22 +103,7 @@ export function weightedAverage(points: readonly TimePoint[]): number | null {
 }
 
 /** 时间点上的值：取最近样本，超过容差视为没有数据 */
-export function valueAt(points: readonly TimePoint[], timeSec: number, toleranceSec?: number): number | null {
-  if (points.length === 0) return null;
-  const intervals = points.slice(1).map((point, index) => point.timeSec - points[index]!.timeSec).filter((seconds) => seconds > 0);
-  const sampleInterval = intervals.length > 0 ? Math.max(...intervals) : 20;
-  const tolerance = toleranceSec ?? Math.max(20, sampleInterval);
-  let best: TimePoint | null = null;
-  let bestDelta = Infinity;
-  for (const point of points) {
-    const delta = Math.abs(point.timeSec - timeSec);
-    if (delta < bestDelta) {
-      bestDelta = delta;
-      best = point;
-    }
-  }
-  return best && bestDelta <= tolerance ? best.value : null;
-}
+export { createTimeLookup, valueAt } from "@features/activity/lib/stream-time-lookup";
 
 /** 时间刻度标签：mm:ss */
 export function formatElapsed(seconds: number): string {

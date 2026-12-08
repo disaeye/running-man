@@ -65,21 +65,23 @@ def load_job(conn: psycopg.Connection, job_id: UUID) -> dict[str, object]:
     return _job_row(row)
 
 
-def mark_running(conn: psycopg.Connection, job_id: UUID) -> None:
+def mark_running(conn: psycopg.Connection, job_id: UUID) -> bool:
+    """Take a ``queued`` job; False when a sweep already retired it."""
     with conn.cursor() as cur:
         _ = cur.execute(
             """
             UPDATE integration_sync_jobs
             SET status = 'running', started_at = COALESCE(started_at, now()),
                 heartbeat_at = now(), updated_at = now()
-            WHERE id = %s
+            WHERE id = %s AND status = 'queued'
             """,
             (job_id,),
         )
+        return cur.rowcount == 1
 
 
-def update_progress(conn: psycopg.Connection, job_id: UUID, progress: JobProgress) -> None:
-    """Persist counters and refresh the heartbeat for one progress step."""
+def update_progress(conn: psycopg.Connection, job_id: UUID, progress: JobProgress) -> bool:
+    """Persist counters and refresh the heartbeat; False once the job is no longer ``running``."""
     with conn.cursor() as cur:
         _ = cur.execute(
             """
@@ -96,7 +98,7 @@ def update_progress(conn: psycopg.Connection, job_id: UUID, progress: JobProgres
                 errors_count = errors_count + %s,
                 heartbeat_at = now(),
                 updated_at = now()
-            WHERE id = %s
+            WHERE id = %s AND status = 'running'
             """,
             (
                 progress.phase,
@@ -112,17 +114,16 @@ def update_progress(conn: psycopg.Connection, job_id: UUID, progress: JobProgres
                 job_id,
             ),
         )
+        return cur.rowcount == 1
 
 
-def store_errors(
-    conn: psycopg.Connection, job_id: UUID, errors: list[dict[str, object]]
-) -> None:
+def store_errors(conn: psycopg.Connection, job_id: UUID, errors: list[dict[str, object]]) -> None:
     """Store the per-activity failure list the retry UI renders."""
     payload = json.dumps(errors[:MAX_STORED_ERRORS], ensure_ascii=True, default=str)
     with conn.cursor() as cur:
         _ = cur.execute(
             "UPDATE integration_sync_jobs SET errors = %s::jsonb, updated_at = now() "
-            "WHERE id = %s",
+            "WHERE id = %s AND status = 'running'",
             (payload, job_id),
         )
 
@@ -165,7 +166,8 @@ def finish_job(
     job_id: UUID,
     status: str,
     error: str | None = None,
-) -> None:
+) -> bool:
+    """Write the terminal state; False when the job was retired while it ran."""
     if status not in {"success", "partial", "failed", "cancelled"}:
         raise ValueError(f"invalid terminal status: {status}")
     with conn.cursor() as cur:
@@ -174,7 +176,8 @@ def finish_job(
             UPDATE integration_sync_jobs
             SET status = %s, error = %s, finished_at = now(), heartbeat_at = now(),
                 updated_at = now()
-            WHERE id = %s
+            WHERE id = %s AND status = 'running'
             """,
             (status, error, job_id),
         )
+        return cur.rowcount == 1

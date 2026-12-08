@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { ScopedMutator } from "swr";
 import * as Generated from "@shared/api/generated/model";

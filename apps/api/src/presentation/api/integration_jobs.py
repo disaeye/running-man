@@ -6,6 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
 
+from application.integrations import sync_job_lock
 from application.integrations.sync_retry import UnknownSyncJobError, retry_job_errors
 from presentation.api.integration_contracts import (
     SyncJobResponse,
@@ -58,9 +59,7 @@ async def cancel_sync_job(
     validate_source(source)
     row = await job_repo.request_cancel(athlete.id, job_id)
     if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="没有可取消的同步任务"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="没有可取消的同步任务")
     return SyncJobResponse.model_validate(row)
 
 
@@ -81,4 +80,6 @@ async def retry_sync_job(
         )
     except UnknownSyncJobError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except sync_job_lock.ExecutorBusyError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
     return SyncJobRetryResponse(kind=outcome.kind, retried=outcome.retried, failed=outcome.failed)

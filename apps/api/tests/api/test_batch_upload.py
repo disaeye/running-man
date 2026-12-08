@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
@@ -22,6 +22,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from infrastructure.auth.models import Athlete
+from infrastructure.repositories.activity_models import UploadRow
 from main import app
 from presentation.api.activities import BATCH_MAX_FILE_BYTES, BATCH_MAX_FILES, get_activity_repo
 from presentation.auth.deps import get_current_athlete
@@ -74,12 +75,18 @@ class _RecordingRepo:
         streams: Sequence[dict[str, object]],
         *,
         conn: object = None,
-    ) -> dict[str, object]:
+    ) -> UploadRow:
         self.calls.append(_UploadCall(athlete_id, summary, streams))
         activity_id = str(summary["activity_id"])
         dedup = activity_id in self.seen_ids
         self.seen_ids.add(activity_id)
-        return {"activity_id": activity_id, "deduplicated": dedup}
+        # Mirrors the real repo: a first upload has no previous row, a re-upload
+        # reports the local day it replaced. Days are derived from start_time.
+        day = cast(datetime, summary["start_time"]).date()
+        row = {"activity_id": activity_id, "deduplicated": dedup}
+        if not dedup:
+            row["start_time"] = summary["start_time"]
+        return UploadRow(row, day, day if dedup else None)
 
     async def upsert_laps(
         self,

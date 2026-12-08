@@ -70,7 +70,7 @@ domain_events:
 # render an unknown kind as a generic card rather than fail.
 agent_events:
   - key: thinking_delta
-    description: 模型思考过程增量，客户端可折叠展示
+    description: 保留字段（v1 兼容）；默认不向用户发射原始模型思考过程，前端只展示 tool_status 阶段进度与最终结论
     payload:
       message_id: string
       delta: string

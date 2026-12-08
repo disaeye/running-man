@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 from contextlib import nullcontext
-from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, cast
 from uuid import UUID
@@ -11,12 +10,12 @@ from psycopg.rows import DictRow
 from domain.time.partition_bounds import coarse_utc_bounds_for_instant
 from infrastructure.db.pool import ConnectionContext, get_pool
 from infrastructure.repositories.activity_manual import create_manual_activity
+from infrastructure.repositories.activity_models import ActivitySyncStats, UploadRow
 from infrastructure.repositories.activity_reads import ActivityReadRepo
 from infrastructure.repositories.activity_sql import (
-    _INSERT_STREAM_SQL,
     _SELECT_STREAMS_SQL,
     _UPSERT_UPLOAD_SQL,
-    _stream_params,
+    _copy_streams,
     _summary_params,
     compute_source_hash,
 )
@@ -28,20 +27,6 @@ def _connect(conn: AsyncConnection[DictRow] | None = None) -> ConnectionContext:
     return nullcontext(conn) if conn is not None else get_pool().connection()
 
 
-@dataclass(frozen=True)
-class ActivitySyncStats:
-    upserted: int = 0
-    deduplicated: int = 0
-    total_processed: int = 0
-
-    def __add__(self, other: "ActivitySyncStats") -> "ActivitySyncStats":
-        return ActivitySyncStats(
-            upserted=self.upserted + other.upserted,
-            deduplicated=self.deduplicated + other.deduplicated,
-            total_processed=self.total_processed + other.total_processed,
-        )
-
-
 class ActivityRepo:
     async def upsert_upload(
         self,
@@ -50,7 +35,7 @@ class ActivityRepo:
         streams: Sequence[dict[str, object]],
         *,
         conn: AsyncConnection[DictRow] | None = None,
-    ) -> dict[str, object]:
+    ) -> UploadRow:
         async with _connect(conn) as connection, connection.cursor() as cur:
             params = _summary_params(athlete_id, summary)
             _ = await cur.execute(_UPSERT_UPLOAD_SQL, params)
@@ -60,11 +45,16 @@ class ActivityRepo:
                 "DELETE FROM activity_streams WHERE athlete_id = %s AND activity_id = %s",
                 (athlete_id, activity_id),
             )
-            stream_rows = [_stream_params(athlete_id, activity_id, s) for s in streams]
-            if stream_rows:
-                await cur.executemany(_INSERT_STREAM_SQL, stream_rows)
+            await _copy_streams(cur, athlete_id, activity_id, streams)
         assert row is not None
-        return dict(row)
+        result = dict(row)
+        local_day = result.pop("local_day")
+        previous_day = result.pop("previous_local_day")
+        return UploadRow(
+            result,
+            local_day if isinstance(local_day, date) else None,
+            previous_day if isinstance(previous_day, date) else None,
+        )
 
     async def list_by_range(
         self, athlete_id: UUID, start: date, end: date
@@ -241,14 +231,14 @@ class ActivityRepo:
         does not report the previous day as the start of the range.
         """
         day = sql.SQL("(a.start_time AT TIME ZONE ath.timezone)::date")
-        source_filter = "" if source is None else " AND a.source = %s"
+        source_filter = sql.SQL("") if source is None else sql.SQL(" AND a.source = %s")
         params = (athlete_id,) if source is None else (athlete_id, source)
         query = sql.SQL("""
             SELECT min({day}) AS first_day, max({day}) AS last_day, count(*) AS total
             FROM activity_summary a
             JOIN athletes ath ON ath.id = a.athlete_id
             WHERE a.athlete_id = %s AND a.deleted_at IS NULL{source_filter}
-        """).format(day=day, source_filter=sql.SQL(source_filter))
+        """).format(day=day, source_filter=source_filter)
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, params)
             row = await cur.fetchone()

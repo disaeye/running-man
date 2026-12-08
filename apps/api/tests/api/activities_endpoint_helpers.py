@@ -14,6 +14,7 @@ from uuid import UUID
 from httpx import ASGITransport, AsyncClient, Response
 
 from infrastructure.auth.models import Athlete
+from infrastructure.repositories.activity_models import UploadRow
 from main import app
 from presentation.api.activities import get_activity_repo, get_integration_repo
 from presentation.auth.deps import get_current_athlete
@@ -33,15 +34,28 @@ class _RecordingRepo:
         self.upload_calls: list[_UploadCall] = []
 
     async def upsert_upload(
-        self, athlete_id: UUID, summary: dict[str, object], streams: list[dict[str, object]],
-        *, conn: object = None,
-    ) -> dict[str, object]:
+        self,
+        athlete_id: UUID,
+        summary: dict[str, object],
+        streams: list[dict[str, object]],
+        *,
+        conn: object = None,
+    ) -> UploadRow:
         self.upload_calls.append(_UploadCall(athlete_id, summary, streams))
-        return {**summary, "deduplicated": False}
+        start = summary.get("start_time")
+        return UploadRow(
+            row={**summary, "deduplicated": False},
+            local_day=start.date() if isinstance(start, datetime) else None,
+            previous_local_day=None,
+        )
 
     async def upsert_laps(
-        self, athlete_id: UUID, activity_id: str, laps: list[dict[str, object]],
-        *, conn: object = None,
+        self,
+        athlete_id: UUID,
+        activity_id: str,
+        laps: list[dict[str, object]],
+        *,
+        conn: object = None,
     ) -> int:
         return len(laps)
 

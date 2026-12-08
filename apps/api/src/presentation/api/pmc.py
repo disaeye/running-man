@@ -1,3 +1,4 @@
+from collections.abc import Awaitable
 from datetime import date
 from typing import cast
 
@@ -30,7 +31,9 @@ async def get_pmc(
     if sport is None:
         rows = await repo.get_daily_load_range(athlete.id, start, end)
         earliest_fn = getattr(repo, "earliest_day", None)
-        earliest = await earliest_fn(athlete.id) if callable(earliest_fn) else None
+        earliest: object = None
+        if callable(earliest_fn):
+            earliest = await cast(Awaitable[object], earliest_fn(athlete.id))
         first_day = earliest if isinstance(earliest, date) else _earliest_load_day(rows)
         return [
             PmcPointResponse.model_validate(

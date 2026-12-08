@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useMemo } from "react";
-import { formatElapsed, valueAt } from "@features/activity/lib/stream-series";
+import { createTimeLookup, formatElapsed } from "@features/activity/lib/stream-series";
 import { buildStreamGeometry, STREAM_PAD_X, STREAM_PAD_Y, STREAM_VIEW_H, STREAM_VIEW_W } from "@features/activity/lib/stream-chart-geometry";
 import type { ScrubSource } from "@shared/lib/chart-scrub";
 import { ChartFrame } from "@shared/ui/ChartFrame";
@@ -32,6 +32,21 @@ export function StreamMiniChart(props: StreamMiniChartProps) {
   const { title, unit, points, domain, color, invertY = false, formatValue, hoverTimeSec, onHoverTime, testId } = props;
   const gradientId = useId();
   const geometry = useMemo(() => buildStreamGeometry(points, domain, invertY), [points, domain, invertY]);
+  const lookup = useMemo(
+    () => createTimeLookup(geometry?.visiblePoints ?? []),
+    [geometry],
+  );
+  const summary = useMemo(() => {
+    if (!geometry) return [];
+    return summaryItems(
+      summarizeSeries({
+        label: title,
+        values: geometry.visiblePoints.map((point) => point.value),
+        labels: geometry.visiblePoints.map((point) => formatElapsed(point.timeSec - domain.start)),
+        format: (value) => `${formatValue(value)} ${unit}`.trim(),
+      }),
+    );
+  }, [geometry, title, domain.start, formatValue, unit]);
 
   const onScrub = useCallback(
     (ratio: number | null, source: ScrubSource) => {
@@ -51,23 +66,12 @@ export function StreamMiniChart(props: StreamMiniChartProps) {
     );
   }
 
-  const hoverValue = hoverTimeSec != null ? valueAt(geometry.visiblePoints, hoverTimeSec) : null;
+  const hoverValue = hoverTimeSec != null ? lookup(hoverTimeSec) : null;
   const hoverPoint =
     hoverTimeSec != null && hoverValue != null
       ? { x: geometry.toX(hoverTimeSec), y: geometry.toY(hoverValue) }
       : null;
   const reading = hoverValue ?? geometry.average;
-  // The text alternative `ChartFrame` renders. A stream chart had none, so a
-  // screen reader got a bare SVG and the "查看数据" table was missing.
-  const summary = summaryItems(
-    summarizeSeries({
-      label: title,
-      values: geometry.visiblePoints.map((point) => point.value),
-      labels: geometry.visiblePoints.map((point) => formatElapsed(point.timeSec - domain.start)),
-      format: (value) => `${formatValue(value)} ${unit}`.trim(),
-    }),
-  );
-
   return (
     <ChartFrame
       title={title}
@@ -78,7 +82,7 @@ export function StreamMiniChart(props: StreamMiniChartProps) {
       scrubInset={STREAM_PAD_X / STREAM_VIEW_W}
       scrubLabel={(ratio) => {
         const timeSec = domain.start + ratio * (domain.end - domain.start);
-        const value = valueAt(geometry.visiblePoints, timeSec);
+        const value = lookup(timeSec);
         return value == null ? `${title} 无该时刻读数` : `${formatElapsed(timeSec - domain.start)} ${title} ${formatValue(value)} ${unit}`.trim();
       }}
       onScrub={onScrub}

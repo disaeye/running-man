@@ -34,6 +34,26 @@ class ConnectionReplacedError(Exception):
     """Raised at a phase boundary after the connection was connected again."""
 
 
+class JobRetiredError(Exception):
+    """Raised at a checkpoint after a sweep retired the job or another executor owns it."""
+
+
+class Heartbeat:
+    """Report progress every ``every`` items so a long phase is not mistaken for dead."""
+
+    def __init__(self, conn: Connection, job_id: UUID, phase: str, every: int = 20) -> None:
+        self._conn = conn
+        self._job_id = job_id
+        self._phase = phase
+        self._every = every
+        self._seen = 0
+
+    def __call__(self, *_item: object) -> None:
+        self._seen += 1
+        if self._seen % self._every == 0:
+            progress(self._conn, self._job_id, JobProgress(phase=self._phase))
+
+
 def progress(
     conn: Connection,
     job_id: UUID,
@@ -42,9 +62,11 @@ def progress(
     athlete_id: str | None = None,
     scopes: frozenset[DerivedScope] = ACTIVITY_CHANGE_SCOPES,
 ) -> None:
+    if not sync_jobs.update_progress(conn, job_id, value):
+        # A sweep retired this job: record nothing more; the executor rolls back.
+        raise JobRetiredError()
     if athlete_id is not None:
         record_invalidation_sync(conn, UUID(athlete_id), scopes, "sync")
-    sync_jobs.update_progress(conn, job_id, value)
     conn.commit()
     if sync_jobs.is_cancel_requested(conn, job_id):
         raise SyncCancelledError()
@@ -103,18 +125,22 @@ async def run_weather_phase(
         return
     written = 0
     failed = 0
+    heartbeat = Heartbeat(conn, job_id, "weather")
     with httpx.Client() as client:
         for row in rows:
             result = fetch_for_activity(conn, row, client)
             if result.error is not None:
                 failed += 1
-                errors.append({
-                    "activity_id": result.activity_id,
-                    "message": result.error,
-                    "kind": "weather",
-                })
+                errors.append(
+                    {
+                        "activity_id": result.activity_id,
+                        "message": result.error,
+                        "kind": "weather",
+                    }
+                )
             elif result.written:
                 written += 1
+            heartbeat()
     conn.commit()
     progress(conn, job_id, JobProgress(phase="weather", errors_count=failed))
     _ = written

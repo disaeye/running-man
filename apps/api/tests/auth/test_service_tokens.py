@@ -11,6 +11,8 @@ import pytest
 from application.auth.service_tokens import (
     CLOCK_SKEW,
     MAX_TTL,
+    SCOPE_AGENT_ADMIN_READ,
+    SCOPE_AGENT_ADMIN_WRITE,
     SCOPE_AGENT_CHAT,
     SCOPE_AGENT_DRAFT_CONFIRM,
     SCOPE_PLAN_COMMIT,
@@ -61,6 +63,7 @@ def test_a_well_formed_token_verifies() -> None:
         ({"exp": NOW}, "exp 必须晚于"),
         ({"sub": "not-a-uuid"}, "sub"),
         ({"scope": ["agent:*"]}, "scope"),
+        ({"scope": ["agent:admin:*"]}, "scope"),
     ],
 )
 def test_malformed_claims_are_rejected(overrides: dict[str, object], reason: str) -> None:
@@ -81,6 +84,14 @@ def test_a_token_momentarily_ahead_of_the_clock_is_tolerated() -> None:
 
 def test_agent_route_scopes_are_known_to_the_verifier() -> None:
     scopes = [SCOPE_AGENT_CHAT, SCOPE_AGENT_DRAFT_CONFIRM]
+
+    claims = verify_service_token(_token(scope=scopes), SECRET, now=NOW)
+
+    assert claims.scopes == frozenset(scopes)
+
+
+def test_admin_route_scopes_are_known_to_the_verifier() -> None:
+    scopes = [SCOPE_AGENT_ADMIN_READ, SCOPE_AGENT_ADMIN_WRITE]
 
     claims = verify_service_token(_token(scope=scopes), SECRET, now=NOW)
 

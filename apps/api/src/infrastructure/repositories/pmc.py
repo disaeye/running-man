@@ -1,7 +1,8 @@
 from datetime import date
 from uuid import UUID
 
-from domain.time import local_day_sql
+from psycopg import sql
+
 from infrastructure.db.pool import ConnectionContext, get_pool
 
 
@@ -20,7 +21,7 @@ def _connect() -> ConnectionContext:
 # required it, which would drop the athlete's first 28 days from the series
 # entirely — turning "we cannot compute this yet" into "these days do not
 # exist". The four core metrics are required.
-_CURRENT_FACT_QUERY = """
+CURRENT_DAILY_LOAD_QUERY = """
 SELECT
     day,
     MAX(value) FILTER (WHERE metric_key = 'ctl') AS ctl,
@@ -46,7 +47,7 @@ class PmcRepo:
         self, athlete_id: UUID, start: date, end: date
     ) -> list[dict[str, object]]:
         async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(_CURRENT_FACT_QUERY, (athlete_id, start, end))
+            _ = await cur.execute(CURRENT_DAILY_LOAD_QUERY, (athlete_id, start, end))
             return [dict(row) for row in await cur.fetchall()]
 
     async def get_filtered_daily_tss(
@@ -54,8 +55,10 @@ class PmcRepo:
     ) -> dict[date, float]:
         # The zone comes from the athlete's own profile row in the same
         # statement, so the day key cannot drift from the athlete it belongs to.
-        day = local_day_sql("SELECT timezone FROM athletes WHERE id = %s")
-        query = f"""
+        day = sql.SQL(
+            "(start_time AT TIME ZONE (SELECT timezone FROM athletes WHERE id = %s))::date"
+        )
+        query = sql.SQL("""
         SELECT {day} AS day, COALESCE(SUM(tss.value), 0) AS tss
         FROM activity_compute AS a
         JOIN current_activity_facts AS tss
@@ -65,7 +68,7 @@ class PmcRepo:
           AND {day} <= %s
         GROUP BY day
         ORDER BY day
-        """
+        """).format(day=day)
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, athlete_id, sport, athlete_id, end))
             rows = await cur.fetchall()

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Dumbbell } from "lucide-react";
 import { useIsDesktop } from "@shared/lib/use-breakpoint";
@@ -108,7 +108,7 @@ function EnduranceReport({
   const isDesktop = useIsDesktop();
   const [mobileTab, setMobileTab] = useState<MobileBreakdownTab>("splits");
   const { hoverTimeSec, change, selectSplitTime } = useSplitSelection(() => {});
-  const streams = groupStreams(streamsQuery.data);
+  const streams = useMemo(() => groupStreams(streamsQuery.data), [streamsQuery.data]);
   const analysis = analysisQuery.data;
 
   const pace = activity.avg_speed && activity.avg_speed > 0 ? 1000 / activity.avg_speed : null;

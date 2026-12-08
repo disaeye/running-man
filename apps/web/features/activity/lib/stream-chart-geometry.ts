@@ -8,9 +8,12 @@ export const STREAM_PAD_Y = 8;
 export function buildStreamGeometry(points: readonly TimePoint[], domain: TimeDomain, invertY: boolean) {
   const visiblePoints = clipToDomain(points, domain);
   if (visiblePoints.length < 2) return null;
-  const values = visiblePoints.map((point) => point.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  let min = Infinity;
+  let max = -Infinity;
+  for (const point of visiblePoints) {
+    min = Math.min(min, point.value);
+    max = Math.max(max, point.value);
+  }
   const range = max - min || 1;
   const span = domain.end - domain.start;
   const toX = (timeSec: number) => STREAM_PAD_X + ((timeSec - domain.start) / span) * (STREAM_VIEW_W - STREAM_PAD_X * 2);

@@ -40,6 +40,7 @@ from application.integrations.credentials import decrypt_stored_credentials
 from application.integrations.sync_jobs import create_sync_job, run_sync_job
 from application.notifications.scanner import scan_all_athletes
 from infrastructure.db.pool import close_pool, get_pool, open_pool
+from infrastructure.repositories.sync_jobs import SyncJobRepo
 
 # Cadence a frequency maps to. ``manual`` is absent on purpose: it means "never
 # sync without being asked", which is the setting's whole point.
@@ -199,11 +200,12 @@ def _credentials(row: dict[str, object]) -> dict[str, object] | None:
         return None
 
 
-
-
 async def run_due_syncs(now: datetime | None = None) -> ScheduleReport:
     """Sync every athlete whose settings say they are due."""
     await open_pool()
+    # Recover crashed executors before the active-job guard filters targets.
+    # Fresh jobs are untouched; the repository only sweeps stale heartbeats.
+    await SyncJobRepo().sweep_stale()
     moment = now or datetime.now(UTC)
     targets, skipped = await collect_targets(moment)
 
@@ -231,9 +233,7 @@ async def run_due_syncs(now: datetime | None = None) -> ScheduleReport:
 async def _run_one(target: SyncTarget) -> bool:
     """Run one sync as a durable job, recording the outcome either way."""
     try:
-        job = await create_sync_job(
-            target.athlete_id, target.source, "incremental", "auto"
-        )
+        job = await create_sync_job(target.athlete_id, target.source, "incremental", "auto")
     except psycopg.errors.UniqueViolation:
         # Another trigger won the race; its job covers this athlete already.
         return True

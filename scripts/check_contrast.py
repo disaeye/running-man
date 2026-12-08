@@ -35,7 +35,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import Final
@@ -45,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from contrast_cva import Variant, cva_variants  # noqa: E402
 from contrast_borders import scan as border_usage_findings  # noqa: E402
 from contrast_lib import Finding, Rgba, contrast, describe, over, tokens  # noqa: E402
-from contrast_text import BODY_MIN, text_findings  # noqa: E402
+from contrast_text import text_findings  # noqa: E402
 from contrast_variants import variant_findings  # noqa: E402
 from web_stylesheet import read_web_stylesheet  # noqa: E402
 
@@ -89,33 +91,37 @@ def border_findings(colours: dict[str, Rgba], theme: str) -> list[Finding]:
     ]
 
 
-def usage_sources() -> list[tuple[str, str]]:
-    """Every `.tsx` under the web app, as `(relative path, source)`."""
-    sources: list[tuple[str, str]] = []
-    for path in sorted(WEB_ROOT.rglob("*.tsx")):
-        if "node_modules" in path.parts or ".test." in path.name:
-            continue
-        sources.append((path.relative_to(REPO_ROOT).as_posix(), path.read_text(encoding="utf-8")))
-    return sources
+def read_sources(web_root: Path, repo_root: Path) -> list[tuple[str, str]]:
+    """Read each `.tsx` once, without descending into dependency trees."""
+    paths = []
+    for directory, subdirs, names in os.walk(web_root):
+        if "node_modules" in subdirs:
+            subdirs.remove("node_modules")
+        paths.extend(Path(directory, name) for name in names if name.endswith(".tsx"))
+    return [
+        (path.relative_to(repo_root).as_posix(), path.read_text(encoding="utf-8"))
+        for path in sorted(paths)
+    ]
 
 
-def variant_tables() -> list[tuple[str, Variant]]:
+def usage_sources(sources: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+    return [(path, text) for path, text in sources if ".test." not in Path(path).name]
+
+
+def variant_tables(sources: Sequence[tuple[str, str]]) -> list[tuple[str, Variant]]:
     """Every `cva` variant entry that carries class names, with its location."""
-    tables: list[tuple[str, Variant]] = []
-    for path in sorted(WEB_ROOT.rglob("*.tsx")):
-        if "node_modules" in path.parts:
-            continue
-        text = path.read_text(encoding="utf-8")
-        if "cva(" not in text:
-            continue
-        relative = path.relative_to(REPO_ROOT).as_posix()
-        tables.extend((relative, variant) for variant in cva_variants(text))
-    return tables
+    return [
+        (path, variant)
+        for path, text in sources
+        if "cva(" in text
+        for variant in cva_variants(text)
+    ]
 
 
 def collect() -> list[Finding]:
     css = read_web_stylesheet()
-    tables = variant_tables()
+    sources = read_sources(WEB_ROOT, REPO_ROOT)
+    tables = variant_tables(sources)
     by_theme = {theme: tokens(css, selector) for theme, selector in THEMES}
     findings: list[Finding] = []
     for theme, _selector in THEMES:
@@ -127,7 +133,7 @@ def collect() -> list[Finding]:
         findings.extend(text_findings(colours, theme))
         findings.extend(variant_findings(colours, containers, theme, tables))
     findings.extend(
-        border_usage_findings(by_theme["light"], by_theme["dark"], usage_sources())
+        border_usage_findings(by_theme["light"], by_theme["dark"], usage_sources(sources))
     )
     return findings
 

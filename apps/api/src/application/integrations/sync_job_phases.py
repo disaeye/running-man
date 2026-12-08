@@ -20,6 +20,7 @@ from psycopg import Connection
 
 from application.events.outbox import READINESS_INPUT_FIELDS, record_domain_event_sync
 from application.integrations.sync_job_support import (
+    Heartbeat,
     StreamReporter,
     SyncCancelledError,
     progress,
@@ -188,7 +189,9 @@ async def _run_streams_phase(
     if errors:
         sync_jobs.store_errors(conn, job_id, errors)
     progress(
-        conn, job_id, JobProgress(phase="streams", errors_count=len(result.errors)),
+        conn,
+        job_id,
+        JobProgress(phase="streams", errors_count=len(result.errors)),
         # Zero inserted samples can still mean a stream replacement cleared
         # old samples or wrote laps/effort. Cover the checkpoint regardless.
         athlete_id=athlete_id if activity_ids else None,
@@ -213,7 +216,9 @@ async def _run_intervals_phase(
     # 活动区间属于流数据范畴：相位契约里没有独立的 intervals 值
     # （数据库 CHECK 与前端 PHASES 均只有四档），进度归入 streams。
     progress(conn, job_id, JobProgress(phase="streams"))
-    result = await sync_activity_intervals(athlete_id, client, conn, activity_ids)
+    result = await sync_activity_intervals(
+        athlete_id, client, conn, activity_ids, on_progress=Heartbeat(conn, job_id, "streams")
+    )
     errors.extend(
         {"activity_id": error.activity_id, "message": error.message, "kind": "intervals"}
         for error in result.errors
@@ -221,7 +226,9 @@ async def _run_intervals_phase(
     if errors:
         sync_jobs.store_errors(conn, job_id, errors)
     progress(
-        conn, job_id, JobProgress(phase="streams", errors_count=len(errors)),
+        conn,
+        job_id,
+        JobProgress(phase="streams", errors_count=len(errors)),
         athlete_id=athlete_id if result.fetched else None,
     )
 
@@ -253,6 +260,9 @@ async def _run_wellness_phase(
             {"day": newest.isoformat(), "fields": list(READINESS_INPUT_FIELDS)},
         )
     progress(
-        conn, job_id, JobProgress(phase="wellness", wellness_days=days),
-        athlete_id=athlete_id if days else None, scopes=HEALTH_CHANGE_SCOPES,
+        conn,
+        job_id,
+        JobProgress(phase="wellness", wellness_days=days),
+        athlete_id=athlete_id if days else None,
+        scopes=HEALTH_CHANGE_SCOPES,
     )

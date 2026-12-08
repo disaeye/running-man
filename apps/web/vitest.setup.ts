@@ -1,9 +1,15 @@
-import "vitest-canvas-mock";
-import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
+// Every import below is DOM-only (canvas mock, jest-dom matchers, React
+// Testing Library). Tests run in `node` by default and opt into jsdom with a
+// control comment, so this setup must be a true no-op under node: importing
+// these unconditionally cost ~250 ms per file across all 59 test files.
+export {}; // makes this file an ES module so top-level await is allowed
 
 if (typeof window !== "undefined") {
+  await import("vitest-canvas-mock");
+  await import("@testing-library/jest-dom/vitest");
+  const { afterEach } = await import("vitest");
+  const { cleanup } = await import("@testing-library/react");
+
   window.matchMedia =
     window.matchMedia ||
     ((query: string) => ({

@@ -16,11 +16,12 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Final
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from check_contrast import border_findings  # noqa: E402
+from check_contrast import border_findings, read_sources, usage_sources, variant_tables  # noqa: E402
 from contrast_borders import scan  # noqa: E402
 from contrast_lib import Rgba  # noqa: E402
 
@@ -58,8 +59,34 @@ def check(label: str, condition: bool, failures: list[str]) -> None:
         failures.append(label)
 
 
+def check_source_scan(failures: list[str]) -> None:
+    variant = 'const v = cva("base", { variants: { size: { small: "label" } } });'
+    with TemporaryDirectory() as directory:
+        repo = Path(directory)
+        web = repo / "web"
+        for folder in ("app", "app/node_modules/dependency", ".next-dev"):
+            (web / folder).mkdir(parents=True)
+        (web / "app/Card.tsx").write_text(variant, encoding="utf-8")
+        (web / "app/Card.test.tsx").write_text(variant, encoding="utf-8")
+        (web / ".next-dev/Probe.tsx").write_text("probe", encoding="utf-8")
+        (web / "app/node_modules/dependency/Skipped.tsx").write_bytes(b"\xff")
+        sources = read_sources(web, repo)
+
+    check(
+        "usage scan omits tests and dependencies but keeps the existing directory scope",
+        [path for path, _ in usage_sources(sources)] == ["web/.next-dev/Probe.tsx", "web/app/Card.tsx"],
+        failures,
+    )
+    check(
+        "variant scan still inspects tests and uses the same source snapshot",
+        [path for path, _ in variant_tables(sources)] == ["web/app/Card.test.tsx", "web/app/Card.tsx"],
+        failures,
+    )
+
+
 def run() -> list[str]:
     failures: list[str] = []
+    check_source_scan(failures)
 
     # R3 usage layer — the defect that shipped: an opacity modifier halves the
     # declared alpha, so the token-level check passes and the border vanishes.

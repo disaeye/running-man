@@ -19,6 +19,8 @@ interface ActivityStreamChartsProps {
 }
 
 const TICK_COUNT = 5;
+const formatStreamPace = (value: number) => formatPaceFromSeconds(Math.round(value));
+const formatRounded = (value: number) => String(Math.round(value));
 
 export function ActivityStreamCharts({
   streams,
@@ -46,10 +48,10 @@ export function ActivityStreamCharts({
       {domain ? (
         <>
           <div className="space-y-3" data-testid="stream-charts">
-            <StreamMiniChart title="配速" unit="/km" points={pace} domain={domain} color={CHART_SUBJECT_TOKEN.pace} invertY formatValue={(value) => formatPaceFromSeconds(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-pace" />
-            <StreamMiniChart title="心率" unit="bpm" points={hr} domain={domain} color={CHART_SUBJECT_TOKEN.heartRate} formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-hr" />
+            <StreamMiniChart title="配速" unit="/km" points={pace} domain={domain} color={CHART_SUBJECT_TOKEN.pace} invertY formatValue={formatStreamPace} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-pace" />
+            <StreamMiniChart title="心率" unit="bpm" points={hr} domain={domain} color={CHART_SUBJECT_TOKEN.heartRate} formatValue={formatRounded} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-hr" />
             {altitude.length > 1 ? (
-              <StreamMiniChart title="海拔" unit="m" points={altitude} domain={domain} color={CHART_SUBJECT_TOKEN.altitude} formatValue={(value) => String(Math.round(value))} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-altitude" />
+              <StreamMiniChart title="海拔" unit="m" points={altitude} domain={domain} color={CHART_SUBJECT_TOKEN.altitude} formatValue={formatRounded} hoverTimeSec={hoverTimeSec} onHoverTime={onHoverTime} testId="stream-chart-altitude" />
             ) : null}
           </div>
           <TimeAxis domain={domain} hoverTimeSec={hoverTimeSec} />

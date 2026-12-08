@@ -6,13 +6,22 @@ import type { RecomputeJobStatusResponseOutput } from "@shared/api/generated/mod
 import { apiFetch } from "@shared/lib/api";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 
+export const RECOMPUTE_ACTIVE_POLL_MS = 2_000;
+export const RECOMPUTE_IDLE_POLL_MS = 30_000;
+
+export function recomputePollInterval(data?: RecomputeJobStatusResponseOutput): number {
+  return data?.status === "pending" || data?.status === "running"
+    ? RECOMPUTE_ACTIVE_POLL_MS
+    : RECOMPUTE_IDLE_POLL_MS;
+}
+
 export function useRecomputeStatus() {
   const { mutate: globalMutate } = useSWRConfig();
   const completedKey = useRef<string | null>(null);
   const { data, error, isLoading, mutate } = useSWR<RecomputeJobStatusResponseOutput>(
     ["/data/recompute-status", {}],
     () => apiFetch<RecomputeJobStatusResponseOutput>("/data/recompute-status"),
-    { refreshInterval: 2000, revalidateOnFocus: true },
+    { refreshInterval: recomputePollInterval, revalidateOnFocus: true },
   );
 
   useEffect(() => {

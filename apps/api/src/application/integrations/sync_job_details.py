@@ -7,6 +7,7 @@ from uuid import UUID
 
 from psycopg import Connection
 
+from application.integrations.sync_job_support import JobRetiredError
 from infrastructure.repositories import sync_jobs
 
 _EMPTY_COUNTS = dict.fromkeys(
@@ -32,7 +33,9 @@ def finish_job_detail(
     """Persist a terminal job state and return the saved summary."""
     if errors:
         sync_jobs.store_errors(conn, job_id, errors)
-    sync_jobs.finish_job(conn, job_id, status, error)
+    if not sync_jobs.finish_job(conn, job_id, status, error):
+        # A sweep already wrote the terminal state; a replacement may own the next run.
+        raise JobRetiredError()
     conn.commit()
     row = sync_jobs.load_job(conn, job_id)
     return job_detail(row, started_at, status, error)

@@ -108,7 +108,7 @@ def command_stale_recompute(args: argparse.Namespace) -> int:
     if report.status != "ok":
         emit({"status": report.status, "dry_run": False, **report.payload}, args.json)
         return 1
-    payload = anyio.run(_run_stale_recompute, _athlete_ids(report.payload))
+    payload = anyio.run(_run_stale_recompute, url, _athlete_ids(report.payload))
     emit({"status": "ok", **payload}, args.json)
     return 0
 
@@ -118,19 +118,33 @@ def _athlete_ids(payload: dict[str, Any]) -> list[str]:
     return [str(value) for value in values] if isinstance(values, list) else []
 
 
-async def _run_stale_recompute(raw_athlete_ids: list[str]) -> dict[str, Any]:
-    from application.computation.orchestration import run_stale_computations  # noqa: PLC0415
+async def _run_stale_recompute(url: str, raw_athlete_ids: list[str]) -> dict[str, Any]:
+    from application.computation.orchestration import (  # noqa: PLC0415
+        recompute_after_activity_change,
+    )
+    from infrastructure.auth.settings import settings  # noqa: PLC0415
+    from infrastructure.db.pool import close_pool  # noqa: PLC0415
 
     results: list[dict[str, object]] = []
-    for raw_athlete_id in raw_athlete_ids:
-        athlete_id = UUID(raw_athlete_id)
-        staleness = await run_stale_computations(athlete_id, "maintenance")
-        results.append(
-            {
-                "athlete_id": raw_athlete_id,
-                "physiology_stale": staleness.physiology_stale,
-            }
-        )
+    # The read-only candidate scan and pooled writes must use the same DSN.
+    # This command owns its pool and runs in a standalone CLI process.
+    previous_url = settings.database_url
+    await close_pool()
+    settings.database_url = url
+    try:
+        for raw_athlete_id in raw_athlete_ids:
+            outcome = await recompute_after_activity_change(UUID(raw_athlete_id), "maintenance")
+            results.append(
+                {
+                    "athlete_id": raw_athlete_id,
+                    "physiology_stale": outcome.staleness.physiology_stale,
+                }
+            )
+    finally:
+        try:
+            await close_pool()
+        finally:
+            settings.database_url = previous_url
     return {"dry_run": False, "results": results, "writes": len(results)}
 
 

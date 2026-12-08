@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // pyright: reportMissingImports=false
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";

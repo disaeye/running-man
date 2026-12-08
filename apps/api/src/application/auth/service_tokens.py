@@ -41,6 +41,8 @@ SCOPE_NOTIFY_WRITE: Final = "mcp:notify:write"
 SCOPE_AGENT_CHAT: Final = "agent:chat"
 SCOPE_AGENT_DRAFT_CONFIRM: Final = "agent:draft:confirm"
 SCOPE_AGENT_PROFILE_WRITE: Final = "agent:profile:write"
+SCOPE_AGENT_ADMIN_READ: Final = "agent:admin:read"
+SCOPE_AGENT_ADMIN_WRITE: Final = "agent:admin:write"
 KNOWN_SCOPES: Final[frozenset[str]] = frozenset(
     {
         SCOPE_READ,
@@ -51,6 +53,8 @@ KNOWN_SCOPES: Final[frozenset[str]] = frozenset(
         SCOPE_AGENT_CHAT,
         SCOPE_AGENT_DRAFT_CONFIRM,
         SCOPE_AGENT_PROFILE_WRITE,
+        SCOPE_AGENT_ADMIN_READ,
+        SCOPE_AGENT_ADMIN_WRITE,
     }
 )
 

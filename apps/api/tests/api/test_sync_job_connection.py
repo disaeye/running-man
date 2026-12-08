@@ -8,6 +8,7 @@ pool, so they need neither a database nor a network.
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import date
 from uuid import uuid4
@@ -29,6 +30,9 @@ CREDENTIALS: dict[str, object] = {"api_key": "k", "athlete_id": "i1"}
 @dataclass
 class _FakeCursor:
     query: str = ""
+    # The executor's conditional writes read ``rowcount``: one row means the job
+    # was still ours, zero means a sweep retired it.
+    rowcount: int = 1
 
     def __enter__(self) -> _FakeCursor:
         return self
@@ -38,6 +42,7 @@ class _FakeCursor:
 
     def execute(self, query: str, _params: tuple[object, ...] = ()) -> None:
         self.query = query
+        self.rowcount = 1
 
     def fetchone(self) -> tuple[object, ...]:
         if "integration_sync_jobs" in self.query:
@@ -50,7 +55,6 @@ class _FakeCursor:
         return []
 
 
-@dataclass
 class _FakeConn:
     committed: int = 0
     rolled_back: int = 0
@@ -63,6 +67,10 @@ class _FakeConn:
 
     def cursor(self) -> _FakeCursor:
         return _FakeCursor()
+
+    def transaction(self) -> AbstractContextManager[None]:
+        """The executor lock wraps its acquisition in a transaction block."""
+        return nullcontext()
 
 
 class _PoolConnection:
@@ -161,9 +169,7 @@ async def test_executor_commits_every_progress_step_and_closes_the_pool_context(
     monkeypatch.setattr(phases, "sync_wellness", _fake_wellness)
     monkeypatch.setattr(phases, "last_wellness_day", lambda _conn, _athlete: TODAY)
 
-    outcome = await run_sync_in_worker_thread(
-        execution.execute_job, JOB_ID, CREDENTIALS
-    )
+    outcome = await run_sync_in_worker_thread(execution.execute_job, JOB_ID, CREDENTIALS)
 
     assert outcome.status == "success"
     assert conn.rolled_back == 0
@@ -187,9 +193,7 @@ async def test_executor_rolls_back_before_recording_a_failure(
 
     monkeypatch.setattr(phases, "incremental_window", _boom)
 
-    outcome = await run_sync_in_worker_thread(
-        execution.execute_job, JOB_ID, CREDENTIALS
-    )
+    outcome = await run_sync_in_worker_thread(execution.execute_job, JOB_ID, CREDENTIALS)
 
     assert outcome.status == "failed"
     assert outcome.error == "RuntimeError: upstream 503"
@@ -219,11 +223,11 @@ async def test_refetch_reports_a_single_activity_failure(
     monkeypatch.setattr(execution, "IntervalsClient", _Client)
 
     async def _failing_streams(*_args: object, **_kwargs: object) -> StreamSyncResult:
-        return StreamSyncResult(
-            inserted=0, errors=(StreamSyncError("act-9", "download failed"),)
-        )
+        return StreamSyncResult(inserted=0, errors=(StreamSyncError("act-9", "download failed"),))
 
     monkeypatch.setattr(execution, "sync_activity_streams", _failing_streams)
 
     with pytest.raises(execution.StreamFetchError):
-        await execution.refetch_activity_streams(uuid4(), "act-9", {"api_key": "k", "athlete_id": "i1"})
+        await execution.refetch_activity_streams(
+            uuid4(), "act-9", {"api_key": "k", "athlete_id": "i1"}
+        )

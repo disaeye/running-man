@@ -47,7 +47,9 @@ class RecomputeQueueWorker:
         async with anyio.create_task_group() as task_group:
             task_group.start_soon(self._heartbeat, job)
             try:
-                await recompute_after_activity_change(job.athlete_id, job.trigger)
+                await recompute_after_activity_change(
+                    job.athlete_id, job.trigger, dirty_from=job.dirty_from
+                )
             except Exception as error:
                 await self.repository.fail(job, error)
             else:

@@ -43,6 +43,29 @@ class WellnessRepo:
             _ = await cur.execute(query, (athlete_id, start, end))
             return [dict(row) for row in await cur.fetchall()]
 
+    async def latest_vo2max(
+        self, athlete_id: UUID, start: date, end: date
+    ) -> tuple[date, float] | None:
+        """The latest non-null VO₂max, stored once per athlete and local day."""
+        async with _connect() as conn, conn.cursor() as cur:
+            _ = await cur.execute(
+                """
+                SELECT day, vo2max FROM health_wellness
+                WHERE athlete_id = %s AND day BETWEEN %s AND %s AND vo2max IS NOT NULL
+                  AND EXISTS (
+                      SELECT 1 FROM current_metric_definitions
+                      WHERE metric_key = 'vo2max' AND unit = 'ml_kg_min'
+                  )
+                ORDER BY day DESC
+                LIMIT 1
+                """,
+                (athlete_id, start, end),
+            )
+            row = await cur.fetchone()
+        if row is None:
+            return None
+        return cast(date, row["day"]), float(row["vo2max"])
+
     async def update_soreness(
         self,
         athlete_id: UUID,

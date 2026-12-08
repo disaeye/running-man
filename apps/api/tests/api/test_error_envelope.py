@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from presentation.errors import register_error_handlers
-from presentation.middleware import ApiVersionHeaderMiddleware, ErrorHandlingMiddleware
+from presentation.middleware import ErrorHandlingMiddleware
 
 pytestmark = pytest.mark.no_db
 
@@ -25,7 +25,8 @@ SECRET_DETAIL = 'relation "athletes" does not exist at character 42'
 def _build_app() -> FastAPI:
     app = FastAPI()
     register_error_handlers(app)
-    app.add_middleware(ApiVersionHeaderMiddleware)
+    # Mirrors main.py: the error layer is the only user middleware. The version
+    # header is stamped there on every path, so no separate layer is needed.
     app.add_middleware(ErrorHandlingMiddleware)
 
     @app.get("/boom")

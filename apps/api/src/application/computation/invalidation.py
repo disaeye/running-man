@@ -95,8 +95,10 @@ async def record_invalidation(
     if not scopes:
         # A change that reaches no derived number needs no recompute.
         return 0
+    # Match completion's lock order: queue row first, then dirty ranges.
+    generation = await RecomputeJobRepo().enqueue(athlete_id, trigger, conn)
     _ = await DirtyRangeRepo().mark(conn, athlete_id, scopes, day_from, day_to)
-    return await RecomputeJobRepo().enqueue(athlete_id, trigger, conn)
+    return generation
 
 
 def record_invalidation_sync(
@@ -111,6 +113,6 @@ def record_invalidation_sync(
     """Register an invalidation on a sync writer's connection, without committing."""
     if not scopes:
         return 0
+    generation = enqueue_recompute_sync(conn, athlete_id, trigger)
     mark_dirty_ranges_sync(conn, athlete_id, scopes, day_from, day_to)
-    return enqueue_recompute_sync(conn, athlete_id, trigger)
-
+    return generation

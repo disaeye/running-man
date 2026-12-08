@@ -5,7 +5,11 @@ Split out of activity.py to keep that file under the 250 LOC cap (clean-code.md)
 
 import hashlib
 import json
+from collections.abc import Sequence
 from uuid import UUID
+
+from psycopg import AsyncCursor
+from psycopg.rows import DictRow
 
 from domain.ingestion import canonical_stream, canonical_summary
 
@@ -46,6 +50,7 @@ def _summary_params(athlete_id: UUID, summary: dict[str, object]) -> tuple[objec
         canonical.get("avg_stride_length_m"),
         canonical.get("avg_lr_balance_pct"),
         str(canonical.get("race", "false")).lower() == "true",
+        athlete_id,
     )
 
 
@@ -80,7 +85,10 @@ WITH input AS (
             %s AS device_name, %s::jsonb AS raw_data, %s AS source_hash, %s AS summary_polyline,
             %s::double precision AS avg_stride_length_m,
             %s::double precision AS avg_lr_balance_pct,
-            %s::boolean AS is_race
+            %s::boolean AS is_race,
+            -- The athlete's zone, read once here so both RETURNING clauses can turn
+            -- start times into local days without another round trip.
+            COALESCE((SELECT timezone FROM athletes WHERE id = %s), 'UTC') AS timezone
 ), existing AS (
     SELECT a.activity_id, a.start_time
     FROM activity_summary a, input i
@@ -121,7 +129,10 @@ WITH input AS (
               a.icu_ctl, NULL::double precision AS intensity_factor,
               NULL::double precision AS tss, a.avg_cadence, a.avg_speed,
               a.elevation_gain_m, a.calories, a.external_id, a.source,
-              a.file_type, a.device_name, TRUE AS deduplicated
+              a.file_type, a.device_name, TRUE AS deduplicated,
+              existing.start_time AS previous_start_time,
+              (existing.start_time AT TIME ZONE i.timezone)::date AS previous_local_day,
+              (a.start_time AT TIME ZONE i.timezone)::date AS local_day
 ), inserted AS (
     INSERT INTO activity_summary
      (activity_id, athlete_id, start_time, sport, distance_m, duration_s,
@@ -138,7 +149,11 @@ WITH input AS (
           avg_power, NULL::double precision AS np, icu_ctl,
           NULL::double precision AS intensity_factor, NULL::double precision AS tss,
           avg_cadence, avg_speed, elevation_gain_m, calories, external_id, source, file_type, device_name,
-          FALSE AS deduplicated
+          FALSE AS deduplicated, NULL::timestamptz AS previous_start_time,
+          NULL::date AS previous_local_day,
+          (start_time AT TIME ZONE COALESCE(
+              (SELECT timezone FROM athletes WHERE id = activity_summary.athlete_id), 'UTC'
+          ))::date AS local_day
 )
 SELECT * FROM updated
 UNION ALL
@@ -154,8 +169,22 @@ WHERE athlete_id = %s AND activity_id = %s
 ORDER BY sample_time, metric_type
 """
 
-_INSERT_STREAM_SQL = """
-INSERT INTO activity_streams
+_COPY_STREAM_SQL = """
+COPY activity_streams
     (sample_time, activity_id, athlete_id, metric_type, value, lat, lon, alt)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+FROM STDIN
 """
+
+
+async def _copy_streams(
+    cur: AsyncCursor[DictRow],
+    athlete_id: UUID,
+    activity_id: object,
+    streams: Sequence[dict[str, object]],
+) -> None:
+    # Validate before COPY; preserve the single statement and its trigger.
+    rows = [_stream_params(athlete_id, activity_id, stream) for stream in streams]
+    if rows:
+        async with cur.copy(_COPY_STREAM_SQL) as copy:
+            for row in rows:
+                await copy.write_row(row)

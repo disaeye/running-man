@@ -105,6 +105,7 @@ def _sample_metrics(sample: FitSample) -> list[tuple[str, float]]:
         "cadence": sample.cadence,
         "speed": sample.speed,
         "distance": sample.distance,
+        "altitude": sample.altitude,
         "vertical_oscillation": sample.vertical_oscillation,
         "ground_contact_time": sample.stance_time,
         "stride_length": sample.stride_length,

@@ -7,8 +7,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from domain.generated.metrics import Metric
-from domain.metric_series import MetricSeriesGrain, MetricSeriesQuery
 from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
 from infrastructure.db.pool import get_pool
@@ -18,7 +16,6 @@ from infrastructure.repositories.calendar import CalendarRepo
 from infrastructure.repositories.gear import GearRepo
 from infrastructure.repositories.goals import GoalsRepo
 from infrastructure.repositories.integrations import UserIntegrationRepo
-from infrastructure.repositories.metric_series import MetricSeriesRepo
 from infrastructure.repositories.pmc import PmcRepo
 from infrastructure.repositories.strength_kinetic_analytics import StrengthKineticAnalyticsRepo
 from infrastructure.repositories.wellness import WellnessRepo
@@ -62,20 +59,11 @@ async def _load_wellness_90d(
 
 
 async def _load_latest_vo2max(athlete_id: object, end: date) -> DatedVo2maxResponse | None:
-    records = await MetricSeriesRepo().fetch(
-        MetricSeriesQuery(
-            athlete_id=UUID(str(athlete_id)),
-            metric=Metric.VO2MAX,
-            grain=MetricSeriesGrain.DAILY,
-            start=date(1970, 1, 1),
-            end=end,
-            sport=None,
-        )
-    )
-    for row in reversed(records):
-        if row.value is not None:
-            return DatedVo2maxResponse(value=float(row.value), day=row.period)
-    return None
+    latest = await WellnessRepo().latest_vo2max(UUID(str(athlete_id)), date(1970, 1, 1), end)
+    if latest is None:
+        return None
+    day, value = latest
+    return DatedVo2maxResponse(day=day, value=value)
 
 
 @router.get("/summary", response_model=HomeSummaryResponse)

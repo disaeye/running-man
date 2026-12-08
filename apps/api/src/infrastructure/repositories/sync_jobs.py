@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from psycopg import sql
+
 from infrastructure.db.pool import ConnectionContext, get_pool
 from infrastructure.repositories.sync_job_records import (
     _COLUMN_NAMES,
@@ -73,8 +75,15 @@ class SyncJobRepo:
                 RETURNING {_COLUMNS}
                 """,
                 (
-                    athlete_id, source, kind, trigger, window_start, window_end,
-                    windows_total, athlete_id, source,
+                    athlete_id,
+                    source,
+                    kind,
+                    trigger,
+                    window_start,
+                    window_end,
+                    windows_total,
+                    athlete_id,
+                    source,
                 ),
             )
             row = await cur.fetchone()
@@ -94,8 +103,7 @@ class SyncJobRepo:
     async def get(self, athlete_id: UUID, job_id: UUID) -> dict[str, object] | None:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
-                f"SELECT {_COLUMNS} FROM integration_sync_jobs "
-                "WHERE athlete_id = %s AND id = %s",
+                f"SELECT {_COLUMNS} FROM integration_sync_jobs WHERE athlete_id = %s AND id = %s",
                 (athlete_id, job_id),
             )
             row = await cur.fetchone()
@@ -127,7 +135,24 @@ class SyncJobRepo:
         return dict(row) if row else None
 
     async def sweep_abandoned(self) -> list[dict[str, object]]:
-        return await self._fail_active("同步中断：服务重启，任务未完成", "TRUE", ())
+        """Fail jobs a previous process left behind, at startup.
+
+        Sync jobs are shared by the ``api`` process (manual triggers) and the
+        ``jobs`` container (scheduled syncs), so "abandoned" cannot mean "every
+        active job": that would fail a sync the ``jobs`` container is running
+        right now, every time ``api`` restarts. Both queued and running jobs
+        must age out: a fresh queued job may belong to another live executor.
+        Like :meth:`sweep_stale`, this uses the heartbeat (or creation time).
+        """
+        return await self._fail_active(
+            "同步中断：服务重启，任务未完成",
+            self._stale_condition(),
+            (STALE_HEARTBEAT_SECONDS,),
+        )
+
+    @staticmethod
+    def _stale_condition() -> sql.Composable:
+        return sql.SQL("COALESCE(heartbeat_at, created_at) < now() - make_interval(secs => %s)")
 
     async def sweep_stale(
         self,
@@ -135,29 +160,31 @@ class SyncJobRepo:
         source: str | None = None,
         stale_after_seconds: int = STALE_HEARTBEAT_SECONDS,
     ) -> list[dict[str, object]]:
-        filters = ["COALESCE(heartbeat_at, created_at) < now() - make_interval(secs => %s)"]
+        filters: list[sql.Composable] = [self._stale_condition()]
         params: list[object] = [stale_after_seconds]
         if athlete_id is not None:
-            filters.append("athlete_id = %s")
+            filters.append(sql.SQL("athlete_id = %s"))
             params.append(athlete_id)
         if source is not None:
-            filters.append("source = %s")
+            filters.append(sql.SQL("source = %s"))
             params.append(source)
         return await self._fail_active(
-            "同步中断：长时间无进度", " AND ".join(filters), tuple(params)
+            "同步中断：长时间无进度",
+            sql.SQL(" AND ").join(filters),
+            tuple(params),
         )
 
     async def _fail_active(
-        self, reason: str, condition: str, params: tuple[object, ...]
+        self, reason: str, condition: sql.Composable, params: tuple[object, ...]
     ) -> list[dict[str, object]]:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
-                f"""
+                sql.SQL("""
                 UPDATE integration_sync_jobs
                 SET status = 'failed', error = %s, finished_at = now(), updated_at = now()
-                WHERE status = ANY(%s) AND {condition}
+                WHERE status = ANY(%s) AND ({condition})
                 RETURNING id, athlete_id, source
-                """,
+                """).format(condition=condition),
                 (reason, list(ACTIVE_STATUSES), *params),
             )
             rows = [dict(row) for row in await cur.fetchall()]

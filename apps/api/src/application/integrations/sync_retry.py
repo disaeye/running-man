@@ -18,6 +18,7 @@ import psycopg
 from anyio.to_thread import run_sync as run_sync_in_worker_thread
 
 from application.computation.invalidation import record_invalidation_sync
+from application.integrations import sync_job_lock
 from domain.derived_scopes import ACTIVITY_CHANGE_SCOPES
 from infrastructure.db.pool import get_sync_pool
 from infrastructure.integrations.intervals.client import IntervalsClient
@@ -71,30 +72,47 @@ async def retry_job_errors(
     targets = failed_activities(job, kind, activity_id)
     if not targets:
         return RetryOutcome(kind, 0, 0)
-    return await run_sync_in_worker_thread(_retry_sync, athlete_id, kind, targets, credentials)
+    return await run_sync_in_worker_thread(
+        _retry_sync, athlete_id, source, kind, targets, credentials
+    )
 
 
 def _retry_sync(
-    athlete_id: UUID, kind: SyncRetryKind, targets: list[str], credentials: dict[str, object]
+    athlete_id: UUID,
+    source: str,
+    kind: SyncRetryKind,
+    targets: list[str],
+    credentials: dict[str, object],
 ) -> RetryOutcome:
-    return anyio.run(_retry, athlete_id, kind, targets, credentials)
+    return anyio.run(_retry, athlete_id, source, kind, targets, credentials)
 
 
 async def _retry(
-    athlete_id: UUID, kind: SyncRetryKind, targets: list[str], credentials: dict[str, object]
+    athlete_id: UUID,
+    source: str,
+    kind: SyncRetryKind,
+    targets: list[str],
+    credentials: dict[str, object],
 ) -> RetryOutcome:
     with get_sync_pool().connection() as conn:
-        if kind == "weather":
-            retried, failed = _retry_weather(conn, athlete_id, targets)
-        else:
-            async with IntervalsClient(
-                api_key=str(credentials["api_key"]),
-                athlete_id=str(credentials["athlete_id"]),
-            ) as client:
-                retried, failed = await _retry_provider(conn, athlete_id, kind, targets, client)
-        if retried:
-            record_invalidation_sync(conn, athlete_id, ACTIVITY_CHANGE_SCOPES, f"sync:retry:{kind}")
-        conn.commit()
+        # Item retries write the same rows a running job does: share its lock.
+        sync_job_lock.acquire(conn, athlete_id, source)
+        try:
+            if kind == "weather":
+                retried, failed = _retry_weather(conn, athlete_id, targets)
+            else:
+                async with IntervalsClient(
+                    api_key=str(credentials["api_key"]),
+                    athlete_id=str(credentials["athlete_id"]),
+                ) as client:
+                    retried, failed = await _retry_provider(conn, athlete_id, kind, targets, client)
+            if retried:
+                record_invalidation_sync(
+                    conn, athlete_id, ACTIVITY_CHANGE_SCOPES, f"sync:retry:{kind}"
+                )
+            conn.commit()
+        finally:
+            sync_job_lock.release(conn, athlete_id, source)
     return RetryOutcome(kind, retried, failed)
 
 

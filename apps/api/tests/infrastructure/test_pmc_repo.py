@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from psycopg import sql
 
 from infrastructure.repositories import pmc as pmc_repo
 from infrastructure.repositories.pmc import PmcRepo
@@ -46,8 +47,8 @@ class _FakeCursor:
         self.queries: list[str] = []
         self.params: tuple[object, ...] = ()
 
-    async def execute(self, query: str, params: tuple[object, ...]) -> None:
-        self.queries.append(query)
+    async def execute(self, query: str | sql.Composable, params: tuple[object, ...]) -> None:
+        self.queries.append(query.as_string() if isinstance(query, sql.Composable) else query)
         self.params = params
 
     async def fetchall(self) -> list[dict[str, object]]:

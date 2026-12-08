@@ -12,7 +12,6 @@ the job rows) at the end.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import date
 from uuid import UUID, uuid4
 
@@ -32,6 +31,7 @@ from infrastructure.repositories.sync_jobs import SyncJobRepo
 pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]
 
 SOURCE = "intervals_icu"
+CREDENTIALS: dict[str, object] = {"api_key": "k", "athlete_id": "i1"}
 
 
 class _SyncPool:
@@ -40,7 +40,7 @@ class _SyncPool:
     def __init__(self, conn: psycopg.Connection) -> None:
         self._conn = conn
 
-    def connection(self) -> Iterator[psycopg.Connection]:
+    def connection(self) -> _ConnectionContext:
         return _ConnectionContext(self._conn)
 
 
@@ -123,7 +123,9 @@ async def test_progress_and_terminal_state_are_persisted(
     monkeypatch.setattr(execution, "get_sync_pool", lambda: _SyncPool(db_conn))
     monkeypatch.setattr(execution, "IntervalsClient", _Client)
     monkeypatch.setattr(
-        phases, "incremental_window", lambda _athlete, _conn: (date(2026, 10, 1), date(2026, 10, 13))
+        phases,
+        "incremental_window",
+        lambda _athlete, _conn: (date(2026, 10, 1), date(2026, 10, 13)),
     )
 
     async def _fake_window(
@@ -151,9 +153,7 @@ async def test_progress_and_terminal_state_are_persisted(
     monkeypatch.setattr(phases, "sync_wellness", _fake_wellness)
     monkeypatch.setattr(phases, "last_wellness_day", lambda _conn, _athlete: None)
 
-    outcome = await run_sync_in_worker_thread(
-        execution.execute_job, job_id, {"api_key": "k", "athlete_id": "i1"}
-    )
+    outcome = await run_sync_in_worker_thread(execution.execute_job, job_id, CREDENTIALS)
 
     assert outcome.status == "success"
     assert outcome.error is None
@@ -190,12 +190,12 @@ async def test_cancel_stops_the_job_at_the_next_boundary(
         called.append("window")
         return IncrementalSyncResult(activity_stats=ActivitySyncStats())
 
-    monkeypatch.setattr(phases, "incremental_window", lambda _a, _c: (date(2026, 10, 1), date(2026, 10, 2)))
+    monkeypatch.setattr(
+        phases, "incremental_window", lambda _a, _c: (date(2026, 10, 1), date(2026, 10, 2))
+    )
     monkeypatch.setattr(phases, "sync_incremental_window", _fake_window)
 
-    outcome = await run_sync_in_worker_thread(
-        execution.execute_job, job_id, {"api_key": "k", "athlete_id": "i1"}
-    )
+    outcome = await run_sync_in_worker_thread(execution.execute_job, job_id, CREDENTIALS)
 
     assert outcome.status == "cancelled"
     assert called == []
@@ -219,9 +219,7 @@ async def test_a_failing_phase_marks_the_job_failed_with_the_reason(
 
     monkeypatch.setattr(phases, "incremental_window", _boom)
 
-    outcome = await run_sync_in_worker_thread(
-        execution.execute_job, job_id, {"api_key": "k", "athlete_id": "i1"}
-    )
+    outcome = await run_sync_in_worker_thread(execution.execute_job, job_id, CREDENTIALS)
 
     assert outcome.status == "failed"
     assert outcome.error == "RuntimeError: provider rejected the window"
@@ -235,6 +233,12 @@ async def test_startup_sweep_retires_abandoned_jobs(db_conn: psycopg.Connection)
     athlete_id = _new_athlete(db_conn)
     _connect_integration(db_conn, athlete_id, "running")
     job = await SyncJobRepo().create(athlete_id, SOURCE, "incremental", "manual", None, None, 0)
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "UPDATE integration_sync_jobs SET created_at = now() - interval '10 minutes' WHERE id = %s",
+            (job["id"],),
+        )
+    db_conn.commit()
 
     swept = await SyncJobRepo().sweep_abandoned()
 

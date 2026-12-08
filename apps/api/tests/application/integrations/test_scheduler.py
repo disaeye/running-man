@@ -105,14 +105,14 @@ class TestRunDueSyncs:
 
         monkeypatch.setattr("application.integrations.scheduler.open_pool", AsyncMock())
         monkeypatch.setattr("application.integrations.scheduler.get_pool", lambda: fake_pool)
+        sweep = AsyncMock(return_value=[])
+        monkeypatch.setattr("application.integrations.scheduler.SyncJobRepo.sweep_stale", sweep)
         monkeypatch.setattr(
             "application.integrations.scheduler.collect_targets",
             AsyncMock(return_value=(targets, ["intervals_icu:manual"])),
         )
 
-        async def fake_create_sync_job(
-            athlete_id: object, *_args: object
-        ) -> dict[str, object]:
+        async def fake_create_sync_job(athlete_id: object, *_args: object) -> dict[str, object]:
             if athlete_id == athlete_one:
                 raise psycopg.errors.UniqueViolation("duplicate active job")
             return {"id": str(uuid4())}
@@ -127,6 +127,7 @@ class TestRunDueSyncs:
 
         report = await run_due_syncs(NOW)
 
+        sweep.assert_awaited_once_with()
         assert report.considered == 3
         assert report.due == 2
         assert report.synced == 2

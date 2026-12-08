@@ -19,11 +19,13 @@ from uuid import UUID
 
 import anyio
 from anyio.to_thread import run_sync as run_sync_in_worker_thread
+from psycopg import Connection
 
 from application.computation.invalidation import record_invalidation_sync
+from application.integrations import sync_job_lock
 from application.integrations.sync_job_details import finish_job_detail, running_detail
 from application.integrations.sync_job_phases import SyncCancelledError, run_phases
-from application.integrations.sync_job_support import ConnectionReplacedError
+from application.integrations.sync_job_support import ConnectionReplacedError, JobRetiredError
 from domain.derived_scopes import ACTIVITY_CHANGE_SCOPES
 from infrastructure.db.pool import get_sync_pool
 from infrastructure.integrations.intervals.client import IntervalsClient
@@ -32,6 +34,8 @@ from infrastructure.repositories import sync_jobs
 from infrastructure.repositories.integrations import UserIntegrationRepo
 
 logger = logging.getLogger(__name__)
+
+RETIRED_MESSAGE = "同步任务已被清扫终止，由新的同步任务继续"
 
 
 class StreamFetchError(Exception):
@@ -135,15 +139,43 @@ async def _execute_job(job_id: UUID, credentials: dict[str, object]) -> JobOutco
     with get_sync_pool().connection() as conn:
         job = sync_jobs.load_job(conn, job_id)
         started_at = monotonic()
-        sync_jobs.mark_running(conn, job_id)
+        if not sync_jobs.mark_running(conn, job_id):
+            # A sweep retired the job before this executor started: it is not ours.
+            conn.rollback()
+            detail = running_detail(started_at, job_id)
+            return JobOutcome("failed", RETIRED_MESSAGE, detail, superseded=True)
         conn.commit()
-        errors: list[dict[str, object]] = []
+        athlete_id, source = UUID(str(job["athlete_id"])), str(job["source"])
+        locked = False
+        try:
+            sync_job_lock.acquire(conn, athlete_id, source)
+            locked = True
+            return await _run_owned_job(conn, job, credentials, started_at)
+        except sync_job_lock.ExecutorBusyError:
+            conn.rollback()
+            detail = finish_job_detail(
+                conn, job_id, "failed", sync_job_lock.BUSY_MESSAGE, [], started_at
+            )
+            return JobOutcome("failed", sync_job_lock.BUSY_MESSAGE, detail)
+        finally:
+            if locked:
+                sync_job_lock.release(conn, athlete_id, source)
+
+
+async def _run_owned_job(
+    conn: Connection, job: dict[str, object], credentials: dict[str, object], started_at: float
+) -> JobOutcome:
+    job_id = UUID(str(job["id"]))
+    errors: list[dict[str, object]] = []
+    try:
         try:
             async with IntervalsClient(
                 api_key=str(credentials["api_key"]),
                 athlete_id=str(credentials["athlete_id"]),
             ) as client:
                 await run_phases(conn, job, client, errors)
+        except JobRetiredError:
+            raise
         except SyncCancelledError:
             conn.rollback()
             detail = finish_job_detail(conn, job_id, "cancelled", "已取消", errors, started_at)
@@ -163,3 +195,8 @@ async def _execute_job(job_id: UUID, credentials: dict[str, object]) -> JobOutco
         status = "partial" if errors else "success"
         detail = finish_job_detail(conn, job_id, status, None, errors, started_at)
         return JobOutcome(status=status, error=None, detail=detail)
+    except JobRetiredError:
+        # The sweep already wrote the terminal state; a replacement may own the next run.
+        conn.rollback()
+        detail = running_detail(started_at, job_id)
+        return JobOutcome("failed", RETIRED_MESSAGE, detail, superseded=True)

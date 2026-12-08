@@ -15,6 +15,12 @@ from application.computation.service import (
     PreparedComputation,
     execute_idempotent_computation,
 )
+from application.load.pmc_incremental import (
+    copy_verified_prefix,
+    extend_pmc_tail,
+    find_pmc_prefix,
+    record_pmc_integrity,
+)
 from domain.algorithms import algorithm_contract
 from domain.generated.algorithms import Algorithm
 from domain.load.pmc import build_pmc_series
@@ -49,10 +55,12 @@ class PmcMetricFact:
 async def recompute_pmc_facts(
     athlete_id: UUID,
     trigger: str = "manual",
+    *,
+    dirty_from: date | None = None,
 ) -> PmcFactRecomputeResult:
     async def prepare(
         conn: psycopg.AsyncConnection[DictRow],
-    ) -> PreparedComputation[tuple[str, date, dict[date, float]]]:
+    ) -> PreparedComputation[tuple[date, str, dict[date, float]]]:
         athlete_tz = await _athlete_timezone(conn, athlete_id)
         today = datetime.now(ZoneInfo(athlete_tz)).date()
         daily_tss = await _current_daily_tss(conn, athlete_id, athlete_tz, today)
@@ -69,17 +77,35 @@ async def recompute_pmc_facts(
                 ),
                 input_window_end=datetime.combine(today, time.max, tzinfo=UTC),
             ),
-            payload=(athlete_tz, today, daily_tss),
+            payload=(today, athlete_tz, daily_tss),
         )
 
     async def write(
         conn: psycopg.AsyncConnection[DictRow],
         run_id: UUID,
-        payload: tuple[str, date, dict[date, float]],
+        payload: tuple[date, str, dict[date, float]],
     ) -> int:
-        _athlete_tz, today, daily_tss = payload
-        facts = _pmc_facts_for_daily_tss(daily_tss, today)
-        return await _insert_pmc_facts(conn, athlete_id, run_id, facts)
+        today, athlete_tz, daily_tss = payload
+        prefix = await find_pmc_prefix(
+            conn,
+            athlete_id,
+            daily_tss,
+            athlete_tz,
+            today,
+            dirty_from,
+            ALGORITHM_VERSION,
+            _fingerprint_daily_tss,
+        )
+        if prefix is not None and not await copy_verified_prefix(conn, athlete_id, prefix, run_id):
+            prefix = None
+        copied = prefix.rows if prefix else 0
+        if prefix is None:
+            facts = _pmc_facts_for_daily_tss(daily_tss, today)
+        else:
+            facts = _facts_from_points(extend_pmc_tail(daily_tss, prefix, today))
+        written = copied + await _insert_pmc_facts(conn, athlete_id, run_id, facts)
+        await record_pmc_integrity(conn, run_id)
+        return written
 
     result = await execute_idempotent_computation(
         ComputationExecution(
@@ -154,7 +180,10 @@ def _pmc_facts_for_daily_tss(
     daily_tss = {day: value for day, value in daily_tss.items() if day <= (today or last_day)}
     if not daily_tss:
         return ()
-    series = build_pmc_series(daily_tss, end_day=today)
+    return _facts_from_points(build_pmc_series(daily_tss, end_day=today))
+
+
+def _facts_from_points(series: list[dict[str, date | float | None]]) -> tuple[PmcMetricFact, ...]:
     facts: list[PmcMetricFact] = []
     for point in series:
         day = cast(date, point["day"])
