@@ -49,5 +49,5 @@
 
 - 文件 ≤ 250 行：`scripts/lint_file_size.py` 已扫描 `apps/**`、`docs/**`、`scripts/**` 的 `.md/.ts/.py`，`apps/agent`、`docs/agent` 自动纳入，无需改脚本。
 - 契约优先：`contracts/agent/v1` 沿用 `contracts/v1` 的「YAML 为唯一词汇表 → 生成 Python/TS → 漂移门禁」模式（`scripts/generate_data_contract.py`）。
-- 质量门：`scripts/run_gates.py` 增加 `agent` 分组；`.github/workflows/ci.yml` 增加 `agent` 作业；`scripts/verify_ci_workflow.py` 同步命令清单。
+- 质量门：`apps/agent` 的门禁挂进 `Makefile` 三档（`make check` / `make test` / `make audit`），CI 调用同一组 `make` 目标并新增 `agent` 作业；不另起编排脚本。
 - 分层：Python 侧沿用 `check_layer_boundaries.py`；TS 侧用 ESLint 目录级 `no-restricted-imports` 表达同样的规则（见 `08`）。

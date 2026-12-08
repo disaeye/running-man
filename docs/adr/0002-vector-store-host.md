@@ -21,3 +21,5 @@
 ## 后果
 
 正面：一个集群承载全部服务，pgvector 可用，CI 同步改为 `pgvector/pgvector:pg18`；老容器在线保留作为回滚。负面：主机多一个容器（约 450 MB 镜像；数据 restore 后 234 MB），切换需要停 API 与定时同步约一分钟；restore 改变了引用动作的触发顺序，暴露出 `milestones.phase_id` 级联缺失——已由迁移 `c9d4e6f8a0b1` 修正。后续：观察数日后在 1Panel 退役老容器。
+
+> **2026-12-07 注记**：文中的 `infra/docker/compose.yaml` 与 `infra/docker/.env` 已由仓库根目录的 `compose.db.yaml` 与 `.env` 取代（`make db-up` 启动，外部卷 `running-man_postgres-data` 不随 `down -v` 删除）；决策本身不变。

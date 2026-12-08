@@ -80,8 +80,8 @@ running-man/
 │   ├── generate_agent_contract.py             # ★ YAML → Python/TS
 │   ├── check_agent_contract_drift.py          # ★ 生成物与在线 MCP listTools 对账
 │   ├── validate_skills.py                     # ★ Skill Frontmatter 与索引
-│   ├── deploy-agent.sh                        #   原子构建 → 切换 dist → 重启（仿 deploy-web.sh）
-│   └── run_gates.py                           #   ★ + agent 分组
+│   └── deploy-agent.sh                        #   原子构建 → 切换 dist → 重启
+│   （门禁不在这里：apps/agent 的 lint / contract / 不变量测试挂进根目录 Makefile 三档）
 ├── infra/systemd/user/
 │   ├── running-man-agent-api.service          # ★ 31005
 │   ├── running-man-agent-worker.service       # ★
@@ -101,12 +101,12 @@ running-man/
 | 31006 | ★ Agent api-server（开发） | 手动 | `dist-dev/` |
 | 31007 | ★ MCP Server（生产） | `running-man-mcp` | — |
 | 31008 | ★ MCP Server（开发/测试） | 手动 | — |
-| 5433 | ★ PostgreSQL 18 + pgvector（compose `infra/docker/`，仅 127.0.0.1；老 1Panel 容器 5432 退役前保留） | `running-man-postgres`（docker compose） | — |
+| 5433 | ★ PostgreSQL 18 + pgvector（`compose.db.yaml`，仅 127.0.0.1；老 1Panel 容器 5432 退役前保留） | `running-man-postgres`（docker compose） | — |
 | — | ★ Agent worker | `running-man-agent-worker` | 与 api-server 共用 `dist/` |
 | 31009 | 预留（未来 App 网关或指标端口） | — | — |
 
-- `scripts/deploy-agent.sh`：`npm run build` 输出到 `dist-next-<stamp>` → 资产检查 → `ln -sfn` 切换 `dist` → `systemctl --user restart running-man-agent-api running-man-agent-worker`。与 `deploy-web.sh` 同样的「生产只读已启动产物」纪律。
-- Node 路径：unit 里写 nvm 的绝对路径（`~/.nvm/versions/node/v22.x/bin/node`），不依赖 `PATH`（`running-man-api.service` 对 venv 的处理同理）。
+- Agent 容器打包：`apps/agent/Dockerfile` 构建产出的只读 `dist/` 同时承载 `api-server`（127.0.0.1:31005）与 `worker` 两个 Docker Compose 服务，遵循“容器内只读运行构建产物”纪律（由根目录 `Makefile` / `compose.yaml` 编排发布，见 ADR-0007）。
+- Node 路径与运行环境：镜像内置固定 Node 24 LTS 版本（不依赖宿主机 `nvm PATH`），与 `apps/api/Dockerfile` 同等可复现。
 
 ## 4.3 数据表归属
 

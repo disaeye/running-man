@@ -50,7 +50,7 @@ def test_manifest_records_head_contract_and_algorithms() -> None:
 
 
 def test_manifest_is_written_from_the_deploy_working_directory(tmp_path: Path) -> None:
-    """deploy-web.sh --check runs after cd apps/web, with no API .env or JWT_SECRET in sight."""
+    """Running release_check from apps/web without API .env or JWT_SECRET still writes the manifest."""
     env = {key: value for key, value in os.environ.items() if key != "JWT_SECRET"}
     output = tmp_path / "release-check.json"
 

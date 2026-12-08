@@ -66,7 +66,7 @@ docs/
 
 | 文档 | 改动 |
 |---|---|
-| `CLAUDE.md` | 拓扑图增加 FastAPI → `127.0.0.1:31005`（Agent，仅回环，不进 openresty）、MCP 31007；unit 名；端口表补 31005–31009；「Key rules」增加：Agent 工具参数不得含用户 ID、课表写只能经草稿、日志不含正文；命令增加 `python3 scripts/run_gates.py agent`、`scripts/deploy-agent.sh` |
+| `CLAUDE.md` | 拓扑图增加 FastAPI → `127.0.0.1:31005`（Agent，仅回环，不进 openresty）、MCP 31007；unit 名；端口表补 31005–31009；「Key rules」增加：Agent 工具参数不得含用户 ID、课表写只能经草稿、日志不含正文；命令增加 `make audit`（含 agent 评测）、`scripts/deploy-agent.sh` |
 | `README.md` | 架构图加 Agent 服务与 MCP；Quickstart 增加 `apps/agent`；Key paths 表增加 `apps/agent/src/*`、`contracts/agent`、`docs/agent` |
 | `PRODUCT.md` | 教练入口一段已按 ADR-0008 写入（Phase 0，分析仍以客观结论为先，对话不替代数据）；Phase 1 起随功能落地：「Capabilities」增加智能教练/排课/复盘三项；「Constraints」增加「回答数字必须可追溯到工具结果或知识片段」；Operating Context 补 Agent 入口 |
 | `CONTRIBUTING.md` | Iron Rules 增加 TS 规则表（`08` §8.1）、Agent 不变量清单、Skill 改动的提交规范 |
@@ -89,5 +89,5 @@ docs/
 ## 10.5 文档一致性门
 
 - `scripts/lint_file_size.py` 已覆盖 `docs/**/*.md`（含 `docs/agent/architecture/*.md`、`skills/*.md`）；物理设计 v1.0 原文超过 250 行，必须按 `10.1` 拆分。
-- `scripts/verify_ci_workflow.py` 校验 CI 命令清单与文档一致；`docs/operations.md` 的命令需随之更新。
+- CI 直接调用 `Makefile` 目标，命令清单以 `make help` 为唯一来源；`docs/operations.md` 的命令需随之更新。
 - `release_check.py` 清单增加 `agent_contract` 与 `skills_index` 哈希，部署记录可回答「线上是哪一版 Skill」。

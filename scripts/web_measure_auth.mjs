@@ -4,9 +4,9 @@
  * These gates measure the *running* app, so they can fail to measure for
  * reasons that have nothing to do with the code: no Chromium, no QA storage
  * state, an expired 15-minute token. Every one of those used to print
- * `skipped: …` and exit 0, so `run_gates.py` recorded a pass for a measurement
- * that never happened — the exact class of blind spot this refactor exists to
- * remove. A gate that cannot measure now fails; `--allow-skip` (or
+ * `skipped: …` and exit 0, so the measurement gate runner recorded a pass for
+ * a measurement that never happened — the exact class of blind spot this
+ * refactor exists to remove. A gate that cannot measure now fails; `--allow-skip` (or
  * `MEASURE_ALLOW_SKIP=1`) is the explicit opt-out for environments without a
  * browser.
  *

@@ -80,5 +80,5 @@ export async function streamAgent(path: string, body: unknown, handlers: AgentEv
 | `knowledge.yaml` | 嵌入模型与维度、`sport_type`/`topic`/`injury_tag` 枚举、`evidence_level` 定义、融合权重 | `apps/agent/src/generated/knowledge.ts`；`knowledge_sources` 表种子 |
 | `SKILLS.md` | 文档：Skill Frontmatter 规范（与 `06b` §6.6 同步） | — |
 
-- `scripts/generate_agent_contract.py` 复用 `data_contract_generation.py` 的校验/生成骨架；`check_agent_contract_drift.py` 进 `contract` 分组；`contracts/agent` 加入 `run_gates.py` 的 `CONTRACT_INPUTS`。
+- `scripts/generate_agent_contract.py` 复用 `data_contract_generation.py` 的校验/生成骨架；`check_agent_contract_drift.py` 进 `make contracts`；`contracts/agent` 的生成物漂移由 `generate_agent_contract.py --check` 把关（已在 `contracts` 目标内）。
 - 版本策略沿用 `docs/api-versioning.md`：v1 内只增不减；新增 `ui_card.kind` 是兼容变更，前端对未知 `kind` 渲染为通用卡片而不是报错。

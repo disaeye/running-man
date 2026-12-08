@@ -1,9 +1,9 @@
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 """Record what a release ships: API version, schema head, client contract, algorithms.
 
-Run by ``scripts/deploy-web.sh --check``, so every deployment leaves a manifest
-saying which API, which database head, which generated client and which
-derived-data algorithms went live together.
+Run by ``make release-manifest`` in the CI publish job, so every promoted image
+comes with a manifest saying which API, which database head, which generated
+client and which derived-data algorithms went live together.
 
 The versions are read from the pure domain layer on purpose: the deploy check runs
 from ``apps/web`` with neither the API's ``.env`` nor ``JWT_SECRET`` in sight.

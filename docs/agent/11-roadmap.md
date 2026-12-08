@@ -17,8 +17,10 @@ Phase 0 是「预改造」：不引入任何新基础设施，只做契约、纯
 | 0.9 | 完成（缩范围） | 只落 `contracts/agent/v1/events.yaml` + `generate_agent_contract.py`（`--check` 防漂移）；`mcp-tools/guardrails/pacing/knowledge` 等 Phase 1 有消费者时再加 |
 | 0.10 | 完成 | `application/auth/service_tokens.py`、`presentation/auth/bearer.py`；Cookie 路径同时拒绝 refresh 令牌 |
 | 0.11 | 完成（缩范围） | `contract` 分组与 CI `contract` 作业各加一道 `generate_agent_contract.py --check`；独立 `agent` 分组/作业待 `apps/agent` 存在时 |
-| 0.13 | 完成（待切换） | `infra/docker/compose.yaml`（pgvector，`127.0.0.1:5433`）+ `scripts/postgres_migrate.py`；演练 identical、套件 1219 通过；切换需所有者确认 |
+| 0.13 | 完成（待切换） | `compose.db.yaml`（pgvector，`127.0.0.1:5433`）+ `scripts/postgres_migrate.py`；演练 identical、套件 1219 通过；切换需所有者确认 |
 | 0.12 | 完成 | `CLAUDE.md`、`README.md`、`docs/architecture.md`、`docs/operations.md`、`docs/product-gap-analysis.md`；`api-versioning.md` 无需改（尚无新公共边界） |
+| 0.14 | 完成（2026-12-07） | Phase 0 收口三处：分发器 `trust_env=False` + 退出时关闭自有客户端；服务令牌 `_expiry` 拒绝未来 `iat` 与 `exp ≤ iat`，`KNOWN_SCOPES` 补 ADR-0007 的 `agent:chat` / `agent:draft:confirm` / `agent:profile:write`（精确词表，非通配）；`commit_plan_draft` 要求所有 Replace/Reschedule/Cancel 的 `event_id` 都在 `baseline` 内（空 baseline 不再绕过乐观锁） | `tests/application/events/`、`tests/auth/`、`tests/integration/test_draft_baseline.py` 通过 |
+| 0.15 | 完成（2026-12-07） | 出站事件补齐 CIM 第 2 类：`plan_adjustment_rejected` / `plan_adjustment_applied`（`application/plan/adjustment_decision.py::decide_adjustment`，accept/keep 路由同走它；写序是**先 `decide` 抢占待确认行、再改课表、再记事件**，同事务——课表改到零行即整体回滚，建议保持 pending）、`plan_manually_changed`（`application/calendar/manual_changes.py::CalendarMutations`，diff 只含变化字段前后值）；合同生成物已同步 | `test_plan_adjustments.py`（含零行回滚）、`test_calendar_manual_changes.py` 通过；`make contracts` 通过 |
 
 ## Phase 0 · 预改造（无新基础设施，约 1–2 周）
 
@@ -34,7 +36,7 @@ Phase 0 是「预改造」：不引入任何新基础设施，只做契约、纯
 | 0.8 | 外箱写入与分发器（分发目标暂为日志） | `application/events/` | `test_domain_events.py` 通过；`main.py` lifespan 启动分发器 |
 | 0.9 | `contracts/agent/v1` 五个 YAML + `generate_agent_contract.py` + `check_agent_contract_drift.py` + `validate_skills.py` 骨架 | `contracts/agent/v1`、`scripts/` | contract 分组包含三门；生成物提交 |
 | 0.10 | 服务令牌校验 + Header 鉴权依赖 | `application/auth/`、`presentation/auth/` | `test_service_tokens.py` 通过 |
-| 0.11 | `run_gates.py` 增加 `agent` 分组骨架（先只含 contract 三门）；`ci.yml` 增加 `agent` 作业骨架；`verify_ci_workflow.py` 同步 | `scripts/`、`.github/` | `python3 scripts/run_gates.py agent contract` 通过 |
+| 0.11 | 已改道：`run_gates.py` / `verify_ci_workflow.py` 已删，门禁由 `Makefile` 三档承载（`make check` 静态、`make test` 集成、`make audit` 重型）；`ci.yml` 直接调 `make` 目标 | `Makefile`、`.github/` | `make check` 通过 |
 | 0.12 | 文档：`CLAUDE.md`、`README.md`、`docs/architecture.md`、`docs/api-versioning.md`、`docs/operations.md`（环境变量部分） | — | 评审门「文档描述当前代码」通过 |
 
 Phase 0 不做：安装 Redis。新 PG 容器由 compose 启动（所有者决定，ADR-0002）；老容器不动。
@@ -72,6 +74,7 @@ Phase 0 不做：安装 Redis。新 PG 容器由 compose 启动（所有者决�
 | 3.4 | Promptfoo 夜间作业 + `evals/baseline.json` + `eval-sampler` | 低于阈值开 issue；红线 100% 持续 |
 | 3.5 | TTFT 与 Prompt Cache 命中率压测；`telemetry.yaml` | 指标写入 `docs/agent-runbook.md` |
 | 3.6 | `account-purger` 作业；备份覆盖 Agent 库 | 账户删除零残留（两库） |
+| 3.7 | `horizon-evaluator` 周期作业（闭合 CIM 第 4 类时间推进信号，见 `06b` §6.7）；入站 `plan_manually_changed` / `plan_adjustment_rejected` 分发：拖课后作废该课的待确认草案与提案 | 全天无写入也能产生信号；拖课后下一轮旧草案被作废 |
 
 ## 风险与回滚
 

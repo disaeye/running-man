@@ -2,7 +2,7 @@
 
 > 唯一事实来源：`contracts/v1/openapi.json`（OpenAPI 3.1.0，92 条路径 / 114 个操作）。
 > 该文件由 `scripts/export_openapi.py --app main:app --output contracts/v1/openapi.json` 生成，
-> `scripts/run_gates.py` 中的 "openapi contract drift" 门禁会校验它未漂移。
+> `make check-openapi`（`export_openapi.py --check` 与 `check_openapi_compatibility.py`）会校验它未漂移。
 > 本文件是其可读版；字段级细节以 openapi.json 为准。
 
 ## 1. 基础信息

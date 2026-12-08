@@ -27,9 +27,10 @@
 { files: ["src/runtime/**/*.ts"], rules: { "no-restricted-imports": ["error", { patterns: ["@agent/gateway/*", "@agent/entries/*"] }] } },
 ```
 
-- 与 Python 的 `check_layer_boundaries.py` 对等：Python 禁 presentation 出现 SQL，TS 禁 gateway/runtime/capabilities 直接 `import pg`（SQL 只在 `store/`）。
+- 与 Python 的 `check_layer_boundaries.py` 对等：Python 禁 presentation 出现 SQL，并拦截反向导入（`domain → *`、`application → presentation`、`infrastructure → application/presentation`）；TS 禁 gateway/runtime/capabilities 直接 `import pg`（SQL 只在 `store/`）。
 - `import/no-cycle: error`（web 已启用）同样启用。
 - Python 侧：`presentation/mcp/tools/*` 不得出现 SQL 字面量——现有 AST 门自动覆盖。
+- **路由后的 application 服务必须留 `Depends` 注入点**（`get_calendar_mutations` 那样的 provider），不得在服务里自行 `open_pool()` 后就让路由直接调用。原因：`tests/integration/test_e2e_flow.py` 这类测试用同步 `db_conn` 上的替身覆盖全部仓储，而服务走异步连接池时，对未提交父行的外键检查会**永久等待**——测试以挂死而非失败的方式坏掉（2026-12-07 实际发生）。Phase 1 的 `presentation/agent/proxy.py` 对 Agent 的 HTTP 客户端同样要可注入。
 
 ## 8.3 Agent 专属不变量（`tests/invariants.test.ts` 与脚本门）
 
@@ -46,7 +47,13 @@
 
 ## 8.4 质量门与 CI
 
-`scripts/run_gates.py` 新增分组 `agent`（输入集 `AGENT_INPUTS = ("apps/agent", "contracts/agent", "scripts")`）：
+门禁统一由根目录 `Makefile` 驱动，CI 直接调用同一组 `make` 目标（不再有独立编排脚本，也不需要 `verify_ci_workflow.py` 这类元门）。`apps/agent` 落地时，其门禁按下表挂进现有分层，而不是另起编排器：
+
+- **T1 `make check`**（< 20s，默认并行）：`lint-api`（ruff、mypy、`check_layer_boundaries.py` 导入方向 + presentation SQL）、`lint-web`（eslint `--cache`、tsc `--incremental`、生成客户端漂移）、`file-size`、`contracts`、`check-design`、`check-openapi`。
+- **T2 `make test`**：`test-web`（Vitest）、`test-api`（`compose.test.yaml` 内 pytest）；CI 的 `compose-smoke` 作业另跑 `smoke_compose.sh` + Playwright `e2e/smoke.spec.ts`。
+- **T3 `make audit` / `nightly.yml`**：`audit-schema`（空库升降级演练）、`audit-design`（7 个 `.mjs` 度量门）、全量 Playwright。
+
+`apps/agent` 的门禁（输入集 `AGENT_INPUTS = ("apps/agent", "contracts/agent", "scripts")`）：
 
 | 门 | 命令 | 说明 |
 |---|---|---|
@@ -59,7 +66,7 @@
 
 Python 侧：`api-pytest` 自动包含 `tests/mcp/`、`tests/integration/test_draft_commit.py`；`api-openapi contract drift` 因响应模型新增 `agent_draft_id` 等字段需同步更新 `contracts/v1/openapi.json`（只增不减）。
 
-`.github/workflows/ci.yml` 新增作业 `agent`：Node 22 + `pgvector/pgvector:pg16` 服务容器（向量测试需要 `CREATE EXTENSION vector`）；`scripts/verify_ci_workflow.py` 的 `*_COMMANDS` 清单加入上述命令。`scripts/release_check.py` 的清单增加 `agent_contract`（`contracts/agent` 哈希）与 `skills_index_sha256`。
+`.github/workflows/ci.yml` 新增作业 `agent`：Node 22 + `pgvector/pgvector:pg18` 服务容器（向量测试需要 `CREATE EXTENSION vector`），调用 `make` 目标而非复制命令。`scripts/release_check.py` 的清单增加 `agent_contract`（`contracts/agent` 哈希）与 `skills_index_sha256`。
 
 评测分层：
 

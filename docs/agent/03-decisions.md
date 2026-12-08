@@ -28,7 +28,7 @@
 
 - 已核实（2026-12-03）：集群为 PostgreSQL 18.6 Alpine（`aarch64-musl`），`pg_available_extensions` 只有 `pg_trgm`，无 `vector`；`CREATE EXTENSION vector` 报 `FeatureNotSupported`（扩展文件不在容器内，非权限问题）。`pg_search`、`zhparser` 同样不存在。
 - 全文检索：两种路径都用 `pg_trgm`（中文按字符三元组命中子串）+ 向量融合排序；BM25 推迟。
-- 已采纳 E（`adr/0002`）：`infra/docker/compose.yaml` + `scripts/postgres_migrate.py`，运行手册 `docs/postgres-migration.md`；切换前需所有者确认。
+- 已采纳 E（`adr/0002`）：compose 集群（落地为 `infra/docker/compose.yaml`，现为根目录 `compose.db.yaml`）+ `scripts/postgres_migrate.py`，运行手册 `docs/postgres-migration.md`；切换前需所有者确认。
 
 ## D3 可观测后端
 

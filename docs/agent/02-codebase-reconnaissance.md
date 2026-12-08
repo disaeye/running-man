@@ -26,9 +26,9 @@
 | 契约优先与生成 | YAML 契约 → 生成 Python/TS 注册表 → 漂移门 | `contracts/v1/*.yaml`、`scripts/generate_data_contract.py`、`check_generated_data_contract.py` | `contracts/agent/v1` 走同一流水线 |
 | OpenAPI → 前端客户端 | Orval 生成 fetch 客户端 + zod 模型，运行时校验，`X-API-Version` 断言 | `apps/web/orval.config.ts`、`shared/api/generated/`、`shared/api/transport.ts` | Agent 的 JSON 端点（草稿确认、会话、记忆）走同一通道；SSE 另写轻客户端 |
 | HITL 卡片的视觉先例 | 采纳 / 保持原计划 横幅，`min-h-11` 触控 | `apps/web/features/today/components/HomePendingAdjustmentBanner.tsx`、`features/goals/hooks/usePlanAdjustments.ts` | Agent 的 `hitl_request` 卡片复用同一原语与文案纪律 |
-| 质量门与 CI | 并行、带缓存、分组；4 个 CI 作业；CI 命令清单被脚本钉住 | `scripts/run_gates.py`、`.github/workflows/ci.yml`、`scripts/verify_ci_workflow.py` | 新增 `agent` 分组与作业；清单同步 |
+| 质量门与 CI | `make check` 默认并行、带缓存（<20s）；`make test` 集成、`make audit` 重型；CI 调用同一组 `make` 目标，测推同一镜像摘要 | `Makefile`、`.github/workflows/ci.yml` | `apps/agent` 门禁挂进三档；新增 `agent` 作业 |
 | 文件尺寸门 | 扫描 `apps`、`docs`、`scripts` 的 `.md/.ts/.py/.js` | `scripts/lint_file_size.py` | `apps/agent`、`docs/agent`、`skills/*.md` 自动纳入 |
-| 分层门 | presentation 层不得出现 SQL / `execute` | `scripts/check_layer_boundaries.py` | TS 侧用 ESLint 目录规则表达同等约束 |
+| 分层门 | presentation 层不得出现 SQL / `execute`；导入方向 presentation → application → {domain, infrastructure}、infrastructure → domain、domain → domain | `scripts/check_layer_boundaries.py`（`make lint-api`） | TS 侧用 ESLint 目录规则表达同等约束 |
 
 ## 2.2 缺失（需新建或引入）
 

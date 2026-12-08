@@ -96,6 +96,7 @@ budget: { max_turns: 4, max_tool_calls: 6, max_seconds: 90, max_cost_usd: 0.15 }
 | `macro-planner` | `create_plan_draft(scope=macro_cycle)` | 目标 + 快照 | 多轮校验后的草稿 | 预算耗尽 → `blocked`，通知用户 |
 | `event-purger` | 定时 | — | 清理 30 天前的 `inbound_events`、已终态 `agent_runs` | — |
 | `eval-sampler` | 每夜 | 抽样 5–10% 会话 | 裁判模型打分 → `agent_evals`；低分入 `evals/golden/candidates/` | 不阻断线上 |
+| `horizon-evaluator` | 每小时（按运动员时区对齐计划日结束、晨间评估窗口、赛前节点） | 时间快照 + 平面 A 的课表与健康数据新鲜度 | CIM 第 4 类「时间推进」入站信号：计划日结束仍无完成记录、赛前 N 天节点到达；先区分「设备未同步」与「真实漏练」再交 Policy | 不影响在线；pg-boss 重试，漏掉一轮由下一轮补评 |
 
 后台作业对 MCP 的调用使用服务令牌（`05` §5.6），`memory-extractor` 不调 MCP。
 
