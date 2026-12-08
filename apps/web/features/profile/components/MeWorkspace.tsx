@@ -17,7 +17,7 @@ import { useCurrentReadings } from "@features/health/lib/physiology-display";
 import { ProfileSidebarCard } from "@features/profile/components/ProfileSidebarCard";
 import { ProfileSectionContent } from "@features/profile/components/ProfileSectionContent";
 import { buildPhysiologyParameters } from "@features/profile/lib/physiology-parameters";
-import { useProfile } from "@features/settings/hooks/useProfile";
+import { useProfile } from "@shared/hooks/use-profile";
 import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";
 import { useZoneOverrides } from "@features/settings/hooks/useZoneOverrides";
 import { useAbility } from "@features/today/hooks/useAbility";

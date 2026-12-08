@@ -16,8 +16,8 @@ import pytest
 
 from application.activities import sync as activities_sync
 from application.webhooks.handler import WebhookHandler, _load_sync_fn
-from domain.integrations.crypto import decrypt, encrypt
-from presentation.webhooks.schemas import WebhookPayload
+from application.webhooks.schemas import WebhookPayload
+from infrastructure.integrations.crypto import decrypt, encrypt
 
 pytestmark = pytest.mark.no_db
 

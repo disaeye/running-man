@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
 
-from domain.integrations.crypto import decrypt
+from application.integrations.credentials import (
+    CredentialsUnavailableError,
+    decrypt_stored_credentials,
+)
 from infrastructure.repositories.integrations import UserIntegrationRepo
 from presentation.api.staleness import staleness_bucket
 
@@ -29,18 +31,13 @@ async def credentials(source: str, payload: object) -> dict[str, object]:
 
 
 def decrypt_credentials(row: dict[str, object]) -> dict[str, object]:
-    encrypted_credentials = row.get("credentials")
-    if not isinstance(encrypted_credentials, dict):
+    """Stored credentials for the API: a malformed row is a 500, not a traceback."""
+    try:
+        return decrypt_stored_credentials(row)
+    except CredentialsUnavailableError as exc:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="credentials missing"
-        )
-    typed_credentials = cast(dict[str, object], encrypted_credentials)
-    ciphertext = typed_credentials.get("ciphertext")
-    if not isinstance(ciphertext, str):
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="credentials missing"
-        )
-    return decrypt(ciphertext)
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
+        ) from exc
 
 
 def public_integration(

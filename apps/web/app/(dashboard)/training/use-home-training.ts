@@ -8,7 +8,7 @@ import { activityLocalDay, athleteRange, athleteToday, useAthleteTimezoneState }
 import { useActivities } from "@features/activity/hooks/useActivities";
 import { useCalendarEvents } from "@features/calendar/hooks/useCalendarEvents";
 import { useWellness } from "@features/health/hooks/useWellness";
-import { useProfile } from "@features/settings/hooks/useProfile";
+import { useProfile } from "@shared/hooks/use-profile";
 import { useCoachContext } from "@features/today/hooks/useCoachContext";
 import { usePmcData } from "@features/pmc/hooks/usePmcData";
 import { useGoals } from "@features/goals/hooks/useGoals";

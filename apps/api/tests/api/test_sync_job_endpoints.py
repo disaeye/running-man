@@ -22,9 +22,9 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
-from domain.integrations.crypto import encrypt
 from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
+from infrastructure.integrations.crypto import encrypt
 from main import app
 from presentation.api.integrations import (
     get_activity_repo,

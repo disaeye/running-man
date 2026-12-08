@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from domain.integrations.crypto import decrypt
+from infrastructure.integrations.crypto import decrypt
 from infrastructure.repositories.integrations import UserIntegrationRepo
 
 SOURCE = "intervals_icu"

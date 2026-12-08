@@ -12,8 +12,8 @@ import logging
 from typing import Protocol
 from uuid import UUID
 
+from application.webhooks.schemas import WebhookPayload, event_key
 from infrastructure.webhooks.repo import WebhookEventStore
-from presentation.webhooks.schemas import WebhookPayload, event_key
 
 logger = logging.getLogger(__name__)
 

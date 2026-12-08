@@ -8,7 +8,7 @@ import { useAthleteTimezone } from "@shared/lib/training-day";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { getSportConfig } from "@shared/config/sport-config";
 import { strengthLogUrl } from "@shared/config/training-nav";
-import { useProfile } from "@features/settings/hooks/useProfile";
+import { useProfile } from "@shared/hooks/use-profile";
 import { SPORT_ALIASES } from "@shared/config/generated/sport-registry";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 import { useSWRConfig } from "swr";

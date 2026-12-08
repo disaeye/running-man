@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from presentation.api.json_contracts import JsonDocument
+from domain.json_document import JsonDocument
 
 
 class IntegrationRequestModel(BaseModel):

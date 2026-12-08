@@ -23,6 +23,7 @@ from domain.strength import (
     translate_exercise_name_cn,
     translate_muscles,
 )
+from domain.strength.normalized_exercise import NormalizedExerciseRow
 
 DEFAULT_GITHUB_JSON_URL = f"{DEFAULT_GITHUB_RAW_BASE}/data/exercises.json"
 ImportSource = Literal["local", "github"]
@@ -34,30 +35,6 @@ class DatasetImportRequest:
     local_path: str | None = None
     include_media: bool = False
     remote_json_url: str = DEFAULT_GITHUB_JSON_URL
-
-
-@dataclass(frozen=True, slots=True)
-class NormalizedExerciseRow:
-    external_id: str
-    name_en: str
-    name_cn: str
-    category: str
-    body_part: str | None
-    target_muscle: str | None
-    primary_muscles: list[str]
-    secondary_muscles: list[str]
-    equipment: str | None
-    movement_pattern: str
-    instructions: str | None
-    instruction_steps: list[str] | None
-    runner_tier: str
-    runner_chain: str | None
-    metric_mode: str
-    is_unilateral: bool
-    thumb_path: str | None
-    gif_path: str | None
-    media_attribution: str | None
-    dataset_source: str = "exercises_dataset"
 
 
 @dataclass(slots=True)

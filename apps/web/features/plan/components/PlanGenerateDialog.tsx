@@ -12,7 +12,7 @@ import {
 import { Button } from "@shared/ui/button";
 import { PlanGenerationSettings } from "@features/plan/components/PlanGenerationSettings";
 import { useGoals } from "@features/goals/hooks/useGoals";
-import { useProfile } from "@features/settings/hooks/useProfile";
+import { useProfile } from "@shared/hooks/use-profile";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { useToast } from "@shared/ui/Toast";
 import { PlanPreview, type GeneratePreview } from "@features/plan/components/plan-preview";

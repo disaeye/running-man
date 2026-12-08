@@ -1,9 +1,31 @@
 import json
+from typing import Protocol
 
 from psycopg.rows import dict_row
 
 from infrastructure.db.pool import ConnectionContext, get_pool
-from presentation.webhooks.schemas import CalendarEvent, DeletedEvent
+
+
+class CalendarEventRecord(Protocol):
+    """The calendar webhook event fields the repository persists, structurally typed.
+
+    The pydantic payload models in the application layer satisfy this without
+    the repository having to import them.
+    """
+
+    id: str
+    oauth_client_id: str | None
+    start_time: str | None
+    category: str
+    sport_type: str | None
+    name: str | None
+    workout_xml: str | None
+    predicted_tss: float | None
+    status: str
+
+
+class DeletedEventRecord(Protocol):
+    id: str
 
 
 def _connect() -> ConnectionContext:
@@ -66,7 +88,7 @@ class WebhookEffectRepo:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (icu_ctl, activity_id))
 
-    async def upsert_calendar_event(self, athlete_id: str, event: CalendarEvent) -> None:
+    async def upsert_calendar_event(self, athlete_id: str, event: CalendarEventRecord) -> None:
         query = """
         INSERT INTO training_calendar
         (event_id, athlete_id, start_time, category, sport_type, name, workout_xml,
@@ -95,7 +117,7 @@ class WebhookEffectRepo:
                 ),
             )
 
-    async def delete_calendar_event(self, event: DeletedEvent) -> None:
+    async def delete_calendar_event(self, event: DeletedEventRecord) -> None:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
                 "UPDATE training_calendar SET status = 'deleted' WHERE event_id = %s",

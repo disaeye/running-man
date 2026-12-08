@@ -1,24 +1,6 @@
 "use client";
 
 import useSWR from "swr";
-import type { UserProfile } from "@shared/lib/auth";
-
-interface UseProfileResult {
-  profile: UserProfile | null;
-  loading: boolean;
-  error: string | null;
-  reload: () => void;
-}
-
-export function useProfile(): UseProfileResult {
-  const { data, error, isLoading, mutate } = useSWR<UserProfile>([
-    "/athletes/me",
-    {},
-  ]);
-  const reload = () => void mutate();
-
-  return { profile: data ?? null, loading: isLoading, error: error?.message ?? null, reload };
-}
 
 interface ZoneData {
   ftp: number | null;
@@ -43,6 +25,7 @@ interface UseZonesResult {
   reload: () => void;
 }
 
+/** Training zones from `/insights/zones`. */
 export function useZones(): UseZonesResult {
   const { data, error, isLoading, mutate } = useSWR<ZoneData>([
     "/insights/zones",

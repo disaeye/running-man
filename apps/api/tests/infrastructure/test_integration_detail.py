@@ -19,8 +19,8 @@ from httpx import ASGITransport, AsyncClient
 
 from application.integrations import sync_jobs as execution
 from application.integrations.sync_jobs import JobOutcome
-from domain.integrations.crypto import encrypt
 from infrastructure.auth.models import Athlete
+from infrastructure.integrations.crypto import encrypt
 from main import app
 from presentation.api.integrations import get_integration_repo, get_integrations_pool
 from presentation.auth.deps import get_current_athlete

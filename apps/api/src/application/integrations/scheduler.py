@@ -36,9 +36,10 @@ from uuid import UUID
 import anyio
 import psycopg
 
+from application.integrations.credentials import decrypt_stored_credentials
 from application.integrations.sync_jobs import create_sync_job, run_sync_job
+from application.notifications.scanner import scan_all_athletes
 from infrastructure.db.pool import close_pool, get_pool, open_pool
-from presentation.api.integration_helpers import decrypt_credentials
 
 # Cadence a frequency maps to. ``manual`` is absent on purpose: it means "never
 # sync without being asked", which is the setting's whole point.
@@ -71,11 +72,13 @@ class ScheduleReport:
     synced: int
     failed: int
     skipped: list[str]
+    notifications_generated: int = 0
 
     def summary(self) -> str:
         return (
             f"considered={self.considered} due={self.due} "
-            f"synced={self.synced} failed={self.failed}"
+            f"synced={self.synced} failed={self.failed} "
+            f"notifications={self.notifications_generated}"
         )
 
 
@@ -189,10 +192,10 @@ def _credentials(row: dict[str, object]) -> dict[str, object] | None:
     whole run over one bad row would hide the other athletes' syncs.
     """
     try:
-        return decrypt_credentials(row)
+        return decrypt_stored_credentials(row)
     except Exception:
-        # Also catches the HTTPException that helper raises for a malformed
-        # row: one athlete's bad credentials must not abort the run.
+        # A malformed row and a wrong key both land here: one athlete's bad
+        # credentials must not abort the run.
         return None
 
 
@@ -211,12 +214,17 @@ async def run_due_syncs(now: datetime | None = None) -> ScheduleReport:
         synced += 1 if ok else 0
         failed += 0 if ok else 1
 
+    # Re-evaluate notification rules once the sync pass finishes.
+    async with get_pool().connection() as conn:
+        scan_report = await scan_all_athletes(conn)
+
     return ScheduleReport(
         considered=len(targets) + len(skipped),
         due=len(targets),
         synced=synced,
         failed=failed,
         skipped=skipped,
+        notifications_generated=int(scan_report.get("notifications_generated", 0)),
     )
 
 

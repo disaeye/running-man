@@ -5,7 +5,6 @@ from application.strength.dataset_importer import (
     DatasetImportCoordinator,
     DatasetImportProgress,
     DatasetImportRequest,
-    NormalizedExerciseRow,
     get_import_coordinator,
     normalize_dataset_record,
 )
@@ -16,6 +15,7 @@ from application.strength.dataset_media import (
     relative_media_url,
     resolve_safe_media_file,
 )
+from domain.strength.normalized_exercise import NormalizedExerciseRow
 
 __all__ = [
     "DEFAULT_GITHUB_JSON_URL",

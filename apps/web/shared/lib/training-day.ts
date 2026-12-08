@@ -28,7 +28,7 @@
  */
 
 import { useEffect, useSyncExternalStore } from "react";
-import { useProfile } from "@features/settings/hooks/useProfile";
+import { useProfile } from "@shared/hooks/use-profile";
 
 /** Fallback when the profile has no usable timezone. Matches the API default. */
 export const DEFAULT_TIMEZONE = "UTC";

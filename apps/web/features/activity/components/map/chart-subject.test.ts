@@ -1,6 +1,6 @@
 // pyright: reportMissingImports=false
 import { describe, expect, it } from "vitest";
-import { CHART_SUBJECT_TOKEN, ROUTE_SPEED_RAMP } from "./chart-subject";
+import { CHART_SUBJECT_TOKEN, ROUTE_SPEED_RAMP } from "@shared/lib/chart-subject";
 import { NO_DATA_COLOR, speedToColor } from "@features/activity/components/map/map-data";
 
 describe("B4 & B7 chart subject and route ramp roles", () => {

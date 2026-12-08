@@ -14,6 +14,25 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  {
+    // `features/` → `shared/` is one-way (CLAUDE.md). The alias and the relative
+    // form are both listed so a path spell cannot slip past the rule.
+    files: ["shared/**/*.{ts,tsx,mts}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@features", "@features/*", "@features/**", "**/features/**"],
+              message:
+                "shared/ is the lower layer and must not import features/. Pass the data in from a feature, or lift the generic part into shared/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     // Build output directories. Each producer builds into its own so a running

@@ -18,7 +18,7 @@ from uuid import UUID
 import psycopg
 
 from application.integrations.sync_jobs import create_sync_job, run_sync_job
-from domain.integrations.crypto import decrypt
+from infrastructure.integrations.crypto import decrypt
 from infrastructure.repositories.integrations import UserIntegrationRepo
 
 logger = logging.getLogger(__name__)

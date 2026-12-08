@@ -12,6 +12,7 @@ from infrastructure.repositories.calendar import CalendarRepo
 from presentation.api.account_contracts import (
     AccountExportDocument,
     AccountExportManifestResponse,
+    AccountExportResource,
     AccountExportResourceManifest,
 )
 from presentation.auth.deps import get_current_athlete
@@ -77,7 +78,12 @@ async def download_account_export(
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="athlete not found")
     document = AccountExportDocument(
-        exported_at=datetime.now(UTC), athlete=jsonable_encoder(account), resources=resources
+        exported_at=datetime.now(UTC),
+        athlete=jsonable_encoder(account),
+        resources=[
+            AccountExportResource(name=resource.name, records=resource.records)
+            for resource in resources
+        ],
     )
     return Response(
         content=document.model_dump_json(),

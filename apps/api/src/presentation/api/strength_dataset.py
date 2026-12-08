@@ -12,6 +12,7 @@ from application.strength import (
     DatasetImportRequest,
     clear_media_files,
     get_import_coordinator,
+    media_cache_stats,
     resolve_safe_media_file,
 )
 from infrastructure.auth.models import Athlete
@@ -38,13 +39,14 @@ async def _build_status(
 ) -> DatasetStatusResponse:
     counts = await repo.get_status()
     prog = coord.progress
+    cache = media_cache_stats()
     return DatasetStatusResponse(
         total_exercises=counts["total_exercises"],
         runner_exercises=counts["runner_exercises"],
         dataset_exercises=counts["dataset_exercises"],
         with_media_count=counts["with_media_count"],
-        cached_media_files=counts["cached_media_files"],
-        cached_media_bytes=counts["cached_media_bytes"],
+        cached_media_files=cache.files_count,
+        cached_media_bytes=cache.total_bytes,
         import_state=prog.state,
         last_imported_count=prog.imported_count,
         last_media_synced_count=prog.media_synced_count,

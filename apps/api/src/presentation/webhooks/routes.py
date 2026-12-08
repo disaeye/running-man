@@ -10,10 +10,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from application.webhooks.athlete_lookup import resolve_athlete
 from application.webhooks.handler import WebhookHandler
 from application.webhooks.reclaim import claim_deliveries, run_delivery
+from application.webhooks.schemas import WebhookPayload
 from infrastructure.webhooks.repo import WebhookEventStore
 from infrastructure.webhooks.settings import settings
 
-from .schemas import WebhookAckResponse, WebhookPayload
+from .schemas import WebhookAckResponse
 
 logger = logging.getLogger(__name__)
 

@@ -26,8 +26,8 @@ from uuid import UUID, uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
-from domain.integrations.crypto import encrypt
 from infrastructure.auth.models import Athlete
+from infrastructure.integrations.crypto import encrypt
 from main import app
 from presentation.api.integrations import get_integration_repo, get_sync_job_repo
 from presentation.auth.deps import get_current_athlete

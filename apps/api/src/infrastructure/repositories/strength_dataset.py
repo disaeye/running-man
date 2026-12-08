@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from application.strength.dataset_importer import NormalizedExerciseRow
-from application.strength.dataset_media import media_cache_stats
+from domain.strength.normalized_exercise import NormalizedExerciseRow
 from infrastructure.repositories.strength_repository_helpers import connect, row_dict
 
 
@@ -102,14 +101,11 @@ class StrengthDatasetRepo:
         async with connect() as conn:
             raw = await (await conn.execute(sql)).fetchone()
             row = row_dict(raw) if raw is not None else {}
-        cache = media_cache_stats()
         return {
             "total_exercises": int(str(row.get("total_exercises") or 0)),
             "runner_exercises": int(str(row.get("runner_exercises") or 0)),
             "dataset_exercises": int(str(row.get("dataset_exercises") or 0)),
             "with_media_count": int(str(row.get("with_media_count") or 0)),
-            "cached_media_files": cache.files_count,
-            "cached_media_bytes": cache.total_bytes,
         }
 
     async def clear_media_paths(self) -> int:

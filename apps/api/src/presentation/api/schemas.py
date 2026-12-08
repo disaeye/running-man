@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from domain.json_document import JsonDocument
 from presentation.api.goal_schemas import (  # noqa: F401 — 既有导入方继续从 schemas 拿目标模型
     GoalCreate,
     GoalResponse,
@@ -13,7 +14,6 @@ from presentation.api.goal_schemas import (  # noqa: F401 — 既有导入方继
     MilestoneCreate,
     MilestoneResponse,
 )
-from presentation.api.json_contracts import JsonDocument
 from presentation.api.schemas_core import (
     RunWorkoutPrescription,
     SessionClassificationResponse,

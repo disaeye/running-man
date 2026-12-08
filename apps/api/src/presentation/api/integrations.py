@@ -10,10 +10,10 @@ from application.integrations.sync_jobs import (
     create_sync_job,
     run_sync_job,
 )
-from domain.integrations.crypto import encrypt
 from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
 from infrastructure.db.pool import get_pool
+from infrastructure.integrations.crypto import encrypt
 from infrastructure.repositories.activity import ActivityRepo
 from infrastructure.repositories.integrations import UserIntegrationRepo
 from infrastructure.repositories.sync_jobs import SyncJobRepo

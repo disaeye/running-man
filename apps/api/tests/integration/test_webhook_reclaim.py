@@ -8,9 +8,9 @@ import psycopg
 import pytest
 
 from application.webhooks.reclaim import Delivery, claim_deliveries, run_delivery
+from application.webhooks.schemas import WebhookPayload, event_key
 from infrastructure.db.pool import get_pool
 from infrastructure.webhooks.repo import WebhookEventStore
-from presentation.webhooks.schemas import WebhookPayload, event_key
 
 pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]
 

@@ -10,7 +10,7 @@ import { TelemetryChart } from "@shared/ui/TelemetryChart";
 import { callOrvalValidated } from "@shared/api/orval-adapter";
 import { physiologyApiV1AthletesMePhysiologyGet } from "@shared/api/generated/clients";
 import * as Generated from "@shared/api/generated/model";
-import { useProfile } from "@features/settings/hooks/useProfile";
+import { useProfile } from "@shared/hooks/use-profile";
 import { formatPace, useAbility } from "@features/today/hooks/useAbility";
 import { vdotFromThresholdPace } from "@features/today/lib/vdot-equivalence";
 import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";

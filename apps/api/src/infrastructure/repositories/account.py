@@ -7,14 +7,11 @@ from uuid import UUID
 
 from fastapi.encoders import jsonable_encoder
 
+from domain.export_resources import AccountExportResourceName
 from domain.generated.agent_events import DOMAIN_EVENT_DEFINITIONS, DomainEvent
+from domain.json_document import JsonDocument
 from infrastructure.db.pool import ConnectionContext, get_pool
 from infrastructure.repositories.domain_events import DomainEventRepo
-from presentation.api.account_contracts import (
-    AccountExportResource,
-    AccountExportResourceName,
-)
-from presentation.api.json_contracts import JsonDocument
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +19,14 @@ class _ExportResourceQuery:
     name: AccountExportResourceName
     table_name: str
     query: LiteralString
+
+
+@dataclass(frozen=True, slots=True)
+class ExportResource:
+    """One exportable resource as plain data; the API layer wraps it in a model."""
+
+    name: AccountExportResourceName
+    records: list[JsonDocument]
 
 
 _RESOURCE_QUERIES: Final[Sequence[_ExportResourceQuery]] = (
@@ -195,7 +200,14 @@ class AccountRepo:
                 )
             return deleted
 
-    async def export(self, athlete_id: UUID) -> tuple[JsonDocument, list[AccountExportResource]]:
+    async def export(
+        self, athlete_id: UUID
+    ) -> tuple[dict[str, object] | None, list[ExportResource]]:
+        """The athlete row plus every exportable resource as plain data.
+
+        Pydantic models are built by the API layer; the repository only knows
+        table names and queries.
+        """
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
                 "SELECT id, email, name, timezone, created_at FROM athletes WHERE id = %s",
@@ -204,7 +216,7 @@ class AccountRepo:
             athlete = await cur.fetchone()
             if athlete is None:
                 return None, []
-            resources: list[AccountExportResource] = []
+            resources: list[ExportResource] = []
             for resource in _RESOURCE_QUERIES:
                 _ = await cur.execute(
                     "SELECT to_regclass(%s) IS NOT NULL AS table_exists",
@@ -217,9 +229,9 @@ class AccountRepo:
                     else False
                 )
                 if not table_exists:
-                    resources.append(AccountExportResource(name=resource.name, records=[]))
+                    resources.append(ExportResource(name=resource.name, records=[]))
                     continue
                 _ = await cur.execute(resource.query, (athlete_id,))
                 records = jsonable_encoder([dict(row) for row in await cur.fetchall()])
-                resources.append(AccountExportResource(name=resource.name, records=records))
-        return jsonable_encoder(dict(athlete)), resources
+                resources.append(ExportResource(name=resource.name, records=records))
+        return dict(athlete), resources

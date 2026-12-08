@@ -2,8 +2,8 @@ from collections.abc import Awaitable, Callable
 from importlib import import_module
 from uuid import UUID
 
+from application.webhooks.schemas import CalendarEvent, DeletedEvent, WebhookPayload
 from infrastructure.webhooks.repo import WebhookEffectRepo
-from presentation.webhooks.schemas import CalendarEvent, DeletedEvent, WebhookPayload
 
 SyncFn = Callable[[str | None, str | None], Awaitable[None]]
 

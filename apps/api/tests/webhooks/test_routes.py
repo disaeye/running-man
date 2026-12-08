@@ -3,6 +3,7 @@ from uuid import UUID
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
 
+from application.webhooks.schemas import WebhookPayload
 from infrastructure.webhooks.settings import settings as webhook_settings
 from main import app
 from presentation.webhooks.routes import (
@@ -10,7 +11,6 @@ from presentation.webhooks.routes import (
     get_event_store,
     get_webhook_handler,
 )
-from presentation.webhooks.schemas import WebhookPayload
 
 ATHLETE_ID = UUID("00000000-0000-0000-0000-000000000021")
 
