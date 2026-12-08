@@ -16,11 +16,11 @@ from application.events.outbox import record_domain_event
 from domain.generated.agent_events import DomainEvent
 from domain.insights.load_adjustment import LoadAdjustment, detect_adjustment
 from domain.time import today_in_zone
+from domain.workout.prescription_scaling import scaled_prescription
 from infrastructure.db.pool import get_pool, open_pool
 from infrastructure.repositories.plan_adjustment_inputs import detection_inputs
 from infrastructure.repositories.plan_adjustments import PlanAdjustmentRepo
 from infrastructure.repositories.session_effectiveness import PENDING_IN_PLAN_PREDICATE
-from presentation.api.plan_adjustment_rules import scaled_prescription
 
 # 只看未来两天内的课：更远的课离执行还远，等更近的读数更可靠。
 LOOKAHEAD: Final = timedelta(hours=48)

@@ -24,14 +24,34 @@ from domain.auth.constants import JWT_ALGORITHM
 
 SERVICE_TOKEN_TYPE: Final = "service"
 MAX_TTL: Final = timedelta(minutes=10)
+# Minter and verifier are the same process today; the allowance only keeps a
+# token from being rejected the instant it is minted on a busy host.
+CLOCK_SKEW: Final = timedelta(seconds=30)
 
+# Scopes the agent presents when it calls the data service's MCP tools.
 SCOPE_READ: Final = "mcp:read"
 SCOPE_PLAN_VALIDATE: Final = "mcp:plan:validate"
 SCOPE_PLAN_COMMIT: Final = "mcp:plan:commit"
 SCOPE_RPE_WRITE: Final = "mcp:rpe:write"
 SCOPE_NOTIFY_WRITE: Final = "mcp:notify:write"
+
+# Scopes api-server mints so the agent may act for the athlete on its own
+# routes (ADR-0007). An exact vocabulary, never a wildcard: a verifier must
+# not honour a literal ``agent:*``, so no minter may emit one either.
+SCOPE_AGENT_CHAT: Final = "agent:chat"
+SCOPE_AGENT_DRAFT_CONFIRM: Final = "agent:draft:confirm"
+SCOPE_AGENT_PROFILE_WRITE: Final = "agent:profile:write"
 KNOWN_SCOPES: Final[frozenset[str]] = frozenset(
-    {SCOPE_READ, SCOPE_PLAN_VALIDATE, SCOPE_PLAN_COMMIT, SCOPE_RPE_WRITE, SCOPE_NOTIFY_WRITE}
+    {
+        SCOPE_READ,
+        SCOPE_PLAN_VALIDATE,
+        SCOPE_PLAN_COMMIT,
+        SCOPE_RPE_WRITE,
+        SCOPE_NOTIFY_WRITE,
+        SCOPE_AGENT_CHAT,
+        SCOPE_AGENT_DRAFT_CONFIRM,
+        SCOPE_AGENT_PROFILE_WRITE,
+    }
 )
 
 
@@ -57,8 +77,14 @@ def verify_service_token(
     """Decode and vet a service token; every failure names what was wrong."""
     moment = now or datetime.now(UTC)
     try:
+        # exp and iat are vetted below with an explicit clock allowance and a
+        # message that names the claim; PyJWT's own checks would fold both
+        # into a generic "invalid token" and hide which one failed.
         claims = jwt.decode(
-            token, secret, algorithms=[JWT_ALGORITHM], options={"verify_exp": False}
+            token,
+            secret,
+            algorithms=[JWT_ALGORITHM],
+            options={"verify_exp": False, "verify_iat": False},
         )
     except jwt.PyJWTError as error:
         raise InvalidServiceTokenError("服务令牌无效") from error
@@ -96,6 +122,12 @@ def _scopes(claims: dict[str, object]) -> frozenset[str]:
 def _expiry(claims: dict[str, object], now: datetime) -> datetime:
     issued = _timestamp(claims.get("iat"), "iat")
     expires = _timestamp(claims.get("exp"), "exp")
+    # The TTL bound is measured from ``iat``, so an ``iat`` in the future would
+    # stretch the token's life by exactly that offset. Pin ``iat`` to the clock.
+    if issued > now + CLOCK_SKEW:
+        raise InvalidServiceTokenError("iat 在未来：签发时间晚于校验时间")
+    if expires <= issued:
+        raise InvalidServiceTokenError("exp 必须晚于 iat")
     if expires - issued > MAX_TTL:
         raise InvalidServiceTokenError(f"有效期超过 {int(MAX_TTL.total_seconds() // 60)} 分钟")
     if expires < now:

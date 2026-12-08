@@ -122,6 +122,16 @@ class DomainEventDispatcher:
             return None
         return datetime.now(UTC) + BACKOFF_BASE * (2 ** (attempts - 1))
 
+    def _new_client(self) -> httpx.AsyncClient:
+        """The client this dispatcher owns.
+
+        ``trust_env=False`` is deliberate: the agent lives on loopback, and a
+        ``HTTP_PROXY``/``ALL_PROXY`` in the container environment (present for
+        outbound integrations) must not capture that hop. ``NO_PROXY`` covers it
+        today, but only as long as every deployment remembers to set it.
+        """
+        return httpx.AsyncClient(timeout=self.timeout, trust_env=False)
+
     async def _post(self, body: bytes, event_id: str) -> httpx.Response:
         headers = {
             "Content-Type": "application/json",
@@ -129,21 +139,36 @@ class DomainEventDispatcher:
             "X-Signature": self.signature(body),
         }
         if self._client is None:
-            self._owned_client = self._owned_client or httpx.AsyncClient(timeout=self.timeout)
+            self._owned_client = self._owned_client or self._new_client()
             self._client = self._owned_client
         return await self._client.post(self.url, content=body, headers=headers)
+
+    async def aclose(self) -> None:
+        """Release the client this dispatcher created; an injected one stays open."""
+        if self._owned_client is None:
+            return
+        if self._client is self._owned_client:
+            self._client = None
+        owned, self._owned_client = self._owned_client, None
+        # Closing awaits; without a shield the task group's cancellation would
+        # interrupt the pool shutdown and leak the connections it holds.
+        with anyio.CancelScope(shield=True):
+            await owned.aclose()
 
     async def run(
         self, task_status: anyio.abc.TaskStatus[None] = anyio.TASK_STATUS_IGNORED
     ) -> None:
-        """Task-group entry: deliver until the group is cancelled."""
+        """Task-group entry: deliver until the group is cancelled, then close the client."""
         task_status.started()
-        while True:
-            try:
-                await self.dispatch_once()
-            except Exception:
-                logger.exception("领域事件分发失败")
-            await anyio.sleep(IDLE_SLEEP_SECONDS)
+        try:
+            while True:
+                try:
+                    await self.dispatch_once()
+                except Exception:
+                    logger.exception("领域事件分发失败")
+                await anyio.sleep(IDLE_SLEEP_SECONDS)
+        finally:
+            await self.aclose()
 
 
 def dispatcher_from_settings() -> DomainEventDispatcher:

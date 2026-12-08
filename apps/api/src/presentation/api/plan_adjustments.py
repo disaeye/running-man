@@ -12,26 +12,24 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict
 
+from application.plan.adjustment_decision import (
+    AdjustmentAlreadyDecidedError,
+    AdjustmentNotApplicableError,
+    AdjustmentTargetMissingError,
+    decide_adjustment,
+)
 from domain.insights.load_adjustment import detect_adjustment
 from domain.time import today_in_zone
+from domain.workout.prescription_scaling import scaled_prescription
 from infrastructure.auth.models import Athlete
 from infrastructure.db.pool import get_pool, open_pool
 from infrastructure.repositories.plan_adjustment_inputs import detection_inputs, session_row
-from infrastructure.repositories.plan_adjustments import (
-    APPLIED,
-    REVERTED,
-    PlanAdjustmentRepo,
-)
+from infrastructure.repositories.plan_adjustments import APPLIED, REVERTED, PlanAdjustmentRepo
 from presentation.api.plan_adjustment_responses import (
     AdjustmentListResponse,
     DecisionResponse,
     PlanAdjustmentResponse,
     response,
-)
-from presentation.api.plan_adjustment_rules import (
-    encode_prescription,
-    pending_adjustment,
-    scaled_prescription,
 )
 from presentation.auth.deps import get_current_athlete
 
@@ -114,42 +112,23 @@ async def accept_adjustment(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
 ) -> DecisionResponse:
     """Accept a proposal: the session's prescription is rewritten."""
-    repo = PlanAdjustmentRepo()
-    pending = await pending_adjustment(repo, athlete.id, adjustment_id)
-    if pending is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="找不到这条待确认的调整建议"
-        )
-    adjusted = pending.get("adjusted_prescription")
-    if not isinstance(adjusted, dict):
+    try:
+        decided = await decide_adjustment(athlete.id, adjustment_id, APPLIED)
+    except AdjustmentNotApplicableError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="这条建议没有可用的调整方案"
         )
-    await open_pool()
-    async with get_pool().connection() as conn, conn.cursor() as cur:
-        _ = await cur.execute(
-            """
-            UPDATE training_calendar
-            SET workout_prescription = %s::jsonb,
-                predicted_distance_m = COALESCE(
-                    (%s::jsonb ->> 'predicted_distance_m')::double precision,
-                    predicted_distance_m
-                )
-            WHERE athlete_id = %s AND event_id = %s
-            """,
-            (
-                encode_prescription(adjusted),
-                encode_prescription(adjusted),
-                athlete.id,
-                str(pending["event_id"]),
-            ),
-        )
-    decided = await repo.decide(athlete.id, adjustment_id, APPLIED)
-    if decided is None:
+    except AdjustmentAlreadyDecidedError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="这条建议已经被决定过了")
-    return DecisionResponse(
-        adjustment_id=str(decided["adjustment_id"]), status=str(decided["status"])
-    )
+    except AdjustmentTargetMissingError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="这节课已不存在，这条建议已失效"
+        )
+    if decided is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="找不到这条待确认的调整建议"
+        )
+    return _decision(decided)
 
 
 @router.post("/adjustments/{adjustment_id}/keep", response_model=DecisionResponse)
@@ -158,12 +137,18 @@ async def keep_adjustment(
     athlete: Annotated[Athlete, Depends(get_current_athlete)],
 ) -> DecisionResponse:
     """Keep the original plan: the proposal is closed without a change."""
-    repo = PlanAdjustmentRepo()
-    decided = await repo.decide(athlete.id, adjustment_id, REVERTED)
+    try:
+        decided = await decide_adjustment(athlete.id, adjustment_id, REVERTED)
+    except (AdjustmentNotApplicableError, AdjustmentAlreadyDecidedError):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="这条建议已经被决定过了")
     if decided is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="找不到这条待确认的调整建议"
         )
+    return _decision(decided)
+
+
+def _decision(decided: dict[str, object]) -> DecisionResponse:
     return DecisionResponse(
         adjustment_id=str(decided["adjustment_id"]), status=str(decided["status"])
     )

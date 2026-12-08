@@ -1,5 +1,6 @@
 import json
-from contextlib import AbstractAsyncContextManager
+from collections.abc import AsyncIterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import datetime
 from typing import cast
 from uuid import UUID
@@ -18,13 +19,52 @@ async def _connect() -> AbstractAsyncContextManager[psycopg.AsyncConnection[Dict
     )
 
 
+@asynccontextmanager
+async def _cursor(
+    conn: psycopg.AsyncConnection[DictRow] | None,
+) -> AsyncIterator[psycopg.AsyncCursor[DictRow]]:
+    """A cursor on the caller's connection, or on one this call owns and closes.
+
+    Passing ``conn`` puts the write in the caller's transaction, so an event
+    recorded on the same connection commits with it.
+    """
+    if conn is not None:
+        async with conn.cursor() as cur:
+            yield cur
+        return
+    async with await _connect() as own, own.cursor() as cur:
+        yield cur
+
+
 def _jsonb(value: object) -> str | None:
     return json.dumps(value, ensure_ascii=True) if value is not None else None
 
 
+_PLAN_EDIT_FIELDS = (
+    "start_time",
+    "category",
+    "sport_type",
+    "name",
+    "workout_xml",
+    "predicted_tss",
+    "predicted_distance_m",
+    "training_type",
+    "workout_prescription",
+)
+
+_COLUMNS = """
+event_id, start_time, category, sport_type, name, workout_xml,
+predicted_tss, predicted_distance_m, external_id, status, done,
+plan_goal_id, plan_source, training_type, workout_prescription,
+athlete_edited, linked_activity_id, completed_distance_m,
+completed_duration_s, completed_avg_hr, completed_rpe,
+actual_logged_at, execution, quality, session_classification
+""".strip()
+
+
 class CalendarRepo:
     async def list(
-        self, athlete_id: UUID, start: datetime, end: datetime
+        self, athlete_id: UUID, start: datetime, end: datetime, conn: psycopg.AsyncConnection[DictRow] | None = None
     ) -> list[dict[str, object]]:
         """The sessions in a window, minus the ones that left the plan.
 
@@ -32,7 +72,7 @@ class CalendarRepo:
         plan any more, so it does not show up as something to do. Completed and
         missed sessions stay: they are history.
         """
-        async with await _connect() as conn, conn.cursor() as cur:
+        async with _cursor(conn) as cur:
             await cur.execute(
                 f"""
                 SELECT event_id, start_time, category, sport_type, name, workout_xml,
@@ -51,10 +91,12 @@ class CalendarRepo:
             )
             return list(await cur.fetchall())
 
-    async def create(self, athlete_id: UUID, event: dict[str, object]) -> dict[str, object]:
-        async with await _connect() as conn, conn.cursor() as cur:
+    async def create(
+        self, athlete_id: UUID, event: dict[str, object], conn: psycopg.AsyncConnection[DictRow] | None = None
+    ) -> dict[str, object]:
+        async with _cursor(conn) as cur:
             await cur.execute(
-                """
+                f"""
                 INSERT INTO training_calendar
                 (event_id, athlete_id, start_time, category, sport_type, name,
                  workout_xml, predicted_tss, predicted_distance_m, status, done,
@@ -63,12 +105,7 @@ class CalendarRepo:
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, COALESCE(%s, 'planned'),
                         COALESCE(%s, false), %s, %s, %s, %s::jsonb,
                         COALESCE(%s, false), %s::jsonb, %s::jsonb, %s::jsonb)
-                RETURNING event_id, start_time, category, sport_type, name, workout_xml,
-                          predicted_tss, predicted_distance_m, external_id, status, done,
-                          plan_goal_id, plan_source, training_type, workout_prescription,
-                          athlete_edited, linked_activity_id, completed_distance_m,
-                          completed_duration_s, completed_avg_hr, completed_rpe,
-                          actual_logged_at, execution, quality, session_classification
+                RETURNING {_COLUMNS}
                 """,
                 (
                     event["event_id"],
@@ -97,17 +134,12 @@ class CalendarRepo:
         return row
 
     async def update(
-        self, athlete_id: UUID, event_id: str, event: dict[str, object]
+        self, athlete_id: UUID, event_id: str, event: dict[str, object], conn: psycopg.AsyncConnection[DictRow] | None = None
     ) -> dict[str, object] | None:
-        edited = (
-            "name" in event
-            or "predicted_tss" in event
-            or "predicted_distance_m" in event
-            or "workout_prescription" in event
-        )
-        async with await _connect() as conn, conn.cursor() as cur:
+        edited = any(field in event for field in _PLAN_EDIT_FIELDS)
+        async with _cursor(conn) as cur:
             await cur.execute(
-                """
+                f"""
                 UPDATE training_calendar SET
                     start_time = COALESCE(%s, start_time),
                     category = COALESCE(%s, category),
@@ -132,12 +164,7 @@ class CalendarRepo:
                     athlete_edited = CASE WHEN %s THEN true ELSE athlete_edited END,
                     plan_source = CASE WHEN %s THEN 'manual' ELSE plan_source END
                 WHERE athlete_id = %s AND event_id = %s
-                RETURNING event_id, start_time, category, sport_type, name, workout_xml,
-                          predicted_tss, predicted_distance_m, external_id, status, done,
-                          plan_goal_id, plan_source, training_type, workout_prescription,
-                          athlete_edited, linked_activity_id, completed_distance_m,
-                          completed_duration_s, completed_avg_hr, completed_rpe,
-                          actual_logged_at, execution, quality, session_classification
+                RETURNING {_COLUMNS}
                 """,
                 (
                     event.get("start_time"),
@@ -169,14 +196,16 @@ class CalendarRepo:
             )
             return await cur.fetchone()
 
-    async def delete(self, athlete_id: UUID, event_id: str) -> bool:
+    async def delete(
+        self, athlete_id: UUID, event_id: str, conn: psycopg.AsyncConnection[DictRow] | None = None
+    ) -> bool:
         """The athlete deletes a session.
 
         The delete source is recorded: a session the athlete deleted is not
         the same as one the plan replaced, and the next regeneration must not
         bring it back.
         """
-        async with await _connect() as conn, conn.cursor() as cur:
+        async with _cursor(conn) as cur:
             await cur.execute(
                 "UPDATE training_calendar SET status = 'deleted', deleted_by = 'user' "
                 "WHERE athlete_id = %s AND event_id = %s AND status <> 'deleted'",
@@ -184,16 +213,18 @@ class CalendarRepo:
             )
             return cur.rowcount > 0
 
-    async def restore(self, athlete_id: UUID, event_id: str) -> dict[str, object] | None:
+    async def restore(
+        self, athlete_id: UUID, event_id: str, conn: psycopg.AsyncConnection[DictRow] | None = None
+    ) -> dict[str, object] | None:
         """Bring back a session the athlete deleted.
 
         Only a session the athlete deleted can be restored this way: a session
         the plan called off is replaced by the next generation, and a session
         that left with its goal is not the athlete's to restore.
         """
-        async with await _connect() as conn, conn.cursor() as cur:
+        async with _cursor(conn) as cur:
             await cur.execute(
-                """
+                f"""
                 UPDATE training_calendar
                 SET status = 'planned',
                     deleted_by = NULL,
@@ -201,30 +232,28 @@ class CalendarRepo:
                 WHERE athlete_id = %s AND event_id = %s
                   AND status = 'deleted'
                   AND deleted_by = 'user'
-                RETURNING event_id, start_time, category, sport_type, name,
-                          workout_xml, predicted_tss, predicted_distance_m, external_id,
-                          status, done, plan_goal_id, plan_source, training_type,
-                          workout_prescription, athlete_edited, linked_activity_id,
-                          completed_distance_m, completed_duration_s, completed_avg_hr,
-                          completed_rpe, actual_logged_at, execution, quality,
-                          session_classification
+                RETURNING {_COLUMNS}
                 """,
                 (athlete_id, event_id),
             )
             return await cur.fetchone()
 
-    async def get_by_id(self, athlete_id: UUID, event_id: str) -> dict[str, object] | None:
-        async with await _connect() as conn, conn.cursor() as cur:
+    async def get_by_id(
+        self,
+        athlete_id: UUID,
+        event_id: str,
+        conn: psycopg.AsyncConnection[DictRow] | None = None,
+        *,
+        for_update: bool = False,
+    ) -> dict[str, object] | None:
+        lock = " FOR UPDATE" if for_update else ""
+        async with _cursor(conn) as cur:
             await cur.execute(
-                """
-                SELECT event_id, start_time, category, sport_type, name, workout_xml,
-                       predicted_tss, predicted_distance_m, external_id, status, done,
-                       plan_goal_id, plan_source, training_type, workout_prescription,
-                       athlete_edited, linked_activity_id, completed_distance_m,
-                       completed_duration_s, completed_avg_hr, completed_rpe,
-                       actual_logged_at, execution, quality, session_classification
+                f"""
+                SELECT {_COLUMNS}
                 FROM training_calendar
                 WHERE athlete_id = %s AND event_id = %s AND status <> 'deleted'
+                {lock}
                 """,
                 (athlete_id, event_id),
             )

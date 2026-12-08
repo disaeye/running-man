@@ -135,26 +135,82 @@ class PlanAdjustmentRepo:
         athlete_id: UUID,
         adjustment_id: UUID,
         status: str,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> dict[str, object] | None:
         """Record the athlete's decision on one proposal.
 
         Only a proposal that is still pending can be decided: deciding twice
-        would leave the record contradicting itself.
+        would leave the record contradicting itself. ``conn`` puts the write
+        in the caller's transaction so the outcome event commits with it.
         """
         if status not in {APPLIED, REVERTED}:
             raise ValueError(f"unexpected decision status: {status}")
-        async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                f"""
-                UPDATE plan_adjustments
-                SET status = %s, decided_at = now()
-                WHERE adjustment_id = %s AND athlete_id = %s AND status = 'pending'
-                RETURNING {_COLUMNS}
-                """,
-                (status, adjustment_id, athlete_id),
-            )
-            row = await cur.fetchone()
+        if conn is None:
+            async with _connect() as own_conn, own_conn.cursor() as cur:
+                return await self._decide(cur, athlete_id, adjustment_id, status)
+        async with conn.cursor() as cur:
+            return await self._decide(cur, athlete_id, adjustment_id, status)
+
+    async def _decide(
+        self,
+        cur: AsyncCursor[DictRow],
+        athlete_id: UUID,
+        adjustment_id: UUID,
+        status: str,
+    ) -> dict[str, object] | None:
+        _ = await cur.execute(
+            f"""
+            UPDATE plan_adjustments
+            SET status = %s, decided_at = now()
+            WHERE adjustment_id = %s AND athlete_id = %s AND status = 'pending'
+            RETURNING {_COLUMNS}
+            """,
+            (status, adjustment_id, athlete_id),
+        )
+        row = await cur.fetchone()
         return _row(row) if row is not None else None
+
+    async def apply_prescription(
+        self,
+        athlete_id: UUID,
+        event_id: str,
+        prescription_json: str,
+        conn: AsyncConnection[DictRow] | None = None,
+    ) -> int:
+        """Rewrite one calendar session's prescription with the accepted adjustment.
+
+        The same JSON feeds the stored document and the predicted-distance
+        extraction so the two can never disagree. Returns the number of rows
+        rewritten: ``0`` means the session is gone and the caller must not
+        leave the proposal marked as applied.
+        """
+        if conn is None:
+            async with _connect() as own_conn, own_conn.cursor() as cur:
+                return await self._apply_prescription(cur, athlete_id, event_id, prescription_json)
+        async with conn.cursor() as cur:
+            return await self._apply_prescription(cur, athlete_id, event_id, prescription_json)
+
+    async def _apply_prescription(
+        self,
+        cur: AsyncCursor[DictRow],
+        athlete_id: UUID,
+        event_id: str,
+        prescription_json: str,
+    ) -> int:
+        _ = await cur.execute(
+                """
+                UPDATE training_calendar
+                SET workout_prescription = %s::jsonb,
+                    predicted_distance_m = COALESCE(
+                        (%s::jsonb ->> 'predicted_distance_m')::double precision,
+                        predicted_distance_m
+                    ),
+                    athlete_edited = true
+                WHERE athlete_id = %s AND event_id = %s
+                """,
+                (prescription_json, prescription_json, athlete_id, event_id),
+            )
+        return cur.rowcount
 
     async def apply_for_events(
         self,

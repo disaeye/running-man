@@ -19,3 +19,15 @@ C。公网路径是 FastAPI 的普通路由 `/api/v1/agent/*`（`POST /chat` SSE
 ## 后果
 
 正面：公网边界只有 FastAPI 一个；openresty、Next.js、Cookie 鉴权零改动；Agent 不可被外部直接访问。负面：FastAPI 多一跳代理，须用 `StreamingResponse` 透传并正确传播客户端断开；Agent 必须绑定回环地址，发布检查增加「unit 只监听 127.0.0.1」一项。后续：Phase 1 实现。
+
+## 补记（2026-12-07）· `agent:*` 的精确词表
+
+`scope=agent:*` 是前缀记法，不是可签发的字面量。api-server 为 Agent 签发服务令牌时只能从下表的精确值中选；词表唯一来源是 `apps/api/src/application/auth/service_tokens.py` 的 `KNOWN_SCOPES`，校验方拒绝一切不在表内的字符串（包括字面量 `agent:*`）：
+
+| scope | 覆盖的 Agent 路由 |
+|---|---|
+| `agent:chat` | `POST /chat`、`POST /chat/steer`、`GET /sessions`、`GET /sessions/:id` |
+| `agent:draft:confirm` | `POST /drafts/:id/confirm` |
+| `agent:profile:write` | `PATCH \| DELETE /memories`、`PATCH /preferences` |
+
+Phase 1 的 `presentation/agent/proxy.py` 按路由签发该路由所需的最小 scope（对话请求不携带写档案的权限）；Agent 侧按 scope 精确放行，不做前缀匹配。

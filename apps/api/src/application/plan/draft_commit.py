@@ -21,6 +21,8 @@ stale draft leaves no trace.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -48,10 +50,23 @@ from infrastructure.repositories.plan_revisions import PlanRevisionRepo
 REASON_PREFIX = "agent_draft:"
 
 _BASELINE_SQL = """
-SELECT event_id, revision_id, status, done, athlete_edited, start_time
+SELECT event_id, revision_id, status, done, athlete_edited, start_time,
+       name, training_type, predicted_tss, predicted_distance_m, workout_prescription
 FROM training_calendar
 WHERE athlete_id = %s AND event_id = ANY(%s)
 """
+
+
+def _content_digest(row: DictRow) -> str:
+    payload = {
+        "name": row["name"],
+        "training_type": row["training_type"],
+        "predicted_tss": row["predicted_tss"],
+        "predicted_distance_m": row["predicted_distance_m"],
+        "workout_prescription": row["workout_prescription"],
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=True, default=str).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -64,6 +79,7 @@ class BaselineRow:
     done: bool
     athlete_edited: bool
     start_time: datetime
+    content_digest: str = ""
 
     @classmethod
     async def capture(
@@ -85,6 +101,7 @@ class BaselineRow:
             bool(row["done"]),
             bool(row["athlete_edited"]),
             start_time,
+            _content_digest(row),
         )
 
     def matches(self, row: DictRow) -> bool:
@@ -94,6 +111,7 @@ class BaselineRow:
             and self.athlete_edited == bool(row["athlete_edited"])
             and self.start_time == row["start_time"]
             and self.revision_id == _uuid(row["revision_id"])
+            and self.content_digest == _content_digest(row)
         )
 
 
@@ -125,7 +143,7 @@ async def commit_plan_draft(
         existing = await _existing_revision(conn, athlete_id, draft_id)
         return CommitReceipt(existing, created=False, warnings=[])
 
-    await _assert_baseline(conn, athlete_id, baseline)
+    await _assert_baseline(conn, athlete_id, changes, baseline)
     verdict = await validate_changes(
         conn,
         athlete_id,
@@ -180,8 +198,27 @@ async def _existing_revision(
 
 
 async def _assert_baseline(
-    conn: AsyncConnection[DictRow], athlete_id: UUID, baseline: Sequence[BaselineRow]
+    conn: AsyncConnection[DictRow],
+    athlete_id: UUID,
+    changes: Sequence[PlanChange],
+    baseline: Sequence[BaselineRow],
 ) -> None:
+    """Every session a change rewrites must have been previewed and still match.
+
+    The baseline is the optimistic lock: it is what the athlete saw. A change
+    aimed at a session outside it was never shown, so the lock would not bind
+    it at all — an empty baseline would unlock every session in the plan.
+    Added sessions are new and have no prior row to have previewed.
+    """
+    previewed = {row.event_id for row in baseline}
+    unpreviewed = sorted(
+        change.event_id
+        for change in changes
+        if isinstance(change, ReplaceChange | RescheduleChange | CancelChange)
+        and change.event_id not in previewed
+    )
+    if unpreviewed:
+        raise DraftStaleError(f"草稿改动了未经预览的课表事件：{', '.join(unpreviewed)}，请重新预览")
     ids = [row.event_id for row in baseline]
     rows = await _load_rows(conn, athlete_id, ids, lock=True)
     current = {str(row["event_id"]): row for row in rows}

@@ -8,8 +8,11 @@ class DomainEvent(StrEnum):
     WORKOUT_SYNCED = "workout_synced"
     WELLNESS_UPDATED = "wellness_updated"
     PLAN_ADJUSTMENT_PROPOSED = "plan_adjustment_proposed"
+    PLAN_ADJUSTMENT_APPLIED = "plan_adjustment_applied"
+    PLAN_ADJUSTMENT_REJECTED = "plan_adjustment_rejected"
     NOTIFICATION_RAISED = "notification_raised"
     PLAN_COMMITTED = "plan_committed"
+    PLAN_MANUALLY_CHANGED = "plan_manually_changed"
     ACCOUNT_DELETED = "account_deleted"
 
 
@@ -44,7 +47,8 @@ DOMAIN_EVENT_DEFINITIONS: Final[dict[str, DomainEventDefinition]] = {
         "key": "wellness_updated",
         "description": (
             "健康记录写入（睡眠、心率变异性、静息心率"
-            "或体重）；仅含恢复度输入时才值得唤醒教练"
+            "或体重）；仅含恢复度输入时才值得唤醒运动"
+            "智能体"
         ),
         "data_class": "athlete_wellness",
         "payload_fields": {
@@ -63,6 +67,32 @@ DOMAIN_EVENT_DEFINITIONS: Final[dict[str, DomainEventDefinition]] = {
         "adjustment_id": "uuid",
         "event_id": "string",
         "triggers": "string[]",
+        },
+    },
+    "plan_adjustment_applied": {
+        "key": "plan_adjustment_applied",
+        "description": (
+            "运动员接受了一条待确认的单课调整建议并已"
+            "改写课表；运动智能体据此作废该课程上过期"
+            "的候选草稿并记录采纳偏好"
+        ),
+        "data_class": "athlete_fact",
+        "payload_fields": {
+        "adjustment_id": "uuid",
+        "event_id": "string",
+        },
+    },
+    "plan_adjustment_rejected": {
+        "key": "plan_adjustment_rejected",
+        "description": (
+            "运动员对一条待确认的单课调整建议选择保留"
+            "原计划；这是运动智能体学习「哪类建议不被"
+            "采纳」的显式行为信号"
+        ),
+        "data_class": "athlete_fact",
+        "payload_fields": {
+        "adjustment_id": "uuid",
+        "event_id": "string",
         },
     },
     "notification_raised": {
@@ -85,6 +115,20 @@ DOMAIN_EVENT_DEFINITIONS: Final[dict[str, DomainEventDefinition]] = {
         "payload_fields": {
         "draft_id": "uuid",
         "revision_id": "uuid",
+        },
+    },
+    "plan_manually_changed": {
+        "key": "plan_manually_changed",
+        "description": (
+            "运动员在课表上手动新建、修改、移动、删除"
+            "或恢复了一节课；diff 只含变化字段的前后"
+            "值，供运动智能体作废旧提案并评估新分布"
+        ),
+        "data_class": "athlete_fact",
+        "payload_fields": {
+        "event_id": "string",
+        "change": "string",
+        "diff": "json",
         },
     },
     "account_deleted": {

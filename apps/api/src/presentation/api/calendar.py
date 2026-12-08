@@ -2,6 +2,7 @@ from datetime import datetime, time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
+from application.calendar.manual_changes import CalendarMutations
 from application.run_classification.link import link_plan_to_activity
 from domain.time import resolve_zone
 from infrastructure.auth.models import Athlete
@@ -15,6 +16,11 @@ router = APIRouter(prefix="/calendar", tags=["calendar"])
 
 def get_calendar_repo() -> CalendarRepo:
     return CalendarRepo()
+
+
+def get_calendar_mutations() -> CalendarMutations:
+    """The athlete's edits, each announced to the agent in the same transaction."""
+    return CalendarMutations()
 
 
 def _localize_range(
@@ -48,9 +54,9 @@ async def list_events(
 async def create_event(
     payload: CalendarEventCreate,
     athlete: Athlete = Depends(get_current_athlete),
-    repo: CalendarRepo = Depends(get_calendar_repo),
+    mutations: CalendarMutations = Depends(get_calendar_mutations),
 ) -> CalendarEvent:
-    return CalendarEvent.model_validate(await repo.create(athlete.id, payload.model_dump()))
+    return CalendarEvent.model_validate(await mutations.create(athlete.id, payload.model_dump()))
 
 
 @router.put("/{event_id}", response_model=CalendarEvent)
@@ -58,9 +64,9 @@ async def update_event(
     event_id: str,
     payload: CalendarEventUpdate,
     athlete: Athlete = Depends(get_current_athlete),
-    repo: CalendarRepo = Depends(get_calendar_repo),
+    mutations: CalendarMutations = Depends(get_calendar_mutations),
 ) -> CalendarEvent:
-    row = await repo.update(athlete.id, event_id, payload.model_dump(exclude_unset=True))
+    row = await mutations.update(athlete.id, event_id, payload.model_dump(exclude_unset=True))
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="event not found")
     return CalendarEvent.model_validate(row)
@@ -85,14 +91,14 @@ async def link_event(
 async def delete_event(
     event_id: str,
     athlete: Athlete = Depends(get_current_athlete),
-    repo: CalendarRepo = Depends(get_calendar_repo),
+    mutations: CalendarMutations = Depends(get_calendar_mutations),
 ) -> Response:
     """The athlete deletes a session.
 
     The delete is recorded as the athlete's own, so the next plan generation
     leaves it alone instead of scheduling it again.
     """
-    if not await repo.delete(athlete.id, event_id):
+    if not await mutations.delete(athlete.id, event_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="event not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -101,7 +107,7 @@ async def delete_event(
 async def restore_event(
     event_id: str,
     athlete: Athlete = Depends(get_current_athlete),
-    repo: CalendarRepo = Depends(get_calendar_repo),
+    mutations: CalendarMutations = Depends(get_calendar_mutations),
 ) -> CalendarEvent:
     """Bring back a session the athlete deleted.
 
@@ -110,7 +116,7 @@ async def restore_event(
     the session's history. A session the plan called off, or one that left
     with its goal, is not restored here.
     """
-    row = await repo.restore(athlete.id, event_id)
+    row = await mutations.restore(athlete.id, event_id)
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="event not found")
     return CalendarEvent.model_validate(row)

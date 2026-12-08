@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 from infrastructure.auth.models import Athlete
 from infrastructure.integrations.intervals.sync import backfill_activities
 from main import app
-from presentation.api.calendar import get_calendar_repo
+from presentation.api.calendar import get_calendar_mutations, get_calendar_repo
 from presentation.api.pmc import get_pmc_repo
 from presentation.auth.deps import get_current_athlete
 from presentation.auth.routes import get_auth_service
@@ -104,6 +104,34 @@ def _use_api_repos(conn: psycopg.Connection, athlete_id: UUID) -> None:
     )
     app.dependency_overrides[get_pmc_repo] = lambda: DbPmc(conn)
     app.dependency_overrides[get_calendar_repo] = lambda: DbCalendar(conn)
+    app.dependency_overrides[get_calendar_mutations] = lambda: DbMutations(conn)
+
+
+class DbMutations:
+    """The calendar mutation service, backed by the test's own connection.
+
+    The real ``CalendarMutations`` runs on the async pool, which cannot see the
+    athlete row this test inserts on ``conn`` until the test commits — its FK
+    check would wait forever. The real service's own behaviour (including the
+    ``plan_manually_changed`` signal) is covered in ``test_calendar_manual_changes.py``.
+    """
+
+    def __init__(self, conn: psycopg.Connection) -> None:
+        self.calendar = DbCalendar(conn)
+
+    async def create(self, athlete_id: UUID, event: dict[str, object]) -> dict[str, object]:
+        return await self.calendar.create(athlete_id, event)
+
+    async def update(
+        self, athlete_id: UUID, event_id: str, patch: dict[str, object]
+    ) -> dict[str, object]:
+        raise NotImplementedError("update is outside this flow; see test_calendar_manual_changes.py")
+
+    async def delete(self, athlete_id: UUID, event_id: str) -> bool:
+        raise NotImplementedError("delete is outside this flow; see test_calendar_manual_changes.py")
+
+    async def restore(self, athlete_id: UUID, event_id: str) -> dict[str, object]:
+        raise NotImplementedError("restore is outside this flow; see test_calendar_manual_changes.py")
 
 
 class DbPmc:

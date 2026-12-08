@@ -9,7 +9,10 @@ import jwt
 import pytest
 
 from application.auth.service_tokens import (
+    CLOCK_SKEW,
     MAX_TTL,
+    SCOPE_AGENT_CHAT,
+    SCOPE_AGENT_DRAFT_CONFIRM,
     SCOPE_PLAN_COMMIT,
     SCOPE_READ,
     InvalidServiceTokenError,
@@ -53,7 +56,11 @@ def test_a_well_formed_token_verifies() -> None:
         ({"act": {}}, "act"),
         ({"scope": []}, "scope"),
         ({"exp": NOW + MAX_TTL + timedelta(seconds=1)}, "有效期"),
+        # A future iat is the only way to stretch a TTL that is measured from iat.
+        ({"iat": NOW + timedelta(days=365), "exp": NOW + timedelta(days=365, minutes=5)}, "iat"),
+        ({"exp": NOW}, "exp 必须晚于"),
         ({"sub": "not-a-uuid"}, "sub"),
+        ({"scope": ["agent:*"]}, "scope"),
     ],
 )
 def test_malformed_claims_are_rejected(overrides: dict[str, object], reason: str) -> None:
@@ -64,6 +71,20 @@ def test_malformed_claims_are_rejected(overrides: dict[str, object], reason: str
 def test_an_expired_token_is_rejected() -> None:
     with pytest.raises(InvalidServiceTokenError):
         verify_service_token(_token(), SECRET, now=NOW + timedelta(minutes=6))
+
+
+def test_a_token_momentarily_ahead_of_the_clock_is_tolerated() -> None:
+    claims = verify_service_token(_token(iat=NOW + CLOCK_SKEW - timedelta(seconds=1)), SECRET, now=NOW)
+
+    assert claims.expires_at == NOW + timedelta(minutes=5)
+
+
+def test_agent_route_scopes_are_known_to_the_verifier() -> None:
+    scopes = [SCOPE_AGENT_CHAT, SCOPE_AGENT_DRAFT_CONFIRM]
+
+    claims = verify_service_token(_token(scope=scopes), SECRET, now=NOW)
+
+    assert claims.scopes == frozenset(scopes)
 
 
 def test_a_token_signed_with_another_secret_is_rejected() -> None:

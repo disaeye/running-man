@@ -1,24 +1,13 @@
-"""训练安排干预建议的状态查询、处方缩减与 JSON 编码。"""
+"""按比例缩减课表处方：时长、分段距离与配速目标同步重算。
+
+采纳一条调整建议时，整课距离与 quality_target 必须由缩减后的分段重建，
+否则 prescription 内部各字段口径不一致。这里只做纯计算，不碰存储。
+"""
 
 from __future__ import annotations
 
-import json
-from uuid import UUID
-
 from domain.workout.plan_evidence import work_quality_target
 from domain.workout.prescription import session_distance_m
-from infrastructure.repositories.plan_adjustments import PENDING, PlanAdjustmentRepo
-
-
-async def pending_adjustment(
-    repo: PlanAdjustmentRepo, athlete_id: UUID, adjustment_id: UUID
-) -> dict[str, object] | None:
-    """读取指定运动员尚未决定的建议。"""
-    rows = await repo.list_for_athlete(athlete_id, PENDING)
-    for row in rows:
-        if str(row.get("adjustment_id")) == str(adjustment_id):
-            return row
-    return None
 
 
 def scaled_prescription(
@@ -80,8 +69,3 @@ def _number(value: object) -> float | None:
     if isinstance(value, int | float) and not isinstance(value, bool):
         return float(value)
     return None
-
-
-def encode_prescription(value: dict[str, object]) -> str:
-    """将处方编码为 JSON 文本。"""
-    return json.dumps(value, ensure_ascii=True)

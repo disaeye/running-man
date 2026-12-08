@@ -15,7 +15,7 @@ domain_events:
       activity_ids: string[]
       trigger: string
   - key: wellness_updated
-    description: 健康记录写入（睡眠、心率变异性、静息心率或体重）；仅含恢复度输入时才值得唤醒教练
+    description: 健康记录写入（睡眠、心率变异性、静息心率或体重）；仅含恢复度输入时才值得唤醒运动智能体
     data_class: athlete_wellness
     payload:
       day: date
@@ -27,6 +27,18 @@ domain_events:
       adjustment_id: uuid
       event_id: string
       triggers: string[]
+  - key: plan_adjustment_applied
+    description: 运动员接受了一条待确认的单课调整建议并已改写课表；运动智能体据此作废该课程上过期的候选草稿并记录采纳偏好
+    data_class: athlete_fact
+    payload:
+      adjustment_id: uuid
+      event_id: string
+  - key: plan_adjustment_rejected
+    description: 运动员对一条待确认的单课调整建议选择保留原计划；这是运动智能体学习「哪类建议不被采纳」的显式行为信号
+    data_class: athlete_fact
+    payload:
+      adjustment_id: uuid
+      event_id: string
   - key: notification_raised
     description: 现有通知规则触发（恢复风险、计划偏离、同步失败、今日提醒）
     data_class: athlete_fact
@@ -40,6 +52,13 @@ domain_events:
     payload:
       draft_id: uuid
       revision_id: uuid
+  - key: plan_manually_changed
+    description: 运动员在课表上手动新建、修改、移动、删除或恢复了一节课；diff 只含变化字段的前后值，供运动智能体作废旧提案并评估新分布
+    data_class: athlete_fact
+    payload:
+      event_id: string
+      change: string
+      diff: json
   - key: account_deleted
     description: 账户已删除；运动员 ID 只在事件的 subject_id 里，载荷为空。送达后该事件行即删除
     data_class: preference

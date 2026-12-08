@@ -8,7 +8,10 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
 
+from application.plan.draft_commit import BaselineRow
 from infrastructure.auth.models import Athlete
 
 PRESCRIPTION: dict[str, object] = {
@@ -116,3 +119,32 @@ def seed_wellness(
 
 def athlete_for(athlete_id: UUID) -> Athlete:
     return Athlete(athlete_id, f"draft-{athlete_id}@example.com", "hash", timezone="UTC")
+
+
+# Shared by test_draft_commit.py and test_draft_baseline.py; the fixture lives in
+# conftest.py so neither module has to import it.
+
+TODAY = date(2026, 6, 10)
+MONDAY = TODAY - timedelta(days=TODAY.weekday())
+
+
+def ids_for(athlete_id: UUID) -> dict[str, str]:
+    return {"tue": f"c-{athlete_id}-tue", "sun": f"c-{athlete_id}-sun"}
+
+
+async def capture_baseline(
+    conn: AsyncConnection[DictRow], athlete_id: UUID, event_ids: list[str]
+) -> list[BaselineRow]:
+    return await BaselineRow.capture(conn, athlete_id, event_ids)
+
+
+def revisions_for(
+    db_conn: psycopg.Connection, athlete_id: UUID, draft_id: UUID
+) -> list[tuple[object, ...]]:
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT revision_id, agent_draft_id, reason FROM plan_revisions "
+            "WHERE athlete_id = %s AND (agent_draft_id = %s OR reason LIKE 'agent_draft:%%')",
+            (athlete_id, draft_id),
+        )
+        return cur.fetchall()  # type: ignore[return-value]

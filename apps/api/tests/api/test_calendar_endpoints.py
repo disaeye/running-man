@@ -23,7 +23,7 @@ from httpx import ASGITransport, AsyncClient, Response
 
 from infrastructure.auth.models import Athlete
 from main import app
-from presentation.api.calendar import get_calendar_repo
+from presentation.api.calendar import get_calendar_mutations, get_calendar_repo
 from presentation.auth.deps import get_current_athlete
 
 ATHLETE = Athlete(uuid4(), "calendar@example.com", "hash")
@@ -124,6 +124,30 @@ async def test_delete_calendar_event() -> None:
     assert repo.delete_calls == [("e-1", ATHLETE.id)]
 
 
+@pytest.mark.no_db
+async def test_restore_calendar_event() -> None:
+    """POST /calendar/{id}/restore brings a session the athlete deleted back."""
+    repo = _FakeRepo()
+    repo.restore_result = _event("e-1") | {"status": "planned"}
+    _use_repo(repo)
+
+    response = await _post_json("/api/v1/calendar/e-1/restore", {})
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "planned"
+    assert repo.restore_calls == [("e-1", ATHLETE.id)]
+
+
+@pytest.mark.no_db
+async def test_restore_calendar_event_not_found() -> None:
+    """Only a session the athlete deleted can be restored; anything else is 404."""
+    _use_repo(_FakeRepo())
+
+    response = await _post_json("/api/v1/calendar/e-1/restore", {})
+
+    assert response.status_code == 404
+
+
 # ---------------------------------------------------------------------------
 # Error / edge cases
 # ---------------------------------------------------------------------------
@@ -196,6 +220,8 @@ class _FakeRepo:
         self.create_calls: list[tuple[UUID, dict[str, object]]] = []
         self.update_calls: list[tuple[str, UUID, dict[str, object]]] = []
         self.delete_calls: list[tuple[str, UUID]] = []
+        self.restore_calls: list[tuple[str, UUID]] = []
+        self.restore_result: dict[str, object] | None = None
 
     async def list(
         self, _athlete_id: UUID, _start: datetime, _end: datetime
@@ -213,6 +239,10 @@ class _FakeRepo:
         if self.update_result is None:
             return None
         return self.update_result
+
+    async def restore(self, athlete_id: UUID, event_id: str) -> dict[str, object] | None:
+        self.restore_calls.append((event_id, athlete_id))
+        return self.restore_result
 
     async def delete(self, athlete_id: UUID, event_id: str) -> bool:
         self.delete_calls.append((event_id, athlete_id))
@@ -237,9 +267,11 @@ def _materialize(event: dict[str, object]) -> dict[str, object]:
 
 
 def _use_repo(repo: _FakeRepo) -> None:
+    """The fake stands in for both the read repo and the mutation service."""
     app.dependency_overrides.clear()
     app.dependency_overrides[get_current_athlete] = lambda: ATHLETE
     app.dependency_overrides[get_calendar_repo] = lambda: repo
+    app.dependency_overrides[get_calendar_mutations] = lambda: repo
 
 
 async def _get(path: str) -> Response:
