@@ -54,7 +54,7 @@ npm run build
 
 # Repository hygiene
 python scripts/lint_file_size.py
-python scripts/bench_pmc.py
+python scripts/bench_pmc.py --confirm-isolated --database-url "$TEST_DATABASE_URL"   # isolated DB only
 ```
 
 ## Review gate

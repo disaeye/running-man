@@ -2,6 +2,8 @@
 
 状态：采纳   日期：2026-12-03   复审：2027-03-03
 
+> 下文为最初的同宿主机路由决定；不直接暴露 Agent、由 FastAPI 代理与精确作用域校验均已确定。容器化网络模型见文末 2026-12-08 补记（已关闭 Q17）；代理与 Agent 端点尚待 Phase 1 实现。
+
 ## 背景
 
 物理设计面向移动端 App；当前唯一客户端是 Next.js 工作台（同源 HttpOnly Cookie，`apps/web/next.config.js` 把 `/api/*` 重写到 FastAPI）。所有者决定：Agent 的路由不暴露在公网；前端只访问数据服务，数据服务再调用 Agent。
@@ -29,5 +31,15 @@ C。公网路径是 FastAPI 的普通路由 `/api/v1/agent/*`（`POST /chat` SSE
 | `agent:chat` | `POST /chat`、`POST /chat/steer`、`GET /sessions`、`GET /sessions/:id` |
 | `agent:draft:confirm` | `POST /drafts/:id/confirm` |
 | `agent:profile:write` | `PATCH \| DELETE /memories`、`PATCH /preferences` |
+| `agent:admin:read` | `GET /admin/*`（运行总览与轨迹、模型配置列表、知识库与召回调试、作业/外箱、评测） |
+| `agent:admin:write` | `POST \| PUT \| PATCH \| DELETE /admin/*`（模型配置与连通性测试、预算/频控/熔断开关、知识导入/编辑/撤回/重索引、作业重试、评测入黄金集） |
 
-Phase 1 的 `presentation/agent/proxy.py` 按路由签发该路由所需的最小 scope（对话请求不携带写档案的权限）；Agent 侧按 scope 精确放行，不做前缀匹配。
+Phase 1 的 `presentation/agent/proxy.py` 按路由签发该路由所需的最小 scope（对话请求不携带写档案或管理权限）。`/api/v1/agent/admin/*` 路由额外由 FastAPI 基于 `AGENT_ADMIN_EMAILS` 白名单校验管理员身份（未配置时默认 fail-closed 返回 403）；Agent 侧按 scope 精确放行，不做前缀匹配，且字面量 `agent:admin:*` 与 `agent:*` 同样被拒绝。
+
+## 补记（2026-12-08）· Compose 容器网络模型（关闭 Q17）
+
+生产环境沿用 `compose.yaml` 容器私有网络架构，不复用同宿主机 `127.0.0.1` 假设：
+
+- **生产 `compose.yaml`**：`agent-api` 服务在容器内监听 `0.0.0.0:31005`，**不向宿主机发布 `ports:`**（比宿主机回环更严格，OpenResty 与外部网卡均不可达）。
+- **容器间调用地址**：`api` 通过 `AGENT_API_URL=http://agent-api:31005` 代理 `/api/v1/agent/*` 与 `/api/v1/agent/admin/*`；Outbox 分发器直接向完整 URL `AGENT_INTERNAL_URL=http://agent-api:31005/internal/events` 投递；`compose.yaml` / `compose.test.yaml` 的 `NO_PROXY` 须包含 `agent-api,mcp`。
+- **开发与验证**：`compose.dev.yaml` 可按需发布 `127.0.0.1:31005:31005`，本机直跑沿用 `127.0.0.1:31005`。上线验收须验证 `compose.yaml` 无 `31005`/`31007` 宿主机端口发布，且跨容器 SSE 透传不被缓冲。

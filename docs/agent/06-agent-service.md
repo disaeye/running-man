@@ -1,6 +1,8 @@
 # 06 · TS Agent 服务（apps/agent）：L1 网关、L2 会话与状态、L3 内核
 
-API 以 `@earendil-works/pi-agent-core@1.7.0` 的真实类型为准（`dist/agent.d.ts`、`dist/types.d.ts`）。所有「Manager」在代码里用领域名词命名。
+> **[待实现·Phase 1–3]** `apps/agent` 尚不存在；以下接口、表及门禁是设计，分期以 [路线图](11-roadmap.md) 为准。Compose 网络与思考过程展示策略已于 [ADR-0004/0007](../adr/0007-client-routing.md) 及 [Q17/Q18](12-open-questions.md) 定稿。
+
+API 以 `@earendil-works/pi-agent-core@1.8.0` 的真实类型为准（`dist/agent.d.ts`、`dist/types.d.ts`）。所有「Manager」在代码里用领域名词命名。
 
 ## 6.1 包与配置
 
@@ -14,13 +16,20 @@ API 以 `@earendil-works/pi-agent-core@1.7.0` 的真实类型为准（`dist/agen
 | `@opentelemetry/api`、`sdk-trace-base` | Span 语义，自写导出器（D3） |
 
 - `tsconfig`：`strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`verbatimModuleSyntax`、`moduleResolution: bundler`、`target: ES2023`、`types: ["node"]`。
-- 配置：`src/config.ts` 用 zod 解析环境变量，缺一项即启动失败（与 `infrastructure/auth/settings.py` 的「无默认密钥」一致）：`AGENT_DATABASE_URL`、`JWT_SECRET`、`AGENT_SERVICE_SECRET`、`MCP_URL`、`AGENT_EVENTS_SECRET`、快/强模型 ID、嵌入模型、`EMBEDDING_DIMS`、`QUIET_HOURS`。
+- 配置：`src/config.ts` 用 zod 解析启动必需环境参数，缺一项即启动失败（与 `infrastructure/auth/settings.py` 的「无默认密钥」一致）：`AGENT_DATABASE_URL`、`JWT_SECRET`、`AGENT_SERVICE_SECRET`、`AGENT_SECRETS_KEY`（AES-256-GCM 静态加密供应商 API Key 的主密钥）、`MCP_URL`、`AGENT_EVENTS_SECRET`。模型供应商、路由绑定、运行预算与主动触达频控不再放 `.env`，改存 `agent_model_providers` / `agent_model_bindings` / `agent_runtime_config` 表并带保守默认值（D6 补记）。
 
 ## 6.2 L1 网关
 
 ### 鉴权（`gateway/auth.ts`）
 
-不读 Cookie。FastAPI（ADR-0007）代理请求时转发用户 `access_token` 并附一枚短期服务令牌（`type=service`、`sub` 为用户、`act` 为 api-server、`scope=agent:*`、≤10 分钟）；Agent 用共享 `AGENT_SERVICE_SECRET` 校验服务令牌，`sub` 即 `user_id`，放入请求上下文 `RequestContext{ userId, accessToken, requestId, channel: "interactive" }`，`accessToken` 原样用于回调 MCP（ADR-0005）。错误走与 Python 相同的错误信封（`error.code/message/request_id`），FastAPI 代理原样透传并加 `X-API-Version: 1`，前端 `transport.ts` 零改动可读。
+不读 Cookie。FastAPI（ADR-0007）代理请求时转发用户 `access_token` 并附一枚短期服务令牌（`type=service`、`sub` 为用户、`act` 为 api-server、`scope` 取精确词表 `agent:chat` / `agent:draft:confirm` / `agent:profile:write` / `agent:admin:read` / `agent:admin:write`，禁止字面量 `agent:*`，≤10 分钟）；Agent 用共享 `AGENT_SERVICE_SECRET` 校验服务令牌，`sub` 即 `user_id`，放入请求上下文 `RequestContext{ userId, accessToken, scopes, requestId, channel }`，`accessToken` 原样用于回调 MCP（ADR-0005）。错误走与 Python 相同的错误信封（`error.code/message/request_id`），FastAPI 代理原样透传并加 `X-API-Version: 1`，前端 `transport.ts` 零改动可读。
+
+### 控制面管理端点（`gateway/admin.ts`）
+
+- 路由前缀 `/v1/admin/*`（由 FastAPI `/api/v1/agent/admin/*` 校验 `AGENT_ADMIN_EMAILS` 后代理，强制校验 `agent:admin:read` / `agent:admin:write` 精确作用域）：
+  - `GET/PUT/POST/DELETE /v1/admin/models`：管理 `openai` / `anthropic` / `gemini`（对话）与 `openai` 兼容 / `gemini`（嵌入）供应商与槽位绑定，支持连通性/维度校验（不回显明文密钥）。
+  - `GET/PATCH /v1/admin/config`：热更新 `agent_runtime_config`（`AGENT_ENABLED` 总开关、预算上限、追加红线词条、Phase 3 频控）并发 `PG NOTIFY` 刷新缓存。
+  - `GET /v1/admin/runs`、`/v1/admin/jobs`、`/v1/admin/evals`、`/v1/admin/knowledge/*`：运行轨迹、作业/死信重试、导入式知识库管理与在线召回调试。
 
 ### 双层护栏（`gateway/guardrails.ts`）
 
@@ -50,7 +59,7 @@ export async function screen(text: string, deps: { fastModel?: FastReviewer }): 
 
 | `AgentEvent` | SSE `event:` | `data:` 要点 |
 |---|---|---|
-| `message_update` 且 `assistantMessageEvent.type === "thinking_delta"` | `thinking_delta` | `message_id`、`delta` |
+| `message_update` 且 `assistantMessageEvent.type === "thinking_delta"` | **默认不发射** | 契约保留 `thinking_delta`（v1 兼容），适配器拦截丢弃、不向普通用户推流原始思考过程；只通过 `tool_status` 展示阶段进度 |
 | `message_update` 且 `type === "text_delta"` | `text_delta` | `message_id`、`delta` |
 | `tool_execution_start` | `tool_status` | `call_id`、`label`、`status: "running"`（不透传原始参数） |
 | `tool_execution_end` | `tool_status` | `call_id`、`label`、`status: "done" | "error"`、`duration_ms` |
@@ -94,7 +103,7 @@ export interface SessionLock { acquire(id: string, owner: string): Promise<boole
 export interface SteeringBus { publish(sessionId: string, msg: AgentMessage): Promise<void>; subscribe(sessionId: string, fn: (m: AgentMessage) => void): () => void }
 ```
 
-- `POST /v1/chat/steer`（内部契约；公网为 FastAPI 的 `/api/v1/agent/chat/steer`）：校验归属 → `SteeringBus.publish` → 持有该会话的节点调用 `agent.steer(msg)`。Pi 1.7.0 的 Steering 在当前助手轮的工具调用结束后注入，不跳过正在执行的工具——这与逻辑架构「用户发送纠偏后转向」一致，前端文案不应承诺「立即中断」。需要硬中断时调用 `agent.abort()` 再 `continue()`。
+- `POST /v1/chat/steer`（内部契约；公网为 FastAPI 的 `/api/v1/agent/chat/steer`）：校验归属 → `SteeringBus.publish` → 持有该会话的节点调用 `agent.steer(msg)`。Pi 1.8.0 的 Steering 在当前助手轮的工具调用结束后注入，不跳过正在执行的工具——这与逻辑架构「用户发送纠偏后转向」一致，前端文案不应承诺「立即中断」。需要硬中断时调用 `agent.abort()` 再 `continue()`。
 
 ### HITL 草稿状态机（`capabilities/hitl-drafts.ts`）
 
@@ -117,7 +126,7 @@ export interface SteeringBus { publish(sessionId: string, msg: AgentMessage): Pr
 
 | 顺序 | 内容 | 变更频率 | 落点 |
 |---|---|---|---|
-| 1 | 教练人设 + 硬偏好（`user_preferences`，≤ 200 Token） | 极低 | `initialState.systemPrompt`（前缀） |
+| 1 | 运动智能体规范 + 硬偏好（`user_preferences`，≤ 200 Token） | 极低 | `initialState.systemPrompt`（前缀） |
 | 2 | Skill 极简索引 | 随发布 | 系统消息 `sections.skills`（pi 支持按 section 替换，不改写前缀） |
 | 3 | 历史压缩摘要 `summary_text` | 每次压缩 | `transformContext` 注入的 system 段 |
 | 4 | 最近对话原文（`convertToLlm` 过滤 `ui_card`/`hitl_request`，只留文本与裁剪后的工具结果） | 每轮 | 原 transcript |
@@ -128,13 +137,13 @@ export interface SteeringBus { publish(sessionId: string, msg: AgentMessage): Pr
 ### 模型路由（`runtime/model-router.ts`）
 
 ```ts
-export function forRequest(session: HydratedSession, req: PrepareRequestContext): AgentRequestUpdate {
-  const route = ROUTES[session.activeSkill ?? "chat"];       // chat | analysis | planning | review
+export async function forRequest(session: HydratedSession, req: PrepareRequestContext): Promise<AgentRequestUpdate> {
+  const route = await resolveChatBinding(session.activeSkill ?? "chat"); // chat_fast | chat_strong | eval_judge
   return { model: req.model === route.model ? undefined : route.model, thinkingLevel: route.thinkingLevel };
 }
 ```
 
-路由表来自环境变量；`prepareRequest` 按「当前 Skill」返回模型与思考等级，无需不存在的 `setModel`。
+路由与供应商配置来自 `agent_model_providers` + `agent_model_bindings`（短 TTL 缓存 + `PG NOTIFY` 热失效）；`capability_type='chat'` 支持 `openai` / `anthropic` / `gemini` 协议，嵌入槽位（`embedding_kb` / `embedding_memory`）严格隔离到 `capability_type='embedding'`；`prepareRequest` 按「当前 Skill」动态返回模型与思考等级，无需不存在的 `setModel`。
 
 ### 工具网关（`runtime/tool-gateway.ts`）
 

@@ -49,7 +49,7 @@ Run an immediate pass on demand with `make jobs-run`.
 ```bash
 sudo -n docker compose -f compose.yaml exec -T api python scripts/recompute_load.py <athlete-uuid>
 python3 scripts/reconcile_intervals_icu.py --athlete-id <uuid> --days 90
-python3 scripts/bench_pmc.py              # P99 < 2000ms
+python3 scripts/bench_pmc.py --confirm-isolated --database-url "$TEST_DATABASE_URL"   # local wind_runner_test only
 ./scripts/disk_alert.sh
 python3 scripts/archive_old_streams.py --dry-run
 python3 scripts/restore_archive.py --activity-id <id> --dry-run

@@ -2,25 +2,25 @@
 
 目标：在不重写数据服务的前提下，把它变成 Agent 的「领域端口」——只读事实、确定性校验、经确认的写入、事件外发。全部改动落在既有四层内，MCP 是与 `presentation/webhooks` 同级的一个新适配层。
 
-> 实施状态（2026-12-03）：§5.3–§5.8 已落地（迁移号以 `alembic/versions/` 为准：`a2b3c4d5e6f7`、`b3c4d5e6f7a8`；规则未引入周 TSS 基线；`wellness_updated` 挂在 `sync_job_phases` 的健康阶段）。§5.1–§5.2 的 MCP 服务器属 Phase 1。详见 `11-roadmap.md` 的状态表。
+> **[部分实现]** Phase 0 的规则、草稿提交、事件外箱、令牌校验与迁移已在代码中；Agent 草稿、MCP 入口与消费方尚未实现。§5.1–§5.2 属 Phase 1，§5.3–§5.8 同时记录现有代码与后续集成要求，阶段以 [路线图](11-roadmap.md) 为准。
 
 ## 5.1 依赖与入口
 
-- `pyproject.toml`：`dependencies` 增加 `mcp>=1.21`（官方 SDK，含 `mcp.server.fastmcp.FastMCP`）。不引入独立 `fastmcp` 2.x 包（`02` §2.3 第 6 条）。
-- `mcp_main.py`：
+- `pyproject.toml`：`dependencies` 增加 `mcp>=1.21`（官方 SDK，含 `mcp.server.fastmcp.FastMCP`）。不引入独立 `fastmcp` 2.x 包，减少一层依赖栈。
+- `mcp_main.py`（环境变量 `MCP_HOST` 默认 `127.0.0.1`，Compose 生产容器设为 `0.0.0.0` 且不暴露宿主机端口，见 [ADR-0004](../adr/0004-mcp-process-and-port.md)）：
 
 ```python
-import uvicorn
+import os, uvicorn
 from presentation.mcp.server import build_mcp_server
 
 app = build_mcp_server().streamable_http_app()   # Starlette/ASGI，挂 auth 中间件
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=31007, proxy_headers=True)
+    uvicorn.run(app, host=os.environ.get("MCP_HOST", "127.0.0.1"), port=31007, proxy_headers=True)
 ```
 
 - OpenAPI 导出（`scripts/export_openapi.py --app main:app`）不受影响：MCP 应用不是 FastAPI `main:app` 的一部分。
-- `.env.example` 增加：`AGENT_SERVICE_SECRET`（服务令牌密钥，≥32 字节）、`AGENT_EVENTS_SECRET`（事件签名）、`AGENT_INTERNAL_URL`（`http://127.0.0.1:31005`）。
+- `AGENT_INTERNAL_URL` 是**完整投递端点**：Compose 生产环境设为 `http://agent-api:31005/internal/events`，本地直跑设为 `http://127.0.0.1:31005/internal/events`；代理端口另外通过 `AGENT_API_URL=http://agent-api:31005`（本地 `http://127.0.0.1:31005`）配置（见 [ADR-0007 补记](../adr/0007-client-routing.md)）。`AGENT_EVENTS_SECRET` 是签名密钥；MCP 与代理集成需要独立的 `AGENT_SERVICE_SECRET`（≥32 字节）。
 
 ## 5.2 MCP Server 结构
 
@@ -68,49 +68,25 @@ def register(server: FastMCP) -> None:
 
 ## 5.3 课表草稿提交（两阶段 HITL 的第二阶段）
 
-Agent 侧 `plan_drafts` 只是对话侧草稿；权威提交在 Python，保证逻辑架构要求的「同一一致性边界校验归属、内容与前置版本；重复确认返回同一结果」。
+Agent 侧 `plan_drafts` 是**待实现**的对话草稿。Python 的权威提交函数已实现，但并不自行读取或认证 Agent 库的草稿：Phase 2 调用方必须校验草稿归属、状态及批准内容，再将冻结的变更与基线交给它。
 
-```python
-# application/plan/draft_commit.py
-@dataclass(frozen=True)
-class BaselineRow:
-    event_id: str; revision_id: UUID | None; status: str; done: bool; athlete_edited: bool; start_time: datetime
-
-@dataclass(frozen=True)
-class CommitReceipt:
-    revision_id: UUID; created: bool        # created=False → 幂等命中，返回同一回执
-
-async def commit_plan_draft(athlete_id: UUID, goal_id: UUID, draft_id: UUID,
-                            changes: list[PlanChange], baseline: list[BaselineRow],
-                            conn: AsyncConnection[DictRow]) -> CommitReceipt:
-    revision_id = await _insert_revision_if_new(conn, athlete_id, goal_id, draft_id, changes)
-    if revision_id is None:                                  # 另一次确认已经提交
-        return CommitReceipt(await _existing_revision(conn, athlete_id, draft_id), created=False)
-    await _assert_baseline(conn, athlete_id, baseline)      # SELECT … FOR UPDATE，任一行不同 → StaleError
-    verdict = await validate_changes(conn, athlete_id, goal_id, changes)
-    if verdict.errors:
-        raise PlanConflictError(verdict.errors)             # 调用方回滚，版本行随之消失
-    await apply_changes(conn, athlete_id, goal_id, changes, revision_id)
-    await conn.commit()
-    return CommitReceipt(revision_id, created=True)
-```
-
-- 幂等：`plan_revisions.agent_draft_id UUID NULL UNIQUE`；`INSERT … ON CONFLICT (agent_draft_id) DO NOTHING RETURNING revision_id`。并发确认在唯一键上串行化。
-- 基线：Agent 生成草稿时把受影响课的 `(event_id, revision_id, status, done, athlete_edited, start_time)` 存入草稿；提交时逐行比对，任何不一致返回 `STALE`，Agent 过期草稿并重新预览。
-- 重校验：提交前再跑一次 `proposal_rules`——「无论模型是否曾主动调用校验，交付前都必须执行权威校验」。
-- `generate_plan` 需增加 `commit: bool = True` 参数：现在它在内部 `await db_conn.commit()`（`generator_service.py`），周期重排路径要把它纳入 `commit_plan_draft` 的事务。
+- 实际接口以 [`draft_commit.py`](../../apps/api/src/application/plan/draft_commit.py) 为准：`commit_plan_draft(conn, athlete_id, goal_id, draft_id, changes, baseline, *, target_day=None, user_requested_event_ids=frozenset())`；回执为 `CommitReceipt(revision_id, created, warnings)`。
+- 幂等：`plan_revisions.agent_draft_id` 唯一；重复提交返回同一版本及 `created=False`。
+- 基线由 `BaselineRow.capture` 获取，包含 `(event_id, revision_id, status, done, athlete_edited, start_time, content_digest)`。所有被替换、改期或取消的课必须已预览；提交时行锁下比对，变化则抛 `DraftStaleError`。`content_digest` 覆盖名称、类型、预计负荷/距离及处方。
+- 先插入版本，再校验基线与 `proposal_rules`，随后应用变更、关闭相关调整、记录 `plan_committed` 并提交；异常时事务回滚。校验冲突抛 `DraftConflictError`，warning 返回在回执中。
+- `generator_service.generate_plan` 当前自行提交。周期重排若需把它纳入同一事务，须先设计并测试可控提交边界，不能假定该功能已存在。
 
 `PlanChange` 四种操作（`application/plan/draft_changes.py::apply_changes`），沿用 `plan_writes.py` 的既有语义：
 
 | 操作 | 写入 | 与重生成的关系 |
 |---|---|---|
 | `replace{event_id, prescription}` | `workout_prescription`、`predicted_*`、`athlete_edited=true`、`revision_id` | 与手动改课同语义：被保留 |
-| `reschedule{event_id, new_date}` | `start_time`、`athlete_edited=true`、`revision_id` | 同上 |
+| `reschedule{event_id, start_time}` | `start_time`、`athlete_edited=true`、`revision_id` | 同上 |
 | `cancel{event_id}` | `status='deleted'`、`deleted_by='user'` | 用户确认过的取消 = 用户删除：重生成不会让它回来 |
-| `add{date, prescription}` | 新行 `plan_source='agent'`、`athlete_edited=true`、`revision_id`、`plan_goal_id` | `plan_source='agent'` 不参与生成器的替换条件，故被保留 |
+| `add{event_id, start_time, name, sport_type, training_type, prescription}` | 新行 `plan_source='agent'`、`athlete_edited=true`、`revision_id`、`plan_goal_id` | `plan_source='agent'` 不参与生成器的替换条件，故被保留 |
 
-- `daily_adjust` 草稿若对应已有 pending `plan_adjustments` 行，提交时一并 `decide(APPLIED)` 并写 `agent_draft_id`——今日页横幅与 Agent 卡片指向同一事实。
-- `plan_source` 的 CHECK `ck_training_calendar_plan_source`（`c1d2e3f4a5b6`）目前只允许 `generator/intervals_icu/manual`，需迁移加入 `'agent'`。
+- 提交时 `PlanAdjustmentRepo.apply_for_events` 关闭受影响课程上的 pending 调整并写 `agent_draft_id`；Agent 卡片与草稿侧集成仍属 Phase 2。
+- `plan_source` 的 CHECK 已由迁移 `a2b3c4d5e6f7` 扩展以允许 `'agent'`。
 
 ## 5.4 课表提案校验器
 
@@ -118,67 +94,44 @@ async def commit_plan_draft(athlete_id: UUID, goal_id: UUID, draft_id: UUID,
 
 ```python
 # domain/workout/plan_constraints.py（从 plan_generator 原样移动，测试钉住数值）
-HARD_WORKOUTS: Final[set[str]] = {LONG, TEMPO, INTERVALS}
+HARD_WORKOUTS: Final[frozenset[str]] = frozenset({LONG, TEMPO, INTERVALS})
 PROGRESSION_STEP: Final = 0.025      # 周进度
 PROGRESSION_CAP: Final = 1.2         # 相对基线上限
 RECOVERY_WEEK_FACTOR: Final = 0.7
 def has_hard_neighbor(day: int, workout_types: Mapping[int, str]) -> bool: …
 ```
 
-```python
-# domain/workout/proposal_rules.py（纯函数，无 DB）
-@dataclass(frozen=True)
-class ProposedSession:
-    event_id: str | None; date: date; training_type: str; duration_min: int
-    predicted_tss: float | None; touches_edited: bool
-
-@dataclass(frozen=True)
-class ProposalFacts:
-    week_start: date; baseline_weekly_tss: float; baseline_weekly_distance_m: float
-    max_intensity: str; max_session_duration_min: int; rest_days: int; race_date: date | None
-
-@dataclass(frozen=True)
-class RuleViolation:
-    code: str; message: str; date: date | None; event_id: str | None; severity: Literal["error", "warning"]
-
-def validate_proposal(sessions: Sequence[ProposedSession], facts: ProposalFacts) -> list[RuleViolation]: …
-```
+实际类型定义在 [`proposal_types.py`](../../apps/api/src/domain/workout/proposal_types.py)：`ProposedSession` 含日期、开始时间、时长、距离和手动编辑状态；`ProposalWindow` 含目标周、相邻日及受影响/用户明确要求的事件 ID；`ProposalFacts` 含周距离基线、readiness 适用日、时长、休息日和比赛日期。`validate_proposal(window, facts)` 是纯函数；目前没有周 TSS 基线。
 
 | 规则 | 判定 | 阈值来源 |
 |---|---|---|
-| `R001 weekly_volume_jump` | 周距离 > 基线 × `PROGRESSION_CAP` | 生成器常量 |
-| `R002 hard_session_spacing` | 两节 `HARD_WORKOUTS` 间隔 < 48 h | 物理设计；与生成器 `_has_hard_neighbor` 同源（相邻日即违规） |
-| `R003 readiness_cap` | `training_type` 强度 > `max_intensity`（low/moderate/high/none） | `contracts/v1/readiness-bands.yaml` |
-| `R004 session_duration_cap` | 单次 > `max_session_duration_min` | `athletes` 设置 |
-| `R005 rest_day_floor` | 周休息日 < `rest_days − 1` | 生成器休息日规则（warning） |
-| `R006 race_week_hard` | 比赛前 7 天内有高强度课 | 周期化常识（warning） |
-| `R007 edited_session_touched` | 修改 `athlete_edited=true` 的课且草稿未声明用户明确要求 | 保留语义（warning；`replace_locked=true` 时降为 info） |
+| `weekly_volume_jump` | 周距离 > 基线 × `PROGRESSION_CAP` | 生成器常量 |
+| `hard_session_spacing` | 两节 `HARD_WORKOUTS` 间隔 < 48 h | 实际开始时间；检查相邻周边界 |
+| `readiness_cap` | `training_type` 强度 > `max_intensity`（low/moderate/high/none） | `contracts/v1/readiness-bands.yaml` |
+| `session_duration_cap` | 单次 > `max_session_duration_min` | `athletes` 设置 |
+| `rest_day_floor` | 周休息日 < `rest_days − 1` | 生成器休息日规则（warning） |
+| `race_week_hard` | 比赛前 7 天内有高强度课 | 周期化常识（warning） |
+| `edited_session_touched` | 修改 `athlete_edited=true` 的课且草稿未声明用户明确要求 | 保留语义（warning） |
 
-`application/plan/proposal_validation.py` 读取事实（近 4 周距离与 TSS、当日 readiness、设置、目标日期、现行课表），构造 `ProposalFacts` 与受影响周的 `ProposedSession` 列表，调用域函数。
+`application/plan/proposal_validation.py` 读取周距离基线、readiness、设置、目标日期和现行课表，构造 `ProposalFacts` 与 `ProposalWindow`，调用域函数。
 
 ## 5.5 事件外箱与分发（Python → Agent）
 
-复制 `WebhookEventStore` 的账本模式，方向相反：
+现状以 [事件契约](../../contracts/agent/v1/events.yaml)、[外箱运维说明](../domain-events.md)和 [`outbox.py`](../../apps/api/src/application/events/outbox.py) 为准。`record_domain_event` 接收连接、可空运动员 ID、`DomainEvent`、载荷和可选 `subject_id`，返回事件 UUID。
 
-```python
-# application/events/outbox.py
-async def record_domain_event(conn: AsyncConnection[DictRow], athlete_id: UUID,
-                              event_type: DomainEventType, payload: dict[str, object]) -> None
-# INSERT INTO domain_events (event_id, athlete_id, event_type, payload) VALUES (…)
-```
-
-| 事件 | 触发点（现有代码） | 载荷要点 |
+| 事件 | 触发点 | 载荷要点 |
 |---|---|---|
-| `workout_synced` | `orchestration.recompute_after_activity_change` 末尾 | `activity_ids`、`window_days`、`trigger` |
-| `wellness_updated` | `infrastructure/integrations/intervals/wellness_sync.py::sync_wellness` 与 `repositories/wellness.py` 手动写入的提交之后 | `day`、`fields[]`；仅当含 sleep/hrv/rhr 时发 `morning_sleep_ready` |
-| `plan_adjustment_proposed` | `adjustment_pipeline.maybe_detect_adjustments` 每创建一条 | `adjustment_id`、`event_id`、`triggers[]` |
-| `notification_raised` | `notifications/scanner` 每触发一条 | `rule_type`、`severity`、`day` |
-| `plan_committed` | `draft_commit` 成功后 | `draft_id`、`revision_id` |
-| `account_deleted` | 账户删除用例（提交后） | 只有 `athlete_id`；Agent 据此清除该用户全部数据 |
+| `workout_synced` | 重算链末尾的独立连接 | `activity_ids`（当前为空）、`trigger` |
+| `wellness_updated` | `sync_job_phases` 健康阶段写入行 | `day`、`fields[]`；Agent 消费策略尚未实现 |
+| `plan_adjustment_proposed` | `adjustment_pipeline` 创建建议 | `adjustment_id`、`event_id`、`triggers[]` |
+| `plan_adjustment_applied` / `plan_adjustment_rejected` | `adjustment_decision` 接受或拒绝 | `adjustment_id`、`event_id` |
+| `notification_raised` | `notifications/rules.py` | `rule_type`、`severity`、`day` |
+| `plan_committed` | `draft_commit` 成功 | `draft_id`、`revision_id` |
+| `plan_manually_changed` | `calendar/manual_changes.py` | `event_id`、`change`、`diff` |
+| `account_deleted` | 账户级联删除后、同一事务内 | 空 payload；运动员 ID 在信封 `subject_id`，送达后删除事件行 |
 
-- 事件 ID：能共用连接时用 `uuid4`；跨连接链路用 `uuid5(athlete_id, type, day, entity_id)` 保证确定性，Agent 侧 `inbound_events` 按 ID 幂等。
-- 分发器 `application/events/dispatcher.py`：在 `main.py` 的 `lifespan` 任务组里启动（与 `start_recompute_worker` 同模式），轮询 pending 行 → `POST {AGENT_INTERNAL_URL}/internal/events`，Header `X-Event-Id` 与 `X-Signature: HMAC-SHA256(AGENT_EVENTS_SECRET, body)`，指数退避，20 次后标 `failed`。
-- 账户删除：`z1a2b3c4d5e6_account_delete_cascade.py` 与 `tests/integration/test_account_deletion.py` 要求带 `athlete_id` 的表零残留——`domain_events` 必须加入级联清单；`account_deleted` 事件在删除前读出 ID、删除后写入（无外键）。
+- 事件 ID 由数据库生成；未来 Agent 消费方须按 `event_id` 去重。多数业务写入与事件同事务，但 `workout_synced` 在重算步骤之后的独立连接写入，不能承诺与整条链原子。
+- 分发器轮询 pending 行，直接 `POST AGENT_INTERNAL_URL`（完整 URL，不追加路径），以 `X-Event-Id` 和 `X-Signature` 签名；指数退避，20 次后标 `failed`。URL 或密钥为空时空闲。
 
 ## 5.6 身份：Header 依赖与服务令牌
 
@@ -188,8 +141,9 @@ async def get_current_athlete_from_headers(request: Request) -> Athlete:
     # Authorization: Bearer <access_token>（type=access）→ 复用 decode_token；缺失/无效 → 401
 # application/auth/service_tokens.py
 @dataclass(frozen=True)
-class ServiceClaims: sub: UUID; act: str; scopes: frozenset[str]; exp: datetime
-def verify_service_token(token: str, secret: str) -> ServiceClaims     # type=service, act 固定, exp ≤ 10 min
+class ServiceClaims: subject: UUID; actor: str; scopes: frozenset[str]; expires_at: datetime
+def verify_service_token(token: str, secret: str, *, now: datetime | None = None,
+                         expected_actor: str | None = None) -> ServiceClaims  # TTL ≤ 10 min
 ```
 
 - 交互路径：Agent 转发用户令牌 + 服务令牌；Python 以用户令牌的 `sub` 为身份，服务令牌只证明调用方。
@@ -201,8 +155,8 @@ def verify_service_token(token: str, secret: str) -> ServiceClaims     # type=se
 
 | 迁移 | 内容 | 门禁 |
 |---|---|---|
-| `…_extend_plan_source_for_agent` | 重建 `ck_training_calendar_plan_source` 加入 `'agent'`；`plan_revisions.agent_draft_id UUID NULL UNIQUE`；`plan_adjustments.agent_draft_id UUID NULL` + 索引 | `verify_fresh_schema.sh`、`check_response_models.py`（新字段进响应模型） |
-| `…_domain_event_outbox` | `domain_events(event_id UUID PK, athlete_id UUID, event_type TEXT, payload JSONB, status, attempts, next_attempt_at, last_error, created_at, delivered_at)` + `(status, next_attempt_at)` 索引；加入账户删除级联 | `test_account_deletion.py` |
+| `a2b3c4d5e6f7` | `plan_source` 加 `'agent'`；`plan_revisions.agent_draft_id` 唯一；`plan_adjustments.agent_draft_id` | 草稿提交与迁移测试 |
+| `b3c4d5e6f7a8` | `domain_events` 外箱，含 `subject_id`、`data_class`、状态和重试字段；账户删除处理 | `tests/integration/test_account_deletion.py` |
 
 ## 5.8 测试（TDD，先写失败测试）
 
@@ -211,5 +165,5 @@ def verify_service_token(token: str, secret: str) -> ServiceClaims     # type=se
 | `tests/mcp/test_snapshot_tool.py` | 用官方 SDK 的内存传输连接 `build_mcp_server()`；无 Principal → 拒绝；返回含 `max_intensity` 与 `algorithm_versions`；缺健康数据返回 `MISSING` 类别而非 0 |
 | `tests/domain/test_proposal_rules.py` | 每条规则一正一反；阈值数值与生成器常量一致 |
 | `tests/integration/test_draft_commit.py` | 重复提交返回同一 `revision_id` 且 `created=False`；基线漂移返回 `STALE` 且零写入；规则违规回滚后 `plan_revisions` 无新行；改过的课在重生成后被保留；`daily_adjust` 使 pending `plan_adjustments` 变 `applied` |
-| `tests/integration/test_domain_events.py` | 外箱写入与业务写同事务；分发失败退避、成功标记；账户删除零残留 |
-| `tests/test_service_tokens.py` | 过期、错 `act`、缺 scope 均拒绝 |
+| `tests/integration/test_domain_events.py` | 同连接事件写入、分发失败退避、成功标记与账户删除；重算链例外见 §5.5 |
+| `tests/auth/test_service_tokens.py` | 过期、错 `act`、未知 scope 等被拒绝 |

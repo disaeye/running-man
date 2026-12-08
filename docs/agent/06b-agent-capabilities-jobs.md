@@ -1,5 +1,7 @@
 # 06b · TS Agent 服务：L4 业务能力、Skill 协议、后台作业与存储接口
 
+> **[待实现·Phase 1–3]** Skill、MCP 客户端、知识检索、记忆、Agent 草稿与作业均为设计；交付顺序见 [路线图](11-roadmap.md)。
+
 ## 6.5 能力层（`src/capabilities/`）
 
 ### Skill 加载器（`skill-loader.ts`）
@@ -37,11 +39,11 @@ export async function callMcp<T extends McpToolName>(name: T, args: McpArgs<T>, 
 
 `search_sports_kb(query, sport_type?, injury_tag?, topic?, top_k?)`：
 
-1. 查询改写：快模型把口语改写为检索词（如「膝盖外侧疼」→「髂胫束综合征 跑步 外侧膝痛」），同时产出元数据过滤。
-2. 向量召回：`knowledge_chunks` HNSW `vector_cosine_ops`，`WHERE sport_type = ANY($) AND (injury_tag = $ OR injury_tag = 'none') AND evidence_level <= $`。
+1. 查询改写：由当前绑定的 `chat_fast` 模型把口语改写为检索词（如「膝盖外侧疼」→「髂胫束综合征 跑步 外侧膝痛」），同时产出元数据过滤。
+2. 向量召回：`knowledge_chunks` 关联当前激活的 `knowledge_chunk_vectors`（由控制面绑定的 `embedding_kb` 配置生成，仅支持 `openai` 兼容 / `gemini` 嵌入协议），按 HNSW `vector_cosine_ops` 检索，`WHERE status = 'active' AND sport_type = ANY($) AND (injury_tag = $ OR injury_tag = 'none') AND evidence_level <= $`。
 3. 关键词召回：`pg_trgm` 相似度（`content`、`section_path`），命中 `Zone 2`、`VO2max`、`RPE` 这类术语。
-4. 融合：`score = 0.7 × cosine + 0.3 × trgm`，取 Top 20 → 快模型相关性打分 → Top 3–5。
-5. 返回：`content` 为「标题路径 + 父段落 + `source_refs` + `evidence_level`」；`details.uiCard{kind: "sources"}` 供 App 展示出处。
+4. 融合：`score = 0.7 × cosine + 0.3 × trgm`，取 Top 20 → `chat_fast` 相关性打分 → Top 3–5。
+5. 返回：`content` 为「标题路径 + 父段落 + `source_refs` + `evidence_level`」；`details.uiCard{kind: "sources"}` 供 App 展示出处。**Phase 2 语料先通过管理页手动导入（不自动批量爬取），在召回调试台验证效果后再扩展源清单。**
 
 - `skills/*.md` 的 `sourcingRequired: true` 时，运行器在 `finishTurn` 检查本轮是否调用过 `search_sports_kb`；未调用且回答涉及伤病/原则/补给词表 → 注入提醒再跑一轮（最多一次）。
 
@@ -50,7 +52,7 @@ export async function callMcp<T extends McpToolName>(name: T, args: McpArgs<T>, 
 `create_plan_draft(scope: "daily_adjust" | "weekly_replan" | "macro_cycle", changes: PlanChange[], rationale: string)`：
 
 1. 调 MCP `validate_plan_proposal`；有 `error` 级违规 → 原样返回模型（模型据此修正），不建草稿。
-2. 基线：取自本轮 `get_active_plan` 返回的受影响课 `(event_id, revision_id, status, done, athlete_edited, start_time)`。
+2. 基线：取自本轮 `get_active_plan` 返回的受影响课 `(event_id, revision_id, status, done, athlete_edited, start_time, content_digest)`（`content_digest` 防止处方被单课微调或手工改写后静默覆盖）。
 3. 写 `plan_drafts`（`payload_json` 含 `changes` 与 `baseline`，`payload_sha256`，`expires_at = now() + 24h`，`macro_cycle` 为 72h）。
 4. `diff_summary` 由确定性函数生成（「周三间歇 → 周四；周日长跑 18 km → 16 km」），不靠模型写数字。
 5. 返回 `details.draft` → SSE `hitl_request`。
@@ -82,7 +84,8 @@ budget: { max_turns: 4, max_tool_calls: 6, max_seconds: 90, max_cost_usd: 0.15 }
 - 图表以 ui_card:workout_review 交付，文本只解释。
 ```
 
-- `coach_base.md` 是唯一人设与红线原则来源，其余 Skill 不得定义人格。
+- `agent_base.md` 是唯一核心规范、沟通风格默认值（默认 `analytical` / 结论→证据→未知项三段式）与红线原则来源，其余 Skill 不得定义人格。
+- Q12 默认运行预算（均存入 `agent_runtime_config`，可在 `/console/agent?tab=models` 热调节）：轻量对话 `chat`（`max_turns=3`, `max_tool_calls=4`, `60s`, `$0.08`）；单次复盘 `workout_analysis`（`4 / 6 / 90s / $0.15`）；排课推演 `training_plan`（`6 / 10 / 120s / $0.30`）；每日总费用熔断 `daily_cost_cap_usd = 3.00`。
 - `scripts/validate_skills.py`：键齐全、`name` 与文件名一致、`allowedTools` 在契约内且 `exposed_to_model`、`triggers` 非空、`budget` 在上限内、`index.yaml` 与目录一致。
 - 新增「营养补给」「力量康复」「装备建议」= 新增一个 `.md`（必要时加 MCP 工具 + 契约条目），主循环零改动。
 
@@ -90,7 +93,7 @@ budget: { max_turns: 4, max_tool_calls: 6, max_seconds: 90, max_cost_usd: 0.15 }
 
 | 作业 | 触发 | 输入 | 产出 | 失败语义 |
 |---|---|---|---|---|
-| `memory-extractor` | `agent_end` 后投递 | 新增消息 + 现有偏好/记忆 | 结构化抽取：无新事实 → 丢弃；状态翻转（「右膝已经完全康复」）→ 更新 `user_preferences.active_injuries`，旧情景记忆 `status=expired`；临时约束带 `scope: next_week` | 不影响在线；失败重试 3 次后记 `agent_runs.status=failed` |
+| `memory-extractor` | `agent_end` 后投递 | 新增消息 + 现有偏好/记忆 | 无新事实则丢弃；状态变化先提出更新，经用户明确确认后更新长期档案；情景笔记可按用户优先规则过期，临时约束带有效范围 | 不影响在线；失败重试 3 次后记 `agent_runs.status=failed` |
 | `session-compactor` | 未压缩 Token > 16K | 旧消息 | 滚动合并进 `summary_text`，推进 `last_compacted_msg_id` | 压缩不删原文；确认项（HITL 决定、已确认偏好）不得被摘要覆盖 |
 | `proactive-coach` | 入站事件通过频控 | 事件 + 快照 | 主动消息（SSE 不可用时写 `agent_messages` 并经 App 拉取）；每日 ≤ 2 条 | 静默时段直接完成 |
 | `macro-planner` | `create_plan_draft(scope=macro_cycle)` | 目标 + 快照 | 多轮校验后的草稿 | 预算耗尽 → `blocked`，通知用户 |

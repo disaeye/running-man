@@ -90,21 +90,21 @@ Important tables:
 | `user_integrations` | Data source connections (Intervals.icu, Strava) |
 | `notifications` | User notification inbox |
 | `plan_revisions` | Whole-plan snapshots per generation; `agent_draft_id` is the idempotency key for agent-committed drafts |
-| `domain_events` | Outbound events to the agent service, written in the same transaction as the change |
+| `domain_events` | Outbound event ledger; transaction boundaries and exceptions are documented in [domain-events.md](domain-events.md) |
 
 ## Outbound domain events and agent draft commits
 
-State changes the agent service must hear about are recorded in `domain_events`
-by the same transaction that made them (`application/events/outbox.py`):
-workout sync, wellness sync, a proposed plan adjustment, a fired notification, a
-committed draft, an account deletion. The payload shape of every event comes
-from `contracts/agent/v1/events.yaml` and is checked at write time. A
-dispatcher in the API lifespan delivers pending rows to `AGENT_INTERNAL_URL`
-with an HMAC signature, backing off and giving up after 20 attempts; with the
-URL unset it stays idle and rows simply wait. `account_deleted` is written after
-the cascade with the id in `subject_id` and removed once delivered.
+The data service records outbound events in `domain_events`; the complete
+vocabulary is `contracts/agent/v1/events.yaml`. Most business events share the
+transaction of their associated change, while `workout_synced` is recorded on a
+separate connection after recomputation. See [domain-events.md](domain-events.md)
+for all nine event types and transaction boundaries. The dispatcher sends to the
+complete endpoint URL in `AGENT_INTERNAL_URL`, signs each request and retries
+up to 20 times; if the URL or secret is unset it stays idle. `account_deleted`
+has an empty payload and an identifier in `subject_id`, and is removed after
+successful delivery. Agent consumption and deduplication remain planned.
 
-An agent-confirmed plan change goes through `application/plan/draft_commit.py`:
+The Python primitive for an approved plan change is `application/plan/draft_commit.py` (Agent-side draft ownership and confirmation are not implemented yet):
 the revision row is inserted under the draft's unique id (a repeated commit
 returns the first revision), every touched session is compared with the
 baseline the athlete saw, and `domain/workout/proposal_rules.py` re-validates
@@ -156,8 +156,11 @@ states explicitly, and invalidates both keys after a sync mutation.
 ## Performance path
 
 PMC reads query `current_daily_facts` by `(athlete_id, day)` and return ordered rows.
-The supporting index is `idx_dl_athlete_day (athlete_id, day DESC)`. The
-benchmark contract is `python scripts/bench_pmc.py` with P99 below 2000 ms.
+`scripts/bench_pmc.py` measures that exact statement against a rolled-back
+synthetic history, and only against the local `wind_runner_test` database
+(`--confirm-isolated` plus `--database-url`; other targets are refused). It
+reports P50/P95 and withholds P99 below 500 samples. The 2000 ms budget is a
+release SLO, not a guarantee the script can verify on its own.
 
 ## Frontend structure
 

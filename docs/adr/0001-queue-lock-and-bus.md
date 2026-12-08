@@ -4,7 +4,7 @@
 
 ## 背景
 
-物理设计 §2–3 要求 Redis + BullMQ 承接会话锁、Steering 路由与后台作业。本主机 3.7 GB 内存（`apps/web/next.config.js` 注释），已运行 FastAPI、Next.js 与 PostgreSQL 18 容器；主机上没有 Redis，`docs/product-gap-analysis.md` 已记录「引入前需确认主机资源与运维方式」。
+物理设计 §2–3 要求 Redis + BullMQ 承接会话锁、Steering 路由与后台作业。本主机 3.7 GB 内存（`apps/web/next.config.js` 注释），已运行 FastAPI、Next.js 与 PostgreSQL 18 容器；主机上没有 Redis，历史快照 `docs/archive/product-gap-analysis.md` 已记录「引入前需确认主机资源与运维方式」。
 
 ## 选项
 

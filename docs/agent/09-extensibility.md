@@ -1,11 +1,13 @@
 # 09 · 扩展性设计
 
+> **[待实现·Phase 1–3]** 本文描述未来扩展点和默认方案，不代表 Agent、控制面或知识库已运行；阶段及待决项见 [路线图](11-roadmap.md)。
+
 ## 9.1 Skill 插件协议
 
 - 一个能力 = 一个 `skills/*.md` + 契约里零或多个工具。新增「营养补给」：(1) 写 `nutrition.md`；(2) 若需新数据，在 `mcp-tools.yaml` 增工具并在 `apps/api/src/presentation/mcp/tools/` 实现；(3) `generate_agent_contract.py` + `validate_skills.py` 重新生成索引。主循环、网关、会话层零改动。
 - 版本：Frontmatter `version` 整数递增，写入 `agent_runs.skill_version` 与 Span；评测结果按版本归档到 `evals/baseline.json`，可比较「同一黄金集在 v2 与 v3 的忠实度」。
 - 灰度与回滚：Skill 是 Git 管理的文本，回滚 = revert；需要灰度时按 `user_id` 哈希分桶加载 `skills-next/`（Phase 3 以后，不预先实现）。
-- 人设唯一：只有 `coach_base.md` 定义人格与红线原则；`load_skill` 加载的是任务 SOP，`activateSkill` 只换工具集，不换人设。
+- 规范唯一：只有 `agent_base.md` 定义核心行为规范、沟通风格默认值与红线原则；`load_skill` 加载的是任务 SOP，`activateSkill` 只换工具集，不换核心规范。
 
 ## 9.2 工具注册表（`src/generated/mcp-tools.ts` + `runtime/tool-registry.ts`）
 
@@ -22,35 +24,36 @@
 
 本地工具（`load_skill`、`search_sports_kb`、`create_plan_draft`）与 MCP 工具共用同一注册表结构，`source: local | mcp` 区分。
 
-## 9.3 模型路由
+## 9.3 动态模型路由（`chat` vs `embedding` 分离）
 
-- 路由表由环境变量给出（快/强/嵌入/裁判），`model-router.ts` 只含策略：`chat → fast/low`、`analysis → strong/medium`、`planning → strong/high`、`guardrail_review → fast/off`、`memory_extract → fast/low`、`compaction → fast/low`、`rerank → fast/off`。
-- 供应商通过 `@earendil-works/pi-ai` 注册表接入；更换供应商不改业务代码，只改配置与评测基线。
+- **页面热配置而非 `.env` 硬编码**：供应商连接、密钥（由 `AGENT_SECRETS_KEY` 做 AES-256-GCM 静态加密落库）、槽位绑定与运行预算全部存于 `agent_model_providers` / `agent_model_bindings` / `agent_runtime_config`，通过 `/console/agent?tab=models` 配置，修改后由 `PG NOTIFY` + TTL 缓存热生效。
+- **能力类型强制隔离**：
+  - `capability_type='chat'`（`chat_fast`、`chat_strong`、`eval_judge`）：支持 `openai`（含兼容端点）、`anthropic`、`gemini` 三协议，经 `@earendil-works/pi-ai` 在 `prepareRequest` 动态注入；策略映射：`chat → chat_fast/low`、`analysis → chat_strong/medium`、`planning → chat_strong/high`、`guardrail_review|memory_extract|compaction|rerank → chat_fast`。
+  - `capability_type='embedding'`（`embedding_kb`、`embedding_memory`）：支持 `openai` 兼容与 `gemini` 协议（含显式 `dimensions` 声明与测试校验）；更换供应商/模型不改业务代码，重索引后原子切换激活指针并对比评测基线。
 - 每次请求的模型、思考等级、Token、缓存命中写 `llm_generation` Span；`spent_json` 在 `agent_runs` 累计，为配额与成本上限提供数据。
 
 ## 9.4 事件协议演进
 
-- `events.yaml` 只增不减：新事件、新字段兼容；`ui_card.kind` 是开放联合，前端必须有默认渲染。
+- `events.yaml` 的版本兼容策略以 `docs/api-versioning.md` 为准；`ui_card.card` 当前是开放 JSON，未来新增 kind 须让前端能通用渲染未知类型。新增字段是否兼容须按实际消费者和版本边界评估。
 - 破坏性变更：公网随 FastAPI 走 `/api/v2/agent/*`（`docs/api-versioning.md`），FastAPI↔Agent 的内部契约独立走 `/v2`；`X-API-Version` 由 FastAPI 统一加。
 - Python → Agent 的 `domain_events` 同样只增不减；Agent 对未知 `event_type` 记 `inbound_events.status=ignored`，不报错。
 
-## 9.5 知识库入库管线与生命周期
+## 9.5 知识库导入管线与生命周期（手动导入优先）
 
 ```text
-knowledge/<source_key>/*..md（Frontmatter: source_key, evidence_level, sport_type, topic, injury_tag, version, license_note）
-  → ingest_kb.ts
-     1 解析标题树，按 H2/H3 父子切块（绝不按字数截断）；子块头部拼完整标题路径
-     2 打标（Frontmatter 字段进列）
-     3 嵌入子块（模型/维度来自 knowledge.yaml）
-     4 upsert knowledge_chunks ON CONFLICT (doc_id, section_path, version)
-     5 写 knowledge_sources（title、url、doi、evidence_level、status）
-  → 门禁：ingest 输出「源 → 块数」清单并与 evals/golden 的期望 chunk 对账
+[控制面 /console/agent?tab=knowledge 手动导入 MD/TXT/PDF] 或 [可选私有本地目录 + make kb-ingest]
+  → ingest_kb 确定性入库管线
+     1 解析/规范化标题树，按 H2/H3 父子切块（绝不按字数截断）；子块头部拼完整标题路径
+     2 打标（evidence_level、sport_type、topic、injury_tag、license_note、content_sha256）
+     3 upsert knowledge_chunks 并对改动小节计算向量写入当前激活的 knowledge_chunk_vectors
+     4 同事务按 doc_id 清理被删除/重命名小节的孤立旧块（orphan cleanup）
+     5 写/更新 knowledge_sources（title、url、doi、evidence_level、status）
 ```
 
-- `evidence_level` 推导：有 DOI 的同行评审文献 = 1；协会指南与专家著作（World Athletics、IAAF 记法、Daniels）= 2；科普 = 3。种子即 `domain/run_classification/sources.py::SOURCE_DETAILS` 的 7 个源。
-- 版权：只存结构化摘要与短引文 + 出处，不存付费全文；`license_note` 记录依据。
-- 撤回：`knowledge_chunks.status = 'withdrawn'` + `withdrawn_reason`，检索过滤；引用已撤回片段的回答在评测中判负。
-- 容量阈值：向量 + 三元组在百万块以内；超过或需要社区内容搜索时按物理设计迁移 Elasticsearch/Qdrant，`VectorIndex` 接口不变。
+- **导入策略**：Phase 2 不做自动批量爬取，先通过控制面导入 3–5 篇认可资料（仓库自有算法口径 + 手工精校 OA 摘要/个人文件），配合右侧召回调试台验证效果后再决定是否扩源；可选 `.gitignore` 私有本地目录配合 `make kb-*` CLI 保持同步，不进 Git。
+- **更换嵌入模型/维度**：因文本块与向量分离存放在 `knowledge_chunk_vectors(chunk_id, profile_id, dims, embedding vector)`，切模型/切维度时后台新建 `profile_id` 影子重算全部活跃块，校验数量一致后原子切换激活配置，零停机且不丢失原分块。
+- `evidence_level`：有 DOI 同行评审 = 1；协会指南与专著 = 2；科普 = 3；`status = 'withdrawn'` 后检索即刻过滤且评测判负。
+- 容量阈值：百万块以内使用 PG `pgvector + pg_trgm` 混合检索；超规模再经 `VectorIndex` 接口迁移独立向量/搜索引擎。
 
 ## 9.6 数据分级与隐私
 

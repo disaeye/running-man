@@ -1,93 +1,41 @@
 # 10 · 文档体系
 
-## 10.1 目标结构与生命周期
+> **[已建立]** 文档分工与维护规则如下；Agent 的运行手册、各阶段验收记录与部分契约仍待对应功能实施。
 
-```text
-docs/
-├── agent/                         # 本组：方案 → 实施后改写为现状
-│   ├── README.md                  # 索引 + 可追溯矩阵（持续维护）
-│   ├── 01-principles.md           # 实施后并入 architecture/00-overview.md
-│   ├── 02-codebase-reconnaissance.md   # 实施后删除（结论已体现在现状文档）
-│   ├── 03-decisions.md            # 每个决策落为 docs/adr/NNNN-*.md 后删除
-│   ├── 04-repository-structure.md # 并入 architecture/01-structure.md
-│   ├── 05/06/06b/07               # 实施后各拆为「现状」文档（见下表）
-│   ├── 08-standards-and-gates.md  # 并入 CONTRIBUTING.md 与 docs/clean-code.md
-│   ├── 09-extensibility.md        # 并入 architecture/07-extensibility.md
-│   ├── 10-documentation-system.md # 并入 README.md「文档」节
-│   ├── 11-roadmap.md              # 并入 architecture/08-roadmap.md + acceptance-phaseN.md
-│   ├── 12-open-questions.md       # 关闭后删除
-│   └── architecture/              # 物理设计 v1.0 拆分（每文件 ≤ 250 行）
-│       ├── 00-overview.md         # 目标、边界、原则（物理设计 §1）
-│       ├── 01-structure.md        # 目录、端口、表归属（§8.1 + 本组 04）
-│       ├── 02-topology.md         # 双服务、双进程、五层、三条路径（§2）
-│       ├── 03-gateway-and-sessions.md   # 事件流、护栏、会话、记忆（§4.1–4.3）
-│       ├── 04-runtime.md          # Pi SDK 封装、装配顺序、Hook、路由（§4.4）
-│       ├── 05-skills-mcp-hitl.md  # §4.5 + 本组 05/06b
-│       ├── 06-knowledge-rag.md    # §4.6 + 本组 09 §9.5
-│       ├── 07-data-model.md       # 表结构（§5，含补齐表）
-│       ├── 08-observability-evals.md   # §7
-│       └── 09-roadmap.md          # §8.2 + 本组 11
-├── adr/                           # 决策记录：背景 / 选项 / 决定 / 后果 / 复审日期
-│   ├── 0001-queue-lock-and-bus.md
-│   ├── 0002-vector-store-host.md
-│   ├── 0003-observability-backend.md
-│   ├── 0004-mcp-process-and-port.md
-│   ├── 0005-identity-passthrough.md
-│   ├── 0006-model-and-embedding-vendors.md
-│   ├── 0007-client-routing.md
-│   ├── 0008-product-positioning-coach.md
-│   └── 0009-hitl-reuses-plan-adjustments.md
-└── agent-runbook.md               # 运维：启动、部署、备份 Agent 库、知识入库、评测作业、故障处置
-```
+## 10.1 真源与分工
 
-| 方案文档 | 实施后的现状文档 | 回答的问题 |
+| 内容 | 权威位置 | 维护要求 |
 |---|---|---|
-| `05-python-data-service.md` | `docs/mcp-server.md`（工具清单、错误码、鉴权）+ `docs/architecture.md` 新增「MCP 适配层」节 | 数据服务怎样被 Agent 调用 |
-| `06`/`06b` | `apps/agent/README.md` + `docs/agent/architecture/03–05` + `docs/skills-authoring.md` | Agent 怎样运行、怎样加 Skill |
-| `07` | `docs/agent-events.md`（事件流与 `ui_card` 种类）+ `docs/api.md` 新节 | 前端怎样对接 |
-| `08` | `CONTRIBUTING.md`（TS 规则表、Agent 不变量）+ `docs/clean-code.md` | 怎样写代码才过门 |
+| 实际接口、数据结构与行为 | 代码、迁移和 `contracts/` | 文档引用具体实现；部署状态另以发布与迁移记录核实 |
+| 架构决定 | [docs/adr/](../README.md#architecture-decisions-and-plans) | 保留背景和后果；后续补记明确哪些旧内容被取代 |
+| 业务、逻辑与目标技术架构 | [docs/agent-design/](../agent-design/README.md) | 区分设计定稿与代码落地，记录与 ADR 尚未澄清的冲突 |
+| 工程方案与阶段 | [docs/agent/](README.md)，阶段以 [11-roadmap.md](11-roadmap.md) 为准 | 每篇和混合章节标明已实现、部分实现或待实现阶段 |
+| 运维和部署现状 | [docs/deploy.md](../deploy.md)、[docs/operations.md](../operations.md)、[docs/domain-events.md](../domain-events.md) | 只描述实际可用能力；功能上线后同步更新 |
+| 尚未决定的问题 | [12-open-questions.md](12-open-questions.md) | 记录影响、默认建议和发布前置条件；不把提议写成决定 |
+| 其他历史文档 | [docs/archive/](../archive/) | 非 Agent 专题历史重构与验收记录；不再保留已取代的旧 Agent 文档 |
 
-生命周期规则：设计文档（方案）→ 实施时逐节改写为现状或迁入 ADR；评审门要求「改动的文档描述当前代码」。`docs/agent/02` 这类勘察类文档有明确过期日：Phase 0 结束即删除。
+现有 [事件契约](../../contracts/agent/v1/events.yaml)是事件词表真源；目前只有 Python 事件生成物和 `--check` 门禁，其他 Agent 契约及消费者尚待分期实现。`docs/agent-design/` 是现行分层设计，不再计划创建一套平行的 `docs/agent/architecture/` 文档树。
 
-## 10.2 ADR 模板
+## 10.2 状态和生命周期
 
-```markdown
-# ADR-NNNN · 标题
-状态：提议 | 采纳 | 废弃（被 ADR-MMMM 取代）   日期：YYYY-MM-DD   复审：YYYY-MM-DD
-## 背景（含代码位置与数据）
-## 选项
-## 决定
-## 后果（正面 / 负面 / 需要的后续动作）
-```
+- `[已实现]` 表示有关代码或文档已在仓库中，不自动代表生产已部署或本次测试通过；`[已建立]` 用于文档规则本身。
+- `[部分实现]` 必须说明已有能力与尚缺部分；`[待实现·Phase N]` 标明目标，不将未来路径、数据库表、测试门或工作流描述为现状。设计已定稿和功能已实现是两个不同维度。
+- 功能落地时，在本组对应章节补代码与测试依据；同步现状文档和路线图。尚未落地的设计继续保留，但不能伪装成已有行为。
+- 已被现行方案或 ADR 取代的旧 Agent 文档、勘察快照或早期草案，先逐条核对确保有效约束与决策均已收编进现行文档/ADR、且所有引用链路已清理，随后直接删除，不在仓库保留双份冗余版本。
+- 决策发生实质变化时新建 ADR 或正式补记并注明取代范围；存在未决冲突时先在问题清单登记，不能凭文档清理推断所有者已批准。
 
-`03-decisions.md` 的 D1–D8 各对应一条 ADR；决策改变时新建 ADR 并把旧的标为废弃，不原地改写。
+## 10.3 分期交付的文档
 
-## 10.3 现有文档逐条改动
+| 阶段 | 实现时更新或新增 | 验证重点 |
+|---|---|---|
+| Phase 1 | `docs/architecture.md`、`docs/api.md`、`docs/operations.md`；按需新增 MCP 与 Agent 运行说明 | 代理、鉴权、SSE、部署网络、不可直接公网访问 |
+| Phase 2 | 知识导入/撤回、记忆、草稿确认与账户删除说明 | 权限、基线、证据、引用及重索引 |
+| Phase 3 | 主动触达、后台作业、事件消费与评测运维说明 | 去重、重试、频控、清理及回滚 |
 
-| 文档 | 改动 |
-|---|---|
-| `CLAUDE.md` | 拓扑图增加 FastAPI → `127.0.0.1:31005`（Agent，仅回环，不进 openresty）、MCP 31007；unit 名；端口表补 31005–31009；「Key rules」增加：Agent 工具参数不得含用户 ID、课表写只能经草稿、日志不含正文；命令增加 `make audit`（含 agent 评测）、`scripts/deploy-agent.sh` |
-| `README.md` | 架构图加 Agent 服务与 MCP；Quickstart 增加 `apps/agent`；Key paths 表增加 `apps/agent/src/*`、`contracts/agent`、`docs/agent` |
-| `PRODUCT.md` | 教练入口一段已按 ADR-0008 写入（Phase 0，分析仍以客观结论为先，对话不替代数据）；Phase 1 起随功能落地：「Capabilities」增加智能教练/排课/复盘三项；「Constraints」增加「回答数字必须可追溯到工具结果或知识片段」；Operating Context 补 Agent 入口 |
-| `CONTRIBUTING.md` | Iron Rules 增加 TS 规则表（`08` §8.1）、Agent 不变量清单、Skill 改动的提交规范 |
-| `docs/architecture.md` | Layered backend 图旁增加「Agent 服务（TS）」与「MCP 适配层」；Persistence 表增加 `domain_events`、`plan_revisions.agent_draft_id`；Technology stack 表增加 Pi SDK、MCP、pgvector、pg-boss（或 Redis） |
-| `docs/api.md` | 新节「5.13 Agent（`/api/v1/agent/*`，FastAPI 代理）」：端点、SSE 事件、错误信封、版本头；指向 `docs/agent-events.md` 与 `contracts/agent/v1/agent-http.yaml` |
-| `docs/api-versioning.md` | 说明 `/api/v1/agent/*` 是 FastAPI 的普通路由、同一版本边界；FastAPI↔Agent 的内部契约 `/v1` 独立版本化，不对外 |
-| `docs/clean-code.md` | AI slop 清单增加：「模型可读的数字必须来自工具结果」「不得在 Skill 正文里写阈值」 |
-| `docs/operations.md` | Required environment 增加新变量；新增「Agent 服务」「MCP 服务」小节（unit、端口、部署、日志）；Backup 覆盖 Agent 库；新增「知识入库」「评测作业」 |
-| `docs/product-gap-analysis.md` | 新节「智能教练对照」：列出物理设计能力与现状（如 `WorkoutExecution` 仍缺 → 复盘只能基于分类与区间，不能评估「步骤完成度」）；`ACWR` 分区命名冲突同样影响教练文案 |
-| `docs/experience-walkthrough.md` | 走查清单增加：教练对话（流式中断、红线短路、HITL 确认/拒绝/过期）、记忆管理（查看/删除/来源） |
-| `docs/sport-agent-architecture.md` | 顶部增加「物理落地见 `docs/agent/architecture/`」与可追溯矩阵链接 |
-| `infra/db/schema/README.md` | 说明 Agent 库由 `apps/agent/migrations/` 管理，不在此目录 |
-| `apps/api/.env.example`、`apps/agent/.env.example` | 新变量与生成命令 |
+每个阶段结束时按 [路线图](11-roadmap.md) 保存验收记录，分别说明真实数据库、替身/真实模型、测试时间和结果。历史走查方法见 [experience-walkthrough.md](../archive/experience-walkthrough.md)，其中的能力判断需重新核实。
 
-## 10.4 走查与验收记录
+## 10.4 一致性检查
 
-- 沿用 `docs/acceptance-phaseN.md` 格式：每个 Phase 一份，表格「场景 | 真实数据库/真实模型测试 | 断言要点」。
-- 教练对话按 `docs/experience-walkthrough.md` 的状态清单法建档：状态至少包括：空闲、流式中、工具执行中、等待确认（HITL）、连接中断、红线短路、数据不足、会话忙（409）、草稿过期、记忆为空。
-
-## 10.5 文档一致性门
-
-- `scripts/lint_file_size.py` 已覆盖 `docs/**/*.md`（含 `docs/agent/architecture/*.md`、`skills/*.md`）；物理设计 v1.0 原文超过 250 行，必须按 `10.1` 拆分。
-- CI 直接调用 `Makefile` 目标，命令清单以 `make help` 为唯一来源；`docs/operations.md` 的命令需随之更新。
-- `release_check.py` 清单增加 `agent_contract` 与 `skills_index` 哈希，部署记录可回答「线上是哪一版 Skill」。
+- `make check` 覆盖当前代码、文件大小、事件生成物漂移、设计 token 和 OpenAPI 等静态门；不证明文本语义一致、所有链接有效或目标已部署。
+- 文档变更还应检查本地 Markdown 链接与锚点，交叉核对契约、函数签名、阶段状态及 ADR；归档时同时检查源位置和目标位置的入链与相对链接。
+- CI 命令以 `Makefile` 为准。Agent 特有门禁、发布清单或运维命令仅在实际落地后标为现状。

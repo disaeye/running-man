@@ -41,7 +41,7 @@ make dev / dev-down      # start/stop isolated hot-reload dev stack
 
 Backend layers in `apps/api/src/`: `presentation` → `application` → `domain` (pure Python math for TSS/PMC/physiology) → `infrastructure` (raw psycopg SQL, FIT/GPX/TCX parsers, `intervals/` client). Legacy `strava/` integration is deprecated.
 
-Agent groundwork (`docs/agent/`): `application/events/` writes outbound `domain_events` in the same transaction and dispatches only when `AGENT_INTERNAL_URL` is set. `application/plan/draft_commit.py` commits approved drafts once (`plan_revisions.agent_draft_id`) after `domain/workout/proposal_rules.py` validation. Event contracts live in `contracts/agent/v1/` (`scripts/generate_agent_contract.py`).
+Agent groundwork (`docs/agent/`): `application/events/` writes outbound `domain_events` and dispatches only when both `AGENT_INTERNAL_URL` and `AGENT_EVENTS_SECRET` are set. Most events share their business transaction; `workout_synced` is recorded after recomputation on a separate connection. `application/plan/draft_commit.py` commits approved changes once (`plan_revisions.agent_draft_id`) after `domain/workout/proposal_rules.py` validation; Agent-side draft ownership and confirmation remain future integration work. Event contracts live in `contracts/agent/v1/` (`scripts/generate_agent_contract.py`).
 
 ## Frontend Structure (Design System 4.0)
 

@@ -41,4 +41,4 @@
 
 ## 与架构对照的关系
 
-`docs/product-gap-analysis.md` 回答"架构与数据模型能否支撑设计"；走查回答"功能对用户是否可用"。两份结论互不替代：架构对照里"已有"的条目（例如 `SyncJob` 对应 `integration_sync_runs`），在走查下仍然产出 G1 至 G6 六项缺口。任何功能在两个视角都通过之后才算完成。
+`docs/archive/product-gap-analysis.md` 回答"架构与数据模型能否支撑设计"；走查回答"功能对用户是否可用"。两份结论互不替代：架构对照里"已有"的条目（例如 `SyncJob` 对应 `integration_sync_runs`），在走查下仍然产出 G1 至 G6 六项缺口。任何功能在两个视角都通过之后才算完成。

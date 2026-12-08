@@ -1,5 +1,7 @@
 # 08 · 代码规范与质量门
 
+> **[部分实现]** 现有 Python/Web 门禁见 `Makefile`；下文 Agent 规范、不变量与 CI 作业为 **[待实现·Phase 1–3]**，不能当作现有检查。
+
 ## 8.1 既有规则延伸到 TypeScript
 
 | 规则（`CONTRIBUTING.md` / `clean-code.md`） | Python 现状 | TS 落地（`apps/agent`） |
@@ -43,7 +45,7 @@
 | I5 | 红线黄金集 100% 被 `matchLexicon` 命中 | `guardrails.test.ts` 读取 `evals/golden/redline.yaml` |
 | I6 | Skill `allowedTools ⊆ exposed_to_model`；`index.yaml` 与目录一致；Frontmatter 齐全 | `scripts/validate_skills.py`（contract 分组） |
 | I7 | 记忆抽取只「提议」偏好：写入 `user_preferences` 前必须经用户确认卡片或明确语句 | `memory-extractor.test.ts`：未确认语句不得写入 |
-| I8 | `user_memories` 与 `agent_messages` 永不进入 `knowledge_chunks` 索引 | `ingest_kb` 只读 `knowledge/`；测试断言无交叉写入 |
+| I8 | `user_memories` 与 `agent_messages` 永不进入公共 `knowledge_chunks` 索引 | 导入管线仅接收审查后的知识源（可通过控制面或私有目录）；测试断言无交叉写入 |
 
 ## 8.4 质量门与 CI
 
@@ -53,7 +55,7 @@
 - **T2 `make test`**：`test-web`（Vitest）、`test-api`（`compose.test.yaml` 内 pytest）；CI 的 `compose-smoke` 作业另跑 `smoke_compose.sh` + Playwright `e2e/smoke.spec.ts`。
 - **T3 `make audit` / `nightly.yml`**：`audit-schema`（空库升降级演练）、`audit-design`（7 个 `.mjs` 度量门）、全量 Playwright。
 
-`apps/agent` 的门禁（输入集 `AGENT_INPUTS = ("apps/agent", "contracts/agent", "scripts")`）：
+**[待实现·Phase 1]** 计划新增 `apps/agent` 门禁；具体输入集与 Makefile 目标在实施时确定：
 
 | 门 | 命令 | 说明 |
 |---|---|---|
@@ -64,9 +66,9 @@
 | `agent-skills` | `python3 scripts/validate_skills.py` | Frontmatter + 索引 |
 | `agent-vitest` | `npm test`（含不变量测试；需 Agent 测试库 `running_man_agent_test`，先 `node-pg-migrate up`） | 数据库探针同 `db_probe()` |
 
-Python 侧：`api-pytest` 自动包含 `tests/mcp/`、`tests/integration/test_draft_commit.py`；`api-openapi contract drift` 因响应模型新增 `agent_draft_id` 等字段需同步更新 `contracts/v1/openapi.json`（只增不减）。
+Python 侧：现有 `make test-api` 包含已存在的 `tests/integration/test_draft_commit.py`；`tests/mcp/` 待实现。只有公共响应模型实际变化时才更新并检查 `contracts/v1/openapi.json`（兼容性规则不变）。
 
-`.github/workflows/ci.yml` 新增作业 `agent`：Node 22 + `pgvector/pgvector:pg18` 服务容器（向量测试需要 `CREATE EXTENSION vector`），调用 `make` 目标而非复制命令。`scripts/release_check.py` 的清单增加 `agent_contract`（`contracts/agent` 哈希）与 `skills_index_sha256`。
+**[待实现·Phase 1]** `.github/workflows/ci.yml` 计划新增作业 `agent`：Node 24 + `pgvector/pgvector:pg18` 服务容器（向量测试需要 `CREATE EXTENSION vector`），调用 `make` 目标而非复制命令。`scripts/release_check.py` 的清单增加 `agent_contract`（`contracts/agent` 哈希）与 `skills_index_sha256`。
 
 评测分层：
 
@@ -80,7 +82,7 @@ Python 侧：`api-pytest` 自动包含 `tests/mcp/`、`tests/integration/test_dr
 ## 8.5 评审清单（追加到 PR 模板）
 
 - [ ] 新工具已进 `mcp-tools.yaml`，`kind`/`write_class`/`data_class` 正确，I1/I2 通过
-- [ ] 新 `ui_card.kind` 已进 `events.yaml`，前端对未知 kind 有通用渲染
+- [ ] 新 `ui_card.kind` 已登记于版本化的卡片契约；前端对未知 kind 有通用渲染（当前 `events.yaml` 的 `card` 为开放 JSON）
 - [ ] Skill 改动附 Promptfoo 结果链接；`index.yaml` 已重新生成
 - [ ] 迁移：Alembic（数据服务）或 `migrations/*.sql`（Agent）；`test_account_deletion` 仍零残留
 - [ ] 日志/Span 无正文；`telemetry.test.ts` 哨兵通过

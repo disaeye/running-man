@@ -1,130 +1,86 @@
 # 04 · 目标代码目录结构
 
-原则：延续 monorepo 现状（`apps/` + `contracts/` + `infra/` + `scripts/` + `docs/`），不引入 workspaces 根 `package.json`——`apps/web` 与 `apps/agent` 各自独立 `npm ci`，与现有 CI 一致。`packages/shared` 保持现状（空壳，无 `src/`），不作为共享类型载体：跨端类型一律由 `contracts/agent/v1` 生成到各 app，复制 `contracts/v1` → `domain/generated/` + `shared/config/generated/` 的既有模式。
+> **[部分实现]** Python 的 Phase 0 地基和事件契约已存在；MCP、Agent 服务、页面、Agent 库及其门禁均属目标设计。阶段以 [11-roadmap.md](11-roadmap.md) 为准，不以路径出现在下图中推断已实现。
 
-## 4.1 目录树（新增部分以 ★ 标注）
+延续 monorepo 的 `apps/`、`contracts/`、`scripts/` 和 `docs/`；`apps/web` 与未来的 `apps/agent` 独立安装依赖。跨端契约由 `contracts/agent/v1/` 定义并生成，已存在的事件词表以 `events.yaml` 为准。
+
+## 4.1 目录与阶段
 
 ```text
 running-man/
 ├── apps/
-│   ├── api/                                   # Python 数据服务（存量）
-│   │   ├── mcp_main.py                        # ★ 进程入口：MCP Streamable HTTP（31007）
-│   │   ├── pyproject.toml                     # ★ + mcp 依赖
-│   │   ├── .env.example                       # ★ + AGENT_SERVICE_SECRET / AGENT_EVENTS_SECRET / AGENT_INTERNAL_URL
-│   │   ├── alembic/versions/                  # ★ 3 个迁移（§5.7）
-│   │   ├── src/
-│   │   │   ├── domain/
-│   │   │   │   ├── workout/plan_constraints.py     # ★ 从 plan_generator 抽出的共享约束
-│   │   │   │   ├── workout/proposal_rules.py       # ★ 课表提案确定性校验（纯函数）
-│   │   │   │   └── generated/agent_events.py       # ★ 由 contracts/agent 生成
-│   │   │   ├── application/
-│   │   │   │   ├── plan/proposal_validation.py     # ★ 读取事实 → 调用域规则
-│   │   │   │   ├── plan/draft_commit.py            # ★ 幂等提交（§5.3）
-│   │   │   │   ├── plan/draft_changes.py           # ★ 四种课表变更的事务应用
-│   │   │   │   ├── events/outbox.py                # ★ 事务外箱写入
-│   │   │   │   ├── events/dispatcher.py            # ★ 外箱 → Agent /internal/events
-│   │   │   │   └── auth/service_tokens.py          # ★ 服务令牌校验
-│   │   │   ├── infrastructure/repositories/domain_events.py   # ★
-│   │   │   └── presentation/
-│   │   │       ├── auth/bearer.py                  # ★ Header 版运动员依赖
-│   │   │       └── mcp/                            # ★ 与 presentation/webhooks 同级的适配层
-│   │   │           ├── server.py                   #   build_mcp_server()
-│   │   │           ├── auth_middleware.py          #   ASGI 中间件 → contextvar
-│   │   │           ├── context.py                  #   current_athlete() / current_scopes()
-│   │   │           ├── errors.py                   #   AppError → MCP isError 结果（五类码）
-│   │   │           └── tools/{snapshot,workouts,sleep_recovery,plan_read,plan_validate,plan_commit,session_rpe,proactive_delivery}.py
-│   │   └── tests/mcp/                              # ★ 进程内服务器测试
-│   ├── web/                                   # Next.js 工作台（存量）
-│   │   ├── next.config.js                     # 不改：/api/* 已重写到 FastAPI，Agent 由 FastAPI 代理
-│   │   ├── app/(dashboard)/coach/page.tsx     # ★ 沉浸式教练页（隐藏底栏）
-│   │   ├── features/
-│   │   │   ├── coach/                         # ★ 对话 UI（§7.1）
-│   │   │   └── memory/                        # ★ /me?section=memory 记忆管理
-│   │   ├── shared/
-│   │   │   ├── lib/sse.ts                     # ★ SSE 客户端（credentials: include）
-│   │   │   └── config/generated/agent-events.ts    # ★ 由 contracts/agent 生成（zod）
-│   │   └── shared/ai/                         # 现为空目录：删除或留作模型相关纯函数（不含调用）
-│   └── agent/                                 # ★ TS Agent 服务（单代码库、双进程）
-│       ├── package.json                       #   type: module; engines node >=22.19
-│       ├── tsconfig.json / eslint.config.mjs
-│       ├── .env.example
-│       ├── skills/                            #   声明式 Skill（§6.6），受 250 行门约束
-│       │   ├── coach_base.md
-│       │   ├── workout_analysis.md
-│       │   ├── training_plan.md
-│       │   └── index.yaml                     #   生成：启动索引（漂移门）
-│       ├── knowledge/                         #   知识库源 Markdown（带 Frontmatter，§9.5）
-│       │   └── acsm-essa-2025/*.md …
-│       ├── migrations/                        #   node-pg-migrate 纯 SQL（与 Alembic 同纪律）
-│       ├── scripts/
-│       │   ├── ingest_kb.ts                   #   离线清洗、父子切块、打标、嵌入、入库
-│       │   └── skills_index.ts                #   生成 skills/index.yaml
-│       ├── src/
-│       │   ├── entries/api-server.ts          #   进程 1（31005）
-│       │   ├── entries/worker.ts              #   进程 2（无端口）
-│       │   ├── gateway/                       #   L1：auth / guardrails / sse-adapter / pacing
-│       │   ├── runtime/                       #   L3：agent-runner / context-assembler / model-router / tool-gateway / session-hydration / steering-bus / telemetry
-│       │   ├── capabilities/                  #   L4：skill-loader / mcp-client / rag-search / hitl-drafts
-│       │   ├── store/                         #   pg / queue / lock / bus / redis(可选) + 各表仓库
-│       │   ├── jobs/                          #   memory-extractor / session-compactor / proactive-coach / macro-planner / event-purger
-│       │   └── generated/                     #   agent-events.ts / mcp-tools.ts / guardrails.ts（生成物）
-│       ├── tests/
-│       │   ├── support/                       #   scripted-model / fake-mcp / fixtures
-│       │   ├── invariants.test.ts             #   不变量（§8.3）
-│       │   └── …                              #   按层
-│       └── evals/                             #   promptfooconfig.yaml / golden/*.yaml / baseline.json
-├── contracts/
-│   ├── v1/                                    # 存量数据语义契约
-│   └── agent/v1/                              # ★ events / mcp-tools / guardrails / pacing / knowledge
+│   ├── api/                                  # 数据服务：现有
+│   │   ├── mcp_main.py                       # Phase 1：独立 MCP 入口
+│   │   ├── alembic/versions/                 # 已有 a2b3c4d5e6f7 / b3c4d5e6f7a8
+│   │   ├── src/domain/workout/
+│   │   │   ├── plan_constraints.py           # 已实现：共享约束
+│   │   │   └── proposal_rules.py / proposal_types.py  # 已实现：校验
+│   │   ├── src/application/
+│   │   │   ├── plan/draft_commit.py           # 已实现：基线及规则校验、幂等提交
+│   │   │   ├── plan/draft_changes.py          # 已实现：四类课表变更
+│   │   │   ├── events/{outbox,dispatcher}.py # 已实现：写入与分发
+│   │   │   └── auth/service_tokens.py        # 已实现：令牌校验
+│   │   └── src/presentation/
+│   │       ├── mcp/                          # Phase 1：工具与鉴权适配
+│   │       └── agent/proxy.py                # Phase 1：用户与管理 API 代理
+│   ├── web/                                  # Next.js 工作台：现有
+│   │   ├── app/(dashboard)/agent/page.tsx    # Phase 1：对话页 /agent
+│   │   ├── app/(dashboard)/console/agent/page.tsx # Phase 1–3：控制面
+│   │   ├── features/agent/ / agent-console/  # Phase 1–3
+│   │   ├── features/memory/                  # Phase 2
+│   │   └── shared/lib/sse.ts                 # Phase 1
+│   └── agent/                                # Phase 1–3：尚不存在
+│       ├── Dockerfile / package.json / tsconfig.json / eslint.config.mjs
+│       ├── skills/{agent_base,workout_analysis,training_plan}.md
+│       ├── migrations/                       # node-pg-migrate
+│       ├── scripts/                          # 知识导入与 Skill 索引
+│       ├── src/entries/                      # api-server / worker
+│       ├── src/{gateway,runtime,capabilities,store,jobs,generated}/
+│       └── tests/ / evals/
+├── contracts/agent/v1/
+│   ├── events.yaml                           # 已实现：Python 事件词表
+│   └── mcp-tools / guardrails / pacing / knowledge / agent-http # 分期规划
 ├── scripts/
-│   ├── generate_agent_contract.py             # ★ YAML → Python/TS
-│   ├── check_agent_contract_drift.py          # ★ 生成物与在线 MCP listTools 对账
-│   ├── validate_skills.py                     # ★ Skill Frontmatter 与索引
-│   └── deploy-agent.sh                        #   原子构建 → 切换 dist → 重启
-│   （门禁不在这里：apps/agent 的 lint / contract / 不变量测试挂进根目录 Makefile 三档）
-├── infra/systemd/user/
-│   ├── running-man-agent-api.service          # ★ 31005
-│   ├── running-man-agent-worker.service       # ★
-│   └── running-man-mcp.service                # ★ 31007
-└── docs/
-    ├── agent/                                 #   本文档组（§10）
-    └── adr/                                   # ★ 决策记录（§10.2）
+│   ├── generate_agent_contract.py            # 已实现：事件生成与 --check
+│   └── check_agent_contract_drift.py / validate_skills.py # 规划
+├── compose.yaml / compose.db.yaml            # 现有栈；Agent/MCP 服务待设计
+└── docs/{agent-design,agent,adr,archive}/
 ```
 
-## 4.2 端口与进程
+Phase 2 知识资料以控制面手动导入为先，不预设仓库内自动种子；可选私有本地导入见 [09 §9.5](09-extensibility.md)。
 
-| 端口 | 进程 | unit | 构建产物 |
-|---|---|---|---|
-| 31000 / 31001 | 生产 Web / API（存量） | `running-man-web` / `running-man-api` | `.next` / — |
-| 31002 / 31003 / 31004 | 门禁 Web / 开发 Web / 开发 API（存量） | `running-man-e2e` / 手动 | `.next-gate` / `.next-dev` |
-| 31005 | ★ Agent api-server（生产，仅监听 127.0.0.1，不进 openresty） | `running-man-agent-api` | `dist/`（由 `dist-next-<stamp>` 原子切换） |
-| 31006 | ★ Agent api-server（开发） | 手动 | `dist-dev/` |
-| 31007 | ★ MCP Server（生产） | `running-man-mcp` | — |
-| 31008 | ★ MCP Server（开发/测试） | 手动 | — |
-| 5433 | ★ PostgreSQL 18 + pgvector（`compose.db.yaml`，仅 127.0.0.1；老 1Panel 容器 5432 退役前保留） | `running-man-postgres`（docker compose） | — |
-| — | ★ Agent worker | `running-man-agent-worker` | 与 api-server 共用 `dist/` |
-| 31009 | 预留（未来 App 网关或指标端口） | — | — |
+## 4.2 端口、进程与部署边界
 
-- Agent 容器打包：`apps/agent/Dockerfile` 构建产出的只读 `dist/` 同时承载 `api-server`（127.0.0.1:31005）与 `worker` 两个 Docker Compose 服务，遵循“容器内只读运行构建产物”纪律（由根目录 `Makefile` / `compose.yaml` 编排发布，见 ADR-0007）。
-- Node 路径与运行环境：镜像内置固定 Node 24 LTS 版本（不依赖宿主机 `nvm PATH`），与 `apps/api/Dockerfile` 同等可复现。
+| 端口 | 用途 | 状态 |
+|---|---|---|
+| 31000 / 31001 | 生产 Web / API | 已实现：Compose 对宿主机回环发布 |
+| 31002 / 31003 / 31004 | 门禁 Web / 本地开发 Web / API | 现有约定 |
+| 31005 / 31006 | Agent API：生产（容器私有网 `agent-api:31005`，不发布宿主机端口）/ 开发（`127.0.0.1` 按需映射） | 待实现·Phase 1（[ADR-0007 补记](../adr/0007-client-routing.md)） |
+| 31007 / 31008 | MCP：生产（容器私有网 `mcp:31007`，不发布宿主机端口）/ 开发或测试（`127.0.0.1` 按需映射） | 待实现·Phase 1（[ADR-0004 补记](../adr/0004-mcp-process-and-port.md)） |
+| 5433 | PostgreSQL 18 + pgvector | 已有 Compose 编排，生产绑定宿主机回环 |
+| — | Agent worker | 待实现；阶段与运行方式见路线图 |
+
+生产应用沿用不可变镜像与 Compose（[ADR-0004](../adr/0004-mcp-process-and-port.md) 与 [ADR-0007](../adr/0007-client-routing.md) 2026-12-08 补记）：`agent-api` 与 `mcp` 在各自容器内监听 `0.0.0.0:31005` / `0.0.0.0:31007`，**生产 `compose.yaml` 不发布宿主机端口**，仅通过 Compose 私有网服务名互访（`AGENT_API_URL=http://agent-api:31005`、`AGENT_INTERNAL_URL=http://agent-api:31005/internal/events`、`MCP_URL=http://mcp:31007/mcp`，`NO_PROXY` 含 `agent-api,mcp`），完全隔离 OpenResty 与宿主机外部网卡；开发 `compose.dev.yaml` 可按需绑 `127.0.0.1`，宿主机本地直跑仍用 `127.0.0.1`。
+
+Node 最低版本需满足 SDK 要求（历史调研为 ≥22.19）；目标镜像和 CI 统一 Node 24，与当前 Web 一致。具体镜像名与发布检查在 Phase 1 实现及验收时落地。
 
 ## 4.3 数据表归属
 
-| 库 | 表 | 说明 |
+| 归属 | 表 / 字段 | 状态 |
 |---|---|---|
-| 数据服务库（Alembic） | `training_calendar`（`plan_source` 增加 `'agent'`）、`plan_revisions`（+`agent_draft_id` 唯一）、`plan_adjustments`（+`agent_draft_id`）、★`domain_events`（外箱） | 权威课表与提交回执在此 |
-| Agent 库（node-pg-migrate） | `agent_sessions`（+`lock_owner`/`lock_expires_at`）、`agent_messages`、`user_preferences`、`user_memories`（`vector(n)`）、`plan_drafts`、`knowledge_sources` ★、`knowledge_chunks`、★`agent_runs`、★`inbound_events`、★`proactive_deliveries`、★`agent_spans`、★`agent_evals` | 物理设计 6 张 + 5 张补齐 |
+| 数据服务库（Alembic） | `training_calendar.plan_source='agent'`、`plan_revisions.agent_draft_id`、`plan_adjustments.agent_draft_id`、`domain_events` | Phase 0 迁移已在代码中；部署状态以实际迁移记录为准 |
+| Agent 库（node-pg-migrate） | `agent_sessions`、`agent_messages`、`agent_runs`、`inbound_events`、`agent_model_providers`、`agent_model_bindings`、`agent_runtime_config` | 待实现·Phase 1 |
+| Agent 库 | `knowledge_sources`、`knowledge_chunks`、`knowledge_chunk_vectors`、`user_preferences`、`user_memories`、`user_memory_vectors`、`plan_drafts` | 待实现·Phase 2 |
+| Agent 库 | `proactive_deliveries`、`agent_evals` 及运行保障所需表 | 待实现·Phase 3；实际表结构随迁移定稿 |
 
-- 嵌入维度 `n` 与模型名写入 `contracts/agent/v1/knowledge.yaml`；表内 `embedding_model` 列记录实际模型；换模型 = 新表 + 重嵌入，不做原地改维度。
+模型供应商与槽位动态配置见 [ADR-0006 补记](../adr/0006-model-and-embedding-vendors.md)；文本与向量分离，模型或维度变化通过后台重索引和激活切换处理。向量索引实现、不同维度约束及零停机条件须在 Phase 2 用迁移和测试验证，不能仅凭表名视作已实现。
 
 ## 4.4 所有权与依赖方向
 
 ```text
-entries ─► gateway ─► runtime ─► capabilities ─► store
-                          │             │
-                          └────► jobs ─┘        （jobs 依赖 runtime + capabilities + store）
-任何层 ─► generated / contracts 生成物
-store 不依赖 runtime；capabilities 不依赖 gateway；gateway 不依赖 jobs
+entries → gateway → runtime → capabilities → store
+jobs → runtime / capabilities / store
+任意层 → generated / 契约生成物
 ```
 
-- ESLint 按目录 `no-restricted-imports` 固化（`08` §8.2），与 Python 的 `check_layer_boundaries.py` 对等。
+目标是 `store` 不依赖上层；`capabilities` 不依赖 `gateway`；`gateway` 不依赖 `jobs`。Phase 1 的 ESLint 分层门禁见 [08 §8.2](08-standards-and-gates.md)，当前 `apps/agent` 尚不存在。

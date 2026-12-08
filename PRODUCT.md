@@ -27,8 +27,8 @@ web
 
 ## Operating Context
 
-- 前后端跑在同一台主机上，systemd user 单元分别托管 FastAPI（端口 31001）与 Next.js（端口 31000），openresty 按路径分流，浏览器只看到一个域名。同域是为了让 HttpOnly 认证 Cookie 不需要 CORS。
-- 数据库是 Docker Compose 管理的 PostgreSQL 18 + pgvector（`infra/docker/compose.yaml`，仅监听 `127.0.0.1:5433`）；备份、恢复校验、对账、性能基准由 `scripts/` 下的命令行工具承担。
+- 前后端跑在同一台主机上，生产环境由 Docker Compose 运行 FastAPI（端口 31001）与 Next.js（端口 31000）；openresty 按路径分流，浏览器只看到一个域名。同域是为了让 HttpOnly 认证 Cookie 不需要 CORS。
+- 数据库是 Docker Compose 管理的 PostgreSQL 18 + pgvector（`compose.db.yaml`，仅监听 `127.0.0.1:5433`）；备份、恢复校验、对账、性能基准由 `scripts/` 下的命令行工具承担。
 - 数据来源是 Intervals.icu 授权账户、本地训练文件导入及本地力量/身体记录，支持界面按日期范围同步回填。
 - 日常使用路径（以移动端为主、面向未来 App 体验，采用 **4 栏中国原生架构**）：`今日 (/)`（手机首屏直接直达 VDOT 摘要 + 90 天基线就绪度开放弧仪 + 2×2 个人走廊 + E/T 磨砂今日智能处方，上滑复盘四距离耐力等效、五维真实能力与主目标）→ `训练 (/training)`（周历、月历与全量历史记录台账，下辖活动详情、力量工作台与 `/goals` 赛季目标）→ `分析 (/analysis)`（默认落地 `能力演进`，并联 `负荷与恢复 / 力量平衡 / 身体基线`）→ `我的 (/me)`（跑者画像、生理参数分区、Intervals.icu 同步、跑鞋装备台账与账户偏好）。
 
@@ -36,9 +36,9 @@ web
 
 已确认具备：Intervals.icu 增量同步与历史回填、训练负荷计算（TSS/CTL/ATL/TSB/ACWR）、今日训练决策与排课、目标与周期化备赛计划、基于 `exercises-dataset`（1,300+ 动作，支持可选动图缓存导入与动力链分析）的力量训练模块、生理参数估计（HRmax/LTHR/阈值配速/VDOT 四距离等效，纯 Python 实现）、活动详情与公开分享、数据源健康监控、批量导入与导出。
 
-已确认缺失（详见 `docs/product-gap-analysis.md`）：完整步骤级处方完成度自动评估（`WorkoutExecution`）、计划完整修订历史审计（`PlanRevision`、`DecisionRecord`）、主机级自动定时同步守护进程与按来源批量清理已同步数据。
+历史缺口分析见 `docs/archive/product-gap-analysis.md`；它是归档快照，不作为当前能力清单。实施前应核对现有代码与运行手册。
 
-AI 分析以自动客观结论呈现：跟随当前时间范围生成一句话数据摘要，覆盖负荷走向、强度结构、能力变化，放在趋势图顶部结论位。在此基础上提供教练入口（`/coach`）：对话式复盘与建议，遵循「建议 → 用户确认 → 落库」，不代用户修改课表，不以聊天替代客观结论（ADR-0008）。
+AI 分析以自动客观结论呈现：跟随当前时间范围生成一句话数据摘要，覆盖负荷走向、强度结构、能力变化，放在趋势图顶部结论位。在此基础上规划运动智能体入口（`/agent`，**待实现·Phase 1**）：对话式复盘与建议，遵循「建议 → 用户确认 → 落库」，不代用户修改课表，不以聊天替代客观结论（ADR-0008；分期见 `docs/agent/11-roadmap.md`）。
 
 技术约束：Mobile-First 响应式工作台（以手机端首屏行动闭环与户外阳光可读性为主，兼容未来原生 App 壳层，并保留桌面 `216px` 侧栏 + `12` 列 `1320px` 并览复盘），交互触控高度不小于 `40px`（主行动按钮与移动底栏 `≥ 44px`）。后端分为 presentation / application / domain / infrastructure 四层；手写源码单文件不超过 250 行；接口契约登记在 `contracts/v1`；前端按 `app / features / shared` 组织，`features/` 依赖 `shared/`，反向依赖禁止；生产环境必须用 `next start`。
 
@@ -53,7 +53,7 @@ AI 分析以自动客观结论呈现：跟随当前时间范围生成一句话�
 
 ## Evidence on Hand
 
-`docs/product-gap-analysis.md` 记录数据模型与设计目标的逐项对照；`docs/sync-experience.md` 记录同步功能状态走查（G1–G6）；`docs/experience-walkthrough.md` 是走查方法与验收标准。
+历史材料保存在 `docs/archive/product-gap-analysis.md`、`docs/archive/sync-experience.md` 和 `docs/archive/experience-walkthrough.md`；这些是当时的架构对照与体验走查快照，不替代当前代码核验。
 
 ## Product Principles
 
