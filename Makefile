@@ -8,6 +8,8 @@ DEV_PORTS := API_PORT=31004 WEB_PORT=31003 POSTGRES_PORT=5434
 DEV := $(DOCKER) compose -p running-man-dev -f compose.db.yaml -f compose.yaml -f compose.dev.yaml
 CI_STACK := $(DOCKER) compose -p running-man-ci -f compose.db.yaml -f compose.yaml -f compose.ci.yaml
 ENV_FALLBACK := $(if $(wildcard .env),,--env-file .env.example)
+# Build-cache retention applied after every `make build` / `make up` (entries unused for longer are pruned)
+BUILD_CACHE_MAX_AGE ?= 168h
 
 NODE_BIN := $(shell if command -v node >/dev/null 2>&1; then dirname $$(command -v node); else ls -d $$HOME/.nvm/versions/node/v24*/bin 2>/dev/null | sort -V | tail -n 1; fi)
 PATH_WITH_NODE := $(if $(NODE_BIN),$(NODE_BIN):)$(PATH)
@@ -41,8 +43,9 @@ config: ## Validate compose, DB, test, CI, and dev compose configurations
 	$(DEV) $(ENV_FALLBACK) config --quiet
 	@echo "compose files are valid"
 
-build: ## Build API and Web production images
+build: ## Build API and Web production images (then prune stale build cache)
 	$(COMPOSE_APP) $(ENV_FALLBACK) build
+	$(MAKE) --no-print-directory cache-prune
 
 db-up: ## Ensure external Postgres volume exists and start stateful Postgres
 	@vol="$${POSTGRES_VOLUME_NAME:-$$(grep -E '^POSTGRES_VOLUME_NAME=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- || true)}"; \
@@ -52,8 +55,18 @@ db-up: ## Ensure external Postgres volume exists and start stateful Postgres
 db-down: ## Stop stateful Postgres (volume is external and preserved)
 	$(COMPOSE_DB) down
 
-up: ## Build and start stateless app stack (does not restart Postgres)
+up: ## Build and start stateless app stack (does not restart Postgres); prunes stale build cache
 	$(COMPOSE_APP) up -d --build --wait
+	$(MAKE) --no-print-directory cache-prune
+
+cache-prune: ## Drop build cache unused for over BUILD_CACHE_MAX_AGE (default 168h)
+	@out="$$($(DOCKER) builder prune -f --filter until=$(BUILD_CACHE_MAX_AGE) 2>&1)" \
+		&& printf '%s\n' "$$out" | tail -n 1 \
+		|| { printf 'warning: build cache prune failed:\n%s\n' "$$out" >&2; }
+
+prune: ## Reclaim disk host-wide: dangling images (any project) and all unused build cache
+	$(DOCKER) image prune -f
+	$(DOCKER) builder prune -f | tail -n 1
 
 up-all: db-up up ## Start stateful Postgres and stateless app stack
 

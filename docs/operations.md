@@ -35,6 +35,14 @@ Plain or encrypted backups via `scripts/backup.sh` and `scripts/restore.sh`:
 - `apps/api/alembic/env.py` refuses `.env` fallback under `PYTEST_CURRENT_TEST` so tests can never migrate production by mistake.
 - `make check` runs all fast local checks (`ruff`, `mypy`, `eslint --max-warnings=0`, `tsc`, `api:check`, `vitest` including `hex-ban` & `type-scale`, `lint_file_size.py`, contract validators, static design gates, and OpenAPI compatibility).
 
+## Image & Build-Cache Retention
+
+The host runs the containerd image store: when `make up` retags `running-man/api:local` and `running-man/web:local`, the previous generation loses its last tag and is garbage-collected automatically, so Running Man never accumulates old image objects. What does grow with every build is the **build cache** (a re-run `npm ci` layer alone is ~1.5 GB):
+
+- `make build` and `make up` prune cache entries unused for longer than `BUILD_CACHE_MAX_AGE` (default `168h`) once the build has succeeded. Override per run, e.g. `make up BUILD_CACHE_MAX_AGE=72h`.
+- `make cache-prune` applies the same retention on its own; `make prune` is the host-wide reclaim (dangling images from *any* project plus all unused build cache) for when `scripts/disk_alert.sh` fires.
+- No rollback image is retained: roll back by rebuilding the previous commit (`git checkout <sha> && make up`); its layers are still cached, so this stays fast within the retention window.
+
 ## Scheduled Jobs & Database Maintenance
 
 Recurring jobs run inside the `jobs` container (`apps/api/scripts/jobs.py`), not host systemd timers:
