@@ -1,0 +1,4 @@
+# Disposable Postgres volume overlay for CI and isolated verification stacks.
+# Overrides the external production volume guard so `down -v` cleans up safely.
+volumes:
+  postgres-data: !override {}

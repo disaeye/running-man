@@ -1,6 +1,9 @@
+alembic>=1.13
 bcrypt>=5.0
 fastapi>=0.111
+fit-tool>=0.9.15
 fitdecode>=0.11
+PyYAML>=6.0
 uvicorn[standard]>=0.30
 pydantic-settings>=2.3
 httpx[socks]>=0.27
@@ -21,4 +24,3 @@ pytest>=8.3
 pytest-asyncio>=0.24
 pytest-cov>=5.0
 vcrpy>=8.2
-fit-tool>=0.9.15

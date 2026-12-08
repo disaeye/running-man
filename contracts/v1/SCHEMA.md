@@ -57,4 +57,4 @@ specifies a `level` (`high`, `moderate`, `recovery`, `rest`), display `label`,
 the generated registry to ensure threshold consistency.
 Run `python scripts/validate_data_contract.py contracts/v1 --json` to validate this
 schema and the authoritative twelve-key stream set extracted from
-`infra/db/omh_mapping.md`.
+`docs/omh-mapping.md`.

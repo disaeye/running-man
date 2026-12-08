@@ -1,0 +1,30 @@
+# Development overlay: source bind mounts, hot reloaders, and isolated DB volume.
+# Use via `make dev` (uses project running-man-dev and dev ports).
+services:
+  api:
+    volumes:
+      - ./apps/api/src:/app/src
+      - ./apps/api/main.py:/app/main.py
+      - ./apps/api/alembic:/app/alembic
+      - ./apps/api/scripts:/app/scripts
+    command:
+      - sh
+      - -c
+      - exec python -m uvicorn main:app --host 0.0.0.0 --port 31001 --reload
+        --reload-dir /app/src --proxy-headers --forwarded-allow-ips "$$FORWARDED_ALLOW_IPS"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: dev
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./apps/web:/app
+      # Keep container-installed dependencies and Next dev cache isolated.
+      - /app/node_modules
+      - /app/.next
+
+volumes:
+  postgres-data: !override {}

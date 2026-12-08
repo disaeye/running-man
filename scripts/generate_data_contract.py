@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from data_contract_generation import generated_outputs
+from data_contract_generation import generated_outputs, write_if_changed
 from validate_data_contract import validate
 
 
@@ -24,7 +24,7 @@ def main() -> int:
     outputs = generated_outputs(arguments.contract_directory)
     for path, content in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        write_if_changed(path, content)
     if arguments.as_json:
         print(json.dumps({"files": [str(path) for path in sorted(outputs)]}, ensure_ascii=True))
     return 0

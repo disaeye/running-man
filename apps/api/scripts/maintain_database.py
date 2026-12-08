@@ -12,18 +12,20 @@ from typing import Any, cast
 from uuid import UUID
 
 import anyio
-from db_maintenance import (
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+API_SRC = SCRIPT_DIR.parent / "src"
+for _path in (SCRIPT_DIR, API_SRC):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+from db_maintenance import (  # noqa: E402
     cleanup_pg_cron,
     create_partitions,
     partition_catalog_hash,
     stale_audit,
     stale_recompute_candidates,
 )
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-API_SRC = REPO_ROOT / "apps" / "api" / "src"
-if str(API_SRC) not in sys.path:
-    sys.path.insert(0, str(API_SRC))
 
 
 def parse_month(value: str | None) -> date | None:

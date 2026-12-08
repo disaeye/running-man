@@ -1,0 +1,122 @@
+name: Nightly audits
+
+# Heavy checks that do not belong on the PR path. Nothing here blocks a merge;
+# failures are for the next working session to triage.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  schema-lifecycle:
+    name: "Schema lifecycle drill (fresh DB: upgrade → downgrade → upgrade)"
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Install API dependencies (creates apps/api/.venv for the Makefile)
+        working-directory: apps/api
+        run: uv sync --extra dev --locked
+
+      # `make audit-schema` drops and recreates `running_man_lifecycle` on the
+      # service container, migrates it down to base and back to head, and checks
+      # revision, seed, function and object state against the generated registry.
+      - name: Drill
+        run: >
+          make audit-schema
+          AUDIT_ADMIN_DATABASE_URL="postgresql://postgres:ci-postgres-password@127.0.0.1:5432/postgres"
+
+  web-e2e:
+    name: Full Playwright suite (all specs, not just @smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create CI compose .env
+        run: |
+          cat <<'EOF' > .env
+          IMAGE_PREFIX=running-man
+          IMAGE_TAG=nightly
+          WEB_PORT=31000
+          API_PORT=31001
+          POSTGRES_PORT=5433
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=ci-postgres-password
+          POSTGRES_DB=postgres
+          WIND_RUNNER_PASSWORD=ci-wind-runner-password
+          DATABASE_URL=postgresql://wind_runner@postgres:5432/wind_runner
+          TEST_DATABASE_URL=postgresql://wind_runner@postgres:5432/wind_runner_test
+          JWT_SECRET=ci-jwt-secret-at-least-32-bytes-long-value
+          WEBHOOK_SECRET=ci-webhook-secret-16b
+          FORWARDED_ALLOW_IPS=172.16.0.0/12,127.0.0.1
+          SYNC_INTERVAL_SECONDS=1800
+          MAINTENANCE_INTERVAL_SECONDS=86400
+          JOBS_INITIAL_DELAY_SECONDS=60
+          EOF
+          chmod 600 .env
+
+      - name: Build and start the full stack
+        run: |
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml build
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml up -d --wait postgres
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml run --rm --no-deps api sh -c "python scripts/wait_for_db.py && alembic upgrade head"
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml up -d --wait
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Install Playwright & QA bootstrap deps
+        run: |
+          uv sync --project apps/api --no-dev --locked
+          npm ci --prefix apps/web
+          npx --prefix apps/web playwright install --with-deps chromium
+
+      - name: Run every Playwright spec
+        working-directory: apps/web
+        env:
+          E2E_BASE_URL: http://127.0.0.1:31000
+          DATABASE_URL: postgresql://wind_runner@127.0.0.1:5433/wind_runner
+          PGPASSWORD: ci-wind-runner-password
+          JWT_SECRET: ci-jwt-secret-at-least-32-bytes-long-value
+        run: npx playwright test --project=chromium
+
+      - name: Dump compose logs on failure
+        if: failure()
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml logs --no-color --tail=200
+
+      - name: Tear down compose stack
+        if: always()
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml down -v

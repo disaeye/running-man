@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -13,10 +14,11 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "verify_fresh_schema.py"
 
 
-def run_script(*args: str) -> subprocess.CompletedProcess[str]:
+def run_script(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         cwd=ROOT,
+        env=env,
         check=False,
         capture_output=True,
         text=True,
@@ -44,7 +46,8 @@ def test_fixture_drift_names_omitted_migration_and_manual_column() -> None:
 
 
 def test_missing_database_url_returns_structured_error() -> None:
-    result = run_script("--json")
+    env = {k: v for k, v in os.environ.items() if k != "DATABASE_URL"}
+    result = run_script("--json", env=env)
     payload = json.loads(result.stdout)
     assert result.returncode == 2
     assert payload["diagnostics"][0]["code"] == "database_url_missing"

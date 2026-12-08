@@ -1,16 +1,16 @@
 # PostgreSQL 迁移运行手册：从 1Panel 容器到 compose 集群
 
-决策见 `docs/adr/0002-vector-store-host.md`。要点：老容器不动，新建 `infra/docker/compose.yaml`
-（`pgvector/pgvector:pg18`，仅监听 `127.0.0.1:5433`），所有服务的库迁过去，再切流量。
+决策见 `docs/adr/0002-vector-store-host.md`。要点：老容器不动，新建 `compose.db.yaml`
+（`pgvector/pgvector:pg18`，仅监听 `127.0.0.1:5433`，`make db-up` 启动），所有服务的库迁过去，再切流量。
 
 ## 现状
 
 | | 老集群 | 新集群 |
 |---|---|---|
-| 容器 | `1Panel-postgresql-2bm6`（`postgres:18.6-alpine`，1Panel 管理，`/opt/1panel/apps/postgresql/`） | `running-man-postgres`（`infra/docker/compose.yaml`，命名卷 `running-man_postgres-data`） |
+| 容器 | `1Panel-postgresql-2bm6`（`postgres:18.6-alpine`，1Panel 管理，`/opt/1panel/apps/postgresql/`） | compose 服务 `postgres`（`compose.db.yaml`，外部命名卷 `running-man_postgres-data`，`down -v` 不会删） |
 | 主机端口 | `5432`，绑在 `0.0.0.0` | `5433`，只绑 `127.0.0.1` |
-| 超级用户 | `disaeye` | `postgres`（密码在 `infra/docker/.env`，仅容器内 socket 使用） |
-| 应用角色 | `wind_runner`（非超级用户） | `wind_runner`（非超级用户，密码与 `apps/api/.env` 一致，由 `init/01-app-role.sh` 建好） |
+| 超级用户 | `disaeye` | `postgres`（密码在根目录 `.env` 的 `POSTGRES_PASSWORD`，文件 `0600`，仅容器内 socket 使用） |
+| 应用角色 | `wind_runner`（非超级用户） | `wind_runner`（非超级用户，密码与 `apps/api/.env` 一致，由 `infra/postgres/init/01-app-role.sh` 建好） |
 | `pgvector` | 无（Alpine 镜像不含扩展文件，`CREATE EXTENSION` 报 `FeatureNotSupported`） | 有 |
 | 数据 | `wind_runner` 516 MB（膨胀）、`wind_runner_test` 31 MB | restore 后 234 MB / 同测试库 |
 
@@ -19,7 +19,7 @@
 ## 事实与坑
 
 - **主机没有任何 PostgreSQL 客户端工具**（无 `pg_dump`/`psql`）。所有导出、导入、校验都在容器内经本地 socket 完成（trust 认证，命令行不出现密码）。`scripts/backup.sh` 在这台主机上跑不起来，备份用：
-  `sudo docker compose -f infra/docker/compose.yaml exec -T postgres pg_dump -U wind_runner wind_runner | gzip > backups/backup_$(date -u +%Y%m%d_%H%M%S).sql.gz`
+  `docker compose -f compose.db.yaml exec -T postgres pg_dump -U wind_runner wind_runner | gzip > backups/backup_$(date -u +%Y%m%d_%H%M%S).sql.gz`
 - **迁移链不能在空库上从零重放**：`d8e9f0a1b2c3` 给 `training_calendar.deleted_by` 加约束时该列尚不存在（由 fresh-schema 路径先建）。新库只能从老库 dump/restore 得到。
 - **测试库必须原样搬**：套件依赖 `sport_definitions`、`metric_definitions`、`source_definitions`、`exercise_library` 等参考行，它们不在任何迁移里。只克隆结构会让 60 多个用例外键失败。
 - **restore 会改变引用动作的触发顺序**：`DELETE FROM athletes` 经 `goals → milestones`（CASCADE）和 `goals → training_phases`（CASCADE）两路级联，而 `milestones.phase_id` 原来是 NO ACTION。老集群碰巧先触发级联再检查，新集群反过来——同一账户删除在生产上也会失败（当时恰好没有同时有 phase 和 milestone 的运动员）。迁移 `c9d4e6f8a0b1` 把该外键改为 `ON DELETE CASCADE`，`tests/integration/test_account_deletion.py` 现在会种这条链。
@@ -45,8 +45,8 @@
 
 ```bash
 # 0. 一次性：起容器（已启动则跳过），确认健康
-sudo docker compose -f infra/docker/compose.yaml --env-file infra/docker/.env up -d
-sudo docker compose -f infra/docker/compose.yaml ps
+make db-up                                   # 确保外部卷存在并启动 compose.db.yaml
+docker compose -f compose.db.yaml ps
 
 # 1. 停写入方（API 与定时同步），保证最终 dump 与老库一致
 systemctl --user stop running-man-auto-sync.timer running-man-auto-sync.service running-man-api.service
@@ -60,7 +60,7 @@ systemctl --user start running-man-api.service running-man-auto-sync.timer
 
 # 4. 冒烟
 curl -fsS http://127.0.0.1:31001/openapi.json >/dev/null && echo "api ok"
-scripts/deploy-web.sh --check
+curl -fsS http://127.0.0.1:31000/ >/dev/null && echo "web ok"  # 或运行 make smoke
 ```
 
 ## 回滚与收尾

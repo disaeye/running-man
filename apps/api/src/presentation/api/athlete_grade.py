@@ -18,8 +18,16 @@ from presentation.auth.deps import get_current_athlete
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 
-# grading.yaml 在仓库根的 contracts/v1 下：src/presentation/api 往上数五层。
-_GRADING_CONTRACT = Path(__file__).resolve().parents[5] / "contracts" / "v1" / "grading.yaml"
+def _resolve_grading_contract() -> Path:
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        candidate = parent / "contracts" / "v1" / "grading.yaml"
+        if candidate.is_file():
+            return candidate
+    return here.parents[3] / "contracts" / "v1" / "grading.yaml"
+
+
+_GRADING_CONTRACT = _resolve_grading_contract()
 _NO_THRESHOLDS = "门槛表未填"
 _NO_RESULT = "还没有比赛成绩"
 _SEXES = frozenset({"male", "female"})

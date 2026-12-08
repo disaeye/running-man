@@ -21,7 +21,7 @@ ROOT: Final = Path(__file__).resolve().parents[1]
 API_DIR: Final = ROOT / "apps" / "api"
 API_SRC: Final = API_DIR / "src"
 DEFAULT_STORAGE_STATE: Final = ROOT / "apps" / "web" / "e2e" / ".auth" / "storageState.json"
-DEFAULT_API_URL: Final = "http://localhost:31002/api/v1/athletes/me"
+DEFAULT_API_URL: Final = f"{os.environ.get('E2E_BASE_URL', 'http://localhost:31002').rstrip('/')}/api/v1/athletes/me"
 SELECT_ATHLETE_SQL: Final = """
 SELECT a.id FROM athletes a LEFT JOIN activity_summary x ON x.athlete_id = a.id GROUP BY a.id ORDER BY count(x.activity_id) DESC, a.id ASC LIMIT 1
 """.strip()
@@ -207,7 +207,7 @@ def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapRepo
             login_attempt_count_after = count_table(cursor, "login_attempts")
             revoked_token_count_after = count_table(cursor, "revoked_tokens")
     if not config.validate_only:
-        write_storage_state(config.storage_state_path, access_token)
+        write_storage_state(config.storage_state_path, access_token, urlparse(config.api_url).hostname or "localhost")
     return BootstrapReport(
         athlete_count_before=athlete_count_before,
         athlete_count_after=athlete_count_after,
@@ -240,13 +240,13 @@ def http_get_status(url: str, access_token: str) -> int:
         connection.close()
 
 
-def storage_state(access_token: str) -> StorageState:
+def storage_state(access_token: str, domain: str = "localhost") -> StorageState:
     return {
         "cookies": [
             {
                 "name": "access_token",
                 "value": access_token,
-                "domain": "localhost",
+                "domain": domain,
                 "path": "/",
                 "expires": int(time.time()) + ACCESS_TOKEN_TTL_SECONDS,
                 "httpOnly": True,
@@ -258,12 +258,12 @@ def storage_state(access_token: str) -> StorageState:
     }
 
 
-def write_storage_state(path: Path, access_token: str) -> None:
+def write_storage_state(path: Path, access_token: str, domain: str = "localhost") -> None:
     if path.parent.exists() and not path.parent.is_dir():
         raise NotADirectoryError(str(path.parent))
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     _ = path.parent.chmod(0o700)
-    payload = json.dumps(storage_state(access_token), separators=(",", ":"), sort_keys=True)
+    payload = json.dumps(storage_state(access_token, domain), separators=(",", ":"), sort_keys=True)
     temp_name = ""
     fd, temp_name = tempfile.mkstemp(prefix=".storageState.", suffix=".tmp", dir=path.parent)
     try:

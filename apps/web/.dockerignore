@@ -1,0 +1,16 @@
+node_modules
+.next
+.next-*
+.env
+.env.*
+!.env.example
+.auth
+.auth_tmp_token
+.impeccable
+.omo
+.pi
+.vercel
+playwright-report
+test-results
+e2e/.auth
+*.tsbuildinfo

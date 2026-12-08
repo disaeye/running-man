@@ -70,7 +70,7 @@ DDL_RE: Final = re.compile(
 )
 ALLOWED_DDL_PATHS: Final = (
     "apps/api/alembic/versions/",
+    "apps/api/scripts/db_maintenance_sql.py",
     "apps/api/tests/",
-    "scripts/db_maintenance_sql.py",
     "scripts/fixtures/",
 )

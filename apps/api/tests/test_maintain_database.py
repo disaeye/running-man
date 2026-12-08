@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -9,14 +10,14 @@ import pytest
 
 pytestmark = pytest.mark.no_db
 
-ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = ROOT / "scripts" / "maintain_database.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "maintain_database.py"
 
 
-def run_script(*args: str) -> subprocess.CompletedProcess[str]:
+def run_script(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
-        cwd=ROOT,
+        cwd=SCRIPT.parents[1],
+        env=env,
         check=False,
         capture_output=True,
         text=True,
@@ -106,7 +107,8 @@ def test_stale_recompute_dry_run_reports_json_hook_without_writes() -> None:
 
 
 def test_missing_database_url_returns_structured_error() -> None:
-    result = run_script("partitions", "--json")
+    env = {k: v for k, v in os.environ.items() if k != "DATABASE_URL"}
+    result = run_script("partitions", "--json", env=env)
     payload = json.loads(result.stdout)
     assert result.returncode == 2
     assert payload["error"] == "missing_database_url"

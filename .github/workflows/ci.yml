@@ -5,250 +5,246 @@ on:
   push:
     branches: [main, master]
 
-# Cancel in-flight runs for the same ref when a new commit lands.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PYTHON_VERSION: "3.12"
+  JWT_SECRET: ci-jwt-secret-not-used-at-runtime-32bytes
+  WEBHOOK_SECRET: ci-webhook-secret-16b
+
 jobs:
-  api:
-    name: API (migrate / ruff / mypy / pytest)
+  api-static:
+    name: API static (ruff / mypy / layer boundaries / openapi)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/test_running_man
-      JWT_SECRET: ci-jwt-secret-not-used-in-unit-tests
-      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/test_running_man
-      PYTHON_VERSION: "3.12"
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: OpenAPI baseline from the target branch
+      - name: OpenAPI baseline from target branch
         run: |
           BASE="${{ github.base_ref || github.ref_name }}"
-          git fetch --no-tags --depth=1 origin "$BASE"
-          git show "origin/${BASE}:contracts/v1/openapi.json" > "$RUNNER_TEMP/base-openapi.json"
+          git fetch --no-tags --depth=1 origin "$BASE" || true
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
 
+      # `uv sync` creates apps/api/.venv, which the Makefile picks up for
+      # PYTHON_BIN / ruff / mypy, so CI runs the same targets as local `make check`.
       - name: Install API dependencies
         working-directory: apps/api
         run: uv sync --extra dev --locked
 
-      - name: Create disposable PostgreSQL database
-        run: createdb -h 127.0.0.1 -U postgres test_running_man
+      - name: Restore mypy / ruff caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/api/.mypy_cache
+            apps/api/.ruff_cache
+          key: api-gates-${{ runner.os }}-${{ hashFiles('apps/api/uv.lock', 'apps/api/pyproject.toml') }}
+          restore-keys: api-gates-${{ runner.os }}-
 
-      - name: Bridge pytest PostgreSQL socket
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y socat
-          sudo mkdir -p /var/run/postgresql
-          sudo chown "$USER" /var/run/postgresql
-          socat UNIX-LISTEN:/var/run/postgresql/.s.PGSQL.15434,fork,reuseaddr TCP:127.0.0.1:5432 &
-          echo "$!" > "$RUNNER_TEMP/postgres-socket-bridge.pid"
+      - name: Lint, typecheck, layer boundaries, OpenAPI
+        run: make lint-api check-openapi OPENAPI_BASE_REF="${{ github.base_ref || github.ref_name }}"
 
-      - name: Write CI API env
-        working-directory: apps/api
-        run: |
-          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
-          printf 'JWT_SECRET=%s\n' "$JWT_SECRET" >> .env
-
-      - name: Migrate disposable database
-        working-directory: apps/api
-        run: uv run alembic upgrade head
-
-      - name: Ruff
-        working-directory: apps/api
-        run: uv run ruff check .
-
-      - name: Mypy
-        working-directory: apps/api
-        run: uv run mypy src tests
-
-      - name: OpenAPI contracts
-        working-directory: apps/api
-        run: |
-          uv run python ../../scripts/check_response_models.py --app main:app --json
-          uv run python ../../scripts/export_openapi.py --app main:app --check ../../contracts/v1/openapi.json
-          uv run python ../../scripts/check_openapi_compatibility.py ../../contracts/v1/openapi.json "$RUNNER_TEMP/base-openapi.json" --json
-
-      - name: Pytest
-        working-directory: apps/api
-        run: uv run pytest -q
-
-  contract:
-    name: Contract (validate / generate / drift)
+  web-static:
+    name: Web static (eslint / tsc / client drift / vitest / size / design)
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-
-      - name: Install contract dependencies
-        run: python -m pip install PyYAML
-
-      - name: Validate v1 contract
-        run: python scripts/validate_data_contract.py contracts/v1 --json
-
-      - name: Verify confirmed source examples
-        run: python scripts/verify_confirmed_source.py
-
-      - name: Generate semantic registries
-        run: python scripts/generate_data_contract.py contracts/v1 --json
-
-      - name: Generate agent contract (and refuse drift)
-        run: python scripts/generate_agent_contract.py --json --check
-
-      - name: Check generated registry drift
-        run: python scripts/check_generated_data_contract.py --json
-
-      - name: Assert generated files are checked in
-        run: git diff --exit-code -- apps/api/src/domain/generated apps/web/shared/config/generated
-
-  web:
-    name: Web (lint / typecheck / test / build / size / hex-ban)
-    runs-on: ubuntu-latest
-    env:
-      NEXT_PUBLIC_API_URL: http://localhost:31001
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Install dependencies
         working-directory: apps/web
         run: npm ci
 
-      - name: Lint
-        working-directory: apps/web
-        run: npm run lint -- --max-warnings=0
+      # ESLint (content strategy) and tsc buildinfo caches are safe to restore
+      # across runs: both key on file content, not on the previous tree.
+      - name: Restore eslint / tsc caches
+        uses: actions/cache@v4
+        with:
+          path: apps/web/node_modules/.cache
+          key: web-gates-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
+          restore-keys: web-gates-${{ runner.os }}-
 
-      - name: Typecheck
-        working-directory: apps/web
-        run: npx tsc --noEmit
+      - name: Lint, typecheck, generated-client drift, Vitest, file size, design gates
+        run: make lint-web test-web file-size check-design
 
-      - name: Generated client matches the OpenAPI contract
-        working-directory: apps/web
-        run: npm run api:check
-
-      - name: Test
-        working-directory: apps/web
-        run: npm run test
-
-      - name: Build
-        working-directory: apps/web
-        run: npm run build
-
-      - name: File-size gate
-        run: python3 scripts/lint_file_size.py apps/web
-
-      - name: Hex-ban gate
-        working-directory: apps/web
-        run: npx vitest run scripts/hex-ban.test.ts
-
-  browser:
-    name: Browser (Playwright smoke across pages)
+  contracts:
+    name: Contracts (validate / generate / drift)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/test_running_man
-      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/test_running_man
-      JWT_SECRET: ci-jwt-secret-not-used-in-unit-tests
-      NEXT_PUBLIC_API_URL: http://127.0.0.1:31001
-      # The browser measurement gates read the *deployed* app on :31000 with a
-      # QA token, which CI does not run. Declaring the opt-out reports them as
-      # SKIPPED with a reason instead of recording a pass for a measurement that
-      # never happened.
-      MEASURE_ALLOW_SKIP: "1"
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: python -m pip install PyYAML
+
+      - name: Validate & check generated registries
+        run: make contracts
+
+  compose-smoke:
+    name: Compose full-stack (build / smoke / pytest / playwright / push :sha)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create CI compose .env
+        run: |
+          cat <<'EOF' > .env
+          IMAGE_PREFIX=running-man
+          IMAGE_TAG=ci
+          WEB_PORT=31000
+          API_PORT=31001
+          POSTGRES_PORT=5433
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=ci-postgres-password
+          POSTGRES_DB=postgres
+          WIND_RUNNER_PASSWORD=ci-wind-runner-password
+          DATABASE_URL=postgresql://wind_runner@postgres:5432/wind_runner
+          TEST_DATABASE_URL=postgresql://wind_runner@postgres:5432/wind_runner_test
+          JWT_SECRET=ci-jwt-secret-at-least-32-bytes-long-value
+          WEBHOOK_SECRET=ci-webhook-secret-16b
+          FORWARDED_ALLOW_IPS=172.16.0.0/12,127.0.0.1
+          SYNC_INTERVAL_SECONDS=1800
+          MAINTENANCE_INTERVAL_SECONDS=86400
+          JOBS_INITIAL_DELAY_SECONDS=60
+          EOF
+          chmod 600 .env
+
+      - name: Validate and build images
+        run: |
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml config --quiet
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml build
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml -f compose.test.yaml build api-test
+
+      - name: Start Postgres and run migrations
+        run: |
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml up -d --wait postgres
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml run --rm --no-deps api sh -c "python scripts/wait_for_db.py && alembic upgrade head"
+
+      - name: Start application stack
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml up -d --wait
+
+      - name: Setup Node 24 for smoke asset check & Playwright
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Compose smoke & auth roundtrip
+        run: bash scripts/smoke_compose.sh -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --with-auth-roundtrip
+
+      - name: Pytest inside api-test container
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml -f compose.test.yaml run --rm --no-deps api-test
+
+      - name: Setup Python & uv for QA auth bootstrap
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
 
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-glob: apps/web/package-lock.json
-
-      - name: Install dependencies
+      - name: Install Playwright & QA bootstrap deps
         run: |
-          uv sync --project apps/api --extra dev --locked
+          uv sync --project apps/api --no-dev --locked
           npm ci --prefix apps/web
           npx --prefix apps/web playwright install --with-deps chromium
 
-      - name: Create disposable PostgreSQL database
-        run: createdb -h 127.0.0.1 -U postgres test_running_man
+      - name: Playwright smoke tests
+        working-directory: apps/web
+        env:
+          E2E_BASE_URL: http://127.0.0.1:31000
+          DATABASE_URL: postgresql://wind_runner@127.0.0.1:5433/wind_runner
+          PGPASSWORD: ci-wind-runner-password
+          JWT_SECRET: ci-jwt-secret-at-least-32-bytes-long-value
+        run: npx playwright test e2e/smoke.spec.ts --project=chromium
 
-      - name: Write CI API env
-        working-directory: apps/api
+      # Build once, test that image, promote that exact digest. The publish job
+      # retags what is pushed here; it never rebuilds, so what ships is what passed.
+      - name: Push tested images as :<sha> (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_PREFIX: ghcr.io/${{ github.repository }}
         run: |
-          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
-          printf 'JWT_SECRET=%s\n' "$JWT_SECRET" >> .env
+          prefix="$(echo "$GHCR_PREFIX" | tr '[:upper:]' '[:lower:]')"
+          for image in api web; do
+            docker tag "running-man/${image}:ci" "${prefix}/${image}:${GITHUB_SHA}"
+            docker push "${prefix}/${image}:${GITHUB_SHA}"
+          done
 
-      - name: Migrate disposable database
-        working-directory: apps/api
-        run: uv run alembic upgrade head
+      - name: Dump compose logs on failure
+        if: failure()
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml logs --no-color --tail=100
 
-      - name: Playwright smoke across pages
-        run: python3 scripts/run_gates.py --no-cache
+      - name: Tear down compose stack
+        if: always()
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml down -v
+
+  publish:
+    name: Promote tested digests to :latest
+    needs: [api-static, web-static, contracts, compose-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote :<sha> to :latest without rebuilding
+        env:
+          GHCR_PREFIX: ghcr.io/${{ github.repository }}
+        run: |
+          prefix="$(echo "$GHCR_PREFIX" | tr '[:upper:]' '[:lower:]')"
+          for image in api web; do
+            docker buildx imagetools create \
+              -t "${prefix}/${image}:latest" \
+              "${prefix}/${image}:${GITHUB_SHA}"
+          done
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Record release manifest (API version, schema head, client contract, algorithms)
+        run: |
+          uv sync --project apps/api --no-dev --locked
+          make release-manifest
+
+      - name: Upload release manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-check-${{ github.sha }}
+          path: release-check.json
+          if-no-files-found: error

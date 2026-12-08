@@ -25,6 +25,8 @@ from typing import Final
 
 import yaml
 
+from data_contract_generation import write_if_changed
+
 REPO_ROOT: Final = Path(__file__).resolve().parents[1]
 CONTRACT_DIR: Final = REPO_ROOT / "contracts" / "agent" / "v1"
 OUTPUT: Final = REPO_ROOT / "apps" / "api" / "src" / "domain" / "generated" / "agent_events.py"
@@ -186,7 +188,7 @@ def main() -> int:
     if args.check:
         return _check(content, path)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(content, encoding="utf-8")
+    write_if_changed(OUTPUT, content)
     if args.as_json:
         print(json.dumps({"files": [str(OUTPUT)]}))
     return 0

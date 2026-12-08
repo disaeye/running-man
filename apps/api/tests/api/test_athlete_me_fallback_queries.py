@@ -232,7 +232,7 @@ async def test_missing_thresholds_use_each_measured_fallback_once(
         """
         INSERT INTO activity_summary (
             athlete_id, activity_id, start_time, sport, max_hr
-        ) VALUES (%s, %s, %s, 'Run', 181)
+        ) VALUES (%s, %s, %s, 'run', 181)
         """,
         (ATHLETE_ID, uuid4(), datetime(2026, 11, 2, 1, tzinfo=UTC)),
     )

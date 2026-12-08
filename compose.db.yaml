@@ -1,0 +1,32 @@
+# Stateful middleware stack (PostgreSQL 18 + pgvector), isolated from app deploys.
+# Uses an external named volume so `docker compose down -v` never removes prod data.
+name: running-man
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      WIND_RUNNER_PASSWORD: ${WIND_RUNNER_PASSWORD:?set WIND_RUNNER_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    shm_size: 256m
+    mem_limit: 512m
+    stop_grace_period: 1m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -q -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  postgres-data:
+    external: true
+    name: ${POSTGRES_VOLUME_NAME:-running-man_postgres-data}

@@ -24,6 +24,7 @@ function arg(name, fallback) {
 const BASE = arg("--base", "http://localhost:31000").replace(/\/$/, "");
 const ROUTE = arg("--route", "/login");
 const DIST = path.resolve(arg("--dist", ".next"));
+const REMOTE = args.includes("--remote");
 
 const failures = [];
 
@@ -34,10 +35,12 @@ function fail(message) {
 // The build id on disk. A process serving a different one is serving a build
 // that no longer exists.
 let diskBuildId = null;
-try {
-  diskBuildId = fs.readFileSync(path.join(DIST, "BUILD_ID"), "utf8").trim();
-} catch {
-  fail(`${DIST}/BUILD_ID is missing — the dist directory holds no build`);
+if (!REMOTE) {
+  try {
+    diskBuildId = fs.readFileSync(path.join(DIST, "BUILD_ID"), "utf8").trim();
+  } catch {
+    fail(`${DIST}/BUILD_ID is missing — the dist directory holds no build`);
+  }
 }
 
 const response = await fetch(`${BASE}${ROUTE}`, { redirect: "manual" });
@@ -68,24 +71,28 @@ if (diskBuildId && servedBuildId && servedBuildId !== diskBuildId) {
 // The client fetches build-manifest.json at runtime and then requests the chunk
 // files it lists. Those paths never appear in the HTML, so the manifest is
 // walked too — it is the list of files the browser is about to ask for.
-try {
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(DIST, "build-manifest.json"), "utf8"),
-  );
-  for (const key of ["polyfillFiles", "rootMainFiles"]) {
-    for (const entry of manifest[key] ?? []) {
-      referenced.add(`/_next/${entry}`);
+if (!REMOTE) {
+  try {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(DIST, "build-manifest.json"), "utf8"),
+    );
+    for (const key of ["polyfillFiles", "rootMainFiles"]) {
+      for (const entry of manifest[key] ?? []) {
+        referenced.add(`/_next/${entry}`);
+      }
     }
+  } catch {
+    fail(`${DIST}/build-manifest.json is missing or unreadable`);
   }
-} catch {
-  fail(`${DIST}/build-manifest.json is missing or unreadable`);
 }
 
 for (const asset of [...referenced].sort()) {
-  const onDisk = path.join(DIST, asset.replace(/^\/_next\//, ""));
-  if (!fs.existsSync(onDisk)) {
-    fail(`${asset} is referenced by the HTML but absent from ${DIST}`);
-    continue;
+  if (!REMOTE) {
+    const onDisk = path.join(DIST, asset.replace(/^\/_next\//, ""));
+    if (!fs.existsSync(onDisk)) {
+      fail(`${asset} is referenced by the HTML but absent from ${DIST}`);
+      continue;
+    }
   }
   const assetResponse = await fetch(`${BASE}${asset}`, { redirect: "manual" });
   if (assetResponse.status !== 200) {
@@ -99,6 +106,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
+const buildLabel = REMOTE ? "remote" : `build ${diskBuildId ?? "unknown"}`;
 console.log(
-  `verify-assets: ${referenced.size} assets referenced by ${ROUTE} all served 200 (build ${diskBuildId ?? "unknown"})`,
+  `verify-assets: ${referenced.size} assets referenced by ${ROUTE} all served 200 (${buildLabel})`,
 );
