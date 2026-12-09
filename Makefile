@@ -30,7 +30,8 @@ OPENAPI_BASE_REF ?= main
 .PHONY: help config build db-up db-down up up-all down down-all restart ps logs db-logs \
         migrate jobs-run dev dev-down local-api local-web local-migrate shell-api \
         shell-db lint-api lint-web lint file-size test-web test-api test contracts check-design \
-        check-openapi check audit audit-schema audit-design smoke release-manifest
+        check-openapi check audit audit-schema audit-design smoke release-manifest \
+        cache-prune prune up-build
 
 help: ## List available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-17s %s\n", $$1, $$2}'
@@ -43,8 +44,8 @@ config: ## Validate compose, DB, test, CI, and dev compose configurations
 	$(DEV) $(ENV_FALLBACK) config --quiet
 	@echo "compose files are valid"
 
-build: ## Build API and Web production images (then prune stale build cache)
-	$(COMPOSE_APP) $(ENV_FALLBACK) build
+build: ## Build images locally, content-addressed (unchanged inputs reuse the image, stale cache pruned)
+	@bash scripts/deploy_images.sh build
 	$(MAKE) --no-print-directory cache-prune
 
 db-up: ## Ensure external Postgres volume exists and start stateful Postgres
@@ -55,8 +56,16 @@ db-up: ## Ensure external Postgres volume exists and start stateful Postgres
 db-down: ## Stop stateful Postgres (volume is external and preserved)
 	$(COMPOSE_DB) down
 
-up: ## Build and start stateless app stack (does not restart Postgres); prunes stale build cache
-	$(COMPOSE_APP) up -d --build --wait
+up: ## Deploy the CI-published images for RELEASE_SHA (default HEAD): pull, never compile
+	@bash scripts/deploy_images.sh pull
+	$(COMPOSE_APP) up -d --no-build --wait
+	@bash scripts/deploy_images.sh retain
+	$(MAKE) --no-print-directory cache-prune
+
+up-build: ## Build locally (content-addressed) and start the app stack; needs no registry
+	@bash scripts/deploy_images.sh build
+	$(COMPOSE_APP) up -d --no-build --wait
+	@bash scripts/deploy_images.sh retain
 	$(MAKE) --no-print-directory cache-prune
 
 cache-prune: ## Drop build cache unused for over BUILD_CACHE_MAX_AGE (default 168h)

@@ -35,13 +35,17 @@ Plain or encrypted backups via `scripts/backup.sh` and `scripts/restore.sh`:
 - `apps/api/alembic/env.py` refuses `.env` fallback under `PYTEST_CURRENT_TEST` so tests can never migrate production by mistake.
 - `make check` runs all fast local checks (`ruff`, `mypy`, `eslint --max-warnings=0`, `tsc`, `api:check`, `vitest` including `hex-ban` & `type-scale`, `lint_file_size.py`, contract validators, static design gates, and OpenAPI compatibility).
 
-## Image & Build-Cache Retention
+## Deployment, Images & Build-Cache Retention
 
-The host runs the containerd image store: when `make up` retags `running-man/api:local` and `running-man/web:local`, the previous generation loses its last tag and is garbage-collected automatically, so Running Man never accumulates old image objects. What does grow with every build is the **build cache** (a re-run `npm ci` layer alone is ~1.5 GB):
+`make up` never compiles on the host: it pulls `ghcr.io/disaeye/running-man/{api,web}:<HEAD sha>` — the images CI built and tested natively on amd64 **and** arm64 before publishing — retags them as `running-man/*:local` and runs `compose up -d --no-build --wait`. It refuses with a hint when HEAD is not on `origin/main`, CI has not published that commit yet, or the registry needs access (the GHCR package must be public, or run `sudo docker login ghcr.io` once with a `read:packages` token). `make up RELEASE_SHA=<sha>` redeploys or rolls back to any CI-published commit in seconds.
 
-- `make build` and `make up` prune cache entries unused for longer than `BUILD_CACHE_MAX_AGE` (default `168h`) once the build has succeeded. Override per run, e.g. `make up BUILD_CACHE_MAX_AGE=72h`.
+`make up-build` is the registry-less fallback (`scripts/deploy_images.sh build`): every image is tagged from a hash of its build inputs, so unchanged inputs reuse the existing image and nothing is rebuilt or recreated; `make build` does the same without restarting.
+
+The host runs the containerd image store: an image that loses its last tag is garbage-collected automatically, and after every successful `make up` / `make up-build` the `retain` step untags the superseded generation (old content tags and previously pulled CI tags). What would otherwise grow with every build is the **build cache** (a re-run `npm ci` layer alone is ~1.5 GB):
+
+- `make build`, `make up` and `make up-build` prune cache entries unused for longer than `BUILD_CACHE_MAX_AGE` (default `168h`) once they succeeded. Override per run, e.g. `make up BUILD_CACHE_MAX_AGE=72h`.
 - `make cache-prune` applies the same retention on its own; `make prune` is the host-wide reclaim (dangling images from *any* project plus all unused build cache) for when `scripts/disk_alert.sh` fires.
-- No rollback image is retained: roll back by rebuilding the previous commit (`git checkout <sha> && make up`); its layers are still cached, so this stays fast within the retention window.
+- Roll back with `make up RELEASE_SHA=<previous sha>` (pulled, seconds). A commit CI never published can be rebuilt with `make up-build` on a checkout of it; its layers are still cached within the retention window.
 
 ## Scheduled Jobs & Database Maintenance
 

@@ -16,7 +16,7 @@ Stateful middleware and stateless apps are decoupled via [compose.db.yaml](compo
 - **Local / Dev modes**: `make local-api` / `make local-web` (`scripts/run_local.sh`, ports `31004`/`31003`) read `.env` (`.env.local` override) and rewrite `@postgres:5432` to `127.0.0.1:5433`; `make dev` runs isolated containers with `compose.dev.yaml` (`!override {}` volume).
 
 Key rules:
-- **Production must use immutable container images (`make up`)**, never `next dev` (WebSocket HMR fails behind CDN) and never bind-mount source in production.
+- **Production must use immutable container images (`make up`)**, never `next dev` (WebSocket HMR fails behind CDN) and never bind-mount source in production. `make up` pulls the CI-published images for the pushed commit (never compiles on the host); `make up-build` is the registry-less fallback.
 - **Kill local Next.js by port, never by name.** Never `pkill -f "next-server"`; use `node apps/web/scripts/kill-port.mjs <port>`.
 - **Database safety**: never touch the retired 1Panel container on `5432`. Moving/dumping databases goes through containers (`docs/postgres-migration.md`). `alembic/env.py` refuses `.env` fallback under pytest; `make test-api` runs pytest inside `api-test` against `wind_runner_test`.
 - **Never install system packages, create DBs/roles, or modify host reverse-proxy/systemd configs without asking.** (`infra/systemd/` is temporarily kept for rollback reference.)
@@ -28,7 +28,8 @@ make check               # fast static gate (<20s, parallel): ruff, mypy, layer 
 make test                # integration gate: test-web (Vitest) + test-api (pytest)
 make db-up               # ensure external PG volume exists and start stateful Postgres
 make migrate             # run explicit one-off Alembic migration (--rm ephemeral container)
-make up                  # build & restart stateless runtime apps only (does not restart Postgres)
+make up                  # deploy CI-published images for HEAD (pull, never compile) & restart stateless apps (Postgres untouched)
+make up-build            # fallback: content-addressed local build (unchanged inputs skip the build), then restart
 make smoke               # probe live API/Web, rewrite /api/*, static assets, and container logs
 make audit               # heavy pre-release audits: schema lifecycle drill + live measurement gates
 make test-api            # run full pytest suite via compose.test.yaml (wind_runner_test)

@@ -9,11 +9,11 @@ Prerequisites: Docker Engine + Docker Compose v2+, `.env` copied from `.env.exam
 1. **Full self-hosted containers** (external PG volume `running-man_postgres-data` survives app rebuilds and `down -v`):
    ```bash
    cp .env.example .env && chmod 600 .env
-   make db-up && make migrate && make up   # initial setup: PG -> one-off migration -> api/web/jobs
+   make db-up && make migrate && make up   # initial setup: PG -> one-off migration -> pulled CI images -> api/web/jobs
    make smoke                              # verify /health, /openapi.json, /login, /api/* rewrite, assets
    ```
-   Subsequent releases: `make build && make migrate && make up` when shipping schema migrations, or `make up` for code-only deploys (PostgreSQL never restarts).
-2. **App containers + external PostgreSQL**: set `DATABASE_URL` in `.env` to your RDS / external PG and run `make build && make migrate && make up` (no local PG container started).
+   Subsequent releases: `make migrate && make up` when shipping schema migrations, or `make up` for code-only deploys (PostgreSQL never restarts). `make up` pulls the images CI built and tested for the pushed commit — nothing is compiled on the host; `make up-build` builds locally when the registry is unavailable.
+2. **App containers + external PostgreSQL**: set `DATABASE_URL` in `.env` to your RDS / external PG and run `make migrate && make up` (no local PG container started).
 3. **Local host processes + container/external PostgreSQL**:
    ```bash
    make local-migrate   # optional: apply migrations via local venv

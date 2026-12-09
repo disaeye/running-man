@@ -98,11 +98,23 @@ jobs:
         run: make contracts
 
   compose-smoke:
-    name: Compose full-stack (build / smoke / pytest / playwright / push :sha)
-    runs-on: ubuntu-latest
+    name: Compose full-stack ${{ matrix.arch }} (build / smoke / pytest / playwright / push)
+    # Native runners per architecture: the production host is arm64, so images
+    # are built and tested natively on both platforms (no QEMU emulation).
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
+    env:
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
 
@@ -156,6 +168,13 @@ jobs:
       - name: Pytest inside api-test container
         run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml -f compose.test.yaml run --rm --no-deps api-test
 
+      # The test container bind-mounts the checkout and Docker creates the
+      # anonymous-volume mountpoint apps/api/.venv as root; drop it so the
+      # runner user can create the environment the QA bootstrap expects there.
+      - name: Drop root-owned venv mountpoint left by the test container
+        run: |
+          if [ -d apps/api/.venv ] && [ ! -w apps/api/.venv ]; then sudo rm -rf apps/api/.venv; fi
+
       - name: Setup Python & uv for QA auth bootstrap
         uses: actions/setup-python@v5
         with:
@@ -181,17 +200,26 @@ jobs:
           JWT_SECRET: ci-jwt-secret-at-least-32-bytes-long-value
         run: npx playwright test e2e/smoke.spec.ts --project=chromium
 
-      # Build once, test that image, promote that exact digest. The publish job
-      # retags what is pushed here; it never rebuilds, so what ships is what passed.
-      - name: Push tested images as :<sha> (main only)
+      # Build once per architecture, test that image, push that exact digest.
+      # The publish job stitches the per-arch tags into one :<sha> manifest
+      # list; it never rebuilds, so what ships is what passed.
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push tested images as :<sha>-<arch> (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GHCR_PREFIX: ghcr.io/${{ github.repository }}
         run: |
           prefix="$(echo "$GHCR_PREFIX" | tr '[:upper:]' '[:lower:]')"
           for image in api web; do
-            docker tag "running-man/${image}:ci" "${prefix}/${image}:${GITHUB_SHA}"
-            docker push "${prefix}/${image}:${GITHUB_SHA}"
+            docker tag "running-man/${image}:ci" "${prefix}/${image}:${GITHUB_SHA}-${ARCH}"
+            docker push "${prefix}/${image}:${GITHUB_SHA}-${ARCH}"
           done
 
       - name: Dump compose logs on failure
@@ -221,12 +249,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Promote :<sha> to :latest without rebuilding
+      - name: Stitch per-arch images into :<sha> and promote to :latest without rebuilding
         env:
           GHCR_PREFIX: ghcr.io/${{ github.repository }}
         run: |
           prefix="$(echo "$GHCR_PREFIX" | tr '[:upper:]' '[:lower:]')"
           for image in api web; do
+            docker buildx imagetools create \
+              -t "${prefix}/${image}:${GITHUB_SHA}" \
+              "${prefix}/${image}:${GITHUB_SHA}-amd64" \
+              "${prefix}/${image}:${GITHUB_SHA}-arm64"
             docker buildx imagetools create \
               -t "${prefix}/${image}:latest" \
               "${prefix}/${image}:${GITHUB_SHA}"
