@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import http.client
 import importlib
 import json
 import os
@@ -30,36 +29,22 @@ COUNT_SQL: Final = {
     "login_attempts": "SELECT count(*) FROM login_attempts",
     "revoked_tokens": "SELECT count(*) FROM revoked_tokens",
 }
-HTTP_TIMEOUT_SECONDS: Final = 10.0
-HTTP_OK: Final = 200
 ACCESS_TOKEN_TTL_SECONDS: Final = 15 * 60
 
-class BootstrapError(Exception):
-    pass
+# Sibling module (split for the 250-LOC gate); the test loader imports this
+# script by path, so its own directory must be importable.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from qa_auth_http import (  # noqa: E402
+    HTTP_OK,
+    BootstrapError,
+    HttpCheck,
+    HttpValidationError,
+    http_get_status,
+)
 
 
 class NoAthleteSelectedError(BootstrapError):
     pass
-
-
-class HttpValidationError(BootstrapError):
-    """The API answered the minted token with something other than 200.
-
-    Carries the status and the response's ``detail`` so CI shows *why* (for
-    example an unexpected secret or an athlete missing from the API's database)
-    instead of a bare error class name.
-    """
-
-    def __init__(self, status: int, detail: str) -> None:
-        super().__init__(f"HTTP {status}: {detail}".strip())
-        self.status = status
-        self.detail = detail
-
-
-@dataclass(frozen=True, slots=True)
-class HttpCheck:
-    status: int
-    detail: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,10 +193,6 @@ def select_athlete(cursor: CursorLike) -> UUID:
     return UUID(str(row[0]))
 
 
-def normalize_check(check: HttpCheck | int) -> tuple[int, str]:
-    return (check.status, check.detail) if isinstance(check, HttpCheck) else (int(check), "")
-
-
 def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapReport:
     with deps.connect(config.database_url) as conn:
         conn.set_read_only(True)
@@ -222,7 +203,8 @@ def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapRepo
             athlete_id = select_athlete(cursor)
             access_token = deps.mint_token(athlete_id, config.jwt_secret)
             check = deps.get_status(config.api_url, access_token)
-            http_status, detail = normalize_check(check)
+            http_status = check.status if isinstance(check, HttpCheck) else int(check)
+            detail = check.detail if isinstance(check, HttpCheck) else ""
             if http_status != HTTP_OK:
                 raise HttpValidationError(http_status, detail)
             athlete_count_after = count_table(cursor, "athletes")
@@ -241,35 +223,6 @@ def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapRepo
         http_status=http_status,
         storage_state_written=not config.validate_only,
     )
-
-
-def http_get_status(url: str, access_token: str) -> HttpCheck:
-    parsed = urlparse(url)
-    path = parsed.path or "/"
-    if parsed.query:
-        path = f"{path}?{parsed.query}"
-    connection = http.client.HTTPConnection(
-        parsed.hostname or "localhost",
-        parsed.port or 80,
-        timeout=HTTP_TIMEOUT_SECONDS,
-    )
-    try:
-        connection.request("GET", path, headers={"Cookie": f"access_token={access_token}"})
-        response = connection.getresponse()
-        body = response.read()
-        return HttpCheck(response.status, response_detail(body))
-    finally:
-        connection.close()
-
-
-def response_detail(body: bytes) -> str:
-    """The API's ``detail`` string (or a short body snippet), never the request."""
-    try:
-        detail = json.loads(body).get("detail")
-    except (ValueError, AttributeError):
-        detail = None
-    text = detail if isinstance(detail, str) else body.decode("utf-8", "replace")
-    return " ".join(text.split())[:160]
 
 
 def storage_state(access_token: str, domain: str = "localhost") -> StorageState:
