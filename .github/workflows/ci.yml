@@ -11,8 +11,10 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.12"
-  JWT_SECRET: ci-jwt-secret-not-used-at-runtime-32bytes
-  WEBHOOK_SECRET: ci-webhook-secret-16b
+# No JWT_SECRET/WEBHOOK_SECRET here: shell environment wins over the compose .env
+# during interpolation, so a workflow-level "placeholder" silently becomes the
+# API's real signing key while the Playwright bootstrap mints tokens with the
+# .env value (that mismatch was the long-standing 401 in the smoke tests).
 
 jobs:
   api-static:
