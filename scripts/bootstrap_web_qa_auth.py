@@ -31,6 +31,7 @@ COUNT_SQL: Final = {
     "revoked_tokens": "SELECT count(*) FROM revoked_tokens",
 }
 HTTP_TIMEOUT_SECONDS: Final = 10.0
+HTTP_OK: Final = 200
 ACCESS_TOKEN_TTL_SECONDS: Final = 15 * 60
 
 class BootstrapError(Exception):
@@ -42,7 +43,23 @@ class NoAthleteSelectedError(BootstrapError):
 
 
 class HttpValidationError(BootstrapError):
-    pass
+    """The API answered the minted token with something other than 200.
+
+    Carries the status and the response's ``detail`` so CI shows *why* (for
+    example an unexpected secret or an athlete missing from the API's database)
+    instead of a bare error class name.
+    """
+
+    def __init__(self, status: int, detail: str) -> None:
+        super().__init__(f"HTTP {status}: {detail}".strip())
+        self.status = status
+        self.detail = detail
+
+
+@dataclass(frozen=True, slots=True)
+class HttpCheck:
+    status: int
+    detail: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +102,7 @@ class ConnectionLike(Protocol):
 class BootstrapDeps:
     connect: Callable[[str], AbstractContextManager[ConnectionLike]]
     mint_token: Callable[[UUID, str], str]
-    get_status: Callable[[str, str], int]
+    get_status: Callable[[str, str], HttpCheck | int]
 
 
 def parse_args(argv: Sequence[str]) -> tuple[bool, Path, str]:
@@ -191,6 +208,10 @@ def select_athlete(cursor: CursorLike) -> UUID:
     return UUID(str(row[0]))
 
 
+def normalize_check(check: HttpCheck | int) -> tuple[int, str]:
+    return (check.status, check.detail) if isinstance(check, HttpCheck) else (int(check), "")
+
+
 def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapReport:
     with deps.connect(config.database_url) as conn:
         conn.set_read_only(True)
@@ -200,9 +221,10 @@ def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapRepo
             revoked_token_count_before = count_table(cursor, "revoked_tokens")
             athlete_id = select_athlete(cursor)
             access_token = deps.mint_token(athlete_id, config.jwt_secret)
-            http_status = deps.get_status(config.api_url, access_token)
-            if http_status != 200:
-                raise HttpValidationError
+            check = deps.get_status(config.api_url, access_token)
+            http_status, detail = normalize_check(check)
+            if http_status != HTTP_OK:
+                raise HttpValidationError(http_status, detail)
             athlete_count_after = count_table(cursor, "athletes")
             login_attempt_count_after = count_table(cursor, "login_attempts")
             revoked_token_count_after = count_table(cursor, "revoked_tokens")
@@ -221,7 +243,7 @@ def run_bootstrap(config: BootstrapConfig, deps: BootstrapDeps) -> BootstrapRepo
     )
 
 
-def http_get_status(url: str, access_token: str) -> int:
+def http_get_status(url: str, access_token: str) -> HttpCheck:
     parsed = urlparse(url)
     path = parsed.path or "/"
     if parsed.query:
@@ -234,10 +256,20 @@ def http_get_status(url: str, access_token: str) -> int:
     try:
         connection.request("GET", path, headers={"Cookie": f"access_token={access_token}"})
         response = connection.getresponse()
-        _ = response.read()
-        return response.status
+        body = response.read()
+        return HttpCheck(response.status, response_detail(body))
     finally:
         connection.close()
+
+
+def response_detail(body: bytes) -> str:
+    """The API's ``detail`` string (or a short body snippet), never the request."""
+    try:
+        detail = json.loads(body).get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    text = detail if isinstance(detail, str) else body.decode("utf-8", "replace")
+    return " ".join(text.split())[:160]
 
 
 def storage_state(access_token: str, domain: str = "localhost") -> StorageState:
@@ -285,6 +317,15 @@ def report_json(report: BootstrapReport) -> str:
 def main(argv: Sequence[str]) -> int:
     try:
         report = run_bootstrap(load_config(argv), default_deps())
+    except HttpValidationError as error:
+        failure = {
+            "ok": False,
+            "error": error.__class__.__name__,
+            "http_status": error.status,
+            "detail": error.detail,
+        }
+        print(json.dumps(failure, sort_keys=True), file=sys.stderr)
+        return 1
     except (BootstrapError, OSError) as error:
         print(json.dumps({"ok": False, "error": error.__class__.__name__}), file=sys.stderr)
         return 1
