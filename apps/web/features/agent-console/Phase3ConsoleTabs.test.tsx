@@ -143,7 +143,7 @@ describe("Phase 3 Console tabs", () => {
     });
   });
 
-  it("renders decision capability option, optional decision binding row, and unbind action", async () => {
+  it("renders decision capability option in provider modal, inline probe drawer, and optional decision binding", async () => {
     const providers: ConsoleProviderItem[] = [{
       id: "prov-1", name: "DeepSeek", protocol: "openai", base_url: "https://api.deepseek.com/v1",
       api_key_last4: "9876", capabilities: ["chat", "decision"], enabled: true,
@@ -158,15 +158,15 @@ describe("Phase 3 Console tabs", () => {
     render(
       <ModelsPolicyTab
         providers={providers} bindings={bindings} config={null}
-        onSaveProvider={vi.fn().mockResolvedValue(undefined)} onDeleteProvider={vi.fn().mockResolvedValue(undefined)}
-        onTestProvider={onTestProvider} onSaveBinding={vi.fn().mockResolvedValue(undefined)}
-        onDeleteBinding={onDeleteBinding} onPatchConfig={vi.fn().mockResolvedValue(undefined)}
+        onSaveProvider={vi.fn().mockResolvedValue(true)} onDeleteProvider={vi.fn().mockResolvedValue(undefined)}
+        onTestProvider={onTestProvider} onSaveBinding={vi.fn().mockResolvedValue(true)}
+        onDeleteBinding={onDeleteBinding} onPatchConfig={vi.fn().mockResolvedValue(true)}
       />,
     );
 
-    expect(screen.getByLabelText("支持决策")).toBeTruthy();
     expect(screen.getByText("决策模型 (decision · 可选)")).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "连通测试" }));
     fireEvent.change(screen.getByPlaceholderText("测试 model_id"), { target: { value: "deepseek-reasoner" } });
     fireEvent.click(screen.getByRole("button", { name: "测决策" }));
     fireEvent.click(screen.getByRole("button", { name: "解绑 decision" }));
@@ -175,5 +175,8 @@ describe("Phase 3 Console tabs", () => {
       expect(onTestProvider).toHaveBeenCalledWith("prov-1", { purpose: "decision", model_id: "deepseek-reasoner" });
       expect(onDeleteBinding).toHaveBeenCalledWith("decision");
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "添加提供商" }));
+    expect(screen.getByLabelText("支持决策")).toBeTruthy();
   });
 });
