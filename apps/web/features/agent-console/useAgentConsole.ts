@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import useSWR from "swr";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { useToast } from "@shared/ui/Toast";
@@ -65,14 +66,16 @@ export function useAgentConsole(isAdmin: boolean) {
     (k: string) => apiFetch<{ summary: ConsoleEvalSummary; evals: ConsoleEvalItem[] }>(k),
   );
 
-  const saveProvider = async (draft: ProviderDraftInput) => {
+  const saveProvider = async (draft: ProviderDraftInput): Promise<boolean> => {
     try {
       const endpoint = draft.id ? `/agent/admin/models/${draft.id}` : "/agent/admin/models";
       await apiFetch(endpoint, { method: draft.id ? "PUT" : "POST", body: JSON.stringify(draft) });
       await modelsQuery.mutate();
       toast("模型提供商已保存", "success");
+      return true;
     } catch (err) {
       toast(apiErrorMessage(err, "保存提供商失败"), "error");
+      return false;
     }
   };
 
@@ -101,7 +104,7 @@ export function useAgentConsole(isAdmin: boolean) {
     }
   };
 
-  const saveBinding = async (binding: BindingDraftInput) => {
+  const saveBinding = async (binding: BindingDraftInput): Promise<boolean> => {
     try {
       await apiFetch("/agent/admin/models/bindings", {
         method: "PUT",
@@ -109,8 +112,10 @@ export function useAgentConsole(isAdmin: boolean) {
       });
       await modelsQuery.mutate();
       toast("模型绑定已更新", "success");
+      return true;
     } catch (err) {
       toast(apiErrorMessage(err, "更新绑定失败"), "error");
+      return false;
     }
   };
 
@@ -124,13 +129,15 @@ export function useAgentConsole(isAdmin: boolean) {
     }
   };
 
-  const patchConfig = async (patch: Partial<ConsoleRuntimeConfig>) => {
+  const patchConfig = async (patch: Partial<ConsoleRuntimeConfig>): Promise<boolean> => {
     try {
       await apiFetch("/agent/admin/config", { method: "PATCH", body: JSON.stringify(patch) });
       await configQuery.mutate();
       toast("运行策略已保存", "success");
+      return true;
     } catch (err) {
       toast(apiErrorMessage(err, "保存策略失败"), "error");
+      return false;
     }
   };
 
@@ -183,6 +190,16 @@ export function useAgentConsole(isAdmin: boolean) {
     }
   };
 
+  const refreshAll = useCallback(async () => {
+    await Promise.all([
+      runsQuery.mutate(),
+      modelsQuery.mutate(),
+      configQuery.mutate(),
+      jobsQuery.mutate(),
+      evalsQuery.mutate(),
+    ]);
+  }, [runsQuery, modelsQuery, configQuery, jobsQuery, evalsQuery]);
+
   return {
     overview: runsQuery.data?.overview ?? null,
     runs: runsQuery.data?.runs ?? [],
@@ -194,6 +211,20 @@ export function useAgentConsole(isAdmin: boolean) {
     queueRuns: jobsQuery.data?.queueRuns ?? [],
     evalSummary: evalsQuery.data?.summary ?? null,
     evals: evalsQuery.data?.evals ?? [],
+    loading: {
+      overview: runsQuery.isLoading,
+      models: modelsQuery.isLoading,
+      config: configQuery.isLoading,
+      jobs: jobsQuery.isLoading,
+      evals: evalsQuery.isLoading,
+    },
+    refreshing:
+      runsQuery.isValidating ||
+      modelsQuery.isValidating ||
+      configQuery.isValidating ||
+      jobsQuery.isValidating ||
+      evalsQuery.isValidating,
+    refreshAll,
     saveProvider,
     removeProvider,
     testProvider,
