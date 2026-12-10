@@ -120,6 +120,10 @@ test("createFastModelReviewer prefers decision binding and falls back to chat_fa
     req.on("end", () => {
       const parsed = JSON.parse(Buffer.concat(chunks).toString("utf-8")) as { model: string };
       seenModels.push(parsed.model);
+      if (req.url?.endsWith("/systemone")) {
+        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ answers: { review: { type: "choice", choice: "allow", probabilities: { allow: 1, degrade: 0, uncertain: 0 }, confidence: 1 } } }));
+        return;
+      }
       const body = `data: ${JSON.stringify({ id: "cmpl-1", object: "chat.completion.chunk", created: 0, model: parsed.model, choices: [{ index: 0, delta: { content: '{"decision":"allow"}' }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`;
       res.writeHead(200, { "Content-Type": "text/event-stream" }).end(body);
     });
