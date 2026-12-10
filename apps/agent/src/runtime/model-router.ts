@@ -1,7 +1,8 @@
 import { streamSimple as streamAnthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
 import { streamSimple as streamGemini } from "@earendil-works/pi-ai/api/google-generative-ai";
 import { streamSimple as streamOpenAI } from "@earendil-works/pi-ai/api/openai-completions";
-import type { Api, Model, SimpleStreamOptions, TranscriptContext } from "@earendil-works/pi-ai";
+import { typesafeSystemOneApi } from "@earendil-works/pi-ai/api/typesafe-system-one.lazy";
+import type { Api, ClassifierModel, ClassifierContext, ClassifierResult, Model, SimpleStreamOptions, TranscriptContext } from "@earendil-works/pi-ai";
 import type pg from "pg";
 import { resolveBindingWithSecret } from "../store/models.js";
 import type { ModelPurpose, ProviderProtocol, ResolvedModelBinding } from "../store/types.js";
@@ -41,6 +42,33 @@ export function bindingToPiModel(binding: ResolvedModelBinding): Model<Api> {
     contextWindow: 128_000,
     maxTokens: 4096,
   };
+}
+
+export type DecisionClassifierModel = ClassifierModel<"typesafe-system-one">;
+
+export function bindingToClassifierModel(binding: ResolvedModelBinding): DecisionClassifierModel {
+  return {
+    id: binding.model_id,
+    name: `${binding.provider_name}/${binding.model_id}`,
+    api: "typesafe-system-one",
+    provider: binding.provider_name,
+    baseUrl: binding.base_url || DEFAULT_BASE_URLS[binding.protocol],
+    type: "classifier",
+    input: ["text"],
+    cost: resolveBindingCostRates(binding),
+    contextWindow: 262_144,
+  };
+}
+
+export async function classifyDecision(
+  binding: ResolvedModelBinding,
+  context: ClassifierContext,
+  options?: Parameters<ReturnType<typeof typesafeSystemOneApi>["classify"]>[2],
+): Promise<ClassifierResult> {
+  return typesafeSystemOneApi().classify(bindingToClassifierModel(binding), context, {
+    ...options,
+    apiKey: binding.api_key,
+  });
 }
 
 export function createProtocolStreamFn(): (
