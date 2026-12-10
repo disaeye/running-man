@@ -1,8 +1,10 @@
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Final, Literal
 
 import anyio
+import httpx
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict
@@ -11,6 +13,7 @@ from application.computation.queue_worker import start_recompute_worker
 from application.events.dispatcher import start_domain_event_dispatcher
 from application.integrations.sync_jobs import retire_abandoned_jobs
 from infrastructure.db.pool import close_pool, close_sync_pool, open_pool
+from presentation.agent.proxy import router as agent_proxy_router
 from presentation.api import (
     activities,
     activity_analysis,
@@ -83,16 +86,26 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     # running belongs to the previous process and has to be retired before this
     # one starts serving; otherwise it would refuse every new trigger.
     _ = await retire_abandoned_jobs()
-    async with anyio.create_task_group() as task_group:
-        await start_recompute_worker(task_group)
-        # Idle until AGENT_INTERNAL_URL is set (application/events/dispatcher.py).
-        await start_domain_event_dispatcher(task_group)
-        try:
-            yield
-        finally:
-            task_group.cancel_scope.cancel()
-    close_sync_pool()
-    await close_pool()
+    _app.state.agent_api_url = os.environ.get("AGENT_API_URL", "")
+    _app.state.agent_admin_emails = os.environ.get("AGENT_ADMIN_EMAILS", "")
+    agent_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=5.0, read=180.0, write=30.0, pool=5.0),
+        trust_env=False,
+    )
+    _app.state.agent_http_client = agent_client
+    try:
+        async with anyio.create_task_group() as task_group:
+            await start_recompute_worker(task_group)
+            # Idle until AGENT_INTERNAL_URL is set (application/events/dispatcher.py).
+            await start_domain_event_dispatcher(task_group)
+            try:
+                yield
+            finally:
+                task_group.cancel_scope.cancel()
+    finally:
+        await agent_client.aclose()
+        close_sync_pool()
+        await close_pool()
 
 
 app = FastAPI(
@@ -153,6 +166,7 @@ app.include_router(gear.router, prefix=API_V1_PREFIX)
 app.include_router(race_results.router, prefix=API_V1_PREFIX)
 app.include_router(athlete_grade.router, prefix=API_V1_PREFIX)
 app.include_router(auto_calculate.router, prefix=API_V1_PREFIX)
+app.include_router(agent_proxy_router, prefix=API_V1_PREFIX)
 
 
 @app.get("/health", response_model=HealthResponse)
