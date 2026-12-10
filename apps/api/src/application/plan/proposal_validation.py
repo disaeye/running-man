@@ -19,10 +19,12 @@ from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 
 from application.insights.service import readiness_inputs
-from application.plan.draft_changes import PlanChange
+from application.plan.draft_changes import PlanChange, validate_plan_changes
 from application.plan.draft_errors import DraftMissingError
+from application.plan.draft_receipts import freeze_changes
 from application.plan.plan_context_io import load_goal
 from application.plan.plan_inputs import athlete_settings, recent_weekly_run_distance
+from application.plan.proposal_missing_evidence import missing_evidence_violations
 from application.plan.proposal_window import (
     SessionRow,
     affected_weeks,
@@ -85,18 +87,23 @@ async def validate_changes(
     *,
     target_day: date | None = None,
     user_requested_event_ids: frozenset[str] = frozenset(),
+    require_evidence_for_load_increase: bool = False,
 ) -> ProposalVerdict:
     """Judge a change set against the athlete's facts, week by touched week."""
+    validate_plan_changes(changes)
+    changes = freeze_changes(changes)
     settings = await athlete_settings(athlete_id, conn)
     tz = resolve_zone(settings.timezone)
     today = target_day or today_in_zone(settings.timezone)
     notes: list[str] = []
     baseline = await _baseline_distance(conn, athlete_id, today, notes)
-    intensity, readiness_days = await _readiness_cap(athlete_id, today, notes)
+    intensity, readiness_days = await _readiness_cap(conn, athlete_id, today, notes)
     race_date = await _race_date(conn, athlete_id, goal_id)
     targets = await load_target_rows(conn, athlete_id, changes, tz)
     weeks = affected_weeks(today, targets.values(), changes, tz)
-    rows = await _resulting_calendar(conn, athlete_id, targets, changes, tz, weeks)
+    start, end = span_for(weeks)
+    existing = await load_span_rows(conn, athlete_id, start, end, tz)
+    rows = apply_in_memory(existing, targets, changes, tz)
     facts = ProposalFacts(
         week_start=min(weeks),
         baseline_weekly_distance_m=baseline,
@@ -108,6 +115,13 @@ async def validate_changes(
     )
     changed = frozenset(change.event_id for change in changes)
     violations = _judge(weeks, rows, targets, changed, user_requested_event_ids, facts)
+    if require_evidence_for_load_increase:
+        extra = missing_evidence_violations(weeks, existing, rows, targets, facts, today)
+        if extra:
+            seen: dict[tuple[object, ...], RuleViolation] = {}
+            for item in [*violations, *extra]:
+                _keep_once(seen, item)
+            violations = sorted(seen.values(), key=lambda item: (item.code, item.date or date.min))
     return ProposalVerdict(violations, facts, notes)
 
 
@@ -164,9 +178,9 @@ async def _baseline_distance(
 
 
 async def _readiness_cap(
-    athlete_id: UUID, today: date, notes: list[str]
+    conn: AsyncConnection[DictRow], athlete_id: UUID, today: date, notes: list[str]
 ) -> tuple[str, frozenset[date]]:
-    wellness, loads = await readiness_inputs(athlete_id, today)
+    wellness, loads = await readiness_inputs(athlete_id, today, conn)
     readiness = compute_readiness(today, wellness, loads)
     if not bool(readiness["data_sufficient"]):
         notes.append(NO_READINESS_NOTE)

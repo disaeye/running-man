@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from uuid import UUID
 
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
 from domain.insights.readiness import compute_readiness
 from domain.insights.recommendation import compute_recommendation
 from infrastructure.repositories.insight_reads import InsightReadRepo
@@ -19,11 +22,15 @@ class ReadinessAssessment:
 
 
 async def readiness_inputs(
-    athlete_id: UUID, target_day: date
+    athlete_id: UUID, target_day: date, conn: AsyncConnection[DictRow] | None = None,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     start = target_day - timedelta(days=10)
-    wellness = await WellnessRepo().readiness_range(athlete_id, start, target_day)
-    loads = await PmcRepo().get_daily_load_range(athlete_id, start, target_day)
+    if conn is None:
+        wellness = await WellnessRepo().readiness_range(athlete_id, start, target_day)
+        loads = await PmcRepo().get_daily_load_range(athlete_id, start, target_day)
+    else:
+        wellness = await WellnessRepo().readiness_range(athlete_id, start, target_day, conn)
+        loads = await PmcRepo().get_daily_load_range(athlete_id, start, target_day, conn)
     return wellness, loads
 
 

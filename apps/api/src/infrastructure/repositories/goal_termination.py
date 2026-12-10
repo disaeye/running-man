@@ -23,6 +23,7 @@ from uuid import UUID
 from psycopg import AsyncCursor
 from psycopg.rows import DictRow
 
+from infrastructure.db.plan_lock import bump_plan_version, lock_athlete_plan
 from infrastructure.db.pool import get_pool, open_pool
 
 # abandon: the goal stops being effective but stays visible in the goal list.
@@ -113,6 +114,7 @@ class GoalTerminationRepo:
     ) -> GoalTerminationResult:
         await open_pool()
         async with get_pool().connection() as conn:
+            await lock_athlete_plan(conn, athlete_id)
             async with conn.cursor() as cur:
                 goal = await self._lock_goal(cur, athlete_id, goal_id)
                 if goal is None:
@@ -125,6 +127,7 @@ class GoalTerminationRepo:
                 withdrawn = await self._withdraw_sessions(cur, athlete_id, goal_id)
                 cancelled = await self._cancel_adjustments(cur, athlete_id, goal_id)
                 await self._mark_terminated(cur, athlete_id, goal_id, mode)
+            _ = await bump_plan_version(conn, athlete_id)
         return GoalTerminationResult(
             found=True,
             status="abandoned",
@@ -141,9 +144,14 @@ class GoalTerminationRepo:
         the plan from the goal page.
         """
         await open_pool()
-        async with get_pool().connection() as conn, conn.cursor() as cur:
-            await cur.execute(_RESTORE_GOAL_SQL, (athlete_id, goal_id))
-            return await cur.fetchone() is not None
+        async with get_pool().connection() as conn:
+            await lock_athlete_plan(conn, athlete_id)
+            async with conn.cursor() as cur:
+                await cur.execute(_RESTORE_GOAL_SQL, (athlete_id, goal_id))
+                restored = await cur.fetchone() is not None
+            if restored:
+                _ = await bump_plan_version(conn, athlete_id)
+            return restored
 
     async def _lock_goal(
         self, cur: AsyncCursor[DictRow], athlete_id: UUID, goal_id: UUID

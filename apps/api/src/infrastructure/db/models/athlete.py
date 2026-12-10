@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, Double, ForeignKey, Integer, String, Text, text
+from sqlalchemy import BigInteger, Column, Date, Double, ForeignKey, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, UUID
 
 from infrastructure.db import Base
@@ -29,6 +29,7 @@ class Athlete(Base):
         UUID(as_uuid=True), ForeignKey("computation_runs.id"), nullable=True
     )
     physiology_algorithm_version = Column(Text, nullable=True)
+    plan_version = Column(BigInteger, nullable=False, server_default="0")
 
 
 class RevokedToken(Base):

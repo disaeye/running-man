@@ -32,6 +32,7 @@ CLOCK_SKEW: Final = timedelta(seconds=30)
 SCOPE_READ: Final = "mcp:read"
 SCOPE_PLAN_VALIDATE: Final = "mcp:plan:validate"
 SCOPE_PLAN_COMMIT: Final = "mcp:plan:commit"
+SCOPE_PLAN_SETTLE: Final = "mcp:plan:settle"
 SCOPE_RPE_WRITE: Final = "mcp:rpe:write"
 SCOPE_NOTIFY_WRITE: Final = "mcp:notify:write"
 
@@ -48,6 +49,7 @@ KNOWN_SCOPES: Final[frozenset[str]] = frozenset(
         SCOPE_READ,
         SCOPE_PLAN_VALIDATE,
         SCOPE_PLAN_COMMIT,
+        SCOPE_PLAN_SETTLE,
         SCOPE_RPE_WRITE,
         SCOPE_NOTIFY_WRITE,
         SCOPE_AGENT_CHAT,

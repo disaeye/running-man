@@ -19,6 +19,7 @@ from application.plan.plan_context_io import (
 )
 from application.plan.plan_events import affected_dates, phase_preview, planned_events
 from application.plan.plan_inputs import athlete_settings, recent_weekly_run_distance
+from application.plan.plan_lock import bump_plan_version, lock_athlete_plan
 from application.plan.plan_phases import sync_phases
 from application.plan.plan_writes import insert_events, replace_future_generated_plan
 from application.plan.training_paces import (
@@ -81,7 +82,10 @@ async def generate_plan(
     db_conn: AsyncConnection[DictRow],
     request: PlanRequest | None = None,
 ) -> dict[str, object]:
-    context = await _plan_context(athlete_id, goal_id, db_conn, request or PlanRequest())
+    resolved = request or PlanRequest()
+    if not resolved.dry_run:
+        await lock_athlete_plan(db_conn, athlete_id)
+    context = await _plan_context(athlete_id, goal_id, db_conn, resolved)
     events = planned_events(context)
     preserved = await _preserved_future_rows(athlete_id, goal_id, context.now, db_conn)
     preserved_ids = {str(row["event_id"]) for row in preserved}
@@ -119,6 +123,7 @@ async def generate_plan(
     )
     await sync_phases(athlete_id, goal_id, context.phases, context.today, db_conn)
     inserted = await insert_events(writable, db_conn, revision_id)
+    _ = await bump_plan_version(db_conn, athlete_id)
     await db_conn.commit()
     return {
         "phases_created": len(context.phases),

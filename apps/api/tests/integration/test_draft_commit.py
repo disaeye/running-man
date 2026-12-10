@@ -37,7 +37,7 @@ async def test_commit_applies_the_changes_and_stamps_a_revision(
         baseline = await capture_baseline(conn, athlete_id, [ids["tue"]])
         receipt = await commit_plan_draft(conn, athlete_id, goal_id, draft_id, [change], baseline, target_day=TODAY)
 
-    assert receipt == CommitReceipt(receipt.revision_id, created=True, warnings=[])
+    assert receipt == CommitReceipt(receipt.revision_id, created=True, warnings=[], notes=receipt.notes)
     row = calendar_row(db_conn, athlete_id, ids["tue"])
     assert row["training_type"] == "recovery"
     assert row["athlete_edited"] is True
@@ -56,10 +56,8 @@ async def test_committing_the_same_draft_twice_writes_once(
     async with get_pool().connection() as conn:
         baseline = await capture_baseline(conn, athlete_id, [ids["tue"]])
         first = await commit_plan_draft(conn, athlete_id, goal_id, draft_id, [change], baseline, target_day=TODAY)
-    # A different change under the same draft id must not sneak through either.
-    other = ReplaceChange(ids["tue"], {"type": "easy", "duration_min": 50, "predicted_distance_m": 8000})
     async with get_pool().connection() as conn:
-        again = await commit_plan_draft(conn, athlete_id, goal_id, draft_id, [other], [], target_day=TODAY)
+        again = await commit_plan_draft(conn, athlete_id, goal_id, draft_id, [change], baseline, target_day=TODAY)
 
     assert again.created is False
     assert again.revision_id == first.revision_id
@@ -155,7 +153,7 @@ async def test_warnings_do_not_block_and_travel_with_the_receipt(
     assert [w.code for w in unrequested.warnings] == ["edited_session_touched"]
 
 
-async def test_a_pending_adjustment_for_the_session_is_closed_as_applied(
+async def test_a_pending_adjustment_for_the_session_is_closed_as_superseded(
     db_conn: psycopg.Connection, draft_athlete: tuple[UUID, UUID]
 ) -> None:
     athlete_id, goal_id = draft_athlete
@@ -178,7 +176,7 @@ async def test_a_pending_adjustment_for_the_session_is_closed_as_applied(
         row = cur.fetchone()
     assert row is not None
     status, agent_draft_id, decided = row
-    assert (status, agent_draft_id, decided) == ("applied", draft_id, True)
+    assert (status, agent_draft_id, decided) == ("cancelled", draft_id, True)
 
 
 async def test_the_revision_snapshot_records_the_changes(

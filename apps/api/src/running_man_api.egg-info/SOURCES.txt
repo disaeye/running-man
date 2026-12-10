@@ -17,8 +17,11 @@ src/application/activities/upload.py
 src/application/athletes/changes.py
 src/application/athletes/profile_changes.py
 src/application/auth/__init__.py
+src/application/auth/agent_tokens.py
 src/application/auth/service.py
 src/application/auth/service_tokens.py
+src/application/calendar/__init__.py
+src/application/calendar/manual_changes.py
 src/application/computation/__init__.py
 src/application/computation/invalidation.py
 src/application/computation/orchestration.py
@@ -34,8 +37,10 @@ src/application/goals/progress.py
 src/application/goals/progress_queries.py
 src/application/goals/termination.py
 src/application/insights/service.py
+src/application/integrations/credentials.py
 src/application/integrations/scheduler.py
 src/application/integrations/sync_job_details.py
+src/application/integrations/sync_job_lock.py
 src/application/integrations/sync_job_phases.py
 src/application/integrations/sync_job_support.py
 src/application/integrations/sync_jobs.py
@@ -46,6 +51,7 @@ src/application/load/constants.py
 src/application/load/hr_zones.py
 src/application/load/pace_streams.py
 src/application/load/pmc_facts.py
+src/application/load/pmc_incremental.py
 src/application/load/recompute.py
 src/application/notifications/__init__.py
 src/application/notifications/rules.py
@@ -56,10 +62,13 @@ src/application/physiology/physiology_windows.py
 src/application/physiology/service.py
 src/application/physiology/threshold_projection.py
 src/application/plan/__init__.py
+src/application/plan/adjustment_decision.py
 src/application/plan/adjustment_pipeline.py
 src/application/plan/draft_changes.py
 src/application/plan/draft_commit.py
 src/application/plan/draft_errors.py
+src/application/plan/draft_payload.py
+src/application/plan/draft_receipts.py
 src/application/plan/generator_service.py
 src/application/plan/plan_context_io.py
 src/application/plan/plan_events.py
@@ -86,10 +95,13 @@ src/application/webhooks/__init__.py
 src/application/webhooks/athlete_lookup.py
 src/application/webhooks/handler.py
 src/application/webhooks/reclaim.py
+src/application/webhooks/schemas.py
 src/domain/__init__.py
 src/domain/algorithms.py
 src/domain/derived_scopes.py
+src/domain/export_resources.py
 src/domain/ingestion.py
+src/domain/json_document.py
 src/domain/metric_series.py
 src/domain/py.typed
 src/domain/sports.py
@@ -143,7 +155,6 @@ src/domain/insights/wellness_window.py
 src/domain/insights/zone_schemes.py
 src/domain/insights/zones.py
 src/domain/integrations/__init__.py
-src/domain/integrations/crypto.py
 src/domain/load/__init__.py
 src/domain/load/acwr.py
 src/domain/load/constants.py
@@ -189,6 +200,7 @@ src/domain/strength/exercise_taxonomy.py
 src/domain/strength/exercise_zh_lexicon.py
 src/domain/strength/exercise_zh_lexicon_data.py
 src/domain/strength/exercise_zh_tokens.py
+src/domain/strength/normalized_exercise.py
 src/domain/strength/presets.py
 src/domain/thresholds/__init__.py
 src/domain/thresholds/resolver.py
@@ -204,6 +216,7 @@ src/domain/workout/plan_generator.py
 src/domain/workout/plan_segments.py
 src/domain/workout/predict.py
 src/domain/workout/prescription.py
+src/domain/workout/prescription_scaling.py
 src/domain/workout/prescription_science.py
 src/domain/workout/proposal_rows.py
 src/domain/workout/proposal_rules.py
@@ -218,6 +231,7 @@ src/infrastructure/auth/models.py
 src/infrastructure/auth/repo.py
 src/infrastructure/auth/settings.py
 src/infrastructure/db/__init__.py
+src/infrastructure/db/_base.py
 src/infrastructure/db/domain_constraint_sql.py
 src/infrastructure/db/domain_constraints.py
 src/infrastructure/db/pool.py
@@ -240,6 +254,7 @@ src/infrastructure/db/models/sync.py
 src/infrastructure/events/__init__.py
 src/infrastructure/events/settings.py
 src/infrastructure/integrations/__init__.py
+src/infrastructure/integrations/crypto.py
 src/infrastructure/integrations/intervals/__init__.py
 src/infrastructure/integrations/intervals/client.py
 src/infrastructure/integrations/intervals/fit_streams.py
@@ -268,6 +283,7 @@ src/infrastructure/repositories/__init__.py
 src/infrastructure/repositories/account.py
 src/infrastructure/repositories/activity.py
 src/infrastructure/repositories/activity_manual.py
+src/infrastructure/repositories/activity_models.py
 src/infrastructure/repositories/activity_mutations.py
 src/infrastructure/repositories/activity_reads.py
 src/infrastructure/repositories/activity_sql.py
@@ -379,7 +395,6 @@ src/presentation/api/integration_jobs.py
 src/presentation/api/integration_settings.py
 src/presentation/api/integration_sync_detail.py
 src/presentation/api/integrations.py
-src/presentation/api/json_contracts.py
 src/presentation/api/manual_activity.py
 src/presentation/api/metric_schemas.py
 src/presentation/api/metrics.py
@@ -389,7 +404,6 @@ src/presentation/api/personal_range.py
 src/presentation/api/plan.py
 src/presentation/api/plan_adjustment_inputs.py
 src/presentation/api/plan_adjustment_responses.py
-src/presentation/api/plan_adjustment_rules.py
 src/presentation/api/plan_adjustments.py
 src/presentation/api/plan_state.py
 src/presentation/api/plan_state_contracts.py
@@ -444,6 +458,7 @@ tests/test_api_version_header.py
 tests/test_backup_restore_scripts.py
 tests/test_cache_key_identity.py
 tests/test_check_layer_boundaries.py
+tests/test_design_gate_selftests.py
 tests/test_error_responses.py
 tests/test_generated_data_contract.py
 tests/test_get_response_cache.py

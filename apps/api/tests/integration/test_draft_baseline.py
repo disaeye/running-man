@@ -114,6 +114,22 @@ async def test_accepting_an_adjustment_after_preview_makes_draft_stale(
     assert revisions_for(db_conn, athlete_id, draft_id) == []
 
 
+async def test_category_edit_after_preview_makes_draft_stale(
+    db_conn: psycopg.Connection, draft_athlete: tuple[UUID, UUID]
+) -> None:
+    athlete_id, goal_id = draft_athlete
+    event_id = ids_for(athlete_id)["tue"]
+    async with get_pool().connection() as conn:
+        baseline = await capture_baseline(conn, athlete_id, [event_id])
+    with db_conn.cursor() as cur:
+        cur.execute("UPDATE training_calendar SET sport_type = 'ride' WHERE event_id = %s", (event_id,))
+    db_conn.commit()
+    async with get_pool().connection() as conn:
+        with pytest.raises(DraftStaleError, match=event_id):
+            await commit_plan_draft(conn, athlete_id, goal_id, uuid4(), [CancelChange(event_id)], baseline, target_day=TODAY)
+        await conn.rollback()
+
+
 async def test_manual_prescription_edit_on_already_edited_session_makes_draft_stale(
     db_conn: psycopg.Connection, draft_athlete: tuple[UUID, UUID]
 ) -> None:

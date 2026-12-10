@@ -60,7 +60,7 @@ class WebhookHandler:
                 await self.repo.upsert_calendar_event(str(athlete_id), event)
         for deleted in payload.deleted_events:
             if _matches_client(payload.oauth_client_id, deleted):
-                await self.repo.delete_calendar_event(deleted)
+                await self.repo.delete_calendar_event(deleted, athlete_id=str(athlete_id))
 
 
 def _matches_client(expected: str | None, event: CalendarEvent | DeletedEvent) -> bool:

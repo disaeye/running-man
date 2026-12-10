@@ -171,6 +171,7 @@ class CoachRecentLoadResponse(AnalysisAnalyticsResponse):
     current_ctl: float
     current_atl: float
     current_tsb: float
+    acwr: float | None = None
     ctl_warming_up: bool = False
     ctl_history_days: int = 0
     work_domain_seconds: PhysiologicalDomains = Field(default_factory=PhysiologicalDomains)

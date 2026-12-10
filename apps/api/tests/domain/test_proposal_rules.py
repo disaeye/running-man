@@ -91,6 +91,11 @@ def test_hard_sessions_across_the_week_boundary_are_still_24_hours_apart() -> No
     assert _codes(violations) == ["hard_session_spacing"]
 
 
+def test_hard_sessions_at_the_same_time_are_rejected() -> None:
+    violations = _check(_session(MONDAY, "intervals"), _session(MONDAY, "tempo"))
+    assert _codes(violations) == ["hard_session_spacing"]
+
+
 def test_hard_sessions_two_days_apart_and_easy_neighbors_are_fine() -> None:
     assert (
         _check(

@@ -7,6 +7,7 @@ from uuid import UUID
 from psycopg import AsyncCursor
 from psycopg.rows import DictRow
 
+from infrastructure.db.plan_lock import bump_plan_version, lock_athlete_plan
 from infrastructure.db.pool import ConnectionContext, get_pool
 
 GoalList = list[dict[str, object]]
@@ -105,12 +106,15 @@ class GoalsRepo:
             data.get("race_target_time_s"),
             data.get("status"),
         )
-        async with _connect() as conn, conn.cursor() as cur:
-            if data.get("is_primary"):
-                await _demote_other_primarys(cur, athlete_id, None)
-            _ = await cur.execute(query, values)
-            row = await cur.fetchone()
-        assert row is not None
+        async with _connect() as conn:
+            await lock_athlete_plan(conn, athlete_id)
+            async with conn.cursor() as cur:
+                if data.get("is_primary"):
+                    await _demote_other_primarys(cur, athlete_id, None)
+                _ = await cur.execute(query, values)
+                row = await cur.fetchone()
+            assert row is not None
+            _ = await bump_plan_version(conn, athlete_id)
         return _row(row)
 
     async def get(self, athlete_id: UUID, goal_id: UUID) -> dict[str, object] | None:
@@ -179,12 +183,17 @@ class GoalsRepo:
             athlete_id,
             goal_id,
         )
-        async with _connect() as conn, conn.cursor() as cur:
-            if data.get("is_primary"):
-                await _demote_other_primarys(cur, athlete_id, goal_id)
-            _ = await cur.execute(query, values)
-            row = await cur.fetchone()
-            return _row(row) if row else None
+        async with _connect() as conn:
+            await lock_athlete_plan(conn, athlete_id)
+            async with conn.cursor() as cur:
+                if data.get("is_primary"):
+                    await _demote_other_primarys(cur, athlete_id, goal_id)
+                _ = await cur.execute(query, values)
+                row = await cur.fetchone()
+            if row is None:
+                return None
+            _ = await bump_plan_version(conn, athlete_id)
+            return _row(row)
 
     async def update_current_value(
         self, athlete_id: UUID, goal_id: UUID, current_value: float, status: str | None = None

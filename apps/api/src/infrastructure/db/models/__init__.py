@@ -26,9 +26,12 @@ from infrastructure.db.models.job_models import (
     DerivedDirtyRange,
 )
 from infrastructure.db.models.plan_entities import (
+    AgentRpeOperation,
     Goal,
     Milestone,
     PlanAdjustment,
+    PlanDraftResolution,
+    PlanRevision,
     TrainingPhase,
     WebhookEvent,
 )
@@ -56,6 +59,7 @@ __all__ = [
     "ActivityLap",
     "ActivityRecomputeJob",
     "ActivitySummary",
+    "AgentRpeOperation",
     "Athlete",
     "AthleteThreshold",
     "ComputationRun",
@@ -73,6 +77,8 @@ __all__ = [
     "Notification",
     "NotificationRule",
     "PlanAdjustment",
+    "PlanDraftResolution",
+    "PlanRevision",
     "PublishedMetricResult",
     "RevokedToken",
     "SessionClassification",

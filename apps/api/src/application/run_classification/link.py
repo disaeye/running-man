@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from uuid import UUID
 
+from application.plan.plan_lock import bump_plan_version, lock_athlete_plan
 from application.run_classification.persistence import persist_classifications
 from application.run_classification.service import classify_activities
 from infrastructure.db.pool import get_pool, open_pool
@@ -25,6 +26,7 @@ async def link_plan_to_activity(athlete_id: UUID, event_id: str, activity_id: st
     """
     await open_pool()
     async with get_pool().connection() as conn:
+        await lock_athlete_plan(conn, athlete_id)
         async with conn.cursor() as cur:
             await cur.execute(
                 f"""
@@ -57,5 +59,6 @@ async def link_plan_to_activity(athlete_id: UUID, event_id: str, activity_id: st
                 """,
                 (json.dumps(item, ensure_ascii=True), athlete_id, event_id),
             )
+        _ = await bump_plan_version(conn, athlete_id)
         await conn.commit()
     return True

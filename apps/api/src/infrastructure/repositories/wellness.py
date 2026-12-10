@@ -97,15 +97,16 @@ class WellnessRepo:
             return dict(row)
 
     async def readiness_range(
-        self, athlete_id: UUID, start: date, end: date
+        self, athlete_id: UUID, start: date, end: date,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> list[dict[str, object]]:
         query = """
         SELECT day, resting_hr, sleep_secs, sleep_score, fatigue,
                COALESCE(soreness_manual, soreness) AS soreness, hrv, readiness
         FROM health_wellness WHERE athlete_id = %s AND day BETWEEN %s AND %s ORDER BY day
         """
-        async with _connect() as conn:
-            cur = conn.cursor()
+        async with _connect(conn) as connection:
+            cur = connection.cursor()
             _ = await cur.execute(query, (athlete_id, start, end))
             return [dict(row) for row in await cur.fetchall()]
 

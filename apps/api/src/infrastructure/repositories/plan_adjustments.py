@@ -9,6 +9,7 @@ Three states:
 * ``pending`` — suggested, not decided.
 * ``applied`` — accepted; the calendar's prescription was rewritten.
 * ``reverted`` — kept the original plan.
+* ``cancelled`` — superseded by another decision, not accepted.
 """
 
 from __future__ import annotations
@@ -25,8 +26,9 @@ from infrastructure.db.pool import ConnectionContext, get_pool
 PENDING: Final = "pending"
 APPLIED: Final = "applied"
 REVERTED: Final = "reverted"
+CANCELLED: Final = "cancelled"
 
-_STATUSES: Final = frozenset({PENDING, APPLIED, REVERTED})
+_STATUSES: Final = frozenset({PENDING, APPLIED, REVERTED, CANCELLED})
 
 _COLUMNS: Final = """
 adjustment_id, event_id, created_at, decided_at, trigger_type,
@@ -212,25 +214,20 @@ class PlanAdjustmentRepo:
             )
         return cur.rowcount
 
-    async def apply_for_events(
+    async def supersede_for_events(
         self,
         conn: AsyncConnection[DictRow],
         athlete_id: UUID,
         event_ids: list[str],
         agent_draft_id: UUID,
     ) -> int:
-        """Close every pending proposal on these sessions as applied by the draft.
-
-        A proposal the agent's draft supersedes must not keep showing on the
-        Today page after the athlete approved the draft: the two are the same
-        decision seen from two places.
-        """
+        """Cancel stale proposals without claiming the athlete accepted them."""
         if not event_ids:
             return 0
         async with conn.cursor() as cur:
             _ = await cur.execute(
                 "UPDATE plan_adjustments "
-                "SET status = 'applied', decided_at = now(), agent_draft_id = %s "
+                "SET status = 'cancelled', decided_at = now(), agent_draft_id = %s "
                 "WHERE athlete_id = %s AND event_id = ANY(%s) AND status = 'pending'",
                 (agent_draft_id, athlete_id, event_ids),
             )

@@ -26,6 +26,8 @@ dependencies = [
     "sqlalchemy>=2.0.51",
     "lxml>=6.1.1",
     "cryptography>=50.0.2",
+    # FastMCP lives in the 1.x line (stateless_http/json_response); 2.x renames it.
+    "mcp>=1.21,<2",
 ]
 
 [project.optional-dependencies]

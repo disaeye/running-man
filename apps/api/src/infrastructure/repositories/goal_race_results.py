@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from uuid import UUID
 
+from infrastructure.db.plan_lock import bump_plan_version, lock_athlete_plan
 from infrastructure.db.pool import ConnectionContext
 from infrastructure.repositories.goals import _GOAL_FIELDS, _connect, _row
 
@@ -98,16 +99,19 @@ class GoalRaceRepo:
         activity_id: str | None,
     ) -> dict[str, object] | None:
         """写入实际完赛成绩并结案目标，同时撤下目标尚未执行的课。"""
-        async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                _RECORD_RESULT_SQL, (finish_time_s, activity_id, athlete_id, goal_id)
-            )
-            row = await cur.fetchone()
-            if row is None:
-                return None
-            _ = await cur.execute(
-                _WITHDRAW_SESSIONS_SQL, (athlete_id, goal_id, athlete_id, athlete_id)
-            )
+        async with _connect() as conn:
+            await lock_athlete_plan(conn, athlete_id)
+            async with conn.cursor() as cur:
+                _ = await cur.execute(
+                    _RECORD_RESULT_SQL, (finish_time_s, activity_id, athlete_id, goal_id)
+                )
+                row = await cur.fetchone()
+                if row is None:
+                    return None
+                _ = await cur.execute(
+                    _WITHDRAW_SESSIONS_SQL, (athlete_id, goal_id, athlete_id, athlete_id)
+                )
+            _ = await bump_plan_version(conn, athlete_id)
         return _row(row)
 
 

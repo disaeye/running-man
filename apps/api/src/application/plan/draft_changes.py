@@ -18,6 +18,7 @@ Nothing here validates the plan: ``proposal_validation`` does that before, and
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -25,15 +26,15 @@ from uuid import UUID
 from psycopg import AsyncConnection, AsyncCursor
 from psycopg.rows import DictRow
 
+from application.plan.draft_payload import validate_prescription, validate_start_time
+
 CHANGEABLE = "athlete_id = %s AND event_id = %s AND status = 'planned' AND done = false"
 
 _REPLACE_SQL = f"""
 UPDATE training_calendar
 SET workout_prescription = %s::jsonb,
-    training_type = COALESCE(%s::jsonb ->> 'type', training_type),
-    predicted_distance_m = COALESCE(
-        (%s::jsonb ->> 'predicted_distance_m')::double precision, predicted_distance_m
-    ),
+    training_type = %s::jsonb ->> 'type',
+    predicted_distance_m = (%s::jsonb ->> 'predicted_distance_m')::double precision,
     predicted_tss = COALESCE((%s::jsonb ->> 'predicted_tss')::double precision, predicted_tss),
     athlete_edited = true,
     revision_id = %s
@@ -99,6 +100,22 @@ class AddChange:
 PlanChange = ReplaceChange | RescheduleChange | CancelChange | AddChange
 
 
+def validate_plan_changes(changes: Sequence[PlanChange]) -> None:
+    """Reject malformed or ambiguous drafts before rules, preview, or writes."""
+    seen: set[str] = set()
+    for change in changes:
+        if not change.event_id or change.event_id in seen:
+            raise ValueError(f"event_id 重复或为空：{change.event_id}")
+        seen.add(change.event_id)
+        if isinstance(change, ReplaceChange):
+            validate_prescription(change.prescription)
+        if isinstance(change, AddChange):
+            validate_start_time(change.start_time)
+            validate_prescription(change.prescription, change.training_type)
+        if isinstance(change, RescheduleChange):
+            validate_start_time(change.start_time)
+
+
 @dataclass(frozen=True)
 class ChangeOutcome:
     event_id: str
@@ -113,6 +130,7 @@ async def apply_changes(
     revision_id: UUID,
 ) -> list[ChangeOutcome]:
     """Apply every change in order; one that finds no changeable row reports False."""
+    validate_plan_changes(changes)
     outcomes: list[ChangeOutcome] = []
     for change in changes:
         outcomes.append(await _apply(conn, athlete_id, goal_id, change, revision_id))

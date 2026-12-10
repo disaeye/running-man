@@ -20,6 +20,10 @@ class DraftStaleError(Exception):
     """The plan changed since the draft was written; the athlete needs a new preview."""
 
 
+class DraftReceiptUnavailableError(Exception):
+    """A legacy commit exists, but its complete original receipt was not stored."""
+
+
 class DraftConflictError(Exception):
     """The proposal breaks a hard rule; the violations travel with the error."""
 

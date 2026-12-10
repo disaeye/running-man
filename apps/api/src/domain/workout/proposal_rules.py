@@ -77,7 +77,8 @@ def _volume_jump(window: ProposalWindow, facts: ProposalFacts) -> list[RuleViola
 
 def _hard_spacing(window: ProposalWindow) -> list[RuleViolation]:
     dated = sorted(
-        (s.start_time, s) for s in window.sessions if s.is_hard and s.start_time is not None
+        ((s.start_time, s) for s in window.sessions if s.is_hard and s.start_time is not None),
+        key=lambda item: item[0],
     )
     return [
         _spacing_violation(first[1], second[1], second[0] - first[0])

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from typing import cast
+from uuid import UUID
 
 import psycopg
 
+from infrastructure.db.plan_lock import bump_plan_version_sync, lock_athlete_plan_sync
 from infrastructure.integrations.intervals.client import IntervalsClient, JsonObject
 
 
@@ -126,9 +128,20 @@ async def sync_wellness(
     if not records:
         return 0
 
+    uid: UUID | None = None
+    if isinstance(db, psycopg.Connection):
+        try:
+            uid = athlete_id if isinstance(athlete_id, UUID) else UUID(str(athlete_id))
+        except ValueError:
+            uid = None
+    if uid is not None:
+        lock_athlete_plan_sync(db, uid)
+
     upserted = 0
     with db.cursor() as cur:
         for record in records:
             _ = cur.execute(_UPSERT_SQL, _wellness_params(athlete_id, record))
             upserted += cur.rowcount
+    if uid is not None and upserted > 0:
+        _ = bump_plan_version_sync(db, uid)
     return upserted

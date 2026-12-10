@@ -176,6 +176,7 @@ def _recent_load(
         "current_ctl": _num(current.get("ctl")),
         "current_atl": _num(current.get("atl")),
         "current_tsb": _num(current.get("tsb")),
+        "acwr": latest_acwr(loads),
         "ctl_warming_up": _ctl_warming_up(loads),
         "ctl_history_days": len(loads),
         "work_domain_seconds": seconds,

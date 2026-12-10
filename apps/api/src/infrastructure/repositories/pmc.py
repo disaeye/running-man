@@ -1,7 +1,10 @@
+from contextlib import nullcontext
 from datetime import date
+from typing import cast
 from uuid import UUID
 
-from psycopg import sql
+from psycopg import AsyncConnection, sql
+from psycopg.rows import DictRow
 
 from infrastructure.db.pool import ConnectionContext, get_pool
 
@@ -44,9 +47,11 @@ ORDER BY day
 
 class PmcRepo:
     async def get_daily_load_range(
-        self, athlete_id: UUID, start: date, end: date
+        self, athlete_id: UUID, start: date, end: date,
+        conn: AsyncConnection[DictRow] | None = None,
     ) -> list[dict[str, object]]:
-        async with _connect() as conn, conn.cursor() as cur:
+        connection = cast(ConnectionContext, nullcontext(conn)) if conn is not None else _connect()
+        async with connection as active_conn, active_conn.cursor() as cur:
             _ = await cur.execute(CURRENT_DAILY_LOAD_QUERY, (athlete_id, start, end))
             return [dict(row) for row in await cur.fetchall()]
 

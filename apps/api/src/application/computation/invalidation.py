@@ -28,6 +28,7 @@ from psycopg import AsyncConnection, Connection
 from psycopg.rows import DictRow
 
 from domain.derived_scopes import DerivedScope
+from infrastructure.db.plan_lock import bump_plan_version, lock_athlete_plan
 from infrastructure.db.pool import get_pool, open_pool
 from infrastructure.repositories.derived_dirty_ranges import DirtyRangeRepo, mark_dirty_ranges_sync
 from infrastructure.repositories.recompute_jobs import RecomputeJobRepo, enqueue_recompute_sync
@@ -63,6 +64,7 @@ async def write_and_invalidate(
     """
     await open_pool()
     async with get_pool().connection() as conn:
+        await lock_athlete_plan(conn, athlete_id)
         await write(conn)
         generation = await record_invalidation(
             conn,
@@ -72,6 +74,8 @@ async def write_and_invalidate(
             day_from=day_from,
             day_to=day_to,
         )
+        if scopes:
+            _ = await bump_plan_version(conn, athlete_id)
         await conn.commit()
     return generation
 

@@ -1,9 +1,20 @@
 import json
 from typing import Protocol
+from uuid import UUID
 
 from psycopg.rows import dict_row
 
+from infrastructure.db.plan_lock import bump_plan_version, lock_athlete_plan
 from infrastructure.db.pool import ConnectionContext, get_pool
+
+
+def _as_uuid(raw: str | None) -> UUID | None:
+    if not raw:
+        return None
+    try:
+        return UUID(raw)
+    except ValueError:
+        return None
 
 
 class CalendarEventRecord(Protocol):
@@ -89,6 +100,7 @@ class WebhookEffectRepo:
             _ = await cur.execute(query, (icu_ctl, activity_id))
 
     async def upsert_calendar_event(self, athlete_id: str, event: CalendarEventRecord) -> None:
+        uid = _as_uuid(athlete_id)
         query = """
         INSERT INTO training_calendar
         (event_id, athlete_id, start_time, category, sport_type, name, workout_xml,
@@ -100,29 +112,56 @@ class WebhookEffectRepo:
         predicted_tss = EXCLUDED.predicted_tss, external_id = EXCLUDED.external_id,
         status = EXCLUDED.status
         """
-        async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                query,
-                (
-                    event.id,
-                    athlete_id,
-                    event.start_time,
-                    event.category,
-                    event.sport_type,
-                    event.name,
-                    event.workout_xml,
-                    event.predicted_tss,
-                    event.oauth_client_id,
-                    event.status,
-                ),
-            )
+        async with _connect() as conn:
+            if uid is not None:
+                await lock_athlete_plan(conn, uid)
+            async with conn.cursor() as cur:
+                _ = await cur.execute(
+                    query,
+                    (
+                        event.id,
+                        athlete_id,
+                        event.start_time,
+                        event.category,
+                        event.sport_type,
+                        event.name,
+                        event.workout_xml,
+                        event.predicted_tss,
+                        event.oauth_client_id,
+                        event.status,
+                    ),
+                )
+            if uid is not None:
+                _ = await bump_plan_version(conn, uid)
 
-    async def delete_calendar_event(self, event: DeletedEventRecord) -> None:
-        async with _connect() as conn, conn.cursor() as cur:
-            _ = await cur.execute(
-                "UPDATE training_calendar SET status = 'deleted' WHERE event_id = %s",
-                (event.id,),
-            )
+    async def delete_calendar_event(
+        self, event: DeletedEventRecord, athlete_id: str | None = None
+    ) -> None:
+        async with _connect() as conn:
+            uid = _as_uuid(athlete_id)
+            if uid is None:
+                async with conn.cursor() as cur:
+                    _ = await cur.execute(
+                        "SELECT athlete_id FROM training_calendar WHERE event_id = %s",
+                        (event.id,),
+                    )
+                    owner = await cur.fetchone()
+                    raw_owner = (
+                        owner.get("athlete_id")
+                        if isinstance(owner, dict)
+                        else (owner[0] if owner else None)
+                    )
+                    uid = _as_uuid(str(raw_owner) if raw_owner is not None else None)
+            if uid is not None:
+                await lock_athlete_plan(conn, uid)
+            async with conn.cursor() as cur:
+                _ = await cur.execute(
+                    "UPDATE training_calendar SET status = 'deleted' WHERE event_id = %s",
+                    (event.id,),
+                )
+                changed = cur.rowcount > 0
+            if uid is not None and changed:
+                _ = await bump_plan_version(conn, uid)
 
     async def mark_settings_stale(self, _athlete_id: str | None) -> None:
         return None

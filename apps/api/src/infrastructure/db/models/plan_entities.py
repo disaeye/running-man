@@ -6,6 +6,7 @@ from sqlalchemy import (
     Double,
     ForeignKey,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -138,7 +139,7 @@ class PlanAdjustment(Base):
     adjusted_prescription = Column(JSONB, nullable=True)
     load_delta_pct = Column(Double, nullable=True)
     status = Column(Text, nullable=False, server_default="pending")
-    # The agent draft whose approval applied this proposal, when it was one.
+    # The agent draft that superseded this proposal, when applicable.
     agent_draft_id = Column(UUID(as_uuid=True), nullable=True)
 
 
@@ -163,9 +164,10 @@ class PlanRevision(Base):
     events = Column(JSONB, nullable=False)
     phases = Column(JSONB, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
-    # Set when an agent draft was committed: committing the same draft again
-    # returns this revision instead of writing the plan twice.
+    # Set when an agent draft was committed: retries return this receipt.
     agent_draft_id = Column(UUID(as_uuid=True), nullable=True)
+    agent_receipt = Column(JSONB, nullable=True)
+    agent_before_rows = Column(JSONB, nullable=True)
 
 
 class Milestone(Base):
@@ -209,3 +211,59 @@ class TrainingPhase(Base):
     # retired_at：阶段退出计划的时刻。阶段被里程碑引用，不能硬删；退休后行仍在，
     # 里程碑仍能指到它，但阶段不再在计划里，也不再自动核验里程碑。
     retired_at = Column(TIMESTAMP(timezone=True), nullable=True)
+
+
+class PlanDraftResolution(Base):
+    """Authoritative HITL resolution outcome persisted atomically with plan writes."""
+
+    __tablename__ = "plan_draft_resolutions"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('applied', 'not_applied')",
+            name="ck_plan_draft_resolutions_status",
+        ),
+        UniqueConstraint(
+            "athlete_id",
+            "draft_id",
+            name="uq_plan_draft_resolutions_athlete_draft",
+        ),
+    )
+
+    resolution_id = Column(UUID(as_uuid=True), primary_key=True)
+    athlete_id = Column(
+        UUID(as_uuid=True), ForeignKey("athletes.id", ondelete="CASCADE"), nullable=False
+    )
+    draft_id = Column(UUID(as_uuid=True), nullable=False)
+    goal_id = Column(UUID(as_uuid=True), nullable=False)
+    payload_sha256 = Column(Text, nullable=False)
+    commit_deadline = Column(TIMESTAMP(timezone=True), nullable=False)
+    status = Column(Text, nullable=False)
+    reason_code = Column(Text, nullable=True)
+    revision_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("plan_revisions.revision_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    receipt_json = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class AgentRpeOperation(Base):
+    """Idempotency ledger for agent-recorded session RPE updates."""
+
+    __tablename__ = "agent_rpe_operations"
+    __table_args__ = (
+        CheckConstraint(
+            "rpe IS NULL OR rpe BETWEEN 1 AND 10",
+            name="ck_agent_rpe_operations_rpe",
+        ),
+    )
+
+    operation_id = Column(UUID(as_uuid=True), primary_key=True)
+    athlete_id = Column(
+        UUID(as_uuid=True), ForeignKey("athletes.id", ondelete="CASCADE"), nullable=False
+    )
+    activity_id = Column(Text, nullable=False)
+    rpe = Column(SmallInteger, nullable=True)
+    source = Column(Text, nullable=False)
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("now()"))

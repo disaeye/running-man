@@ -96,22 +96,35 @@ class PlanRevisionRepo:
         self,
         athlete_id: UUID,
         agent_draft_id: UUID,
-        conn: AsyncConnection[DictRow] | None = None,
-    ) -> UUID | None:
-        """The revision an agent commit already wrote for this draft, if any."""
-        query = (
-            "SELECT revision_id FROM plan_revisions "
-            "WHERE athlete_id = %s AND agent_draft_id = %s"
-        )
-        if conn is None:
-            async with _connect() as own_conn, own_conn.cursor() as cur:
-                _ = await cur.execute(query, (athlete_id, agent_draft_id))
-                row = await cur.fetchone()
-        else:
-            async with conn.cursor() as cur:
-                _ = await cur.execute(query, (athlete_id, agent_draft_id))
-                row = await cur.fetchone()
-        return cast(UUID, row["revision_id"]) if row is not None else None
+        conn: AsyncConnection[DictRow],
+    ) -> DictRow | None:
+        """The authoritative receipt, including warnings, for a committed draft."""
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "SELECT revision_id, agent_receipt FROM plan_revisions "
+                "WHERE athlete_id = %s AND agent_draft_id = %s",
+                (athlete_id, agent_draft_id),
+            )
+            return await cur.fetchone()
+
+    async def record_agent_receipt(
+        self,
+        conn: AsyncConnection[DictRow],
+        revision_id: UUID,
+        receipt: dict[str, object],
+        before_rows: list[dict[str, object]],
+    ) -> None:
+        """Persist the receipt and before-images in the calendar transaction."""
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "UPDATE plan_revisions SET agent_receipt = %s::jsonb, "
+                "agent_before_rows = %s::jsonb WHERE revision_id = %s",
+                (
+                    json.dumps(receipt, ensure_ascii=True, default=str),
+                    json.dumps(before_rows, ensure_ascii=True, default=str),
+                    revision_id,
+                ),
+            )
 
     async def list_for_goal(self, athlete_id: UUID, goal_id: UUID) -> list[dict[str, object]]:
         """一个目标的全部版本，最新在前。"""

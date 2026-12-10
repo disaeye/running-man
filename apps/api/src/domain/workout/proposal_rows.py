@@ -39,7 +39,11 @@ def optional_int(value: object) -> int | None:
 
 
 def optional_float(value: object) -> float | None:
-    return None if value is None else float(int_value(value))
+    if value is None:
+        return None
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return float(value)
+    raise ValueError(f"expected a number, got {type(value).__name__}")
 
 
 def str_value(value: object) -> str:

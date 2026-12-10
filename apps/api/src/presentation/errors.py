@@ -28,7 +28,7 @@ import logging
 from typing import Final, cast
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -104,6 +104,8 @@ _HTTP_TO_CODE: dict[int, str] = {
     409: "CONFLICT",
     422: "VALIDATION_ERROR",
     429: "TOO_MANY_REQUESTS",
+    413: "PAYLOAD_TOO_LARGE",
+    503: "SERVICE_UNAVAILABLE",
 }
 
 
@@ -149,6 +151,8 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     code = _HTTP_TO_CODE.get(exc.status_code, "ERROR")
     message = exc.detail if isinstance(exc.detail, str) else str(exc.detail or "")
+    if exc.status_code == status.HTTP_503_SERVICE_UNAVAILABLE:
+        message = "智能体服务暂时不可用，请稍后重试。"
     return _response(exc.status_code, code, message, request)
 
 

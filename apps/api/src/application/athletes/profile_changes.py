@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from application.computation.invalidation import record_invalidation
+from application.plan.plan_lock import bump_plan_version, lock_athlete_plan
 from domain.derived_scopes import ALL_SCOPES, THRESHOLD_CHANGE_SCOPES
 from domain.time import today_in_zone
 from infrastructure.db.pool import get_pool, open_pool
@@ -23,6 +24,7 @@ async def update_profile(
     profiles = AthleteProfileRepo()
     thresholds = ThresholdRepo()
     async with get_pool().connection() as conn:
+        await lock_athlete_plan(conn, athlete_id)
         if profile_values:
             profile = await profiles.update(athlete_id, profile_values, conn)
             zone = profile.get("timezone") if profile is not None else None
@@ -40,6 +42,12 @@ async def update_profile(
             # Earlier steps changed too. Conservatively invalidate all history.
             if not backfilled:
                 day_from = effective_from
+
+        rule_fields = {
+            "timezone", "weekly_training_days", "max_session_duration_min", "preferred_sport",
+        }
+        if threshold_values or (rule_fields & set(profile_values)):
+            _ = await bump_plan_version(conn, athlete_id)
 
         if "timezone" in profile_values:
             return await record_invalidation(conn, athlete_id, ALL_SCOPES, "profile:timezone")

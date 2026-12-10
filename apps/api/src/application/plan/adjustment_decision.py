@@ -15,6 +15,7 @@ from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 
 from application.events.outbox import record_domain_event
+from application.plan.plan_lock import bump_plan_version, lock_athlete_plan
 from domain.generated.agent_events import DomainEvent
 from infrastructure.db.pool import get_pool, open_pool
 from infrastructure.repositories.plan_adjustments import (
@@ -75,6 +76,7 @@ async def decide_adjustment(
         raise AdjustmentNotApplicableError(str(adjustment_id))
     event_id = str(pending["event_id"])
     async with get_pool().connection() as conn:
+        await lock_athlete_plan(conn, athlete_id)
         decided = await repo.decide(athlete_id, adjustment_id, decision, conn=conn)
         if decided is None:
             raise AdjustmentAlreadyDecidedError(str(adjustment_id))
@@ -86,6 +88,7 @@ async def decide_adjustment(
             if rewritten == 0:
                 # Rolls the decision above back with everything else.
                 raise AdjustmentTargetMissingError(event_id)
+            _ = await bump_plan_version(conn, athlete_id)
             event = DomainEvent.PLAN_ADJUSTMENT_APPLIED
         else:
             event = DomainEvent.PLAN_ADJUSTMENT_REJECTED
