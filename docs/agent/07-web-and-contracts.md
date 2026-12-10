@@ -93,7 +93,7 @@ export async function streamAgent(path: string, body: unknown, handlers: AgentEv
 - **常驻顶栏**：运行状态胶囊 + 今日费用进度（对照 `daily_cost_cap_usd`）+ 全局熔断总开关（`AGENT_ENABLED`）。
 - **5 个分阶段交付子视图（`SegmentedTabs`）**：
   1. `总览与轨迹`（Phase 1）：4 格 `StatStrip` + `agent_runs` 筛选流 + 右侧 Run Inspector 抽屉（仅展示工具链、耗时、Token、退出路径，遵守 I4 不展示健康原文）。
-  2. `模型与策略`（Phase 1 基础 + Phase 3 频控）：分栏区分「对话/推理模型（`openai` / `anthropic` / `gemini`）」与「嵌入模型（`openai` 兼容 / `gemini`，含维度声明与测试验证）」，支持连通性测试与不回显密钥编辑；预算上限、不可关闭的医疗底线词表（只读）+ 自定义追加词条 + 命中统计。
+  2. `模型与策略`（Phase 1 基础 + Phase 3 频控）：分栏区分「对话（`chat`）/ 决策（`decision`，未绑定自动回退 `chat_fast`）/ 嵌入（`embedding`，仅限 `openai` 兼容与 `gemini`，含维度声明与维度校验）」，支持四槽位（`chat_primary`、`chat_fast`、可选 `decision`、`embedding`）保存与一键解绑（`DELETE /admin/models/bindings/{purpose}`）、分类型连通性测试与不回显密钥编辑；预算上限、不可关闭的医疗底线词表（只读）+ 自定义追加词条 + 命中统计。
   3. `知识库`（Phase 2）：左侧手工导入（粘贴 Markdown、上传 `.md` / `.txt` / `.pdf`）、源编辑/分块预览/撤回/重索引；右侧实时「召回调试台」（直观展示向量相似度 + `pg_trgm` 关键词得分 + 命中片段）。
   4. `作业与事件`（Phase 1 只读 + Phase 3 操作）：`domain_events` / `inbound_events` 状态与死信重投，`pg-boss` 各后台作业状态与手动触发/重试。
   5. `评测闭环`（Phase 3）：ECharts 指标趋势图（红线黄金集回归与**独立漏报/误报审校指标**、数值忠实度、引用支持率、**PIM 对照「同一领域引擎、无需模型」基线的减负指标**）+ `eval-sampler` 低分 Bad Case 审核归档队列。

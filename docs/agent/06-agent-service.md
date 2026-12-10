@@ -123,7 +123,7 @@ export async function forRequest(session: HydratedSession, req: PrepareRequestCo
 }
 ```
 
-路由与供应商配置来自 `agent_model_providers` + `agent_model_bindings`（短 TTL 缓存 + `PG NOTIFY` 热失效）；`capability_type='chat'` 支持 `openai` / `anthropic` / `gemini` 协议，嵌入槽位（`embedding_kb` / `embedding_memory`）严格隔离到 `capability_type='embedding'`；`prepareRequest` 按「当前 Skill」动态返回模型与思考等级，无需不存在的 `setModel`。
+路由与供应商配置来自 `agent_model_providers` + `agent_model_bindings`（短 TTL 缓存 + `PG NOTIFY` 热失效，支持 `DELETE /admin/models/bindings/{purpose}` 随时解绑）；提供商按 `capabilities` 区分 `chat` / `decision` / `embedding`（均支持 `openai` / `anthropic` / `gemini`，其中 `embedding` 不支持 `anthropic`），`resolveDecisionRoute()` 用于护栏复核、引用核验与记忆抽取等判定场景——配置了 `decision` 槽位即优先走 `decision`，未绑定或解绑时自动回退至 `chat_fast`；`prepareRequest` 按「当前 Skill」动态返回模型与思考等级。
 
 ### 工具网关（`runtime/tool-gateway.ts`）
 

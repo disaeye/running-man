@@ -24,12 +24,13 @@
 
 本地工具（`load_skill`、`search_sports_kb`、`create_plan_draft`）与 MCP 工具共用同一注册表结构，`source: local | mcp` 区分。
 
-## 9.3 动态模型路由（`chat` vs `embedding` 分离）
+## 9.3 动态模型路由（`chat` / `decision` / `embedding` 分离与回退）
 
-- **页面热配置而非 `.env` 硬编码**：供应商连接、密钥（由 `AGENT_SECRETS_KEY` 做 AES-256-GCM 静态加密落库，与业务库 `INTEGRATION_SECRETS_KEY` / `JWT_SECRET` 隔离，见 [ADR-0010](../adr/0010-service-token-key-isolation.md)）、槽位绑定与运行预算全部存于 `agent_model_providers` / `agent_model_bindings` / `agent_runtime_config`，通过 `/console/agent?tab=models` 配置，修改后由 `PG NOTIFY` + TTL 缓存热生效。
-- **能力类型强制隔离**：
-  - `capability_type='chat'`（`chat_fast`、`chat_strong`、`eval_judge`）：支持 `openai`（含兼容端点）、`anthropic`、`gemini` 三协议，经 `@earendil-works/pi-ai` 在 `prepareRequest` 动态注入；策略映射：`chat → chat_fast/low`、`analysis → chat_strong/medium`、`planning → chat_strong/high`、`guardrail_review|memory_extract|compaction|rerank → chat_fast`。
-  - `capability_type='embedding'`（`embedding_kb`、`embedding_memory`）：支持 `openai` 兼容与 `gemini` 协议（含显式 `dimensions` 声明与测试校验）；更换供应商/模型不改业务代码，重索引后原子切换激活指针并对比评测基线。
+- **页面热配置而非 `.env` 硬编码**：供应商连接、密钥（由 `AGENT_SECRETS_KEY` 做 AES-256-GCM 静态加密落库，与业务库 `INTEGRATION_SECRETS_KEY` / `JWT_SECRET` 隔离，见 [ADR-0010](../adr/0010-service-token-key-isolation.md)）、槽位绑定与运行预算全部存于 `agent_model_providers` / `agent_model_bindings` / `agent_runtime_config`，通过 `/console/agent?tab=models` 配置，修改或解绑后由 `PG NOTIFY` + TTL 缓存热生效。
+- **能力类型区分与自由回退**：
+  - `chat`（`chat_primary`、`chat_fast`）：支持 `openai`（含兼容端点）、`anthropic`、`gemini` 接口，经 `@earendil-works/pi-ai` 在 `prepareRequest` 动态注入；日常会话走 `chat_fast`（或回退主模型），加载复杂 Skill 后切 `chat_primary`。
+  - `decision`（可选 `decision` 槽位）：用于护栏复核（`guardrail-reviewer`）、引用支持核验（`citation-grounding`）与记忆判定（`memory-extractor`）；可绑定专属 `decision` 提供商或兼容 `chat` 提供商，未配置或解绑时通过 `resolveDecisionRoute()` 自动回退至 `chat_fast`。
+  - `embedding`（`embedding_kb`、`embedding_memory`）：支持 `openai` 兼容与 `gemini` 协议（含显式 `dimensions` 声明与测试校验）；更换供应商/模型不改业务代码，重索引后原子切换激活指针并对比评测基线。
 - 每次请求的模型、思考等级、Token、缓存命中写 `llm_generation` Span；`spent_json` 在 `agent_runs` 累计，为配额与成本上限提供数据。
 
 ## 9.4 事件协议演进
