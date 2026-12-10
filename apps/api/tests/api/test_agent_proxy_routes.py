@@ -26,6 +26,11 @@ def test_admin_write_routes_resolve_to_admin_write_scope() -> None:
         "admin/models/bindings",
         "agent:admin:write",
     )
+    assert proxy.resolve_route("admin/models/bindings/decision", "DELETE") == (
+        "admin/models/bindings/decision",
+        "agent:admin:write",
+    )
+    assert proxy.resolve_route("admin/models/bindings/unknown", "DELETE") is None
     assert proxy.resolve_route(f"admin/models/{provider_id}", "PUT") == (
         f"admin/models/{provider_id}",
         "agent:admin:write",

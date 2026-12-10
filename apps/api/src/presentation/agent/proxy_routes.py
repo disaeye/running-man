@@ -59,6 +59,7 @@ PROXY_ROUTES: Final[tuple[tuple[str, tuple[str, ...]], ...]] = (
     ("/admin/config", ("GET", "PATCH")),
     ("/admin/models", ("GET", "POST")),
     ("/admin/models/bindings", ("PUT",)),
+    ("/admin/models/bindings/{purpose}", ("DELETE",)),
     ("/admin/models/{provider_id}", ("PUT", "DELETE")),
     ("/admin/models/{provider_id}/test", ("POST",)),
     ("/admin/runs", ("GET",)),
@@ -87,6 +88,11 @@ _PATTERN_ROUTES: Final[tuple[tuple[re.Pattern[str], frozenset[str], str], ...]] 
         SCOPE_AGENT_DRAFT_CONFIRM,
     ),
     (re.compile(rf"drafts/{_UUID_RE}/reject\Z"), frozenset({"POST"}), SCOPE_AGENT_CHAT),
+    (
+        re.compile(r"admin/models/bindings/(?:chat_primary|chat_fast|decision|embedding)\Z"),
+        frozenset({"DELETE"}),
+        SCOPE_AGENT_ADMIN_WRITE,
+    ),
     (
         re.compile(rf"admin/models/{_UUID_RE}\Z"),
         frozenset({"PUT", "DELETE"}),

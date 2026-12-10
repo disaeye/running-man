@@ -59,6 +59,10 @@ proxy_routes:
     methods: [PUT]
     scope: agent:admin:write
     response: json
+  - path: /admin/models/bindings/{purpose}
+    methods: [DELETE]
+    scope: agent:admin:write
+    response: json
   - path: /admin/models/{provider_id}
     methods: [PUT, DELETE]
     scope: agent:admin:write
