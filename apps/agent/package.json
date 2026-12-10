@@ -1,0 +1,39 @@
+{
+  "name": "agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/entries/api-server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/entries/api-server.js",
+    "migrate": "tsx scripts/migrate.ts",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "skills:index": "tsx scripts/skills_index.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-node": "^0.302.0",
+    "@opentelemetry/semantic-conventions": "^1.45.0",
+    "pg": "^8.23.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "eslint": "^9.39.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vitest": "^4.1.9"
+  }
+}

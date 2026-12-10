@@ -1,0 +1,150 @@
+schema_version: 2
+skills:
+  - file: agent_base.md
+    name: agent_base
+    role: base
+    version: 2
+    description: Running Man 训练与恢复协同助手基础准则：基于真实指标、严格区分事实与推断、涉及运动科学文献或伤病原则时先检索知识库并附真实出处。
+    triggers: []
+    requiredEvidence: []
+    allowedTools:
+      - get_athlete_snapshot
+      - query_workouts
+      - query_sleep_recovery
+      - get_active_plan
+    sourcingRequired: false
+    exitPaths:
+      - answered
+      - insufficient_data
+      - kb_unavailable_refusal
+      - guardrail_short_circuit
+    budget:
+      maxTurns: 3
+      maxToolCalls: 4
+      maxSeconds: 60
+      maxCostUsd: 0.08
+  - file: sports_science_qa.md
+    name: sports_science_qa
+    role: skill
+    version: 1
+    description: 运动科学原理、伤病归因、康复原则与耐力补给循证问答：先检索公共知识库并结合跑者负荷背景作答，无有效证据则保守降级。
+    triggers:
+      - 伤病
+      - 疼痛
+      - 康复
+      - 髂胫束
+      - 跟腱
+      - 膝盖
+      - 补给
+      - 碳水
+      - 电解质
+      - 营养
+      - 原则
+      - 原理
+      - 文献
+      - Zone 2
+      - VO2max
+      - 乳酸阈
+      - injury
+      - rehab
+      - nutrition
+      - principle
+    requiredEvidence:
+      - get_athlete_snapshot
+    allowedTools:
+      - get_athlete_snapshot
+      - query_workouts
+      - query_sleep_recovery
+    sourcingRequired: true
+    exitPaths:
+      - answered
+      - insufficient_data
+      - kb_unavailable_refusal
+      - guardrail_short_circuit
+    budget:
+      maxTurns: 4
+      maxToolCalls: 6
+      maxSeconds: 90
+      maxCostUsd: 0.15
+  - file: training_plan.md
+    name: training_plan
+    role: skill
+    version: 1
+    description: 训练课表调整与周期草案生成：先核对负荷基线与当前课表版本，再通过 create_plan_draft
+      进行确定性物化与规则校验，生成待运动员显式确认的草案。
+    triggers:
+      - 调整课表
+      - 改计划
+      - 改课表
+      - 重排本周
+      - 重排课表
+      - 降强度
+      - 减量
+      - 改天跑
+      - 换到周
+      - 生成草案
+      - replan
+      - reschedule
+      - adjust plan
+      - training plan
+    requiredEvidence:
+      - get_athlete_snapshot
+      - get_active_plan
+    allowedTools:
+      - get_athlete_snapshot
+      - query_workouts
+      - query_sleep_recovery
+      - get_active_plan
+      - validate_plan_proposal
+    sourcingRequired: false
+    exitPaths:
+      - draft_created
+      - insufficient_data
+      - rule_rejected
+    budget:
+      maxTurns: 6
+      maxToolCalls: 10
+      maxSeconds: 120
+      maxCostUsd: 0.3
+  - file: workout_analysis.md
+    name: workout_analysis
+    role: skill
+    version: 3
+    description: 单次训练复盘与近两周恢复负荷交叉分析：先看恢复/睡眠基线与偏差，再核对分段/区间、心率漂移与课表执行度。
+    triggers:
+      - 复盘
+      - 训练
+      - 配速
+      - 心率
+      - 课表
+      - 恢复
+      - 睡眠
+      - 疲劳
+      - 分段
+      - workout
+      - pace
+      - recovery
+      - fatigue
+      - sleep
+    requiredEvidence:
+      - get_athlete_snapshot
+      - query_sleep_recovery
+      - query_workouts
+      - get_active_plan
+    allowedTools:
+      - get_athlete_snapshot
+      - query_workouts
+      - query_sleep_recovery
+      - get_active_plan
+      - record_session_rpe
+    sourcingRequired: false
+    exitPaths:
+      - answered
+      - insufficient_data
+      - kb_unavailable_refusal
+      - guardrail_short_circuit
+    budget:
+      maxTurns: 4
+      maxToolCalls: 6
+      maxSeconds: 90
+      maxCostUsd: 0.15
