@@ -22,6 +22,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OPENAPI = REPO_ROOT / "contracts/v1/openapi.json"
 AGENT_EVENTS = REPO_ROOT / "contracts/agent/v1/events.yaml"
+AGENT_MCP_TOOLS = REPO_ROOT / "contracts/agent/v1/mcp-tools.yaml"
+AGENT_GUARDRAILS = REPO_ROOT / "contracts/agent/v1/guardrails.yaml"
+AGENT_HTTP = REPO_ROOT / "contracts/agent/v1/agent-http.yaml"
+AGENT_PACING = REPO_ROOT / "contracts/agent/v1/pacing.yaml"
+EVAL_BASELINE = REPO_ROOT / "evals/baseline.json"
+AGENT_SKILLS_INDEX = REPO_ROOT / "apps/agent/skills/index.yaml"
 GENERATED_CLIENT = REPO_ROOT / "apps/web/shared/api/generated/clients.ts"
 VERSIONS = REPO_ROOT / "apps/api/alembic/versions"
 
@@ -88,7 +94,15 @@ def manifest() -> dict[str, object]:
         },
         # The vocabulary the data service and the agent service share; which
         # version of it went live decides what the agent can understand.
-        "agent_contract": {"events_yaml_sha256": _sha256(AGENT_EVENTS)},
+        "agent_contract": {
+            "events_yaml_sha256": _sha256(AGENT_EVENTS),
+            "mcp_tools_yaml_sha256": _sha256(AGENT_MCP_TOOLS),
+            "guardrails_yaml_sha256": _sha256(AGENT_GUARDRAILS),
+            "agent_http_yaml_sha256": _sha256(AGENT_HTTP),
+            "pacing_yaml_sha256": _sha256(AGENT_PACING),
+            "eval_baseline_sha256": _sha256(EVAL_BASELINE),
+            "skills_index_sha256": _sha256(AGENT_SKILLS_INDEX),
+        },
         "derived_algorithm_versions": algorithm_versions(),
     }
 

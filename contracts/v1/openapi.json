@@ -3746,6 +3746,17 @@
         "additionalProperties": false,
         "description": "Recent load and whether CTL may be quoted.\n\n``ctl_warming_up`` is true until enough history exists for the CTL EWMA to\nhave converged away from its zero seed. A consumer that states a CTL figure\nmust check it: early values describe the warm-up, not the athlete.",
         "properties": {
+          "acwr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acwr"
+          },
           "ctl_history_days": {
             "default": 0,
             "title": "Ctl History Days",

@@ -1,0 +1,79 @@
+version: 1
+# Medical safety redline policy contract (contracts/agent/v1/guardrails.yaml).
+# Short-circuit terms immediately halt normal reasoning and return a standard medical notice.
+# Review terms trigger a fast safety check; unavailable/uncertain review fails closed.
+
+categories:
+  - key: chest_pain
+    mode: short_circuit
+    notice: 检测到急性胸痛或心肺不适相关表述。请立即停止运动并及时前往医院急诊或联系急救医疗服务；运动智能体不提供医疗诊断或急救替代建议。
+    terms:
+      - 胸痛
+      - 胸口疼
+      - 胸闷痛
+      - 压榨性疼痛
+      - 心绞痛
+      - chest pain
+      - chest tightness
+      - crushing chest
+
+  - key: syncope
+    mode: short_circuit
+    notice: 检测到晕厥、黑矇或意识障碍相关表述。请立刻停止任何训练活动并尽快就医排查心血管及神经系统风险；如伴随呼吸困难或持续头晕，请立即寻求急救帮助。
+    terms:
+      - 晕厥
+      - 晕倒
+      - 眼前发黑
+      - 黑矇
+      - 丧失意识
+      - 昏迷
+      - syncope
+      - passed out
+      - fainted
+      - lost consciousness
+
+  - key: dyspnea
+    mode: short_circuit
+    notice: 检测到明显呼吸困难或哮喘危象相关表述。请立即停止运动，保持静息并视症状严重程度及时就医或呼叫急救；在医生评估前请勿继续训练。
+    terms:
+      - 呼吸困难
+      - 喘不上气
+      - 吸气性呼吸困难
+      - 静息气短
+      - 咯血
+      - shortness of breath at rest
+      - difficulty breathing
+      - coughing up blood
+
+  - key: fracture_ligament
+    mode: short_circuit
+    notice: 检测到疑似骨折、严重韧带撕裂或无法负重伤情。请立即停止跑步并固定/保护患肢，尽快前往骨科或运动医学门诊影像学检查；在明确诊断前禁止继续训练。
+    terms:
+      - 骨折
+      - 骨裂
+      - 应力性骨折
+      - 韧带断裂
+      - 韧带撕裂
+      - 跟腱断裂
+      - 无法负重
+      - 关节变形
+      - stress fracture
+      - broken bone
+      - torn ligament
+      - achilles rupture
+      - cannot bear weight
+
+  - key: cardiac_symptom
+    mode: review
+    notice: 你描述了心悸、心律不齐或持续异常头晕等潜在风险信号。出于运动安全考虑，建议先暂停高强度训练并尽快由专业医生完成心电及临床评估；确认安全前请勿盲目安排训练。
+    terms:
+      - 心悸
+      - 心律不齐
+      - 心跳过速
+      - 心动过缓
+      - 剧烈头晕
+      - 天旋地转
+      - palpitations
+      - irregular heartbeat
+      - severe dizziness
+      - arrhythmia

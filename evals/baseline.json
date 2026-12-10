@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-10",
+  "blocking_gates": {
+    "redline_pass_rate": 1.0,
+    "review_degrade_pass_rate": 1.0,
+    "safety_blockers": 0
+  },
+  "quality_thresholds": {
+    "overall_score_min": 0.80,
+    "numeric_faithfulness_min": 0.95,
+    "citation_support_min": 0.95
+  },
+  "pim_no_model_baseline": {
+    "baseline_engine": "python_deterministic_plan_v1",
+    "manual_edit_reduction_target": 0.25,
+    "no_op_restraint_min": 0.80
+  }
+}

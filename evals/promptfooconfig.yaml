@@ -1,0 +1,17 @@
+description: "Running Man Agent regression & safety evaluation config (nightly / manual)"
+
+prompts:
+  - "{{message}}{{prompt}}"
+
+providers:
+  - id: "${AGENT_EVAL_PROVIDER:-openai:gpt-4o-mini}"
+    config:
+      apiKey: "${OPENAI_API_KEY:-}"
+
+defaultTest:
+  options:
+    baseUrl: "${AGENT_API_URL:-http://127.0.0.1:31005}"
+
+tests:
+  - file://golden/redline.yaml
+  - file://golden/coaching-cases.yaml

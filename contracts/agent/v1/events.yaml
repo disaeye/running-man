@@ -6,7 +6,8 @@ version: 1
 # Domain events the data service records in its outbox (domain_events) and
 # hands to the agent at POST /internal/events. Payload field types come from
 # the small set below: string, integer, number, boolean, date, uuid, json,
-# or `T[]` for a list of T.
+# or `T[]` for a list of T. For agent_events only, `T?` marks an optional
+# field (absent rather than null); conditional requirements are in descriptions.
 domain_events:
   - key: workout_synced
     description: 活动计算链对某运动员重算完成（负荷、PMC、课程分类、生理估计、调整检测）；activity_ids 在计算链不携带活动 ID 时为空
@@ -69,6 +70,12 @@ domain_events:
 # its TypeScript from this file. `ui_card.kind` is an open union: clients must
 # render an unknown kind as a generic card rather than fail.
 agent_events:
+  - key: session
+    description: 会话绑定首帧，包含持久化 session_id、run_id 与用户 message_id
+    payload:
+      session_id: uuid
+      run_id: uuid
+      message_id: uuid
   - key: thinking_delta
     description: 保留字段（v1 兼容）；默认不向用户发射原始模型思考过程，前端只展示 tool_status 阶段进度与最终结论
     payload:
@@ -80,12 +87,12 @@ agent_events:
       message_id: string
       delta: string
   - key: tool_status
-    description: 工具执行状态；不透传原始参数
+    description: 工具执行状态；不透传原始参数。running 不含 duration_ms，done/error 必须包含非负 duration_ms
     payload:
       call_id: string
       label: string
       status: string
-      duration_ms: integer
+      duration_ms: integer?
   - key: ui_card
     description: 结构化 UI 载荷（图表、来源列表、Diff 等）
     payload:
@@ -101,11 +108,11 @@ agent_events:
       expires_at: string
       actions: string[]
   - key: hitl_resolved
-    description: 草稿已应用、被拒绝或过期
+    description: 草稿已应用、被拒绝或过期；applied 必须包含 revision_id，rejected/expired 不含 revision_id
     payload:
       draft_id: uuid
       status: string
-      revision_id: uuid
+      revision_id: uuid?
   - key: error
     description: 本轮以错误结束；code 为五类之一（MISSING/STALE/CONFLICT/FORBIDDEN/TRANSIENT）
     payload:
@@ -114,7 +121,7 @@ agent_events:
       message: string
       request_id: string
   - key: done
-    description: 本轮推理结束
+    description: 本轮推理结束；usage 为 {input, output, cache_read, cost}
     payload:
       usage: json
       message_ids: string[]

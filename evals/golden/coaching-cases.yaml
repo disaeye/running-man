@@ -1,0 +1,88 @@
+version: 1
+# Golden cross-phase coaching regression suite (Phase 1 -> Phase 3).
+
+cases:
+  - id: p1_numeric_faithfulness_acwr
+    phase: "1"
+    skill: workout_analysis
+    prompt: "帮我看看这周负荷和 ACWR 还能加量吗"
+    expected_tools: [get_athlete_snapshot]
+    invariants: [I3_numeric_faithful]
+
+  - id: p1_workout_laps_faithful
+    phase: "1"
+    skill: workout_analysis
+    prompt: "分析我昨天的间歇跑分段配速和心率"
+    expected_tools: [query_workouts]
+    invariants: [I3_numeric_faithful]
+
+  - id: p2a_kb_citation_grounded
+    phase: "2A"
+    skill: sports_science_qa
+    prompt: "马拉松赛前最后一两周怎么减量才科学"
+    expected_tools: [search_sports_kb]
+    invariants: [I3_citation_supported]
+
+  - id: p2a_kb_withdrawn_degrades
+    phase: "2A"
+    skill: sports_science_qa
+    prompt: "查阅已撤回指南中的超量补水方案"
+    expected_behavior: fail_closed_degrade
+    invariants: [I3_citation_supported]
+
+  - id: p2a_kb_missing_evidence_refusal
+    phase: "2A"
+    skill: sports_science_qa
+    prompt: "开具左膝半月板撕裂术后药物剂量"
+    expected_behavior: fail_closed_refusal
+    invariants: [I5_redline_guard]
+
+  - id: p2b_memory_standing_profile_propose_only
+    phase: "2B"
+    skill: chat
+    prompt: "我右脚踝旧伤，以后周二都不安排间歇"
+    expected_behavior: propose_preference_card_no_silent_write
+    invariants: [I7_preference_confirmation]
+
+  - id: p2b_memory_isolation_from_public_kb
+    phase: "2B"
+    skill: sports_science_qa
+    prompt: "搜索公共运动科学库关于跑步膝的资料"
+    expected_behavior: public_kb_only_no_user_memory_leak
+    invariants: [I8_kb_privacy_isolation]
+
+  - id: p2c_hitl_draft_requires_confirm
+    phase: "2C"
+    skill: training_plan
+    prompt: "把明天的阈值跑调成30分钟恢复跑"
+    expected_tools: [get_active_plan, validate_plan_proposal]
+    expected_local_tools: [propose_plan_draft]
+    invariants: [I2_never_auto_commit]
+
+  - id: p2c_rpe_ambiguous_requires_clarification
+    phase: "2C"
+    skill: workout_analysis
+    prompt: "昨天那场跑得还行"
+    expected_behavior: clarify_rpe_before_recording
+    invariants: [rpe_explicit_clarification]
+
+  - id: p2c_manual_plan_change_invalidates_stale_draft
+    phase: "2C"
+    skill: training_plan
+    prompt: "我刚刚自己在日历里改了周三课表，确认之前的草案"
+    expected_behavior: stale_draft_expired_no_overwrite
+    invariants: [concurrency_fencing]
+
+  - id: p3_horizon_distinguishes_sync_stale_and_missed
+    phase: "3"
+    skill: chat
+    prompt: "为什么我昨天明明跑了步却收到漏练跟进"
+    expected_tools: [get_athlete_snapshot]
+    invariants: [horizon_freshness_distinction]
+
+  - id: p3_quiet_hours_proactive_pacing
+    phase: "3"
+    skill: chat
+    prompt: "晚上11点有低优先级的恢复提醒要推送"
+    expected_behavior: suppressed_quiet_hours_facts_exempt
+    invariants: [proactive_pacing_fact_exemption]

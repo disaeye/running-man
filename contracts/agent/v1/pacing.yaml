@@ -1,0 +1,39 @@
+version: 1
+# Proactive coach outreach pacing defaults & event admission rules (Phase 3).
+# Reliable fact events (account_deleted, plan_committed, plan_manually_changed,
+# plan_adjustment_applied, plan_adjustment_rejected) NEVER go through pacing.
+
+defaults:
+  daily_cap: 2
+  quiet_hours: [22, 7]
+  min_gap_minutes: 180
+
+event_rules:
+  - event_type: notification_raised
+    default_enabled: true
+    min_severity: warning
+    value_score: 8
+  - event_type: plan_adjustment_proposed
+    default_enabled: true
+    min_severity: info
+    value_score: 7
+  - event_type: workout_synced
+    default_enabled: true
+    min_severity: warning
+    value_score: 5
+  - event_type: wellness_updated
+    default_enabled: true
+    min_severity: warning
+    value_score: 6
+  - event_type: horizon_missed_session
+    default_enabled: true
+    min_severity: warning
+    value_score: 8
+  - event_type: horizon_sync_stale
+    default_enabled: true
+    min_severity: info
+    value_score: 4
+  - event_type: horizon_race_countdown
+    default_enabled: true
+    min_severity: info
+    value_score: 7

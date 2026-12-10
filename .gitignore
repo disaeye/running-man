@@ -12,6 +12,7 @@ node_modules/
 .next-dev*/
 *.tsbuildinfo
 out/
+apps/agent/dist/
 
 # Environment
 .env

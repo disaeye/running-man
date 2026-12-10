@@ -1,0 +1,131 @@
+version: 1
+# Internal HTTP contract between FastAPI proxy (presentation/agent/proxy_routes.py)
+# and TS agent service (apps/agent/src/entries/api-server.ts).
+
+proxy_routes:
+  - path: /chat
+    methods: [POST]
+    scope: agent:chat
+    response: sse
+  - path: /chat/steer
+    methods: [POST]
+    scope: agent:chat
+    response: json
+  - path: /sessions
+    methods: [GET]
+    scope: agent:chat
+    response: json
+  - path: /sessions/{session_id}
+    methods: [GET]
+    scope: agent:chat
+    response: json
+  - path: /preferences
+    methods: [GET, PATCH]
+    scope: agent:chat
+    response: json
+  - path: /memories
+    methods: [GET, POST]
+    scope: agent:chat
+    response: json
+  - path: /memories/{memory_id}
+    methods: [PATCH, DELETE]
+    scope: agent:chat
+    response: json
+  - path: /drafts/{draft_id}
+    methods: [GET]
+    scope: agent:chat
+    response: json
+  - path: /drafts/{draft_id}/confirm
+    methods: [POST]
+    scope: agent:draft:confirm
+    response: json
+  - path: /drafts/{draft_id}/reject
+    methods: [POST]
+    scope: agent:chat
+    response: json
+  - path: /admin/config
+    methods: [GET, PATCH]
+    scope_by_method:
+      GET: agent:admin:read
+      PATCH: agent:admin:write
+    response: json
+  - path: /admin/models
+    methods: [GET, POST]
+    scope_by_method:
+      GET: agent:admin:read
+      POST: agent:admin:write
+    response: json
+  - path: /admin/models/bindings
+    methods: [PUT]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/models/{provider_id}
+    methods: [PUT, DELETE]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/models/{provider_id}/test
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/runs
+    methods: [GET]
+    scope: agent:admin:read
+    response: json
+  - path: /admin/jobs
+    methods: [GET]
+    scope: agent:admin:read
+    response: json
+  - path: /admin/knowledge/sources
+    methods: [GET, POST]
+    scope_by_method:
+      GET: agent:admin:read
+      POST: agent:admin:write
+    response: json
+  - path: /admin/knowledge/sources/{source_id}/chunks
+    methods: [GET]
+    scope: agent:admin:read
+    response: json
+  - path: /admin/knowledge/sources/{source_id}/withdraw
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/knowledge/reindex
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/knowledge/debug
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /proactive
+    methods: [GET]
+    scope: agent:chat
+    response: json
+  - path: /admin/jobs/{job_id}/retry
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/jobs/trigger
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/events/{event_id}/replay
+    methods: [POST]
+    scope: agent:admin:write
+    response: json
+  - path: /admin/evals
+    methods: [GET]
+    scope: agent:admin:read
+    response: json
+  - path: /admin/evals/{eval_id}
+    methods: [PATCH]
+    scope: agent:admin:write
+    response: json
+
+service_endpoints:
+  - path: /health
+    methods: [GET]
+    auth: none
+  - path: /internal/events
+    methods: [POST]
+    auth: hmac_sha256

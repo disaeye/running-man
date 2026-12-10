@@ -1,0 +1,76 @@
+version: 1
+# Knowledge corpus contract (doc 07 §7.6, doc 09 §9.5, ADR-0006 补记).
+# The corpus is public sports-science material held in the Agent database. It is the
+# agent's own cognitive state, never athlete training facts: training facts live in
+# wind_runner and are reachable only through the Python MCP tools.
+#
+# Model and dimensions are NOT declared here. They are bound in the control plane
+# (agent_model_providers / agent_model_bindings, purpose 'embedding') per ADR-0006 补记,
+# so switching provider or model changes no code and no contract.
+
+# Facet vocabularies used to filter retrieval. A chunk may carry exactly one value per
+# facet; 'none' on injury_tag means the chunk is not injury specific.
+sport_type:
+  - running
+  - cycling
+  - swimming
+  - strength
+  - general
+
+topic:
+  - general
+  - endurance_physiology
+  - training_structure
+  - recovery_sleep
+  - nutrition
+  - injury_prevention
+  - rehabilitation
+  - pacing_race
+
+injury_tag:
+  - none
+  - knee
+  - achilles
+  - hamstring
+  - it_band
+  - shin
+  - hip
+  - ankle
+  - back
+  - shoulder
+
+# 1 is the strongest. Retrieval filters `evidence_level <= max_evidence_level`, so a
+# conservative answer can cap how weak a source it is willing to rely on.
+evidence_level:
+  - level: 1
+    key: peer_reviewed
+    description: 有 DOI 的同行评审研究
+  - level: 2
+    key: guideline
+    description: 协会指南与专著
+  - level: 3
+    key: popular_science
+    description: 科普与二次转述
+
+# Hybrid retrieval fusion. The score is a weighted sum of the two normalised ranks:
+#   score = vector_weight * cosine + keyword_weight * trgm
+# Both weights must be positive and sum to 1.
+fusion:
+  vector_weight: 0.7
+  keyword_weight: 0.3
+
+# Retrieval shape. top_k is what the reranker keeps; recall_limit is how many candidates
+# the two recall paths fetch before fusion.
+retrieval:
+  default_top_k: 4
+  max_top_k: 8
+  recall_limit: 20
+  # A chunk whose fused score is below this is never offered as supporting evidence.
+  min_score: 0.05
+
+# Chunker rules (doc 09 §9.5). Splitting follows the heading tree, never a byte or
+# character budget; a child chunk prepends its full heading path.
+chunking:
+  split_headings: ["#", "##", "###"]
+  max_heading_depth: 3
+  min_chunk_chars: 40

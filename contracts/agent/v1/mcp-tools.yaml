@@ -1,0 +1,128 @@
+version: 1
+# MCP tool surface contract between Python data service (apps/api/mcp_main.py)
+# and TS agent service (apps/agent). YAML is the single source of truth;
+# scripts/check_agent_contract_drift.py reconciles registered MCP tools against this file.
+
+mcp_tools:
+  - name: get_athlete_snapshot
+    phase: 1
+    kind: read
+    write_class: none
+    exposed_to_model: true
+    data_class: athlete_fact
+    timeout_ms: 8000
+    replay: safe
+    description: 运动员档案、恢复度、近期负荷（CTL/ATL/TSB/ACWR）、今日建议与数据新鲜度
+    parameters:
+      target_day: date?
+
+  - name: query_workouts
+    phase: 1
+    kind: read
+    write_class: none
+    exposed_to_model: true
+    data_class: athlete_fact
+    timeout_ms: 8000
+    replay: safe
+    description: 指定日期范围（≤ 90 天，最多 50 条）的已完成训练摘要；可选按 activity_id 查询单次分段
+    parameters:
+      start: date
+      end: date
+      activity_id: string?
+
+  - name: query_sleep_recovery
+    phase: 1
+    kind: read
+    write_class: none
+    exposed_to_model: true
+    data_class: athlete_wellness
+    timeout_ms: 8000
+    replay: safe
+    description: 指定日期范围的睡眠、HRV、静息心率、酸痛与恢复读数；缺失保持 null
+    parameters:
+      start: date
+      end: date
+
+  - name: get_active_plan
+    phase: 1
+    kind: read
+    write_class: none
+    exposed_to_model: true
+    data_class: athlete_fact
+    timeout_ms: 8000
+    replay: safe
+    description: 当前生效训练计划、分期、当周课程、plan_version 与待确认微调
+    parameters: {}
+
+  - name: validate_plan_proposal
+    phase: 2
+    kind: validate
+    write_class: none
+    exposed_to_model: true
+    data_class: athlete_fact
+    timeout_ms: 15000
+    replay: safe
+    description: 确定性物化课表变更意图并执行全规则校验（周跑量/48h/恢复度/缺证据保护），绝不写库
+    parameters:
+      goal_id: uuid
+      changes: json
+      user_requested_event_ids: string[]?
+      target_day: date?
+
+  - name: record_session_rpe
+    phase: 2
+    kind: write
+    write_class: rpe
+    exposed_to_model: true
+    data_class: athlete_fact
+    timeout_ms: 8000
+    replay: idempotent
+    description: 为已明确指认的活动记录或清除主观 RPE（1-10 或 null），以 operation_id 幂等防重
+    parameters:
+      activity_id: string
+      rpe: integer?
+      source: string
+      operation_id: uuid
+
+  - name: commit_plan_draft
+    phase: 2
+    kind: write
+    write_class: plan
+    exposed_to_model: false
+    data_class: athlete_fact
+    timeout_ms: 20000
+    replay: never
+    description: 受控提交通道（POST /internal/plan/commit）：经运动员显式确认与短时提交令牌后原子提交草案，永不对模型暴露
+    parameters:
+      draft_id: uuid
+      resolution_id: uuid
+      payload_sha256: string
+      payload_bytes: string
+      commit_deadline: string
+      confirm_body_base64: string
+
+  - name: get_draft_commit_receipt
+    phase: 2
+    kind: read
+    write_class: none
+    exposed_to_model: false
+    data_class: athlete_fact
+    timeout_ms: 8000
+    replay: safe
+    description: 权威回执查询通道（GET /internal/plan/receipt/{draft_id}），供对账作业核查落库终态
+    parameters:
+      draft_id: uuid
+
+  - name: settle_draft_deadline
+    phase: 2
+    kind: write
+    write_class: plan
+    exposed_to_model: false
+    data_class: athlete_fact
+    timeout_ms: 15000
+    replay: idempotent
+    description: 截止收口通道（POST /internal/plan/settle-deadline），以 DB 权威时钟原子持久化超期 not_applied 并阻断迟到写入
+    parameters:
+      draft_id: uuid
+      resolution_id: uuid
+      commit_deadline: string
