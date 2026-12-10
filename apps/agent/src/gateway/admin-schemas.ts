@@ -69,15 +69,17 @@ export const ProviderInputSchema = z.object({
   protocol: z.enum(["openai", "anthropic", "gemini"]),
   base_url: z.string().max(300).default(""),
   api_key: z.string().max(400).optional(),
-  capabilities: z.array(z.enum(["chat", "embedding"])).min(1),
+  capabilities: z.array(z.enum(["chat", "decision", "embedding"])).min(1),
   enabled: z.boolean().optional(),
   input_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
   output_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
   cache_read_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
 });
 
+export const BindingPurposeSchema = z.enum(["chat_primary", "chat_fast", "decision", "embedding"]);
+
 export const BindingInputSchema = z.object({
-  purpose: z.enum(["chat_primary", "chat_fast", "embedding"]),
+  purpose: BindingPurposeSchema,
   provider_id: z.uuid(),
   model_id: z.string().min(1).max(120),
   dimensions: z.number().int().positive().nullable().optional(),
@@ -111,7 +113,7 @@ export const ConfigPatchSchema = z.object({
 });
 
 export const TestProviderSchema = z.object({
-  purpose: z.enum(["chat", "embedding"]).default("chat"),
+  purpose: z.enum(["chat", "decision", "embedding"]).default("chat"),
   model_id: z.string().min(1).max(120),
   dimensions: z.number().int().positive().optional(),
 });

@@ -73,8 +73,12 @@ test("TS agent HTTP server handles every proxy_route and service_endpoint declar
   });
   state.providers.set(seededProviderId, {
     id: seededProviderId, name: "p", protocol: "openai", base_url: "", encrypted_api_key: "v1:x", api_key_last4: "1234",
-    capabilities: ["chat"], input_cost_per_mtok: null, output_cost_per_mtok: null, cache_read_cost_per_mtok: null, enabled: true,
+    capabilities: ["chat", "decision"], input_cost_per_mtok: null, output_cost_per_mtok: null, cache_read_cost_per_mtok: null, enabled: true,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+  });
+  state.bindings.set("decision", {
+    purpose: "decision", provider_id: seededProviderId, model_id: "decision-model",
+    dimensions: null, enabled: true, updated_at: nowIso,
   });
   state.memory.jobs.set(seededJobId, {
     id: seededJobId, job_name: "proactive-coach", athlete_id: seededAthlete, payload_json: {},
@@ -120,7 +124,8 @@ test("TS agent HTTP server handles every proxy_route and service_endpoint declar
         .replace("{draft_id}", seededDraftId)
         .replace("{job_id}", seededJobId)
         .replace("{event_id}", seededEventId)
-        .replace("{eval_id}", seededEvalId);
+        .replace("{eval_id}", seededEvalId)
+        .replace("{purpose}", "decision");
       for (const method of route.methods) {
         const isWriteAdm = concrete.startsWith("/admin/") && method !== "GET";
         const isConfirm = method === "POST" && concrete.endsWith("/confirm");

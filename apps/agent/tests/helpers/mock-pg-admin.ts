@@ -140,6 +140,9 @@ function execModelSql(
     state.bindings.set(row.purpose, row);
     return ok([row]);
   }
+  if (sql.startsWith("DELETE FROM agent_model_bindings WHERE purpose = $1")) {
+    return ok([], state.bindings.delete(v0 as ModelPurpose) ? 1 : 0);
+  }
   if (sql.includes("FROM agent_model_bindings b JOIN agent_model_providers p")) {
     const b = state.bindings.get(v0 as ModelPurpose);
     const p = b ? state.providers.get(b.provider_id) : undefined;

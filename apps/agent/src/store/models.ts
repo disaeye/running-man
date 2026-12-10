@@ -138,6 +138,15 @@ export async function listBindings(db: QueryExecutor): Promise<ReadonlyArray<Mod
   return res.rows;
 }
 
+function supportsNonEmbeddingPurpose(
+  provider: PublicProviderSummary,
+  purpose: Exclude<ModelPurpose, "embedding">,
+): boolean {
+  return purpose === "decision"
+    ? provider.capabilities.includes("decision") || provider.capabilities.includes("chat")
+    : provider.capabilities.includes("chat");
+}
+
 function validateBindingShape(provider: PublicProviderSummary, input: UpsertBindingInput): number | null {
   if (input.purpose === "embedding") {
     if (provider.protocol === "anthropic" || !provider.capabilities.includes("embedding")) {
@@ -148,13 +157,21 @@ function validateBindingShape(provider: PublicProviderSummary, input: UpsertBind
     }
     return input.dimensions;
   }
-  if (!provider.capabilities.includes("chat")) {
-    throw new StoreValidationError(`Provider ${provider.name} does not support chat models`);
+  if (!supportsNonEmbeddingPurpose(provider, input.purpose)) {
+    throw new StoreValidationError(`Provider ${provider.name} does not support ${input.purpose}`);
   }
   if (input.dimensions != null) {
     throw new StoreValidationError("dimensions is only allowed on embedding bindings");
   }
   return null;
+}
+
+export async function deleteBinding(db: QueryExecutor, purpose: ModelPurpose): Promise<void> {
+  const res = await db.query("DELETE FROM agent_model_bindings WHERE purpose = $1", [purpose]);
+  if ((res.rowCount ?? 0) === 0) {
+    throw new StoreNotFoundError(`Binding ${purpose} not found`);
+  }
+  await notifyConfigChanged(db, "bindings");
 }
 
 export async function upsertBinding(db: QueryExecutor, input: UpsertBindingInput): Promise<ModelBindingRecord> {

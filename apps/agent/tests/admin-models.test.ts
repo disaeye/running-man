@@ -103,3 +103,40 @@ test("admin routes serve config, sanitized runs, and jobs cleanly", async () => 
   const jobsRes = await dispatchAdminRoute(deps, "GET", "admin/jobs", new URLSearchParams(), Buffer.alloc(0), randomUUID());
   expect(jobsRes?.statusCode).toBe(200);
 });
+
+test("supports optional decision capability/binding with automatic fallback to chat_fast and binding deletion", async () => {
+  const { pool } = createMockPgPool();
+  const secretsKey = randomBytes(32).toString("base64");
+  const routerCache = new ModelRouterCache(pool, secretsKey);
+  const deps = { pool, secretsKey, routerCache };
+
+  const decOnly = await upsertProvider(pool, secretsKey, {
+    name: "decision-only", protocol: "openai", base_url: "https://dec.example.test/v1",
+    api_key: "sk-dec-1234", capabilities: ["decision"],
+  });
+  const fastProv = await upsertProvider(pool, secretsKey, {
+    name: "fast-prov", protocol: "openai", base_url: "https://fast.example.test/v1",
+    api_key: "sk-fast-1234", capabilities: ["chat"],
+  });
+
+  await expect(upsertBinding(pool, { purpose: "chat_primary", provider_id: decOnly.id, model_id: "m-x" })).rejects.toThrow(StoreValidationError);
+  await upsertBinding(pool, { purpose: "chat_fast", provider_id: fastProv.id, model_id: "gpt-4o-mini" });
+  expect((await routerCache.resolveDecisionRoute())?.routeKind).toBe("chat_fast");
+
+  await upsertBinding(pool, { purpose: "decision", provider_id: decOnly.id, model_id: "o4-mini" });
+  routerCache.invalidate();
+  const routed = await routerCache.resolveDecisionRoute();
+  expect(routed?.routeKind).toBe("decision");
+  expect(routed?.binding.model_id).toBe("o4-mini");
+
+  const delRes = await dispatchAdminRoute(deps, "DELETE", "admin/models/bindings/decision", new URLSearchParams(), Buffer.alloc(0), randomUUID());
+  expect(delRes?.statusCode).toBe(200);
+  expect((await routerCache.resolveDecisionRoute())?.routeKind).toBe("chat_fast");
+
+  await upsertBinding(pool, { purpose: "decision", provider_id: fastProv.id, model_id: "gpt-4.1-mini" });
+  routerCache.invalidate();
+  expect((await routerCache.resolveDecisionRoute())?.binding.model_id).toBe("gpt-4.1-mini");
+
+  const badDel = dispatchAdminRoute(deps, "DELETE", "admin/models/bindings/unknown", new URLSearchParams(), Buffer.alloc(0), randomUUID());
+  await expect(badDel).rejects.toThrow(StoreValidationError);
+});

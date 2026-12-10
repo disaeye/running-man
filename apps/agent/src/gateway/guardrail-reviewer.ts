@@ -56,6 +56,6 @@ export async function createFastModelReviewer(
   fakeModel: boolean,
 ): Promise<GuardrailReviewer | undefined> {
   if (fakeModel) return undefined;
-  const fastBinding = await routerCache.resolvePurpose("chat_fast");
-  return fastBinding ? buildReviewerCallback(fastBinding) : undefined;
+  const route = await routerCache.resolveDecisionRoute();
+  return route ? buildReviewerCallback(route.binding) : undefined;
 }

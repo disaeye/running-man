@@ -108,7 +108,7 @@ function buildVerifyContext(input: { readonly question: string; readonly draftAn
 }
 
 async function verifyWithModel(
-  route: Awaited<ReturnType<ModelRouterCache["resolveChatRoute"]>>,
+  route: Awaited<ReturnType<ModelRouterCache["resolveDecisionRoute"]>>,
   input: { readonly question: string; readonly draftAnswer: string; readonly chunks: ReadonlyArray<KnowledgeSearchHit> },
 ): Promise<ClaimSupportVerdict> {
   if (!route) return { supported: false, conflict: false, reason: "verifier_model_unavailable" };
@@ -130,7 +130,7 @@ export function createFastModelClaimVerifier(
 ): ClaimSupportVerifier {
   return async (input): Promise<ClaimSupportVerdict> => {
     if (fakeModel) return lexicalSupportCheck(input.draftAnswer, input.chunks);
-    return verifyWithModel(await routerCache.resolveChatRoute(true), input);
+    return verifyWithModel(await routerCache.resolveDecisionRoute({ fallbackToPrimary: true }), input);
   };
 }
 

@@ -25,7 +25,7 @@ export const REASONING_MODEL_RE = /(?:^|[/._-])(o1|o3|o4|reasoner|thinking|r1)(?
 export interface RoutedChatModel {
   readonly binding: ResolvedModelBinding;
   readonly model: Model<Api>;
-  readonly routeKind: "chat_primary" | "chat_fast";
+  readonly routeKind: "chat_primary" | "chat_fast" | "decision";
 }
 
 export function bindingToPiModel(binding: ResolvedModelBinding): Model<Api> {
@@ -99,5 +99,23 @@ export class ModelRouterCache {
     }
     const fallbackFast = await this.resolvePurpose("chat_fast");
     return fallbackFast ? { binding: fallbackFast, model: bindingToPiModel(fallbackFast), routeKind: "chat_fast" } : null;
+  }
+
+  async resolveDecisionRoute(opts?: { readonly fallbackToPrimary?: boolean }): Promise<RoutedChatModel | null> {
+    const decision = await this.resolvePurpose("decision");
+    if (decision) {
+      return { binding: decision, model: bindingToPiModel(decision), routeKind: "decision" };
+    }
+    const fast = await this.resolvePurpose("chat_fast");
+    if (fast) {
+      return { binding: fast, model: bindingToPiModel(fast), routeKind: "chat_fast" };
+    }
+    if (opts?.fallbackToPrimary) {
+      const primary = await this.resolvePurpose("chat_primary");
+      if (primary) {
+        return { binding: primary, model: bindingToPiModel(primary), routeKind: "chat_primary" };
+      }
+    }
+    return null;
   }
 }

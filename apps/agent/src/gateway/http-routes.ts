@@ -18,6 +18,7 @@ export const AGENT_PROXY_ROUTES: ReadonlyArray<readonly [string, ReadonlyArray<s
   ["/admin/config", ["GET", "PATCH"]],
   ["/admin/models", ["GET", "POST"]],
   ["/admin/models/bindings", ["PUT"]],
+  ["/admin/models/bindings/{purpose}", ["DELETE"]],
   ["/admin/models/{provider_id}", ["PUT", "DELETE"]],
   ["/admin/models/{provider_id}/test", ["POST"]],
   ["/admin/runs", ["GET"]],

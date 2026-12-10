@@ -1,15 +1,17 @@
-import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 import { expect, test } from "vitest";
 import { createAgentServer } from "../src/entries/api-server.js";
 import { AgentAuthVerifier, parseEd25519PublicKey } from "../src/gateway/auth.js";
-import { parseReviewDecision } from "../src/gateway/guardrail-reviewer.js";
+import { createFastModelReviewer, parseReviewDecision } from "../src/gateway/guardrail-reviewer.js";
 import { GuardrailEngine, type GuardrailReviewer } from "../src/gateway/guardrails.js";
 import { ActiveRunRegistry } from "../src/runtime/agent-runner.js";
 import { ModelRouterCache } from "../src/runtime/model-router.js";
+import { deleteBinding, upsertBinding, upsertProvider } from "../src/store/models.js";
 import { createMockPgPool } from "./helpers/mock-pg.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -107,5 +109,41 @@ test("HTTP turn hitting cardiac_symptom review without chat_fast performs conser
     expect(run?.guardrail_category).toBe("cardiac_symptom");
   } finally {
     await new Promise<void>((resolve) => server.close(() => { resolve(); }));
+  }
+});
+
+test("createFastModelReviewer prefers decision binding and falls back to chat_fast when unbound", async () => {
+  const seenModels: string[] = [];
+  const mockLlm = http.createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => { chunks.push(c); });
+    req.on("end", () => {
+      const parsed = JSON.parse(Buffer.concat(chunks).toString("utf-8")) as { model: string };
+      seenModels.push(parsed.model);
+      const body = `data: ${JSON.stringify({ id: "cmpl-1", object: "chat.completion.chunk", created: 0, model: parsed.model, choices: [{ index: 0, delta: { content: '{"decision":"allow"}' }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`;
+      res.writeHead(200, { "Content-Type": "text/event-stream" }).end(body);
+    });
+  });
+  await new Promise<void>((resolve) => mockLlm.listen(0, "127.0.0.1", resolve));
+  const port = (mockLlm.address() as { port: number }).port;
+  try {
+    const { pool } = createMockPgPool();
+    const secretsKey = randomBytes(32).toString("base64");
+    const routerCache = new ModelRouterCache(pool, secretsKey);
+    const prov = await upsertProvider(pool, secretsKey, { name: "mock-oai", protocol: "openai", base_url: `http://127.0.0.1:${port}/v1`, api_key: "sk-test", capabilities: ["chat", "decision"] });
+    await upsertBinding(pool, { purpose: "chat_fast", provider_id: prov.id, model_id: "fast-model" });
+    await upsertBinding(pool, { purpose: "decision", provider_id: prov.id, model_id: "decision-model" });
+
+    const ac = new AbortController();
+    const rev1 = await createFastModelReviewer(routerCache, false);
+    expect(await rev1?.({ message: "昨晚有点心悸", categoryKey: "cardiac_symptom", notice: "assess", signal: ac.signal })).toBe("allow");
+
+    await deleteBinding(pool, "decision");
+    routerCache.invalidate();
+    const rev2 = await createFastModelReviewer(routerCache, false);
+    expect(await rev2?.({ message: "昨晚有点心悸", categoryKey: "cardiac_symptom", notice: "assess", signal: ac.signal })).toBe("allow");
+    expect(seenModels).toEqual(["decision-model", "fast-model"]);
+  } finally {
+    await new Promise<void>((resolve) => mockLlm.close(() => { resolve(); }));
   }
 });

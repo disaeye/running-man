@@ -2,6 +2,7 @@ import type pg from "pg";
 import { probeEmbeddingBinding } from "../runtime/embedding-client.js";
 import type { ModelRouterCache } from "../runtime/model-router.js";
 import {
+  deleteBinding,
   deleteProvider,
   getProviderWithSecret,
   listBindings,
@@ -12,10 +13,11 @@ import {
 import { getAdminOverviewStats, listAdminRuns } from "../store/runs.js";
 import type { PgJobQueue } from "../store/queue.js";
 import { getRuntimeConfig, updateRuntimeConfig } from "../store/runtime-config.js";
-import type { ResolvedModelBinding } from "../store/types.js";
+import { StoreValidationError, type ResolvedModelBinding } from "../store/types.js";
 import { dispatchAdminOpsRoute } from "./admin-ops.js";
 import {
   BindingInputSchema,
+  BindingPurposeSchema,
   ConfigPatchSchema,
   ProviderInputSchema,
   TestProviderSchema,
@@ -43,6 +45,28 @@ export function requiredScopeForAdmin(method: string): AgentScope {
   return method.toUpperCase() === "GET" ? "agent:admin:read" : "agent:admin:write";
 }
 
+async function handleBindingRoute(
+  deps: AdminGatewayDeps,
+  method: string,
+  segments: ReadonlyArray<string>,
+  rawBody: Buffer,
+): Promise<HttpJsonResponse | null> {
+  if (segments.length === 3 && method === "PUT") {
+    const input = parseAdminBody(BindingInputSchema, rawBody);
+    const binding = await upsertBinding(deps.pool, input);
+    deps.routerCache.invalidate();
+    return { statusCode: 200, body: { binding } };
+  }
+  if (segments.length === 4 && segments[3] && method === "DELETE") {
+    const parsed = BindingPurposeSchema.safeParse(segments[3]);
+    if (!parsed.success) throw new StoreValidationError(`Invalid model purpose: ${segments[3]}`);
+    await deleteBinding(deps.pool, parsed.data);
+    deps.routerCache.invalidate();
+    return { statusCode: 200, body: { deleted: true, purpose: parsed.data } };
+  }
+  return null;
+}
+
 async function handleModelsRoutes(
   deps: AdminGatewayDeps,
   method: string,
@@ -59,11 +83,8 @@ async function handleModelsRoutes(
     deps.routerCache.invalidate();
     return { statusCode: 201, body: { provider } };
   }
-  if (segments.length === 3 && segments[2] === "bindings" && method === "PUT") {
-    const input = parseAdminBody(BindingInputSchema, rawBody);
-    const binding = await upsertBinding(deps.pool, input);
-    deps.routerCache.invalidate();
-    return { statusCode: 200, body: { binding } };
+  if (segments[2] === "bindings") {
+    return handleBindingRoute(deps, method, segments, rawBody);
   }
   return null;
 }
@@ -76,7 +97,7 @@ async function runProviderTest(
   const input = parseAdminBody(TestProviderSchema, rawBody);
   const provider = await getProviderWithSecret(deps.pool, deps.secretsKey, providerId);
   const binding: ResolvedModelBinding = {
-    purpose: input.purpose === "embedding" ? "embedding" : "chat_primary",
+    purpose: input.purpose === "embedding" ? "embedding" : input.purpose === "decision" ? "decision" : "chat_primary",
     provider_id: provider.id,
     provider_name: provider.name,
     protocol: provider.protocol,

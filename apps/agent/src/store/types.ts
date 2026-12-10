@@ -7,8 +7,8 @@ export type {
 } from "./phase3-types.js";
 
 export type ProviderProtocol = "openai" | "anthropic" | "gemini";
-export type ModelCapability = "chat" | "embedding";
-export type ModelPurpose = "chat_primary" | "chat_fast" | "embedding";
+export type ModelCapability = "chat" | "decision" | "embedding";
+export type ModelPurpose = "chat_primary" | "chat_fast" | "decision" | "embedding";
 
 export interface UiCardGauge {
   readonly score: number | null;

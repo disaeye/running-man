@@ -34,7 +34,7 @@ function readText(msg: AssistantMessage): string {
 function buildFastExtractor(routerCache: ModelRouterCache, fakeModel: boolean) {
   return async ({ messages }: { readonly messages: ReadonlyArray<MessageRecord> }): Promise<ExtractedMemoryProposal[]> => {
     if (fakeModel) return [];
-    const route = await routerCache.resolveChatRoute(true);
+    const route = await routerCache.resolveDecisionRoute({ fallbackToPrimary: true });
     if (!route) return [];
     const transcript = messages.slice(-8).map((m) => `${m.role}: ${m.content_text.slice(0, 300)}`).join("\n");
     const ctx = normalizeContext({
