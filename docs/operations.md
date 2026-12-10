@@ -2,13 +2,12 @@
 
 ## Environment & Secrets
 
-All runtime modes read from root `.env` (`0600`, template in `.env.example`; local dev can override via `.env.local`). `compose.yaml` forwards secrets per service so `web` never receives `JWT_SECRET` or DB passwords.
+All runtime modes read from root `.env` (`0600`, template in `.env.example`). `compose.yaml` forwards secrets per service so `web` never receives `JWT_SECRET` or DB passwords.
 
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL`, `TEST_DATABASE_URL`, `PGPASSWORD` | App and test PostgreSQL DSNs (supports internal `postgres` or external DB) |
 | `POSTGRES_VOLUME_NAME`, `POSTGRES_PASSWORD`, `WIND_RUNNER_PASSWORD` | Stateful PG container (`compose.db.yaml`); volume defaults to external `running-man_postgres-data` |
-| `LOCAL_DATABASE_URL`, `LOCAL_API_PORT`, `LOCAL_WEB_PORT` | Optional overrides for `scripts/run_local.sh` (`make local-api` / `make local-web`) |
 | `JWT_SECRET`, `WEBHOOK_SECRET` | Session/credential encryption secret (`>=32B`) and webhook secret (`>=16B`) |
 | `MAP_TILE_KEY` | CARTO basemap key for server-side `/tiles` proxy |
 | `FORWARDED_ALLOW_IPS` | Trusted proxy CIDRs (`172.16.0.0/12,127.0.0.1`) for client IP rate limiting |
@@ -70,7 +69,7 @@ python3 scripts/restore_archive.py --activity-id <id> --dry-run
 ## Frontend Proxy, Cookies & Safety Rules
 
 - **Same-origin auth**: `web` (`next start`, `TZ=UTC`) rewrites `/api/*`, `/auth/*`, `/webhooks/*` to `http://api:31001` (`API_URL` baked at build time). Cookies stay `HttpOnly; SameSite=lax; Path=/`.
-- **Production uses `next start` only**: `next dev` is restricted to `make dev` / `make local-web`, never behind CDN.
+- **Production uses `next start` only**: `next dev` is not used; all local and production runs use immutable `next start` containers (`make up` / `make up-build`).
 - **Kill local Next.js by port, never by name**: use `node apps/web/scripts/kill-port.mjs <port>`, never `pkill -f "next-server"`.
 
 ## Security Hardening

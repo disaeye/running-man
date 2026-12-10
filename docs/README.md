@@ -1,6 +1,6 @@
 # Documentation Index
 
-Implementation status and design status are different: a design can be accepted while its services are not yet built. For Agent work, the Python Phase 0 groundwork exists in the repository; MCP, the Agent service, and its Web/control-plane interfaces remain planned (with core architectural decisions Q1–Q10, Q12–Q13, and Q17–Q18 resolved). See the [roadmap](agent/11-roadmap.md) for phase details and the [open questions](agent/12-open-questions.md) for Phase 2–3 follow-ups.
+Implementation status and design status are different: a design can be accepted while deployment or production telemetry is still pending. For Agent work, Phases 0–3 (Python MCP + internal plan/horizon routes, FastAPI ADR-0010 proxy, `apps/agent` service & background jobs, importable RAG, long-term memory, HITL plan drafts, proactive pacing, Horizon Evaluator, SteeringBus, evals, and Web `/agent` + `/console/agent` + `/me?section=memory`) are implemented and gated in code/tests; production rollout and live model traffic verification remain separate operational steps. See the [Phase 1](acceptance-agent-phase1.md), [Phase 2](acceptance-agent-phase2.md), and [Phase 3](acceptance-agent-phase3.md) acceptance baselines, [roadmap](agent/11-roadmap.md), and [open questions](agent/12-open-questions.md).
 
 ## Current system and operations
 
@@ -12,7 +12,12 @@ Implementation status and design status are different: a design can be accepted 
 | [api.md](api.md) | API overview and OpenAPI contract | Current API |
 | [api-versioning.md](api-versioning.md) | `/api/v1` and `/webhooks/v1` compatibility | Current policy |
 | [clean-code.md](clean-code.md) | Engineering conventions and size budgets | Current policy |
-| [domain-events.md](domain-events.md) | Data-service outbox and event dispatch | Implemented; Agent consumption planned |
+| [domain-events.md](domain-events.md) | Data-service outbox and event dispatch | Implemented |
+| [agent-events.md](agent-events.md) | Agent SSE & inbound event contract | Implemented (Phase 1–3) |
+| [mcp-server.md](mcp-server.md) | Read-only MCP tools & controlled internal commit/horizon routes | Implemented (Phase 1–3) |
+| [acceptance-agent-phase1.md](acceptance-agent-phase1.md) | Phase 1 Agent release gates & baseline | Implemented (Phase 1) |
+| [acceptance-agent-phase2.md](acceptance-agent-phase2.md) | Phase 2 RAG, memory, R1/R2/R3 & HITL drafts | Implemented (Phase 2) |
+| [acceptance-agent-phase3.md](acceptance-agent-phase3.md) | Phase 3 proactive pacing, horizon signals, steering & evals | Implemented (Phase 3) |
 | [omh-mapping.md](omh-mapping.md) | OMH / canonical stream and wellness mappings | Current mapping |
 | [postgres-migration.md](postgres-migration.md) | 1Panel → Compose PostgreSQL migration | Historical migration guide |
 
@@ -29,6 +34,8 @@ Implementation status and design status are different: a design can be accepted 
 | [ADR-0007: client routing](adr/0007-client-routing.md) | FastAPI proxy, Compose net, exact scopes | Accepted with addenda; proxy/service planned |
 | [ADR-0008: product positioning](adr/0008-product-positioning-coach.md) | Single-user-first positioning | Accepted |
 | [ADR-0009: HITL and plan adjustments](adr/0009-hitl-reuses-plan-adjustments.md) | Authoritative draft commit | Python foundation implemented; end-to-end flow planned |
-| [agent-design/](agent-design/README.md) | MDA business, logical and technical architecture | Partially implemented |
-| [agent/](agent/README.md) | Engineering specifications, roadmap and open questions | Partially implemented; Phase 1–3 planned |
+| [ADR-0010: signing-key isolation](adr/0010-service-token-key-isolation.md) | Isolated service identities and credential keys | Accepted; Phase 1 implementation and release gate pending |
+| [ADR-0011: plan concurrency and HITL](adr/0011-plan-concurrency-and-hitl-reconciliation.md) | Cross-writer consistency and authoritative terminal decisions | Accepted; Phase 2 implementation and write release gate pending |
+| [agent-design/](agent-design/README.md) | MDA business, logical and technical architecture | Phase 0–3 implemented |
+| [agent/](agent/README.md) | Engineering specifications, roadmap and open questions | Phase 0–3 implemented in code; live ops separate |
 | [archive/](archive/) | Non-Agent refactor plans, reviews and phase notes | Historical reference; obsolete Agent docs removed |

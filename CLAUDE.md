@@ -13,7 +13,7 @@ Browser → https://running.532333.xyz → openresty
 Stateful middleware and stateless apps are decoupled via [compose.db.yaml](compose.db.yaml), [compose.yaml](compose.yaml), and [Makefile](Makefile):
 - **Stateful PG (`compose.db.yaml`)**: `postgres` (`127.0.0.1:5433`, `pgvector/pgvector:pg18`) uses external volume `running-man_postgres-data` (`external: true`) so `down -v` and app deploys never clear or restart PG.
 - **Stateless Apps (`compose.yaml`)**: runtime services only — `api` (`127.0.0.1:31001`), `web` (`127.0.0.1:31000`, `TZ=UTC`), and `jobs` (`apps/api/scripts/jobs.py`). Reads `DATABASE_URL` from root `.env` (`0600`), supporting internal `postgres` or any external PG. Migrations run explicitly via ephemeral `--rm` container (`make migrate`), and pytest runs via [compose.test.yaml](compose.test.yaml) (`make test-api`).
-- **Local / Dev modes**: `make local-api` / `make local-web` (`scripts/run_local.sh`, ports `31004`/`31003`) read `.env` (`.env.local` override) and rewrite `@postgres:5432` to `127.0.0.1:5433`; `make dev` runs isolated containers with `compose.dev.yaml` (`!override {}` volume).
+- **Single-environment rule**: Only ONE Compose stack (`running-man` via `compose.db.yaml` + `compose.yaml`) is allowed on the local host; local development and debugging use this exact production stack (`make up-build` / `make up-build-agent`). Never create a separate `running-man-dev` Compose project, `compose.dev.yaml`, or parallel host dev servers on `31003`/`31004`/`5434`.
 
 Key rules:
 - **Production must use immutable container images (`make up`)**, never `next dev` (WebSocket HMR fails behind CDN) and never bind-mount source in production. `make up` pulls the CI-published images for the pushed commit (never compiles on the host); `make up-build` is the registry-less fallback.
@@ -34,8 +34,7 @@ make smoke               # probe live API/Web, rewrite /api/*, static assets, an
 make audit               # heavy pre-release audits: schema lifecycle drill + live measurement gates
 make test-api            # run full pytest suite via compose.test.yaml (wind_runner_test)
 make test-web            # run Vitest + hex-ban + type-scale scan tests
-make local-api / local-web # run local uvicorn / next dev against external or container PG
-make dev / dev-down      # start/stop isolated hot-reload dev stack
+make up-build-agent      # build locally and start production stack with Agent + MCP profile
 ```
 
 ## Architecture & Backend

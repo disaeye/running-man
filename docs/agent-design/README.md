@@ -1,6 +1,6 @@
 # 运动智能体分层设计文档（OMG MDA 四层框架 v2.0）
 
-> **[部分实现]** 本目录以 **OMG MDA（模型驱动架构）**组织业务、逻辑、技术与代码映射。设计定稿不代表功能已部署；Python Phase 0 地基已实现，Agent/MCP 与控制面按 [路线图](../agent/11-roadmap.md) 分期实现。已发现的部署网络和思考展示分歧见 [待决问题](../agent/12-open-questions.md)。
+> **[部分实现 · 含待修补与验收项]** 本目录以 **OMG MDA（模型驱动架构）**组织业务、逻辑、技术与代码映射。设计定稿不代表功能已部署；Python Phase 0 已补输入校验、草案间并发与回执，仍待全路径约束和身份隔离（见 [04-code.md](04-code.md) 与 [11-roadmap.md](../agent/11-roadmap.md)），Agent/MCP 与控制面按路线图分期实现。已确认但待实施的跨服务密钥隔离和并发协议见 [ADR-0010](../adr/0010-service-token-key-isolation.md)、[ADR-0011](../adr/0011-plan-concurrency-and-hitl-reconciliation.md) 及 [待决问题](../agent/12-open-questions.md)。
 
 ## 分层演进索引
 
@@ -21,5 +21,5 @@
 ## 与仓库工程文档的分工
 
 - **OMG MDA（本目录）**：回答“为什么这样分层（CIM/PIM）”以及“业务语义如何精确映射到已选定技术栈（PSM/Code）”。
-- **架构决策记录（[docs/adr/](../adr/0001-queue-lock-and-bus.md)）**：记录技术选型拍板与权衡后果，PSM 必须无条件服从已采纳 ADR。
-- **工程实施手册（[docs/agent/](../agent/README.md)）**：记录表结构细节、接口契约字段、门禁脚本与分期路线图（以 [11-roadmap.md](../agent/11-roadmap.md) 为准）。
+- **架构决策记录（[docs/adr/](../adr/0001-queue-lock-and-bus.md)）**：记录已采纳决策（0001–0009，含 0005/0009 警示补记）以及已采纳、待实施的 ADR（[0010](../adr/0010-service-token-key-isolation.md)、[0011](../adr/0011-plan-concurrency-and-hitl-reconciliation.md)）；未拍板项不得标为已采纳。
+- **工程实施手册（[docs/agent/](../agent/README.md)）**：记录表结构细节、并发与对账协议、接口契约字段、门禁脚本与分期路线图（以 [11-roadmap.md](../agent/11-roadmap.md) 为准）。

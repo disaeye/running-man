@@ -1,60 +1,54 @@
 # L4｜Code：工程落地基线、信号映射与阶段验收
 
-> **[部分实现]** Phase 0 地基已有代码；下文时间信号、Agent/MCP、Web 和其门禁是 Phase 1–3 目标。
+> **[Phase 0–3 代码与测试已实现]** Phase 0（数据地基、`domain_events` 外箱）及 Phase 1–3（`apps/api` MCP 工具与内部 HITL/Horizon 路由、FastAPI 代理、`apps/agent` 对话服务与后台调度、迁移 `001`–`007`、`ADR-0010`/`0011`、`/agent` 与 `/me?section=memory` 及 `/console/agent` 全 5 页签、评测基线与门禁）均已在代码库落地并通过自动化验证；线上运行与真实模型效果观测另见运维部署及夜间评测。
 
-> **定位说明**：本层以实际代码仓库为基准，记录 Phase 0 已落地资产、CIM/PIM/PSM 关键约束到具体模块与作业的映射，以及 Phase 1–3 的目录拓扑与自动化门禁标准。
+> **定位说明**：本层以实际代码仓库为基准，记录 Phase 0–3 已落地模块、CIM/PIM/PSM 约束到代码的精确映射与门禁标准。
 
-## 1. Phase 0 已落地基础设施清单（不要重复造轮子）
+## 1. Phase 0–3 已落地代码基线
 
-以下 Phase 0 地基已有代码；测试与部署状态以相应运行记录为准：
-
-| 领域 | 已落地模块与约束 | 说明与入口文件 |
-| :--- | :--- | :--- |
-| **PostgreSQL 18 + pgvector** | 新集群编排与数据迁移工具已就位 | [compose.db.yaml](../../compose.db.yaml)（`127.0.0.1:5433`，外部卷保活）、[postgres_migrate.py](../../scripts/postgres_migrate.py) |
-| **HITL 权威提交与防覆盖** | 幂等唯一键 `plan_revisions.agent_draft_id` + `BaselineRow` 乐观锁（含 `content_digest` 内容指纹） + 规则重校验 | [draft_commit.py](../../apps/api/src/application/plan/draft_commit.py)、[proposal_validation.py](../../apps/api/src/application/plan/proposal_validation.py)、[plan_revisions.py](../../apps/api/src/infrastructure/repositories/plan_revisions.py) |
-| **Outbox 与安全分发** | `domain_events` 外箱 + `DomainEventDispatcher`（`trust_env=False` 免疫宿主机代理劫持 + 取消屏蔽优雅关闭） | [outbox.py](../../apps/api/src/application/events/outbox.py)、[dispatcher.py](../../apps/api/src/application/events/dispatcher.py) |
-| **显式行为信号闭环（CIM 类 2）** | 手工日历增删改复（含仅拖期 `start_time` 置位 `athlete_edited` + 空 diff 过滤）＋ 单课微调接受/拒绝单事务落库并发事件 | [manual_changes.py](../../apps/api/src/application/calendar/manual_changes.py)、[adjustment_decision.py](../../apps/api/src/application/plan/adjustment_decision.py)、[plan_adjustments.py](../../apps/api/src/infrastructure/repositories/plan_adjustments.py) |
-| **服务令牌与最小作用域** | HS256 服务令牌校验（`iat`/TTL 防漂移、`act` 校验）＋ ADR-0007 全量精确作用域（含 `agent:admin:read` / `agent:admin:write`） | [service_tokens.py](../../apps/api/src/application/auth/service_tokens.py)、[bearer.py](../../apps/api/src/presentation/auth/bearer.py) |
-| **Agent 契约生成与校验** | YAML 单一事实源 + 生成器 `--check` 防漂移 | [events.yaml](../../contracts/agent/v1/events.yaml)、[generate_agent_contract.py](../../scripts/generate_agent_contract.py)、[agent_events.py](../../apps/api/src/domain/generated/agent_events.py) |
-| **三档容器化与分层门禁** | `Makefile` 三档门禁（`check` / `test` / `audit`）＋ 0 违例架构分层门禁 | [Makefile](../../Makefile)、[check_layer_boundaries.py](../../scripts/check_layer_boundaries.py)、[ci.yml](../../.github/workflows/ci.yml) |
+| 领域 | 当前代码实装状态 | 关键约束 / 覆盖范围 | 入口文件 |
+| :--- | :--- | :--- | :--- |
+| **PostgreSQL 18 + pgvector** | `[已实现]` `compose.db.yaml` + 双库 + `001`–`008` SQL 迁移与 `scripts/migrate.ts` | 知识库分段维度向量表、记忆向量、`plan_drafts`、`proactive_deliveries`、`agent_evals`、`agent_background_jobs.dedupe_key` 唯一索引 | [compose.db.yaml](../../compose.db.yaml)、[migrate.ts](../../apps/agent/scripts/migrate.ts) |
+| **HITL 提交与全路径并发** | `[已实现]` R1 确定性物化 + R2 全写路径锁与覆盖门 + R3 跨库 `committing` CAS 与权威回执/收口 | `test_plan_write_lock_coverage.py`、`test_plan_concurrency.py`、`test_draft_resolution.py`、`hitl-drafts.ts` | [draft_resolution.py](../../apps/api/src/application/plan/draft_resolution.py)、[05b](../agent/05b-plan-concurrency-and-hitl.md) |
+| **Outbox 与安全事件消费** | `[已实现]` `domain_events` 外箱 + `trust_env=False` + `account_deleted` 单事务清库/墓碑 + `plan_*` 事实消费 | 事实消费与主动 `pacing.ts` 严格隔离，`deleted_accounts` 防复活 | [dispatcher.py](../../apps/api/src/application/events/dispatcher.py)、[internal-events.ts](../../apps/agent/src/gateway/internal-events.ts) |
+| **服务身份与密钥隔离** | `[已实现 · ADR-0010]` Ed25519/EdDSA 分域签名/验签（`kid`/`iss`/`aud`/`act`/`scope`/`jti`）＋ 密钥分离与密文轮转 | 涵盖 `api-server` / `api-admin` / `agent-worker`（含 `/internal/horizon/*`） | [agent_tokens.py](../../apps/api/src/application/auth/agent_tokens.py)、[auth.ts](../../apps/agent/src/gateway/auth.ts)、[crypto.py](../../apps/api/src/infrastructure/integrations/crypto.py) |
+| **MCP 与 TS Agent 运行时** | `[已实现]` FastMCP 6 工具 + HITL/Horizon 内部端口；Agent HTTP/SSE、护栏、RAG 引用先验、记忆、Steering、每小时 Horizon 与规则型抽样筛查 | `load_skill` 运行时收窄、超时/重试、库表定价、孤儿恢复与 `AGENT_INLINE_WORKER` 调度 | [mcp_main.py](../../apps/api/mcp_main.py)、[agent-runner.ts](../../apps/agent/src/runtime/agent-runner.ts)、[scheduler.ts](../../apps/agent/src/jobs/scheduler.ts) |
+| **Web 工作台与控制面** | `[已实现]` `/agent`（SSE、HITL 草案卡、主动提醒）、`/me?section=memory`、`/console/agent`（总览/模型与频控/知识库/作业运维/评测闭环） | 设计语义 token 与图表原语 100% 受 `check-design` 门禁守护 | [AgentWorkspace.tsx](../../apps/web/features/agent/AgentWorkspace.tsx)、[ConsoleWorkspace.tsx](../../apps/web/features/agent-console/ConsoleWorkspace.tsx) |
+| **契约、评测与自动化门禁** | `[已实现]` 6 份 `contracts/agent/v1/*.yaml`、双向生成/漂移检查、`validate_skills.py`、`check_eval_baseline.py`、`make check`/`test` 与 CI/Nightly | `evals/baseline.json` + `golden/*.yaml` + `nightly.yml` `agent-evals` | [Makefile](../../Makefile)、[check_eval_baseline.py](../../scripts/check_eval_baseline.py)、[ci.yml](../../.github/workflows/ci.yml) |
 
 ## 2. CIM 第 4 类信号（时间推进）到 Code 的明确映射
 
-**[待实现·Phase 3]** 为闭合 CIM 的时间推进信号，计划实现以下链路；详见 [06b 后台作业](../agent/06b-agent-capabilities-jobs.md) 与 [路线图 Phase 3](../agent/11-roadmap.md)：
+**[已实现 · Phase 3]** 为闭合 CIM 第 4 类「时间推进」信号：
 
-- **执行载体**：`apps/agent/src/jobs/horizon-evaluator.ts`（注册于 `pg-boss` 周期调度，按每小时轮询并与每位运动员的 `timezone` 对齐计划日截止、晨间恢复评估窗与赛前倒计时节点）。
+- **执行载体**：Python [horizon_signals.py](../../apps/api/src/domain/workout/horizon_signals.py) / [horizon_service.py](../../apps/api/src/application/events/horizon_service.py) / [internal_horizon.py](../../apps/api/src/presentation/mcp/internal_horizon.py) ＋ Agent [horizon-evaluator.ts](../../apps/agent/src/capabilities/horizon-evaluator.ts) 与 [scheduler.ts](../../apps/agent/src/jobs/scheduler.ts) 周期调度。
 - **核心职责**：
-  1. 扫描「计划日已截止但仍 `done=false`」「距目标赛事到达关键天数窗口」「待确认草案/调整即将或已过期」。
-  2. 通过 MCP `ReadPort` 检查平面 A 的 `freshness` 与活动关联状态：**优先区分“设备尚未同步”“活动未关联”与“真实漏练”**。
-  3. 仅在达到策略阈值时写入标准化入站时间事件并交由受控频控与 `Policy` 决定 `NO_OP` 静默或温和触达。
+  1. 扫描「计划日已截止但未关联训练记录」「距目标赛事到达倒计时窗口」及设备数据新鲜度。
+  2. 基于近 72h 新鲜度先区分「设备尚未同步（`sync_stale`）」与「真实漏练（`missed_session`）」。
+  3. 每小时（`60m`）在单事务内持运动员共享锁将确定性信号写入 `inbound_events` 并以 `dedupe_key` 幂等入队 `proactive-coach`，由 `pacing-policy.ts` 控制触达。
 
-## 3. Phase 1–3 目标代码布局与依赖流向
+## 3. 代码目录拓扑与依赖流向
 
 ```text
 apps/api/
-  mcp_main.py                             # Phase 1: FastMCP 独立入口 (mcp:31007 私有网)
-  src/presentation/mcp/                   # server.py / auth_middleware.py / tools/*.py
-  src/presentation/agent/proxy.py         # Phase 1: /api/v1/agent/* 与 admin 代理 + SSE 透传
-apps/agent/                               # Phase 1–3: TS 2023 + strict
-  src/entries/                            # api-server (agent-api:31005 私有网) & worker 共用 dist/
-  src/gateway/                            # 鉴权 / 红线护栏 / SSE / 频控 / admin* 管理端
-  src/runtime/                            # 水合租约 / 上下文 / 动态 model-router / tool-gateway / telemetry
-  src/capabilities/                       # MCP 客户端 / Skill 加载 / 导入式 RAG / HITL 草稿状态机
-  src/jobs/                               # memory-extractor / session-compactor / horizon-evaluator / eval-sampler
-  src/store/                              # 参数化 SQL 仓储 (pg) ＋ node-pg-migrate
+  mcp_main.py                             # [已实现] FastMCP 独立入口 (mcp:31007 私有网)
+  src/presentation/mcp/                   # [已实现] server.py / internal_plan.py / internal_horizon.py / tools/*.py
+  src/presentation/agent/                 # [已实现] proxy.py / proxy_routes.py (/api/v1/agent/*)
+apps/agent/                               # [已实现 P1–P3]
+  src/entries/                            # [已实现] api-server.ts / worker.ts / config.ts
+  src/gateway/                            # [已实现] auth.ts / guardrails*.ts / chat*.ts / admin*.ts / internal-events.ts / pacing.ts / steer-route.ts
+  src/runtime/                            # [已实现] agent-runner.ts / steering-bus.ts / context-assembler.ts / model-*.ts / run-budget.ts / telemetry.ts
+  src/capabilities/                       # [已实现] mcp-client.ts / rag-search.ts / memory-extractor.ts / hitl-*.ts / proactive-coach.ts / horizon-evaluator.ts / macro-planner.ts / eval-sampler.ts
+  src/jobs/                               # [已实现] worker-runtime.ts / scheduler.ts
+  src/store/                              # [已实现] pg.ts / migrations(001-008) / sessions.ts / messages.ts / queue.ts / plan-drafts.ts / proactive.ts / evals.ts / tombstone.ts
 apps/web/
-  app/(dashboard)/agent/page.tsx          # Phase 1: 用户沉浸式对话页 (/agent)
-  app/(dashboard)/console/agent/page.tsx  # Phase 1–3: 智能体控制面工作台 (/console/agent)
-  features/agent/                         # 对话工作台 / 流式卡片 / HitlDraftCard / 记忆管理面板
-  features/agent-console/                 # 总览与轨迹 / 导入式知识库与召回调试 / 模型配置 / 作业 / 评测
+  app/(dashboard)/agent/page.tsx          # [已实现] 用户对话工作台 (/agent)
+  app/(dashboard)/console/agent/page.tsx  # [已实现] 智能体控制面 5 页签 (/console/agent)
+  features/{agent,agent-console,memory}/  # [已实现] 对话与 HITL 卡 / 控制面 / 记忆偏好管理
 ```
 
-依赖方向硬规则：**`entries → gateway → runtime → capabilities → store`**（`jobs` 只允许依赖 `runtime` / `capabilities` / `store`），计划由 Phase 1 静态架构门禁阻断跨层反向引用。
+依赖方向硬规则：**`entries → gateway → runtime → capabilities → store`**，由 `apps/agent/eslint.config.mjs` 的 `no-restricted-imports` 门禁在 `make lint-agent` / `make check` 强制阻断反向依赖。
 
-## 4. 工程纪律与门禁验收标准
+## 4. 工程纪律与门禁
 
-1. **文件体积与干净代码**：所有手写源码与设计文档均受 [lint_file_size.py](../../scripts/lint_file_size.py) 约束（**≤ 250 非空行**）；单函数保持职责单一（≤ 30 行），严禁创建 `Manager`/`Handler`/`Helper` 泛化命名。
-2. **提交前全量门禁**：
-   - `make check`（静态快门禁：ruff + strict mypy + 分层边界 + ESLint/tsc + 契约/OpenAPI + 设计 Token + 文件行数检查）。
-   - `make test`（Web Vitest + `compose.test.yaml` 容器化全量 pytest）。
-   - 涉及 UI/布局/图表或数据库迁移变更时同步通过 `make audit-design` 与 `make audit-schema`。
+1. **文件体积与干净代码**：所有源码与设计文档受 [lint_file_size.py](../../scripts/lint_file_size.py) 约束（**≤ 250 非空行**）；`apps/agent` 强制 `eslint --max-warnings=0`（`complexity ≤ 10`、`max-lines-per-function ≤ 30`、零 `any`）；`apps/api` 强制 `ruff` + `mypy --strict` + `check_layer_boundaries.py`。
+2. **提交前全量门禁**：`make check`（静态快门禁含 Agent ESLint/tsc、Skill/契约漂移校验）＋ `make test`（Web Vitest + Agent Vitest + API pytest）＋ `scripts/smoke_compose.sh --with-agent`（验证生产 `compose.yaml` 无 31005/31007 宿主机暴露且容器间私钥通道通畅）。

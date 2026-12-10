@@ -26,7 +26,7 @@
 
 ## 9.3 动态模型路由（`chat` vs `embedding` 分离）
 
-- **页面热配置而非 `.env` 硬编码**：供应商连接、密钥（由 `AGENT_SECRETS_KEY` 做 AES-256-GCM 静态加密落库）、槽位绑定与运行预算全部存于 `agent_model_providers` / `agent_model_bindings` / `agent_runtime_config`，通过 `/console/agent?tab=models` 配置，修改后由 `PG NOTIFY` + TTL 缓存热生效。
+- **页面热配置而非 `.env` 硬编码**：供应商连接、密钥（由 `AGENT_SECRETS_KEY` 做 AES-256-GCM 静态加密落库，与业务库 `INTEGRATION_SECRETS_KEY` / `JWT_SECRET` 隔离，见 [ADR-0010](../adr/0010-service-token-key-isolation.md)）、槽位绑定与运行预算全部存于 `agent_model_providers` / `agent_model_bindings` / `agent_runtime_config`，通过 `/console/agent?tab=models` 配置，修改后由 `PG NOTIFY` + TTL 缓存热生效。
 - **能力类型强制隔离**：
   - `capability_type='chat'`（`chat_fast`、`chat_strong`、`eval_judge`）：支持 `openai`（含兼容端点）、`anthropic`、`gemini` 三协议，经 `@earendil-works/pi-ai` 在 `prepareRequest` 动态注入；策略映射：`chat → chat_fast/low`、`analysis → chat_strong/medium`、`planning → chat_strong/high`、`guardrail_review|memory_extract|compaction|rerank → chat_fast`。
   - `capability_type='embedding'`（`embedding_kb`、`embedding_memory`）：支持 `openai` 兼容与 `gemini` 协议（含显式 `dimensions` 声明与测试校验）；更换供应商/模型不改业务代码，重索引后原子切换激活指针并对比评测基线。
@@ -52,7 +52,7 @@
 
 - **导入策略**：Phase 2 不做自动批量爬取，先通过控制面导入 3–5 篇认可资料（仓库自有算法口径 + 手工精校 OA 摘要/个人文件），配合右侧召回调试台验证效果后再决定是否扩源；可选 `.gitignore` 私有本地目录配合 `make kb-*` CLI 保持同步，不进 Git。
 - **更换嵌入模型/维度**：因文本块与向量分离存放在 `knowledge_chunk_vectors(chunk_id, profile_id, dims, embedding vector)`，切模型/切维度时后台新建 `profile_id` 影子重算全部活跃块，校验数量一致后原子切换激活配置，零停机且不丢失原分块。
-- `evidence_level`：有 DOI 同行评审 = 1；协会指南与专著 = 2；科普 = 3；`status = 'withdrawn'` 后检索即刻过滤且评测判负。
+- `evidence_level`：有 DOI 同行评审 = 1；协会指南与专著 = 2；科普 = 3；`status = 'withdrawn'` 后检索即刻过滤，且在**输出前引用核验**阶段触发保守降级，评测判负。
 - 容量阈值：百万块以内使用 PG `pgvector + pg_trgm` 混合检索；超规模再经 `VectorIndex` 接口迁移独立向量/搜索引擎。
 
 ## 9.6 数据分级与隐私
@@ -65,7 +65,8 @@
 | `preference` | 偏好、情景记忆 | 否 | 条数 | 随账户 | 级联；用户可删 |
 
 - 对话正文可能含健康描述：不落日志、不落 Span；`agent_messages` 保留期默认 180 天（`event-purger`），用户可在 `/me?section=memory` 删除单条记忆与会话。
-- 账户删除：`account_deleted` 事件 → `jobs/account-purger` 单事务清除（`06b` §6.8）。
+- **账户删除（提前至 Phase 1）**：`account_deleted` 事件 → `jobs/account-purger` 单事务清除 Agent 库全量个人数据、写入 `deleted_accounts` 墓碑防复活、取消在途运行与后台作业后才回复 200 ACK（`06c` §4）。
+- **外部服务与备份保留边界**：① 已发送给外部对话/嵌入供应商的请求不随本地删除自动撤回，受所选供应商的零留存（ZDR）与数据条款约束；② 数据库物理备份/WAL 与不含正文的 OTel 遥测受轮转 TTL 约束，不随线上事务即时抹除，由所有者确认保留周期（[Q23](12-open-questions.md)）。
 - 模型供应商与嵌入供应商的数据条款是前提（D6）；若未来要求完全不出域，`model-router` 的供应商注册点与 `VectorIndex` 的嵌入实现是两个替换点。
 
 ## 9.7 可观测导出器演进

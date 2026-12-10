@@ -28,9 +28,9 @@
 
 | 阶段 | 实现时更新或新增 | 验证重点 |
 |---|---|---|
-| Phase 1 | `docs/architecture.md`、`docs/api.md`、`docs/operations.md`；按需新增 MCP 与 Agent 运行说明 | 代理、鉴权、SSE、部署网络、不可直接公网访问 |
-| Phase 2 | 知识导入/撤回、记忆、草稿确认与账户删除说明 | 权限、基线、证据、引用及重索引 |
-| Phase 3 | 主动触达、后台作业、事件消费与评测运维说明 | 去重、重试、频控、清理及回滚 |
+| Phase 1 | `docs/architecture.md`、`docs/api.md`、`docs/operations.md`；按需新增 MCP 与 Agent 运行说明 | 代理、鉴权（按 ADR-0010 验收）、SSE、部署网络、账户删除持久 ACK/墓碑、fencing 租约、独立医疗审校与无模型基线 |
+| Phase 2 | 知识导入/撤回、记忆、草稿确认与 HITL 对账说明 | 权限、并发写偏差、物化校验、CAS 对账、`applied` vs `cancelled`、输出前引用校验 |
+| Phase 3 | 主动触达、后台作业、时间推进与评测运维说明 | 频控与可靠消费分离、重试、清理、PIM 无模型基线与独立医疗审校 |
 
 每个阶段结束时按 [路线图](11-roadmap.md) 保存验收记录，分别说明真实数据库、替身/真实模型、测试时间和结果。历史走查方法见 [experience-walkthrough.md](../archive/experience-walkthrough.md)，其中的能力判断需重新核实。
 

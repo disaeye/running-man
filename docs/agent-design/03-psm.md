@@ -1,32 +1,33 @@
-# L3｜PSM：平台相关技术架构映射（对齐 ADR 0001–0009）
+# L3｜PSM：平台相关技术架构映射（对齐 ADR 0001–0011）
 
-> **[部分实现]** 本层映射技术选型与目标拓扑；Python Phase 0 地基已存在，Agent/MCP 与控制面尚未实现。现行 ADR、工程状态及后续事项分别见 [ADR 索引](../README.md#architecture-decisions-and-plans)、[工程规格](../agent/README.md) 和 [问题清单](../agent/12-open-questions.md)。
+> **[Phase 0–3 代码与测试已实现]** `apps/agent`（Node 原生 `http` + SSE、`pg` 参数化 SQL、`scripts/migrate.ts` 迁移 `001`–`008`、`PgJobQueue`、`scheduler.ts` 与 PG `LISTEN/NOTIFY`）、`apps/api` MCP 工具服务（`mcp_main.py`，6 个模型工具 + HITL/Horizon 内部端口）与 `/api/v1/agent/*` 安全代理、Web `/agent`、`/me?section=memory` 与 `/console/agent` 全 5 页签、以及 `ADR-0010`/`0011` 与评测基线门禁均已在代码库落地并通过真实 PG 并发测试（单机 `compose.yaml` 由 `agent-api` 内设 `AGENT_INLINE_WORKER=1` 兼任队列调度，生产镜像部署与线上观测另行验证；见 [工程规格](../agent/README.md) 与 [Phase 1](../acceptance-agent-phase1.md) / [2](../acceptance-agent-phase2.md) / [3](../acceptance-agent-phase3.md) 验收基线）。
 
-## 1. 服务拓扑与公网暴露边界（ADR-0004 / ADR-0007）
+## 1. 服务拓扑与公网暴露边界（ADR-0004 / ADR-0007 / ADR-0010）
 
 ```text
                     [唯一公网入口：OpenResty（仅转发既有边界）]
                         │                              │
             ┌───────────▼───────────┐      ┌───────────▼───────────┐
             │ Next.js 16 (apps/web) │      │ FastAPI Data Service  │
-            │ 127.0.0.1:31000       │      │ apps/api (31001)      │
+            │ 127.0.0.1:31000       │      │ api (31001) + jobs    │
             │ • 用户工作台 /agent   │      │ • Cookie JWT 解码鉴权 │
             │ • 治理台 /console/    │      │ • /api/v1/agent/*     │
             │   agent (仅管理员)    │      │ • /api/v1/agent/admin/*│
-            └───────────────────────┘      │   (SSE 透传 ＋ 分发)  │
+            └───────────────────────┘      │ • Outbox → /internal/ │
                                            └─────┬───────────▲─────┘
                                                  │           │
-                     HTTPS/HTTP 转发(带 access_token +       │ 用户令牌 +
-                     作用域限定 X-Agent-Service 令牌)        │ 服务令牌回调
+                     Compose 私有网 HTTP 转发    │ 用户身份 +│ 隔离签发
+                     (X-Agent-Service + 身份)    │ 服务令牌  │ 令牌校验
                                                  ▼           │
             ┌──────────────────────────────────────┐         │
             │ TS Agent Service (apps/agent)        │─────────┘
-            │ Fastify api-server · agent-api:31005 │
+            │ Node 原生 HTTP · agent-api:31005     │
             │ (不进 OpenResty；Compose 私有网直连) │
-            │ • L1: 鉴权 / 红线护栏 / SSE / 频控    │
-            │ • L2: 会话租约 / 预算 / HITL 草稿状态 │
+            │ • L1: Ed25519 鉴权 / 双层护栏 / SSE  │
+            │       / 可靠事实事件消费              │
+            │ • L2: fencing 租约 / 幂等重放 / 恢复 │
             │ • L3: @earendil-works/pi-agent-core  │
-            │ • Jobs: pg-boss worker（共用 dist）  │
+            │ • Jobs(P2): pg-boss worker（共用dist)│
             └──────────────────┬───────────────────┘
                                │ MCP Streamable HTTP (stateless_http=True)
                                ▼
@@ -39,28 +40,28 @@
             ┌──────────────────────────────────────┐
             │ PostgreSQL 18 + pgvector             │
             │ compose.db.yaml · 127.0.0.1:5433     │
-            │ (wind_runner 数据库 ＋ agent 独立库)  │
+            │ (wind_runner ＋ running_man_agent)   │
             └──────────────────────────────────────┘
 ```
 
-- **端口与网络**：生产 `compose.yaml` 中对宿主机回环仅发布 `31000` (Web) 与 `31001` (FastAPI API)，`5433` (PG) 由 `compose.db.yaml` 绑宿主机回环。`agent-api` (`0.0.0.0:31005`) 与 `mcp` (`0.0.0.0:31007`) **在生产不发布宿主机端口**，仅通过 Compose 私有网服务名互访（开发 `compose.dev.yaml` 按需绑 `127.0.0.1`，见 ADR-0004/0007 补记）。
+- **端口与网络**：唯一生产栈 `compose.yaml` 对宿主机回环仅发布 `31000` (Web) 与 `31001` (FastAPI API)，`jobs` 为同镜像后台容器；`5433` (PG) 由 `compose.db.yaml` 绑宿主机回环。`agent-api` (`0.0.0.0:31005`) 与 `mcp` (`0.0.0.0:31007`) **在 `compose.yaml` 不发布宿主机端口**，仅通过 Compose 私有网服务名互访（且 `NO_PROXY` 包含 `agent-api,mcp`）。
 
 ## 2. PIM 到平台技术栈的精确映射
 
-| PIM 逻辑要素 | Phase 0–1 正式技术选型 | 演进替换边界 / 契约规范 | 依据 ADR / 文档 |
+| PIM 逻辑要素 | 当前实装 / Phase 1 选型 | Phase 2–3 演进边界 / 契约规范 | 依据 ADR / 文档 |
 | :--- | :--- | :--- | :--- |
-| **Harness 推理内核** | `@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`@earendil-works/pi-schema` **1.8.0**（已弃用旧 `@mariozechner/*`） | 模型与思考强度统一经 `prepareRequest` 动态路由，不使用已移除的 `setModel`/`setThinkingLevel` | ADR-0006、[doc 06](../agent/06-agent-service.md) |
-| **模型与嵌入策略** | 模型供应商/密钥/路由槽位与预算全部落 Agent 库（`agent_model_providers`、`agent_model_bindings`、`agent_runtime_config`），经 `/console/agent` 动态配置并由 `PG NOTIFY` + TTL 缓存热生效。严格区分 **`chat`（OpenAI / Anthropic / Gemini 协议）** 与 **`embedding`（OpenAI 兼容 / Gemini 协议，强制校验输出维度）**，密钥由 `AGENT_SECRETS_KEY` 做 AES-256-GCM 静态加密 | `model-router.ts` 消费 `prepareRequest` 动态注入；`embedding_kb` 与 `embedding_memory` 可独立指向本地模型防个人记忆外发 | ADR-0006（含 2026-12-08 补记）、[doc 06](../agent/06-agent-service.md) |
-| **智能体 HTTP 入口** | FastAPI `presentation/agent/proxy.py` 暴露用户路由 `/api/v1/agent/*` 与治理路由 `/api/v1/agent/admin/*`（按 `AGENT_ADMIN_EMAILS` fail-closed 鉴权），经 `AGENT_API_URL=http://agent-api:31005` 转发至内部 `Fastify` | FastAPI 与 Agent 间内部契约独立定义于 `contracts/agent/v1/agent-http.yaml`（路径 `/v1/*` 与 `/v1/admin/*`） | ADR-0007 补记、[doc 07](../agent/07-web-and-contracts.md) |
-| **Session 与业务持久化** | `apps/agent` 采用 `pg` **手写参数化 SQL** + `node-pg-migrate`（与 Python `psycopg` + Alembic 原则一致，**不引入 Drizzle 等 ORM**） | 每个表对应独立仓储文件（≤ 250 LOC），保持跨语言可审计性 | [doc 06](../agent/06-agent-service.md)、[doc 06b](../agent/06b-agent-capabilities-jobs.md) |
-| **队列 / 会话锁 / 总线** | `pg-boss` 队列 ＋ `agent_sessions` 租约列原子抢占 ＋ 进程内 `EventEmitter` / PG `LISTEN/NOTIFY`（**不使用 BullMQ/Redis**） | 业务仅依赖 `Queue`、`SessionLock`、`SteeringBus` 接口；未来并发/延迟遇瓶颈再整体替换为 Redis 实现 | [ADR-0001](../adr/0001-queue-lock-and-bus.md) |
-| **领域能力端口（MCP）** | Python 官方 `mcp` SDK（`FastMCP(..., stateless_http=True, json_response=True)`）独立容器监听 `0.0.0.0:31007`（仅私有网 `http://mcp:31007/mcp` 可达，不发宿主机端口） | 工具清单与暴露边界由 `contracts/agent/v1/mcp-tools.yaml` 约束；`commit_plan_draft` 标记 `exposed_to_model: false` | ADR-0004 补记、[doc 05](../agent/05-python-data-service.md) |
-| **身份与最小授权** | 禁止信任裸 `X-User-Id`；交互态转发用户 `access_token` ＋ 短期（≤10 min）HS256 `X-Agent-Service` JWT（独立密钥 `AGENT_SERVICE_SECRET`） | 路由签发精确词表 `agent:chat` / `agent:draft:confirm` / `agent:profile:write` / `agent:admin:read` / `agent:admin:write`（禁止通配）；MCP 同样使用 `KNOWN_SCOPES` 中的精确值 | ADR-0005、ADR-0007 补记 |
-| **知识与记忆检索** | 单群 PG 18（`compose.db.yaml` `127.0.0.1:5433`）启用 **`pgvector` + `pg_trgm`** 混合检索；**Phase 2 先采用管理页手动导入（MD/TXT/PDF）**；文本与向量分离（`knowledge_chunk_vectors` / `user_memory_vectors`）支持任意维度热切重建 | `VectorIndex` 封装混合检索与重索引；变更嵌入模型/维度时后台影子表写入后原子切指针 | ADR-0002、ADR-0006 补记、[doc 06b](../agent/06b-agent-capabilities-jobs.md)、[doc 09](../agent/09-extensibility.md) |
-| **可观测与在线评测** | 统一 **OpenTelemetry SDK + OTLP** 导出（未配置 `OTEL_EXPORTER_OTLP_ENDPOINT` 时为标准 no-op）；内部 `eval-sampler` 写入 `agent_evals` | **明确否决 Langfuse Cloud**（健康数据不出域）与 3.7GB 主机私有化 Langfuse；换后端只改部署 OTLP 配置 | [ADR-0003](../adr/0003-observability-backend.md) |
-| **HITL 双向状态一致** | 对话侧 `plan_drafts` 镜像 ＋ Python 侧复用 **`plan_adjustments`** 与 **`plan_revisions.agent_draft_id`** 唯一键；提交前 `BaselineRow` 悲观行锁校验 | 域事件经 `domain_events` 外箱统一投递（含 `plan_adjustment_applied/rejected`、`plan_manually_changed`、`plan_committed`） | ADR-0009、[events.yaml](../../contracts/agent/v1/events.yaml) |
-| **产品与配额边界** | 单用户先行接入现有 `apps/web`，所有表结构、事件、路由与限额接口从第一天按 `user_id` 强制隔离 | 多租户注册与配额计费扩展时沿既有隔离键与配额 seam 放开 | ADR-0008、[doc 12](../agent/12-open-questions.md) |
+| **Harness 推理内核** | `[已实现]` `@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`@earendil-works/pi-schema` **1.8.0**（已弃用旧 `@mariozechner/*`） | 模型、思考强度与 `load_skill` 收窄工具集通过 `prepareNextTurnWithContext` + `prepareRequest` 动态生效 | ADR-0006、[doc 06](../agent/06-agent-service.md) |
+| **模型、定价与路由** | `[已实现]` 供应商/密钥/定价/槽位与预算落 Agent 库（`agent_model_providers`、`agent_model_bindings`、`agent_runtime_config`），`/console/agent` 热配置 + `PG NOTIFY` + TTL 缓存 | 严格区分 `chat` 与 `embedding`，密钥由 `AGENT_SECRETS_KEY` AES-256-GCM 加密，日费用优先采用库表配置的每百万 Token 单价 | ADR-0006、[doc 06](../agent/06-agent-service.md) |
+| **智能体 HTTP 入口** | `[已实现]` FastAPI `presentation/agent/proxy.py` 暴露 `/api/v1/agent/*` 与 `/api/v1/agent/admin/*`（按 `AGENT_ADMIN_EMAILS` fail-closed），代理至 Node 原生 `http` `agent-api:31005` | 内部路径与端点由 `contracts/agent/v1/agent-http.yaml` 同时对账 Python 代理与 TS 服务端 | ADR-0007 补记、[doc 07](../agent/07-web-and-contracts.md) |
+| **Session 与持久化** | `[已实现]` `apps/agent` 使用 `pg` **手写参数化 SQL** + 自定义纯 SQL 迁移器 `scripts/migrate.ts`（不引入 ORM） | 每表对应独立仓储（≤ 250 LOC），保持跨语言可审计性；启动恢复清理孤儿运行 | [doc 06](../agent/06-agent-service.md)、[doc 06c](../agent/06c-session-and-hitl-protocol.md) |
+| **租约、幂等与队列** | `[已实现 · Phase 1–3]` `agent_sessions` 带 `lock_owner` / `lock_epoch` CAS + 心跳续租 ＋ `client_message_id` 幂等；`PgJobQueue`（PG `008` 原子去重/共享锁防复活、`AGENT_INLINE_WORKER=1` 单机内联调度或独立 `worker.ts`）与 PG `LISTEN/NOTIFY` `SteeringBus` | 业务仅依赖 `Queue`、`SessionLock`、`SteeringBus` 接口，按需平滑演进至 Redis/外部队列而不改动上层逻辑 | [ADR-0001](../adr/0001-queue-lock-and-bus.md)、[doc 06c](../agent/06c-session-and-hitl-protocol.md) |
+| **领域能力端口（MCP）** | `[已实现 · Phase 1–3]` Python FastMCP `mcp:31007`，6 个模型工具（含 `validate_plan_proposal`、`record_session_rpe`）+ `/internal/plan/*` HITL 提交/回执/收口 ＋ `/internal/horizon/*` Worker 时间信号/物化端口 | 变更工具仅限内部控制通道触发，`exposed_to_model: false`，并含 `TRANSIENT` 退避重试 | ADR-0004 补记、[doc 05](../agent/05-python-data-service.md)、[doc 05b](../agent/05b-plan-concurrency-and-hitl.md) |
+| **身份与最小授权** | `[已实现 · ADR-0010]` 按签发者隔离的 Ed25519/EdDSA（`kid` 分域 + `sub/aud/iss/act/scope/jti`）＋ `INTEGRATION_SECRETS_KEY` 与 `JWT_SECRET` 分离并含轮转 | 精确词表覆盖 `chat`、`draft:confirm`、`profile:write`、`admin:read/write` 与 `mcp:read`/`plan:settle` | ADR-0005、ADR-0010 |
+| **知识、偏好与自洽** | `[已实现 · Phase 1–2]` 医疗双层护栏 + PG 18 `pgvector + pg_trgm` 导入式 RAG（`sources` + 输出前引用核验与撤回降级）+ 长期记忆双写分权（`StandingProfile` 用户主权 / `ExperienceNote` 共建） | 全查询与提炼受墓碑防复活约束，用户记忆严禁流入公共知识向量索引 | ADR-0002、ADR-0006 补记、[doc 06b](../agent/06b-agent-capabilities-jobs.md) |
+| **可观测与在线评测** | `[已实现 · Phase 1–3]` OTel + OTLP（未配即 no-op）＋ `evals/golden/{redline,coaching-cases}.yaml` + `evals/baseline.json` + `eval-sampler` 规则型元数据筛查与 `nightly.yml` `agent-evals` | **否决 Langfuse Cloud**；在线 `eval-sampler` 为规则筛查，语义评测走离线 Promptfoo 与人工审校 | [ADR-0003](../adr/0003-observability-backend.md)、[doc 08](../agent/08-standards-and-gates.md) |
+| **HITL、并发与事件** | `[已实现 · Phase 0–3]` R1/R2/R3 并发锁与静态覆盖门 ＋ `plan_drafts` `committing` CAS/对账 ＋ `account_deleted` 事务清除 + `plan_*` 事实消费 ＋ `pacing.ts` 仅限主动触达频控 | 可靠状态/删除与频控物理隔离；全写路径覆盖门与双库故障注入均已纳入测试 | ADR-0009 补记、ADR-0011、[doc 05b](../agent/05b-plan-concurrency-and-hitl.md) |
+| **产品与配额边界** | `[已实现]` 全库表/路由/SSE/日预算与 `$3.00/日` 费用熔断强制按 `user_id` (`athlete_id`) 隔离 | 多租户扩展时沿既有隔离键与配额 seam 放开 | ADR-0008、[doc 12](../agent/12-open-questions.md) |
 
-## 3. 架构演进声明（避免过早配置复杂度）
+## 3. 架构演进声明
 
-`pg-boss`、`pg_trgm + pgvector` 与 OTel（未配端点即 no-op）是目标架构的**主干选型**，而非临时降级开关；Agent 队列与遥测待 Phase 1、知识检索待 Phase 2。Phase 0–1 不引入 `QUEUE_DRIVER=inline|bullmq` 或多驱动运行时切换开关；后续若遇吞吐拐点，直接通过 `Queue` / `SessionLock` / `SteeringBus` / `VectorIndex` / `SpanExporter` 接口替换底层实现。
+Node `http`、手写参数化 SQL、`scripts/migrate.ts`、`PgJobQueue`（PG `SKIP LOCKED`）、PG `LISTEN/NOTIFY`、`pgvector + pg_trgm` 与 OTel（未配端点即 no-op）是当前主干实现，完全复用双库 PostgreSQL 基础设施；业务层面向 `Queue`、`SessionLock`、`SteeringBus` 接口编程，后续规模扩展可无痛切换。
