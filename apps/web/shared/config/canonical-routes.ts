@@ -5,7 +5,7 @@
 export type AnalysisTabId = "load" | "performance" | "strength" | "body";
 export type AnalysisPageTab = AnalysisTabId;
 export type CalendarViewId = "week" | "month" | "log";
-export type SettingsSectionId = "training" | "data" | "gear" | "account";
+export type SettingsSectionId = "training" | "data" | "gear" | "memory" | "account";
 export type ProfileDrawerId = "training" | "data" | "account" | "dataset" | "gear";
 export type ProfileSectionId = SettingsSectionId;
 
@@ -21,7 +21,7 @@ const DEFAULT_ANALYSIS_TAB: AnalysisPageTab = "performance";
 const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "training";
 const CANONICAL_ANALYSIS_TABS: ReadonlySet<AnalysisTabId> = new Set(["load", "performance", "strength", "body"]);
 const CANONICAL_CALENDAR_VIEWS: ReadonlySet<CalendarViewId> = new Set(["week", "month", "log"]);
-const CANONICAL_SETTINGS_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(["training", "data", "gear", "account"]);
+const CANONICAL_SETTINGS_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(["training", "data", "gear", "memory", "account"]);
 const SETTINGS_SECTION_ALIASES: Readonly<Record<string, SettingsSectionId>> = {
   profile: "account",
   dataset: "data",

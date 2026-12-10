@@ -30,19 +30,25 @@ export function isImmersiveRoute(pathname: string): boolean {
   return (
     pathname.startsWith("/activities/") ||
     pathname === "/strength" ||
-    pathname.startsWith("/strength/")
+    pathname.startsWith("/strength/") ||
+    pathname === "/agent" ||
+    pathname.startsWith("/agent/") ||
+    pathname === "/console/agent" ||
+    pathname.startsWith("/console/agent/")
   );
 }
 
 export function activeNavFromPath(pathname: string): NavId | null {
-  if (pathname === "/") return "today";
+  if (pathname === "/" || pathname === "/agent" || pathname.startsWith("/agent/")) return "today";
   if (
     pathname === "/me" ||
     pathname.startsWith("/me/") ||
     pathname === "/settings" ||
     pathname.startsWith("/settings/") ||
     pathname === "/profile" ||
-    pathname.startsWith("/profile/")
+    pathname.startsWith("/profile/") ||
+    pathname === "/console/agent" ||
+    pathname.startsWith("/console/agent/")
   ) {
     return "me";
   }

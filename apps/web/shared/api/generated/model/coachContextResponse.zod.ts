@@ -74,6 +74,7 @@ export const CoachContextResponse = zod.object({
   "score": zod.number()
 }).describe('Readiness as the Today page consumes it.\n\nCarries ``data_sufficient`` so the client can tell an assessed mid-range\nscore from the neutral 50 returned when nothing was measured — the two are\nnumerically identical but mean opposite things.'),
   "recent_load": zod.object({
+  "acwr": zod.union([zod.number(),zod.null()]).optional(),
   "ctl_history_days": zod.number().default(coachContextResponseRecentLoadCtlHistoryDaysDefault),
   "ctl_warming_up": zod.boolean().default(coachContextResponseRecentLoadCtlWarmingUpDefault),
   "current_atl": zod.number(),

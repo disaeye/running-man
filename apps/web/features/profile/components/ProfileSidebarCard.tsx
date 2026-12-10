@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { useAgentAccess } from "@features/agent/useAgentAccess";
 import type { ProfileSectionId } from "@shared/config/canonical-routes";
 import { Card, HeroCard } from "@shared/ui/Card";
 import { Badge } from "@shared/ui/Badge";
@@ -14,6 +17,7 @@ export const PROFILE_SECTIONS: readonly {
   { id: "training", label: "生理参数与区间", mobileLabel: "生理区间" },
   { id: "data", label: "数据源与同步", mobileLabel: "同步与动作" },
   { id: "gear", label: "跑鞋与比赛台账", mobileLabel: "装备赛事" },
+  { id: "memory", label: "智能体记忆与偏好", mobileLabel: "智能体记忆" },
   { id: "account", label: "外观与账号安全", mobileLabel: "账号偏好" },
 ];
 
@@ -41,6 +45,7 @@ export function ProfileSidebarCard({
   lastSyncText,
   lifetimeKm = null,
 }: ProfileSidebarCardProps) {
+  const { access } = useAgentAccess();
   const cleanNotes = bodyNotes.filter((item): item is string => Boolean(item));
   const initial = name?.trim().slice(0, 1) || "跑";
   const conclusion =
@@ -133,6 +138,19 @@ export function ProfileSidebarCard({
           onChange={onSelectSection}
         />
       </div>
+
+      {access.is_admin ? (
+        <Card padding="sm">
+          <Link
+            href="/console/agent"
+            data-testid="me-agent-console-link"
+            className="focus-ring tactile flex min-h-11 items-center justify-between rounded-xl px-3 text-subheadline font-medium text-text-primary transition-colors hover:bg-surface-subtle lg:min-h-10"
+          >
+            <span>智能体控制台</span>
+            <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
+          </Link>
+        </Card>
+      ) : null}
     </div>
   );
 }

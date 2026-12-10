@@ -7,6 +7,9 @@ test.describe("Smoke", () => {
     await expect(page.getByTestId("athlete-home-page")).toBeVisible();
     await expect(page.getByTestId("home-readiness-hero")).toBeVisible();
 
+    await page.goto("/agent");
+    await expect(page.getByRole("heading", { level: 1, name: "智能协同助手" })).toBeVisible();
+
     await page.goto("/settings?section=account");
 
     await page.getByRole("button", { name: "退出登录" }).click();

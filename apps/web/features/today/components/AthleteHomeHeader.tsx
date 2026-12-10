@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Flag, RefreshCw } from "lucide-react";
+import { Flag, RefreshCw, Sparkles } from "lucide-react";
+import { useAgentAccess } from "@features/agent/useAgentAccess";
 import { Badge } from "@shared/ui/Badge";
 import { ThemeToggle } from "@shared/ui/ThemeToggle";
 import type { Goal } from "@shared/types/goals";
@@ -41,6 +42,7 @@ export function AthleteHomeHeader({
   syncing,
   onSync,
 }: AthleteHomeHeaderProps) {
+  const { access } = useAgentAccess();
   const tier = grade?.grade?.tier ? tierLabel(grade.grade.tier) : null;
   const agePct = grade?.age_graded_pct != null ? `${grade.age_graded_pct.toFixed(1)}%` : null;
   const daysLeft = primaryGoal ? daysUntil(today, primaryGoal.target_date) : null;
@@ -94,6 +96,16 @@ export function AthleteHomeHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {access.enabled ? (
+          <Link
+            href="/agent"
+            data-testid="home-agent-link"
+            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 font-medium text-text-secondary shadow-[var(--shadow-card)] transition-colors hover:bg-surface-active hover:text-text-primary lg:min-h-10"
+          >
+            <Sparkles className="size-3.5 text-accent-strong" aria-hidden="true" />
+            <span className="hidden sm:inline">助手</span>
+          </Link>
+        ) : null}
         {lifetimeKm != null && lifetimeKm > 0 ? (
           <span className="num hidden text-caption1 text-text-muted sm:inline">累计 {lifetimeKm} km</span>
         ) : null}

@@ -19,6 +19,7 @@ export const coachRecentLoadResponseWorkDomainShareLowUnspecifiedDefault = 0;
 export const coachRecentLoadResponseWorkDomainShareMt1Mt2Default = 0;
 export const coachRecentLoadResponseWorkDomainShareMt2WmaxDefault = 0;
 export const CoachRecentLoadResponse = zod.object({
+  "acwr": zod.union([zod.number(),zod.null()]).optional(),
   "ctl_history_days": zod.number().default(coachRecentLoadResponseCtlHistoryDaysDefault),
   "ctl_warming_up": zod.boolean().default(coachRecentLoadResponseCtlWarmingUpDefault),
   "current_atl": zod.number(),

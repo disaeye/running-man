@@ -4,7 +4,9 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { AlertTriangle, MoreHorizontal, RotateCcw, Share2 } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, MoreHorizontal, RotateCcw, Share2, Sparkles } from "lucide-react";
+import { useAgentAccess } from "@features/agent/useAgentAccess";
 import { Card } from "@shared/ui/Card";
 import { Page } from "@shared/ui/PageHeader";
 import { DialogSkeleton } from "@shared/ui/DialogSkeleton";
@@ -46,6 +48,7 @@ export default function ActivityDetailPage() {
   const { byActivityId } = useSessionClassifications();
   const classification = byActivityId.get(id) ?? null;
   const streamsQuery = useActivityStreams(id);
+  const { access } = useAgentAccess();
   const [shareOpen, setShareOpen] = useState(false);
   const [shareMounted, setShareMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -124,6 +127,14 @@ export default function ActivityDetailPage() {
         onBack={handleBack}
         right={
           <div className="flex items-center gap-2">
+            {access.enabled ? (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={`/agent?ask=${encodeURIComponent(`结合我的近期恢复情况，复盘训练「${activityDisplayName(activity, classification)}」`)}`}>
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  智能复盘
+                </Link>
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"

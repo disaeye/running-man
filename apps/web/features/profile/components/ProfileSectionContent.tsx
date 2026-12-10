@@ -42,6 +42,10 @@ const RaceResultsSection = dynamic(
   () => import("@features/settings/components/RaceResultsSection").then((m) => m.RaceResultsSection),
   { ssr: false, loading: SectionSkeleton },
 );
+const MemoryWorkspace = dynamic(
+  () => import("@features/memory/MemoryWorkspace").then((m) => m.MemoryWorkspace),
+  { ssr: false, loading: SectionSkeleton },
+);
 const SettingsProfile = dynamic(
   () => import("@features/settings/components/SettingsProfile").then((m) => m.SettingsProfile),
   { ssr: false, loading: SectionSkeleton },
@@ -162,6 +166,8 @@ export function ProfileSectionContent({
           <RaceResultsSection defaultOpen />
         </>
       ) : null}
+
+      {section === "memory" ? <MemoryWorkspace /> : null}
 
       {section === "account" ? (
         <>
