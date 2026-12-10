@@ -15,7 +15,7 @@ interface ProviderEditorCardProps {
   readonly providers: ReadonlyArray<ConsoleProviderItem>;
   readonly onSave: (draft: ProviderDraftInput) => Promise<void>;
   readonly onDelete: (id: string) => Promise<void>;
-  readonly onTest: (id: string, payload: { purpose: "chat" | "embedding"; model_id: string; dimensions?: number }) => Promise<void>;
+  readonly onTest: (id: string, payload: { purpose: "chat" | "decision" | "embedding"; model_id: string; dimensions?: number }) => Promise<void>;
 }
 
 function parseOptionalRate(raw: string): number | null {
@@ -42,6 +42,7 @@ export function ProviderEditorCard({ providers, onSave, onDelete, onTest }: Prov
   const [outputCost, setOutputCost] = useState("");
   const [cacheCost, setCacheCost] = useState("");
   const [chatCap, setChatCap] = useState(true);
+  const [decisionCap, setDecisionCap] = useState(false);
   const [embCap, setEmbCap] = useState(false);
   const [probeModelId, setProbeModelId] = useState<Record<string, string>>({});
 
@@ -49,6 +50,7 @@ export function ProviderEditorCard({ providers, onSave, onDelete, onTest }: Prov
     e.preventDefault();
     const caps: ModelCapability[] = [];
     if (chatCap) caps.push("chat");
+    if (decisionCap) caps.push("decision");
     if (embCap && protocol !== "anthropic") caps.push("embedding");
     if (!name.trim() || !apiKey.trim() || caps.length === 0) return;
     void onSave({
@@ -81,7 +83,12 @@ export function ProviderEditorCard({ providers, onSave, onDelete, onTest }: Prov
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Input className="w-40" placeholder="测试 model_id" value={testModel} onChange={(e) => setProbeModelId((prev) => ({ ...prev, [item.id]: e.target.value }))} />
-                  <Button type="button" size="sm" variant="outline" disabled={!testModel.trim()} onClick={() => void onTest(item.id, { purpose: "chat", model_id: testModel.trim() })}>测对话</Button>
+                  {item.capabilities.includes("chat") ? (
+                    <Button type="button" size="sm" variant="outline" disabled={!testModel.trim()} onClick={() => void onTest(item.id, { purpose: "chat", model_id: testModel.trim() })}>测对话</Button>
+                  ) : null}
+                  {item.capabilities.includes("decision") ? (
+                    <Button type="button" size="sm" variant="outline" disabled={!testModel.trim()} onClick={() => void onTest(item.id, { purpose: "decision", model_id: testModel.trim() })}>测决策</Button>
+                  ) : null}
                   {item.protocol !== "anthropic" && item.capabilities.includes("embedding") ? (
                     <Button type="button" size="sm" variant="outline" disabled={!testModel.trim()} onClick={() => void onTest(item.id, { purpose: "embedding", model_id: testModel.trim(), dimensions: 1536 })}>测嵌入</Button>
                   ) : null}
@@ -116,6 +123,7 @@ export function ProviderEditorCard({ providers, onSave, onDelete, onTest }: Prov
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 text-caption1 text-text-secondary">
                 <label className="flex items-center gap-1.5"><Checkbox checked={chatCap} onChange={setChatCap} ariaLabel="支持对话" /><span>对话</span></label>
+                <label className="flex items-center gap-1.5"><Checkbox checked={decisionCap} onChange={setDecisionCap} ariaLabel="支持决策" /><span>决策</span></label>
                 {protocol !== "anthropic" ? <label className="flex items-center gap-1.5"><Checkbox checked={embCap} onChange={setEmbCap} ariaLabel="支持嵌入" /><span>嵌入</span></label> : null}
               </div>
               <Button type="submit" size="sm">添加</Button>

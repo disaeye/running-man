@@ -1,6 +1,6 @@
 export type ProviderProtocol = "openai" | "anthropic" | "gemini";
-export type ModelCapability = "chat" | "embedding";
-export type ModelPurpose = "chat_primary" | "chat_fast" | "embedding";
+export type ModelCapability = "chat" | "decision" | "embedding";
+export type ModelPurpose = "chat_primary" | "chat_fast" | "decision" | "embedding";
 
 export interface ConsoleOverviewStats {
   readonly totalRuns24h: number;

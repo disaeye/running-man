@@ -88,7 +88,7 @@ export function useAgentConsole(isAdmin: boolean) {
 
   const testProvider = async (
     id: string,
-    payload: { purpose: "chat" | "embedding"; model_id: string; dimensions?: number },
+    payload: { purpose: "chat" | "decision" | "embedding"; model_id: string; dimensions?: number },
   ) => {
     try {
       const res = await apiFetch<{ detail?: string }>(`/agent/admin/models/${id}/test`, {
@@ -111,6 +111,16 @@ export function useAgentConsole(isAdmin: boolean) {
       toast("模型绑定已更新", "success");
     } catch (err) {
       toast(apiErrorMessage(err, "更新绑定失败"), "error");
+    }
+  };
+
+  const removeBinding = async (purpose: ModelPurpose) => {
+    try {
+      await apiFetch(`/agent/admin/models/bindings/${purpose}`, { method: "DELETE" });
+      await modelsQuery.mutate();
+      toast("已解除模型绑定", "success");
+    } catch (err) {
+      toast(apiErrorMessage(err, "解绑模型失败"), "error");
     }
   };
 
@@ -188,6 +198,7 @@ export function useAgentConsole(isAdmin: boolean) {
     removeProvider,
     testProvider,
     saveBinding,
+    removeBinding,
     patchConfig,
     triggerJob,
     retryJob,

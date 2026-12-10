@@ -4,11 +4,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EvalsTab } from "@features/agent-console/EvalsTab";
 import { JobsEventsTab } from "@features/agent-console/JobsEventsTab";
+import { ModelsPolicyTab } from "@features/agent-console/ModelsPolicyTab";
 import type {
+  ConsoleBindingItem,
   ConsoleEvalItem,
   ConsoleEvalSummary,
   ConsoleInboundEvent,
   ConsoleJobItem,
+  ConsoleProviderItem,
   ConsoleQueueRunItem,
 } from "@features/agent-console/types";
 
@@ -137,6 +140,40 @@ describe("Phase 3 Console tabs", () => {
     fireEvent.click(screen.getByRole("button", { name: "通过复核" }));
     await waitFor(() => {
       expect(onUpdateEval).toHaveBeenCalledWith("33333333-3333-4333-8333-333333333333", "reviewed");
+    });
+  });
+
+  it("renders decision capability option, optional decision binding row, and unbind action", async () => {
+    const providers: ConsoleProviderItem[] = [{
+      id: "prov-1", name: "DeepSeek", protocol: "openai", base_url: "https://api.deepseek.com/v1",
+      api_key_last4: "9876", capabilities: ["chat", "decision"], enabled: true,
+    }];
+    const bindings: ConsoleBindingItem[] = [{
+      purpose: "decision", provider_id: "prov-1", model_id: "deepseek-reasoner",
+      dimensions: null, enabled: true, updated_at: "2026-12-10T09:00:00Z",
+    }];
+    const onDeleteBinding = vi.fn().mockResolvedValue(undefined);
+    const onTestProvider = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <ModelsPolicyTab
+        providers={providers} bindings={bindings} config={null}
+        onSaveProvider={vi.fn().mockResolvedValue(undefined)} onDeleteProvider={vi.fn().mockResolvedValue(undefined)}
+        onTestProvider={onTestProvider} onSaveBinding={vi.fn().mockResolvedValue(undefined)}
+        onDeleteBinding={onDeleteBinding} onPatchConfig={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    expect(screen.getByLabelText("支持决策")).toBeTruthy();
+    expect(screen.getByText("决策模型 (decision · 可选)")).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText("测试 model_id"), { target: { value: "deepseek-reasoner" } });
+    fireEvent.click(screen.getByRole("button", { name: "测决策" }));
+    fireEvent.click(screen.getByRole("button", { name: "解绑 decision" }));
+
+    await waitFor(() => {
+      expect(onTestProvider).toHaveBeenCalledWith("prov-1", { purpose: "decision", model_id: "deepseek-reasoner" });
+      expect(onDeleteBinding).toHaveBeenCalledWith("decision");
     });
   });
 });

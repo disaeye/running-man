@@ -123,6 +123,7 @@ export function ConsoleWorkspace() {
           onDeleteProvider={consoleData.removeProvider}
           onTestProvider={consoleData.testProvider}
           onSaveBinding={consoleData.saveBinding}
+          onDeleteBinding={consoleData.removeBinding}
           onPatchConfig={consoleData.patchConfig}
         />
       ) : null}

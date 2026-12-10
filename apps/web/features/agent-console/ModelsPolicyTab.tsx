@@ -5,13 +5,7 @@ import { Button } from "@shared/ui/button";
 import { InsetBlock } from "@shared/ui/InsetBlock";
 import { PageCard } from "@shared/ui/Card";
 import { Input } from "@shared/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@shared/ui/select";
+import { ModelBindingsCard } from "@features/agent-console/ModelBindingsCard";
 import { PacingPolicySection } from "@features/agent-console/PacingPolicySection";
 import { ProviderEditorCard } from "@features/agent-console/ProviderEditorCard";
 import type {
@@ -28,79 +22,10 @@ interface ModelsPolicyTabProps {
   readonly config: ConsoleRuntimeConfig | null;
   readonly onSaveProvider: (draft: ProviderDraftInput) => Promise<void>;
   readonly onDeleteProvider: (id: string) => Promise<void>;
-  readonly onTestProvider: (id: string, payload: { purpose: "chat" | "embedding"; model_id: string; dimensions?: number }) => Promise<void>;
+  readonly onTestProvider: (id: string, payload: { purpose: "chat" | "decision" | "embedding"; model_id: string; dimensions?: number }) => Promise<void>;
   readonly onSaveBinding: (binding: BindingDraftInput) => Promise<void>;
+  readonly onDeleteBinding: (purpose: ModelPurpose) => Promise<void>;
   readonly onPatchConfig: (patch: Partial<ConsoleRuntimeConfig>) => Promise<void>;
-}
-
-function BindingRow({
-  purpose,
-  label,
-  isEmbedding,
-  current,
-  providers,
-  onSave,
-}: {
-  readonly purpose: ModelPurpose;
-  readonly label: string;
-  readonly isEmbedding: boolean;
-  readonly current: ConsoleBindingItem | undefined;
-  readonly providers: ReadonlyArray<ConsoleProviderItem>;
-  readonly onSave: (binding: BindingDraftInput) => Promise<void>;
-}) {
-  const candidates = providers.filter((p) =>
-    isEmbedding ? p.protocol !== "anthropic" && p.capabilities.includes("embedding") : p.capabilities.includes("chat"),
-  );
-  const [providerId, setProviderId] = useState(current?.provider_id ?? "");
-  const [modelId, setModelId] = useState(current?.model_id ?? "");
-  const [dimensions, setDimensions] = useState(current?.dimensions ? String(current.dimensions) : "1536");
-
-  return (
-    <div className="grid items-center gap-2 rounded-xl bg-surface-subtle p-3 sm:grid-cols-4">
-      <div>
-        <p className="text-subheadline font-semibold text-text-primary">{label}</p>
-        <p className="text-caption1 text-text-muted">{isEmbedding ? "仅限 OpenAI / Gemini 嵌入向量" : "用于多轮对话与推理"}</p>
-      </div>
-      <Select value={providerId} onValueChange={setProviderId}>
-        <SelectTrigger className="w-full"><SelectValue placeholder="选择提供商" /></SelectTrigger>
-        <SelectContent>
-          {candidates.map((p) => (
-            <SelectItem key={p.id} value={p.id}>{p.name} ({p.protocol})</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <div className="flex gap-2">
-        <Input placeholder="model_id" value={modelId} onChange={(e) => setModelId(e.target.value)} />
-        {isEmbedding ? (
-          <Input
-            type="number"
-            min={1}
-            className="w-24"
-            placeholder="维度"
-            value={dimensions}
-            onChange={(e) => setDimensions(e.target.value)}
-          />
-        ) : null}
-      </div>
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          size="sm"
-          disabled={!providerId || !modelId.trim()}
-          onClick={() =>
-            void onSave({
-              purpose,
-              provider_id: providerId,
-              model_id: modelId.trim(),
-              dimensions: isEmbedding ? Number.parseInt(dimensions, 10) || 1536 : null,
-            })
-          }
-        >
-          保存绑定
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 function RuntimePolicyForm({
@@ -193,21 +118,19 @@ export function ModelsPolicyTab({
   onDeleteProvider,
   onTestProvider,
   onSaveBinding,
+  onDeleteBinding,
   onPatchConfig,
 }: ModelsPolicyTabProps) {
-  const byPurpose = new Map(bindings.map((b) => [b.purpose, b]));
-
   return (
     <div className="space-y-4">
       <ProviderEditorCard providers={providers} onSave={onSaveProvider} onDelete={onDeleteProvider} onTest={onTestProvider} />
 
-      <PageCard title="模型用途绑定（对话 / 嵌入严格分离）" subtitle="不同用途独立绑定提供商与模型，互不混用">
-        <div className="space-y-2.5">
-          <BindingRow key={`cp-${byPurpose.get("chat_primary")?.updated_at ?? "0"}`} purpose="chat_primary" label="主对话模型 (chat_primary)" isEmbedding={false} current={byPurpose.get("chat_primary")} providers={providers} onSave={onSaveBinding} />
-          <BindingRow key={`cf-${byPurpose.get("chat_fast")?.updated_at ?? "0"}`} purpose="chat_fast" label="快速模型 (chat_fast)" isEmbedding={false} current={byPurpose.get("chat_fast")} providers={providers} onSave={onSaveBinding} />
-          <BindingRow key={`em-${byPurpose.get("embedding")?.updated_at ?? "0"}`} purpose="embedding" label="嵌入向量模型 (embedding)" isEmbedding current={byPurpose.get("embedding")} providers={providers} onSave={onSaveBinding} />
-        </div>
-      </PageCard>
+      <ModelBindingsCard
+        providers={providers}
+        bindings={bindings}
+        onSaveBinding={onSaveBinding}
+        onDeleteBinding={onDeleteBinding}
+      />
 
       <PageCard title="运行策略与默认阈值" subtitle="保存后通过 PG NOTIFY 热生效">
         {config ? (
