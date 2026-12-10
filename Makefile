@@ -4,8 +4,6 @@ COMPOSE_APP := COMPOSE_IGNORE_ORPHANS=1 $(DOCKER) compose -f compose.yaml
 COMPOSE_DB := COMPOSE_IGNORE_ORPHANS=1 $(DOCKER) compose -f compose.db.yaml
 COMPOSE_TEST := COMPOSE_IGNORE_ORPHANS=1 $(DOCKER) compose -f compose.test.yaml
 COMPOSE_ALL := $(DOCKER) compose -f compose.db.yaml -f compose.yaml
-DEV_PORTS := API_PORT=31004 WEB_PORT=31003 POSTGRES_PORT=5434
-DEV := $(DOCKER) compose -p running-man-dev -f compose.db.yaml -f compose.yaml -f compose.dev.yaml
 CI_STACK := $(DOCKER) compose -p running-man-ci -f compose.db.yaml -f compose.yaml -f compose.ci.yaml
 ENV_FALLBACK := $(if $(wildcard .env),,--env-file .env.example)
 # Build-cache retention applied after every `make build` / `make up` (entries unused for longer are pruned)
@@ -27,26 +25,33 @@ MAKEFLAGS += -j$(NPROC) -O
 OPENAPI_BASE_REF ?= main
 
 .DEFAULT_GOAL := help
-.PHONY: help config build db-up db-down up up-all down down-all restart ps logs db-logs \
-        migrate jobs-run dev dev-down local-api local-web local-migrate shell-api \
-        shell-db lint-api lint-web lint file-size test-web test-api test contracts check-design \
+.PHONY: help config build build-agent db-up db-down up up-agent up-all down down-all restart ps logs db-logs \
+        migrate jobs-run agent-init up-build-agent \
+        shell-api shell-db lint-api lint-web lint-agent lint file-size test-web test-api test-agent test-agent-pg test contracts check-design \
         check-openapi check audit audit-schema audit-design smoke release-manifest \
         cache-prune prune up-build
 
 help: ## List available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-17s %s\n", $$1, $$2}'
 
-config: ## Validate compose, DB, test, CI, and dev compose configurations
+config: ## Validate compose, DB, test, CI, and agent-profile compose configurations
 	$(COMPOSE_APP) $(ENV_FALLBACK) config --quiet
+	$(COMPOSE_APP) --profile agent $(ENV_FALLBACK) config --quiet
 	$(COMPOSE_DB) $(ENV_FALLBACK) config --quiet
 	$(COMPOSE_TEST) $(ENV_FALLBACK) config --quiet
 	$(CI_STACK) -f compose.test.yaml $(ENV_FALLBACK) config --quiet
-	$(DEV) $(ENV_FALLBACK) config --quiet
 	@echo "compose files are valid"
 
 build: ## Build images locally, content-addressed (unchanged inputs reuse the image, stale cache pruned)
 	@bash scripts/deploy_images.sh build
 	$(MAKE) --no-print-directory cache-prune
+
+build-agent: ## Build production images including Agent API locally (content-addressed)
+	WITH_AGENT=1 bash scripts/deploy_images.sh build
+	$(MAKE) --no-print-directory cache-prune
+
+agent-init: ## Idempotently populate missing Agent keys & DB settings in .env
+	$(PYTHON_BIN) scripts/bootstrap_agent_env.py env
 
 db-up: ## Ensure external Postgres volume exists and start stateful Postgres
 	@vol="$${POSTGRES_VOLUME_NAME:-$$(grep -E '^POSTGRES_VOLUME_NAME=' .env 2>/dev/null | tail -n 1 | cut -d= -f2- || true)}"; \
@@ -62,10 +67,24 @@ up: ## Deploy the CI-published images for RELEASE_SHA (default HEAD): pull, neve
 	@bash scripts/deploy_images.sh retain
 	$(MAKE) --no-print-directory cache-prune
 
+up-agent: agent-init ## Deploy CI-published images including Agent API and start Agent profile
+	$(PYTHON_BIN) scripts/bootstrap_agent_env.py db --container running-man-postgres-1
+	WITH_AGENT=1 bash scripts/deploy_images.sh pull
+	$(COMPOSE_APP) --profile agent up -d --no-build --wait
+	WITH_AGENT=1 bash scripts/deploy_images.sh retain
+	$(MAKE) --no-print-directory cache-prune
+
 up-build: ## Build locally (content-addressed) and start the app stack; needs no registry
 	@bash scripts/deploy_images.sh build
 	$(COMPOSE_APP) up -d --no-build --wait
 	@bash scripts/deploy_images.sh retain
+	$(MAKE) --no-print-directory cache-prune
+
+up-build-agent: agent-init ## Init prod Agent DB, build images locally, and start stack with Agent profile
+	$(PYTHON_BIN) scripts/bootstrap_agent_env.py db --container running-man-postgres-1
+	WITH_AGENT=1 bash scripts/deploy_images.sh build
+	$(COMPOSE_APP) --profile agent up -d --no-build --wait
+	WITH_AGENT=1 bash scripts/deploy_images.sh retain
 	$(MAKE) --no-print-directory cache-prune
 
 cache-prune: ## Drop build cache unused for over BUILD_CACHE_MAX_AGE (default 168h)
@@ -105,59 +124,56 @@ jobs-run: ## Trigger one sync pass and DB maintenance checks inside jobs
 	$(COMPOSE_APP) exec -T jobs python scripts/maintain_database.py partitions --months-ahead 24 --json
 	$(COMPOSE_APP) exec -T jobs python scripts/maintain_database.py stale-audit --json
 
-dev: ## Start isolated development stack with bind mounts and hot reload
-	$(DEV_PORTS) $(DEV) up -d --wait postgres
-	$(DEV_PORTS) $(DEV) run --rm --no-deps --build api sh -c "python scripts/wait_for_db.py && alembic upgrade head"
-	$(DEV_PORTS) $(DEV) up -d --build --wait
-
-dev-down: ## Stop isolated development stack
-	$(DEV) down
-
-local-api: ## Run local uvicorn --reload reading root .env (rewrites @postgres -> 127.0.0.1)
-	bash scripts/run_local.sh api
-
-local-web: ## Run local next dev reading root .env (proxies to local-api)
-	bash scripts/run_local.sh web
-
-local-migrate: ## Run local alembic upgrade head reading root .env
-	bash scripts/run_local.sh migrate
-
 shell-api: ## Open a bash shell in the running API container
 	$(COMPOSE_APP) exec api bash
 
 shell-db: ## Open psql on the running application database
 	$(COMPOSE_DB) exec postgres psql -U wind_runner -d wind_runner
 
-lint-api: ## Run ruff, mypy, and the layer-boundary gate on the API codebase
+lint-api: ## Run ruff, mypy, layer-boundary, and agent contract drift gates on the API codebase
 	cd apps/api && $(API_RUFF) check . && $(API_MYPY) src tests
 	cd apps/api && $(PYTHON_BIN) ../../scripts/check_layer_boundaries.py src
+	$(PYTHON_BIN) scripts/check_agent_contract_drift.py
 
 lint-web: ## Run ESLint (cached, 0 warnings), tsc (incremental), and generated client drift check
 	cd apps/web && PATH="$(PATH_WITH_NODE)" npm run lint && PATH="$(PATH_WITH_NODE)" npm run typecheck && PATH="$(PATH_WITH_NODE)" npm run api:check
 
+lint-agent: ## Run Agent ESLint (0 warnings) and TypeScript typecheck
+	cd apps/agent && PATH="$(PATH_WITH_NODE)" npm run lint && PATH="$(PATH_WITH_NODE)" npm run typecheck
+
 file-size: ## Enforce the per-file LOC limit (250 lines)
 	$(PYTHON_BIN) scripts/lint_file_size.py
 
-lint: lint-api lint-web file-size ## Run API lint/typecheck, Web lint/typecheck, and file-size check
+lint: lint-api lint-web lint-agent file-size ## Run API/Web/Agent lint/typecheck and file-size check
 
 test-web: ## Run Vitest unit and design-token scan tests
 	cd apps/web && PATH="$(PATH_WITH_NODE)" npm run test
 
+test-agent: ## Run Agent Vitest unit and integration tests
+	cd apps/agent && PATH="$(PATH_WITH_NODE)" npm run test
+
+test-agent-pg: ## Run Agent PostgreSQL concurrency integration suite (127.0.0.1:5433 or AGENT_TEST_DATABASE_URL)
+	@set -a && [ -f .env ] && . ./.env && set +a && \
+	export AGENT_TEST_DATABASE_URL="$${AGENT_TEST_DATABASE_URL:-postgresql://postgres:$$POSTGRES_PASSWORD@127.0.0.1:$${POSTGRES_PORT:-5433}/running_man_agent_test}" && \
+	cd apps/agent && PATH="$(PATH_WITH_NODE)" npx vitest run tests/pg-concurrency.integration.test.ts
+
 test-api: ## Run full pytest suite inside the api-test container
 	$(COMPOSE_TEST) run --rm api-test
 
-test: test-web test-api ## Integration gate: Vitest + pytest (PR/merge, ~1-2 min)
+test: test-web test-agent test-api ## Integration gate: Web Vitest + Agent Vitest + API pytest (~1-2 min)
 
 contracts: ## Validate data and agent contracts and check generated drift
 	$(PYTHON_BIN) scripts/validate_data_contract.py contracts/v1 --json
 	$(PYTHON_BIN) scripts/verify_confirmed_source.py
 	$(PYTHON_BIN) scripts/generate_data_contract.py contracts/v1 --json
 	$(PYTHON_BIN) scripts/generate_agent_contract.py --json --check
+	$(PYTHON_BIN) scripts/validate_skills.py
+	$(PYTHON_BIN) scripts/check_eval_baseline.py --json
 	$(PYTHON_BIN) scripts/check_generated_data_contract.py --json
 	$(PYTHON_BIN) scripts/check_grading_contract.py --json
 	$(PYTHON_BIN) scripts/check_metric_semantics.py
 	$(PYTHON_BIN) scripts/check_algorithm_references.py
-	git diff --exit-code -- apps/api/src/domain/generated apps/web/shared/config/generated
+	git diff --exit-code -- apps/api/src/domain/generated apps/web/shared/config/generated apps/agent/src/generated
 
 check-design: ## Run static design-token, contrast, CVD, and surface gates
 	$(PYTHON_BIN) scripts/check_design_tokens.py

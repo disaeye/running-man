@@ -18,11 +18,13 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 SERVICES=(api web)
+[[ "${WITH_AGENT:-0}" == "1" ]] && SERVICES+=(agent-api)
 CI_IMAGE_PREFIX="${CI_IMAGE_PREFIX:-}"
 RELEASE_SHA="${RELEASE_SHA:-}"
 
 if docker info >/dev/null 2>&1; then DOCKER=(docker); else DOCKER=(sudo -n docker); fi
 COMPOSE=("${DOCKER[@]}" compose -f compose.yaml)
+[[ "${WITH_AGENT:-0}" == "1" ]] && COMPOSE+=(--profile agent)
 [[ -f .env ]] || COMPOSE+=(--env-file .env.example)
 
 log() { printf '%s\n' "$*" >&2; }
@@ -110,8 +112,14 @@ build_one() { # <service> <content tag>
 cmd_build() {
   build_one api "sha-$(hash_paths apps/api/Dockerfile apps/api/Dockerfile.dockerignore \
     apps/api/pyproject.toml apps/api/uv.lock apps/api/alembic.ini apps/api/main.py \
-    apps/api/alembic apps/api/src apps/api/scripts contracts/v1/grading.yaml)"
+    apps/api/mcp_main.py apps/api/alembic apps/api/src apps/api/scripts contracts/v1/grading.yaml)"
   build_one web "sha-$(web_context_files | hash_stream)"
+  if [[ "${WITH_AGENT:-0}" == "1" ]]; then
+    build_one agent-api "sha-$(hash_paths apps/agent/Dockerfile apps/agent/Dockerfile.dockerignore \
+      apps/agent/package.json apps/agent/package-lock.json apps/agent/tsconfig.json \
+      apps/agent/tsconfig.build.json apps/agent/src apps/agent/scripts \
+      apps/agent/migrations apps/agent/skills contracts/agent/v1/guardrails.yaml)"
+  fi
 }
 
 cmd_retain() {

@@ -19,10 +19,18 @@ x-api-env: &api-env
   FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12,127.0.0.1}
   AGENT_INTERNAL_URL: ${AGENT_INTERNAL_URL:-}
   AGENT_EVENTS_SECRET: ${AGENT_EVENTS_SECRET:-}
+  AGENT_API_URL: ${AGENT_API_URL:-}
+  AGENT_SIGNING_KID: ${AGENT_SIGNING_KID:-}
+  AGENT_SIGNING_SEED: ${AGENT_SIGNING_SEED:-}
+  AGENT_ADMIN_SIGNING_KID: ${AGENT_ADMIN_SIGNING_KID:-}
+  AGENT_ADMIN_SIGNING_SEED: ${AGENT_ADMIN_SIGNING_SEED:-}
+  AGENT_WORKER_KID: ${AGENT_WORKER_KID:-}
+  AGENT_WORKER_PUBLIC_SEED: ${AGENT_WORKER_PUBLIC_SEED:-}
+  AGENT_ADMIN_EMAILS: ${AGENT_ADMIN_EMAILS:-}
   HTTP_PROXY: ${HTTP_PROXY:-}
   HTTPS_PROXY: ${HTTPS_PROXY:-}
   ALL_PROXY: ${ALL_PROXY:-}
-  NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,postgres,api,web,host.docker.internal}
+  NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,postgres,api,web,agent-api,mcp,host.docker.internal}
   PORT: "31001"
 
 services:
@@ -82,6 +90,67 @@ services:
       - "host.docker.internal:host-gateway"
     mem_limit: 256m
     restart: unless-stopped
+
+  mcp:
+    <<: *api-image
+    profiles: ["agent"]
+    command: ["sh", "-c", "exec python -m uvicorn mcp_main:create_app --factory --host 0.0.0.0 --port 31007"]
+    environment:
+      <<: *api-env
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "31007"
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-mcp,mcp:31007,127.0.0.1:31007,localhost:31007}
+    mem_limit: 512m
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket;s=socket.create_connection(('127.0.0.1',31007),2);s.close()\""]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  agent-api:
+    image: ${IMAGE_PREFIX:-running-man}/agent-api:${IMAGE_TAG:-local}
+    profiles: ["agent"]
+    build:
+      context: .
+      dockerfile: apps/agent/Dockerfile
+      target: runtime
+    environment:
+      HOST: 0.0.0.0
+      PORT: "31005"
+      DATABASE_URL: ${AGENT_DATABASE_URL:-postgresql://agent_app@postgres:5432/running_man_agent}
+      PGPASSWORD: ${AGENT_DB_PASSWORD:-${WIND_RUNNER_PASSWORD:-}}
+      MCP_URL: http://mcp:31007/mcp
+      AGENT_SIGNING_KID: ${AGENT_SIGNING_KID:-}
+      AGENT_SIGNING_PUBLIC_KEY: ${AGENT_SIGNING_PUBLIC_KEY:-}
+      AGENT_ADMIN_SIGNING_KID: ${AGENT_ADMIN_SIGNING_KID:-}
+      AGENT_ADMIN_SIGNING_PUBLIC_KEY: ${AGENT_ADMIN_SIGNING_PUBLIC_KEY:-}
+      AGENT_WORKER_KID: ${AGENT_WORKER_KID:-}
+      AGENT_WORKER_SEED: ${AGENT_WORKER_SEED:-}
+      AGENT_SECRETS_KEY: ${AGENT_SECRETS_KEY:-}
+      AGENT_EVENTS_SECRET: ${AGENT_EVENTS_SECRET:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      ALL_PROXY: ${ALL_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,postgres,api,web,agent-api,mcp,host.docker.internal}
+      FAKE_MODEL: ${FAKE_MODEL:-0}
+      AGENT_INLINE_WORKER: ${AGENT_INLINE_WORKER:-1}
+    depends_on:
+      mcp: {condition: service_started}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 512m
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:31005/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
 volumes:
   exercise-media:

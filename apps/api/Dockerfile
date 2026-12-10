@@ -34,7 +34,7 @@ RUN --mount=type=cache,target=/home/appuser/.cache/uv,uid=10001,gid=10001 uv syn
 
 FROM deps AS runtime
 # Owned by appuser: the editable install writes *.egg-info into src/.
-COPY --chown=appuser:appuser apps/api/alembic.ini apps/api/main.py ./
+COPY --chown=appuser:appuser apps/api/alembic.ini apps/api/main.py apps/api/mcp_main.py ./
 COPY --chown=appuser:appuser apps/api/alembic ./alembic
 COPY --chown=appuser:appuser apps/api/src ./src
 COPY --chown=appuser:appuser apps/api/scripts ./scripts

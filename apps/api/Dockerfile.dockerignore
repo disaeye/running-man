@@ -3,6 +3,7 @@
 !apps/api/uv.lock
 !apps/api/alembic.ini
 !apps/api/main.py
+!apps/api/mcp_main.py
 !apps/api/alembic
 !apps/api/src
 !apps/api/scripts

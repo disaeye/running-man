@@ -99,6 +99,51 @@ jobs:
       - name: Validate & check generated registries
         run: make contracts
 
+  agent:
+    name: Agent (eslint / tsc / vitest / pg concurrency / build / skills)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/agent/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML for skill gate
+        run: python -m pip install PyYAML
+
+      - name: Install Agent dependencies
+        working-directory: apps/agent
+        run: npm ci
+
+      - name: Lint, typecheck, Vitest, PG concurrency, build, and skill validation
+        env:
+          AGENT_TEST_DATABASE_URL: postgresql://postgres:ci-postgres-password@127.0.0.1:5432/postgres
+        run: |
+          make lint-agent test-agent
+          npm --prefix apps/agent run build
+          python3 scripts/validate_skills.py
+
   compose-smoke:
     name: Compose full-stack ${{ matrix.arch }} (build / smoke / pytest / playwright / push)
     # Native runners per architecture: the production host is arm64, so images
@@ -120,6 +165,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Node 24 for CI env keys, smoke asset check & Playwright
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
       - name: Create CI compose .env
         run: |
           cat <<'EOF' > .env
@@ -134,38 +186,72 @@ jobs:
           WIND_RUNNER_PASSWORD=ci-wind-runner-password
           DATABASE_URL=postgresql://wind_runner@postgres:5432/wind_runner
           TEST_DATABASE_URL=postgresql://wind_runner@postgres:5432/wind_runner_test
+          AGENT_DB_PASSWORD=ci-agent-runner-password
+          AGENT_DATABASE_URL=postgresql://agent_app@postgres:5432/running_man_agent
+          AGENT_API_URL=http://agent-api:31005
+          AGENT_INTERNAL_URL=http://agent-api:31005/internal/events
+          AGENT_ADMIN_EMAILS=ci-admin@example.com
           JWT_SECRET=ci-jwt-secret-at-least-32-bytes-long-value
           WEBHOOK_SECRET=ci-webhook-secret-16b
           FORWARDED_ALLOW_IPS=172.16.0.0/12,127.0.0.1
+          NO_PROXY=localhost,127.0.0.1,postgres,api,web,agent-api,mcp,host.docker.internal
           SYNC_INTERVAL_SECONDS=1800
           MAINTENANCE_INTERVAL_SECONDS=86400
           JOBS_INITIAL_DELAY_SECONDS=60
+          FAKE_MODEL=1
           EOF
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const pair = () => {
+              const kp = crypto.generateKeyPairSync("ed25519");
+              const seed = kp.privateKey.export({ format: "der", type: "pkcs8" }).subarray(-32).toString("base64");
+              const pub = kp.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
+              return { seed, pub };
+            };
+            const api = pair();
+            const adm = pair();
+            const wrk = pair();
+            fs.appendFileSync(".env", [
+              "AGENT_SIGNING_KID=api-1",
+              `AGENT_SIGNING_SEED=${api.seed}`,
+              `AGENT_SIGNING_PUBLIC_KEY=${api.pub}`,
+              "AGENT_ADMIN_SIGNING_KID=api-admin-1",
+              `AGENT_ADMIN_SIGNING_SEED=${adm.seed}`,
+              `AGENT_ADMIN_SIGNING_PUBLIC_KEY=${adm.pub}`,
+              "AGENT_WORKER_KID=worker-1",
+              `AGENT_WORKER_SEED=${wrk.seed}`,
+              `AGENT_WORKER_PUBLIC_SEED=${wrk.seed}`,
+              `AGENT_SECRETS_KEY=${crypto.randomBytes(32).toString("base64")}`,
+              `AGENT_EVENTS_SECRET=${crypto.randomBytes(32).toString("hex")}`,
+              "",
+            ].join("\n"));
+          '
           chmod 600 .env
 
       - name: Validate and build images
         run: |
-          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml config --quiet
-          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml build
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --profile agent config --quiet
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --profile agent build
           docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml -f compose.test.yaml build api-test
 
       - name: Start Postgres and run migrations
         run: |
           docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml up -d --wait postgres
           docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml run --rm --no-deps api sh -c "python scripts/wait_for_db.py && alembic upgrade head"
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres -v pw=ci-agent-runner-password <<'SQL'
+          SELECT format('CREATE ROLE agent_app LOGIN PASSWORD %L', :'pw')
+          WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'agent_app') \gexec
+          SELECT 'CREATE DATABASE running_man_agent OWNER agent_app'
+          WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'running_man_agent') \gexec
+          SQL
+          docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d running_man_agent -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 
-      - name: Start application stack
-        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml up -d --wait
-
-      - name: Setup Node 24 for smoke asset check & Playwright
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+      - name: Start application stack (including agent profile)
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --profile agent up -d --wait
 
       - name: Compose smoke & auth roundtrip
-        run: bash scripts/smoke_compose.sh -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --with-auth-roundtrip
+        run: bash scripts/smoke_compose.sh -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --with-auth-roundtrip --with-agent
 
       - name: Pytest inside api-test container
         run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml -f compose.test.yaml run --rm --no-deps api-test
@@ -219,22 +305,22 @@ jobs:
           GHCR_PREFIX: ghcr.io/${{ github.repository }}
         run: |
           prefix="$(echo "$GHCR_PREFIX" | tr '[:upper:]' '[:lower:]')"
-          for image in api web; do
+          for image in api web agent-api; do
             docker tag "running-man/${image}:ci" "${prefix}/${image}:${GITHUB_SHA}-${ARCH}"
             docker push "${prefix}/${image}:${GITHUB_SHA}-${ARCH}"
           done
 
       - name: Dump compose logs on failure
         if: failure()
-        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml logs --no-color --tail=100
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --profile agent logs --no-color --tail=100
 
       - name: Tear down compose stack
         if: always()
-        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml down -v
+        run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml --profile agent down -v
 
   publish:
     name: Promote tested digests to :latest
-    needs: [api-static, web-static, contracts, compose-smoke]
+    needs: [api-static, web-static, contracts, agent, compose-smoke]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -256,7 +342,7 @@ jobs:
           GHCR_PREFIX: ghcr.io/${{ github.repository }}
         run: |
           prefix="$(echo "$GHCR_PREFIX" | tr '[:upper:]' '[:lower:]')"
-          for image in api web; do
+          for image in api web agent-api; do
             docker buildx imagetools create \
               -t "${prefix}/${image}:${GITHUB_SHA}" \
               "${prefix}/${image}:${GITHUB_SHA}-amd64" \

@@ -120,3 +120,36 @@ jobs:
       - name: Tear down compose stack
         if: always()
         run: docker compose -f compose.db.yaml -f compose.yaml -f compose.ci.yaml down -v
+
+  agent-evals:
+    name: Agent eval baseline & golden safety regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/agent/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Validate eval baseline & skills
+        run: |
+          uv sync --project apps/api --no-dev --locked
+          apps/api/.venv/bin/python scripts/check_eval_baseline.py --json
+          apps/api/.venv/bin/python scripts/validate_skills.py
+
+      - name: Run agent safety & Phase 3 regression suite
+        working-directory: apps/agent
+        run: |
+          npm ci
+          npx vitest run tests/invariants.test.ts tests/guardrails.test.ts tests/phase3-proactive-horizon.test.ts tests/phase3-steering-macro-evals.test.ts
