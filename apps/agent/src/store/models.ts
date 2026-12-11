@@ -8,6 +8,7 @@ import {
   UPSERT_BINDING_SQL,
 } from "./models-sql.js";
 import { notifyConfigChanged, type QueryExecutor } from "./pg.js";
+import type { ModelsDevMatch } from "../capabilities/models-dev.js";
 import {
   StoreConflictError,
   StoreNotFoundError,
@@ -16,6 +17,7 @@ import {
   type ModelCapability,
   type ModelPurpose,
   type ProviderProtocol,
+  type ProviderModelEntry,
   type PublicProviderSummary,
   type ResolvedModelBinding,
 } from "./types.js";
@@ -31,6 +33,7 @@ export interface UpsertProviderInput {
   readonly input_cost_per_mtok?: number | null | undefined;
   readonly output_cost_per_mtok?: number | null | undefined;
   readonly cache_read_cost_per_mtok?: number | null | undefined;
+  readonly models?: ReadonlyArray<ProviderModelEntry> | undefined;
 }
 
 export interface UpsertBindingInput {
@@ -76,6 +79,7 @@ async function updateExistingProvider(
     input.input_cost_per_mtok ?? null,
     input.output_cost_per_mtok ?? null,
     input.cache_read_cost_per_mtok ?? null,
+    JSON.stringify(input.models ?? []),
   ];
   const res = await db.query<PublicProviderSummary>(UPDATE_PROVIDER_SQL, params);
   if (!res.rows[0]) {
@@ -83,6 +87,38 @@ async function updateExistingProvider(
   }
   await notifyConfigChanged(db, "providers");
   return res.rows[0];
+}
+
+export function makeModelCatalogEntry(match: ModelsDevMatch, capabilities: ReadonlyArray<ModelCapability>): ProviderModelEntry {
+  return {
+    model_id: match.model_id,
+    display_name: match.display_name,
+    canonical_model_id: match.canonical_model_id,
+    source: "models.dev",
+    context_length: match.context_length,
+    max_output_tokens: match.max_output_tokens,
+    input_modalities: match.input_modalities,
+    output_modalities: match.output_modalities,
+    reasoning: match.reasoning,
+    tool_call: match.tool_call,
+    input_cost_per_mtok: match.input_cost_per_mtok,
+    output_cost_per_mtok: match.output_cost_per_mtok,
+    cache_read_cost_per_mtok: match.cache_read_cost_per_mtok,
+    capabilities,
+  };
+}
+
+export function makeManualModelEntry(input: { readonly model_id: string; readonly display_name: string; readonly capabilities: ReadonlyArray<ModelCapability>; readonly dimensions?: number | null }): ProviderModelEntry {
+  return {
+    model_id: input.model_id.trim(), display_name: input.display_name.trim() || input.model_id.trim(),
+    canonical_model_id: input.model_id.trim(), source: "manual", capabilities: input.capabilities,
+    ...(input.dimensions != null ? { dimensions: input.dimensions } : {}),
+  };
+}
+
+export function parseModelIdPrefix(modelId: string): { readonly channel: string | null; readonly name: string } {
+  const slash = modelId.indexOf("/");
+  return slash > 0 ? { channel: modelId.slice(0, slash), name: modelId.slice(slash + 1) } : { channel: null, name: modelId };
 }
 
 export async function upsertProvider(
@@ -104,6 +140,7 @@ export async function upsertProvider(
     input.input_cost_per_mtok ?? null,
     input.output_cost_per_mtok ?? null,
     input.cache_read_cost_per_mtok ?? null,
+    JSON.stringify(input.models ?? []),
   ];
   const res = await db.query<PublicProviderSummary>(INSERT_PROVIDER_SQL, params);
   await notifyConfigChanged(db, "providers");
@@ -175,13 +212,16 @@ export async function deleteBinding(db: QueryExecutor, purpose: ModelPurpose): P
 }
 
 export async function upsertBinding(db: QueryExecutor, input: UpsertBindingInput): Promise<ModelBindingRecord> {
-  const provRes = await db.query<PublicProviderSummary>(
-    `SELECT ${PROVIDER_COLUMNS} FROM agent_model_providers WHERE id = $1`,
-    [input.provider_id],
-  );
-  const provider = provRes.rows[0];
+  const providerRes = await db.query<PublicProviderSummary>(`SELECT ${PROVIDER_COLUMNS} FROM agent_model_providers WHERE id = $1`, [input.provider_id]);
+  const provider = providerRes.rows[0];
   if (!provider) {
     throw new StoreNotFoundError(`Provider ${input.provider_id} not found`);
+  }
+  if (!provider.models.some((model) => model.model_id === input.model_id)) {
+    throw new StoreValidationError(`Model ${input.model_id} is not configured for provider ${provider.name}`);
+  }
+  if (!provider.models.some((model) => model.model_id === input.model_id && model.capabilities.includes(input.purpose === "embedding" ? "embedding" : input.purpose === "decision" ? "decision" : "chat"))) {
+    throw new StoreValidationError(`Model ${input.model_id} is not configured for provider ${provider.name} and purpose ${input.purpose}`);
   }
   const dims = validateBindingShape(provider, input);
   const res = await db.query<ModelBindingRecord>(UPSERT_BINDING_SQL, [
@@ -237,6 +277,7 @@ interface ProviderSecretRow {
   base_url: string;
   encrypted_api_key: string;
   capabilities: ReadonlyArray<ModelCapability>;
+  models: ReadonlyArray<ProviderModelEntry>;
 }
 
 export async function getProviderWithSecret(
@@ -250,6 +291,7 @@ export async function getProviderWithSecret(
   readonly base_url: string;
   readonly api_key: string;
   readonly capabilities: ReadonlyArray<ModelCapability>;
+  readonly models: ReadonlyArray<ProviderModelEntry>;
 }> {
   const res = await db.query<ProviderSecretRow>(PROVIDER_SECRET_SQL, [providerId]);
   const row = res.rows[0];
@@ -258,6 +300,6 @@ export async function getProviderWithSecret(
   }
   return {
     id: row.id, name: row.name, protocol: row.protocol, base_url: row.base_url,
-    api_key: decryptSecret(row.encrypted_api_key, secretsKey), capabilities: row.capabilities,
+    api_key: decryptSecret(row.encrypted_api_key, secretsKey), capabilities: row.capabilities, models: row.models,
   };
 }

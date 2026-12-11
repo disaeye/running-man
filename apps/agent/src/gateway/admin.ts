@@ -1,5 +1,6 @@
 import type pg from "pg";
 import { probeEmbeddingBinding } from "../runtime/embedding-client.js";
+import { searchModelsDev, modelEntryFromMatch } from "../capabilities/models-dev.js";
 import type { ModelRouterCache } from "../runtime/model-router.js";
 import {
   deleteBinding,
@@ -24,6 +25,7 @@ import {
   parseAdminBody,
   parseIntQuery,
   probeChatBinding,
+  probeDecisionBinding,
 } from "./admin-schemas.js";
 import { dispatchAdminKnowledgeRoute } from "./admin-knowledge.js";
 import type { AgentScope } from "./auth.js";
@@ -113,18 +115,26 @@ async function runProviderTest(
   if (input.purpose === "embedding") {
     return { statusCode: 200, body: await probeEmbeddingBinding(binding, deps.fetchFn) };
   }
-  return { statusCode: 200, body: await probeChatBinding(binding) };
+  const probe = input.purpose === "decision" ? probeDecisionBinding(binding, deps.fetchFn) : probeChatBinding(binding);
+  return { statusCode: 200, body: await probe };
 }
 
 async function handleProviderItemRoutes(
   deps: AdminGatewayDeps,
   method: string,
   segments: ReadonlyArray<string>,
+  query: URLSearchParams,
   rawBody: Buffer,
 ): Promise<HttpJsonResponse | null> {
   const providerId = segments[2];
   if (!providerId || providerId === "bindings") {
     return null;
+  }
+  if (segments.length === 4 && segments[3] === "catalog" && method === "GET") {
+    const provider = await getProviderWithSecret(deps.pool, deps.secretsKey, providerId);
+    const queryText = query.get("q")?.trim() ?? "";
+    if (!queryText) return { statusCode: 200, body: { matches: [] } };
+    return { statusCode: 200, body: { matches: await searchModelsDev(queryText, provider.protocol, deps.fetchFn) } };
   }
   if (segments.length === 3 && method === "PUT") {
     const input = parseAdminBody(ProviderInputSchema, rawBody);
@@ -197,7 +207,7 @@ export async function dispatchAdminRoute(
   if (segments[1] === "models") {
     return (
       (await handleModelsRoutes(deps, method, segments, rawBody)) ??
-      (await handleProviderItemRoutes(deps, method, segments, rawBody))
+      (await handleProviderItemRoutes(deps, method, segments, query, rawBody))
     );
   }
   if (segments[1] === "knowledge") {

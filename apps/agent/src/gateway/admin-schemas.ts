@@ -1,6 +1,6 @@
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { z } from "zod";
-import { bindingToPiModel, createProtocolStreamFn } from "../runtime/model-router.js";
+import { bindingToPiModel, classifyDecision, createProtocolStreamFn } from "../runtime/model-router.js";
 import { StoreValidationError, type ResolvedModelBinding } from "../store/types.js";
 
 export const AGENT_JOBS_CATALOG = [
@@ -64,6 +64,23 @@ export const AGENT_JOBS_CATALOG = [
 
 export const PHASE1_JOBS = AGENT_JOBS_CATALOG;
 
+const ProviderModelSchema = z.object({
+  model_id: z.string().trim().min(1).max(160),
+  display_name: z.string().trim().min(1).max(160),
+  canonical_model_id: z.string().trim().min(1).max(200),
+  source: z.enum(["manual", "models.dev"]),
+  context_length: z.number().int().positive().nullable().optional(),
+  max_output_tokens: z.number().int().positive().nullable().optional(),
+  input_modalities: z.array(z.string()).optional(),
+  output_modalities: z.array(z.string()).optional(),
+  reasoning: z.boolean().nullable().optional(),
+  tool_call: z.boolean().nullable().optional(),
+  input_cost_per_mtok: z.number().nonnegative().nullable().optional(),
+  output_cost_per_mtok: z.number().nonnegative().nullable().optional(),
+  cache_read_cost_per_mtok: z.number().nonnegative().nullable().optional(),
+  capabilities: z.array(z.enum(["chat", "decision", "embedding"])).min(1),
+});
+
 export const ProviderInputSchema = z.object({
   name: z.string().min(1).max(80),
   protocol: z.enum(["openai", "anthropic", "gemini"]),
@@ -74,6 +91,7 @@ export const ProviderInputSchema = z.object({
   input_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
   output_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
   cache_read_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
+  models: z.array(ProviderModelSchema).default([]),
 });
 
 export const BindingPurposeSchema = z.enum(["chat_primary", "chat_fast", "decision", "embedding"]);
@@ -136,6 +154,21 @@ export function parseIntQuery(query: URLSearchParams, name: string, fallback: nu
   const raw = query.get(name);
   const parsed = raw ? Number.parseInt(raw, 10) : fallback;
   return Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 100) : fallback;
+}
+
+export async function probeDecisionBinding(binding: ResolvedModelBinding, fetchFn?: typeof fetch): Promise<Record<string, unknown>> {
+  const started = Date.now();
+  const result = await classifyDecision(binding, {
+    state: { number: 2 },
+    questions: {
+      even: { type: "bool", instructions: "Is the number even?", criteria: { true: "Even", false: "Odd" } },
+    },
+  }, { signal: AbortSignal.timeout(8000), maxRetries: 0, ...(fetchFn ? { fetch: fetchFn } : {}) });
+  const answer = result.answers["even"];
+  if (result.stopReason !== "stop" || answer?.type !== "bool") {
+    throw new StoreValidationError("决策连通性测试失败：请检查网关 /systemone 路由、密钥及模型 ID。");
+  }
+  return { ok: true, latencyMs: Date.now() - started, detail: `System One 连通性测试通过：${binding.model_id}` };
 }
 
 export async function probeChatBinding(binding: ResolvedModelBinding): Promise<Record<string, unknown>> {

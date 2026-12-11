@@ -104,6 +104,26 @@ test("admin routes serve config, sanitized runs, and jobs cleanly", async () => 
   expect(jobsRes?.statusCode).toBe(200);
 });
 
+test("admin decision probe tests System One instead of chat completions", async () => {
+  const { pool } = createMockPgPool();
+  const secretsKey = randomBytes(32).toString("base64");
+  const provider = await upsertProvider(pool, secretsKey, {
+    name: "decision-gateway", protocol: "openai", base_url: "https://dec.example.test/v1",
+    api_key: "sk-test", capabilities: ["decision"],
+  });
+  const fetchFn: typeof fetch = (url, init) => {
+    expect(url).toEqual(new URL("https://dec.example.test/v1/systemone"));
+    expect(init?.method).toBe("POST");
+    if (typeof init?.body !== "string") throw new Error("Expected a JSON request body");
+    expect(JSON.parse(init.body)).toMatchObject({ model: "decider:free", questions: { even: { type: "noul" } } });
+    return Promise.resolve(Response.json({ answers: { even: { type: "noul", noul: 0.99 } } }));
+  };
+  const deps = { pool, secretsKey, routerCache: new ModelRouterCache(pool, secretsKey), fetchFn };
+  const response = await dispatchAdminRoute(deps, "POST", `admin/models/${provider.id}/test`, new URLSearchParams(),
+    Buffer.from(JSON.stringify({ purpose: "decision", model_id: "decider:free" })), randomUUID());
+  expect(response).toMatchObject({ statusCode: 200, body: { ok: true } });
+});
+
 test("supports optional decision capability/binding with automatic fallback to chat_fast and binding deletion", async () => {
   const { pool } = createMockPgPool();
   const secretsKey = randomBytes(32).toString("base64");
