@@ -211,6 +211,7 @@ export function useAgentConsole(isAdmin: boolean) {
     queueRuns: jobsQuery.data?.queueRuns ?? [],
     evalSummary: evalsQuery.data?.summary ?? null,
     evals: evalsQuery.data?.evals ?? [],
+    errors: { overview: runsQuery.error, models: modelsQuery.error ?? configQuery.error, jobs: jobsQuery.error, evals: evalsQuery.error },
     loading: {
       overview: runsQuery.isLoading,
       models: modelsQuery.isLoading,

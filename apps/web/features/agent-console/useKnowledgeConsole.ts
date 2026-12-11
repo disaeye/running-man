@@ -122,6 +122,7 @@ export function useKnowledgeConsole(isAdmin: boolean) {
     profiles: sourcesQuery.data?.profiles ?? [],
     chunksBySource,
     recallResult,
+    error: sourcesQuery.error,
     loading: sourcesQuery.isLoading,
     refreshing: sourcesQuery.isValidating,
     busy,

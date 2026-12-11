@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw, ShieldAlert } from "lucide-react";
 import { cn } from "@shared/lib/utils";
@@ -11,6 +10,7 @@ import { GridSpan, PageGrid } from "@shared/ui/PageGrid";
 import { PageHeader } from "@shared/ui/PageHeader";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { useAgentAccess } from "@features/agent/useAgentAccess";
+import { ConsoleLoadError } from "@features/agent-console/ConsoleLoadError";
 import { ConsoleSidebarCard, type ConsoleTab } from "@features/agent-console/ConsoleSidebarCard";
 import { EvalsTab } from "@features/agent-console/EvalsTab";
 import { JobsEventsTab } from "@features/agent-console/JobsEventsTab";
@@ -21,7 +21,7 @@ import { OverviewTab } from "@features/agent-console/OverviewTab";
 import { useAgentConsole } from "@features/agent-console/useAgentConsole";
 import { useKnowledgeConsole } from "@features/agent-console/useKnowledgeConsole";
 
-function parseInitialTab(raw: string | null): ConsoleTab {
+function parseTab(raw: string | null): ConsoleTab {
   if (raw === "models" || raw === "knowledge" || raw === "jobs" || raw === "evals" || raw === "overview") {
     return raw;
   }
@@ -57,10 +57,13 @@ function ConsoleLoadingSkeleton() {
 export function ConsoleWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { access, loading } = useAgentAccess();
-  const [tab, setTab] = useState<ConsoleTab>(() => parseInitialTab(searchParams.get("tab")));
-  const consoleData = useAgentConsole(access.is_admin);
-  const knowledgeData = useKnowledgeConsole(access.is_admin);
+  const { access, error: accessError, loading, refreshing: accessRefreshing, reload } = useAgentAccess();
+  const isAdmin = !accessError && access.is_admin;
+  const tab = parseTab(searchParams.get("tab"));
+  const consoleData = useAgentConsole(isAdmin);
+  const knowledgeData = useKnowledgeConsole(isAdmin);
+  const tabError = tab === "knowledge" ? knowledgeData.error : consoleData.errors[tab];
+  const contentTab = tabError ? null : tab;
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -71,8 +74,10 @@ export function ConsoleWorkspace() {
   };
 
   const handleSelectTab = (next: ConsoleTab) => {
-    setTab(next);
-    router.replace(`/console/agent?tab=${next}`, { scroll: false });
+    if (next === tab) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url);
   };
 
   const refreshing = consoleData.refreshing || knowledgeData.refreshing;
@@ -89,23 +94,23 @@ export function ConsoleWorkspace() {
     );
   }
 
-  if (!access.is_admin) {
+  if (!isAdmin) {
     return (
       <div className="page-stack">
         <PageHeader title="智能体控制台" back onBack={handleBack} />
-        <PageCard>
-          <EmptyState
-            variant="inline"
-            icon={<ShieldAlert aria-hidden="true" />}
-            title="无权访问 (403)"
-            description="当前账号不在管理员允许列表中，配置与运行轨迹接口已拒绝访问。"
-            action={
-              <Button type="button" variant="outline" onClick={() => router.push("/me")}>
-                返回个人中心
-              </Button>
-            }
-          />
-        </PageCard>
+        {accessError ? (
+          <ConsoleLoadError error={accessError} retrying={accessRefreshing} onRetry={() => void reload().catch(() => undefined)} />
+        ) : (
+          <PageCard>
+            <EmptyState
+              variant="inline"
+              icon={<ShieldAlert aria-hidden="true" />}
+              title="无权访问 (403)"
+              description="当前账号不在管理员允许列表中，配置与运行轨迹接口已拒绝访问。"
+              action={<Button type="button" variant="outline" onClick={() => router.push("/me")}>返回个人中心</Button>}
+            />
+          </PageCard>
+        )}
       </div>
     );
   }
@@ -163,7 +168,8 @@ export function ConsoleWorkspace() {
 
         <GridSpan span={9}>
           <div key={tab} className="view-swap space-y-4">
-            {tab === "overview" ? (
+            {tabError ? <ConsoleLoadError error={tabError} onRetry={handleRefresh} retrying={refreshing} /> : null}
+            {contentTab === "overview" ? (
               <OverviewTab
                 overview={consoleData.overview}
                 runs={consoleData.runs}
@@ -171,7 +177,7 @@ export function ConsoleWorkspace() {
               />
             ) : null}
 
-            {tab === "models" ? (
+            {contentTab === "models" ? (
               <ModelsPolicyTab
                 providers={consoleData.providers}
                 bindings={consoleData.bindings}
@@ -186,7 +192,7 @@ export function ConsoleWorkspace() {
               />
             ) : null}
 
-            {tab === "knowledge" ? (
+            {contentTab === "knowledge" ? (
               <div className="grid gap-4 xl:grid-cols-12">
                 <div className="min-w-0 xl:col-span-7">
                   <KnowledgeTab
@@ -211,7 +217,7 @@ export function ConsoleWorkspace() {
               </div>
             ) : null}
 
-            {tab === "jobs" ? (
+            {contentTab === "jobs" ? (
               <JobsEventsTab
                 jobs={consoleData.jobs}
                 events={consoleData.events}
@@ -223,7 +229,7 @@ export function ConsoleWorkspace() {
               />
             ) : null}
 
-            {tab === "evals" ? (
+            {contentTab === "evals" ? (
               <EvalsTab
                 summary={consoleData.evalSummary}
                 evals={consoleData.evals}

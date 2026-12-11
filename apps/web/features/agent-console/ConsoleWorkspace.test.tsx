@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConsoleWorkspace } from "@features/agent-console/ConsoleWorkspace";
+import { ApiError } from "@shared/lib/api";
 
 const mockReplace = vi.fn();
 const mockBack = vi.fn();
@@ -10,16 +11,19 @@ const mockPush = vi.fn();
 const mockPatchConfig = vi.fn().mockResolvedValue(true);
 const mockRefreshAll = vi.fn().mockResolvedValue(undefined);
 const mockRefreshKnowledge = vi.fn().mockResolvedValue(undefined);
+const mockReloadAccess = vi.fn().mockResolvedValue(undefined);
 let mockAccessState = { access: { enabled: true, is_admin: true }, loading: false };
-let mockQueryTab = "overview";
+let mockAccessError: unknown;
+let mockEvalError: unknown;
+let mockKnowledgeError: unknown;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace, back: mockBack, push: mockPush }),
-  useSearchParams: () => new URLSearchParams(`tab=${mockQueryTab}`),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@features/agent/useAgentAccess", () => ({
-  useAgentAccess: () => mockAccessState,
+  useAgentAccess: () => ({ ...mockAccessState, error: mockAccessError, refreshing: false, reload: mockReloadAccess }),
 }));
 
 vi.mock("@features/agent-console/useAgentConsole", () => ({
@@ -87,6 +91,7 @@ vi.mock("@features/agent-console/useAgentConsole", () => ({
       faithfulRate: 1,
     },
     evals: [],
+    errors: { overview: undefined, models: undefined, jobs: undefined, evals: mockEvalError },
     loading: { overview: false, models: false, config: false, jobs: false, evals: false },
     refreshing: false,
     refreshAll: mockRefreshAll,
@@ -110,6 +115,7 @@ vi.mock("@features/agent-console/useKnowledgeConsole", () => ({
     profiles: [],
     chunksBySource: {},
     recallResult: null,
+    error: mockKnowledgeError,
     loading: false,
     refreshing: false,
     busy: false,
@@ -129,7 +135,10 @@ vi.mock("@shared/ui/TelemetryChart", () => ({
 describe("ConsoleWorkspace", () => {
   beforeEach(() => {
     mockAccessState = { access: { enabled: true, is_admin: true }, loading: false };
-    mockQueryTab = "overview";
+    mockAccessError = undefined;
+    mockEvalError = undefined;
+    mockKnowledgeError = undefined;
+    window.history.replaceState(null, "", "/console/agent?tab=overview");
     vi.clearAllMocks();
   });
 
@@ -143,8 +152,40 @@ describe("ConsoleWorkspace", () => {
     expect(screen.getByText("无权访问 (403)")).toBeTruthy();
   });
 
-  it("renders HeroCard, 5 responsive tabs, pause confirmation, and run detail modal", async () => {
+  it("distinguishes an expired session from non-admin access", () => {
+    mockAccessError = new ApiError(401, "Unauthorized", "unauthorized");
     render(<ConsoleWorkspace />);
+    expect(within(screen.getByRole("alert")).getByText("登录状态已失效")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "重新登录" }).getAttribute("href")).toBe("/login");
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+
+  it("follows the URL, switches tabs without a router fetch, and still navigates past errors", () => {
+    window.history.replaceState(null, "", "/console/agent?tab=evals&extra=1");
+    mockEvalError = new ApiError(503, "agent unavailable", "server");
+    mockKnowledgeError = new ApiError(401, "Unauthorized", "unauthorized");
+    const { rerender } = render(<ConsoleWorkspace />);
+    expect(within(screen.getByRole("alert")).getByText("控制台数据加载失败")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "重试加载" }));
+    expect(mockRefreshAll).toHaveBeenCalledOnce();
+    expect(mockRefreshKnowledge).toHaveBeenCalledOnce();
+
+    const desktopNav = screen.getByRole("navigation", { name: "控制台分区" });
+    fireEvent.click(within(desktopNav).getByRole("button", { name: "知识库" }));
+    expect(window.location.search).toBe("?tab=knowledge&extra=1");
+    expect(mockReplace).not.toHaveBeenCalled();
+    // In the app Next updates useSearchParams when native history changes.
+    rerender(<ConsoleWorkspace />);
+    expect(screen.getByRole("link", { name: "重新登录" })).toBeTruthy();
+
+    mockKnowledgeError = undefined;
+    rerender(<ConsoleWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "导入知识源" }));
+    expect(screen.getByRole("dialog", { name: "导入运动科学知识源" })).toBeTruthy();
+  });
+
+  it("renders HeroCard, 5 responsive tabs, pause confirmation, and run detail modal", async () => {
+    const { rerender } = render(<ConsoleWorkspace />);
 
     expect(screen.getByText("$0.12")).toBeTruthy();
     expect(screen.getByText("服务运行中")).toBeTruthy();
@@ -168,7 +209,9 @@ describe("ConsoleWorkspace", () => {
     });
 
     fireEvent.click(within(mobileTablist).getByRole("tab", { name: "模型" }));
-    expect(mockReplace).toHaveBeenCalledWith("/console/agent?tab=models", { scroll: false });
+    expect(window.location.search).toBe("?tab=models");
+    expect(mockReplace).not.toHaveBeenCalled();
+    rerender(<ConsoleWorkspace />);
     expect(screen.getByText("模型提供商与密钥池")).toBeTruthy();
   });
 });

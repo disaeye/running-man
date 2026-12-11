@@ -6,18 +6,10 @@ import type { AgentAccessState } from "@features/agent/types";
 
 const DEFAULT_ACCESS: AgentAccessState = { enabled: false, is_admin: false };
 
-async function fetchAgentAccess(): Promise<AgentAccessState> {
-  try {
-    return await apiFetch<AgentAccessState>("/agent/access");
-  } catch {
-    return DEFAULT_ACCESS;
-  }
-}
-
 export function useAgentAccess() {
-  const { data, isLoading, mutate } = useSWR<AgentAccessState>(
+  const { data, error, isLoading, isValidating, mutate } = useSWR<AgentAccessState, unknown>(
     "/agent/access",
-    fetchAgentAccess,
+    (key: string) => apiFetch<AgentAccessState>(key),
     {
       revalidateOnFocus: false,
       shouldRetryOnError: false,
@@ -25,7 +17,9 @@ export function useAgentAccess() {
   );
   return {
     access: data ?? DEFAULT_ACCESS,
+    error,
     loading: isLoading,
+    refreshing: isValidating,
     reload: mutate,
   };
 }
