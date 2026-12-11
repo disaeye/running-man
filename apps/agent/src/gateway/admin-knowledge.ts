@@ -16,6 +16,7 @@ import { getSourceById, listChunksBySource, listSources, withdrawSource } from "
 import { getActiveEmbeddingProfile, listEmbeddingProfiles } from "../store/knowledge-vectors.js";
 import { StoreNotFoundError, type ResolvedModelBinding } from "../store/types.js";
 import { parseAdminBody } from "./admin-schemas.js";
+import { parseKnowledgeSource } from "../capabilities/knowledge-source-parser.js";
 
 export interface AdminKnowledgeDeps {
   readonly pool: pg.Pool;
@@ -28,6 +29,10 @@ interface HttpJsonResponse {
   readonly body: unknown;
 }
 
+const ParseSourceSchema = z.object({
+  source: z.string().trim().min(1).max(500_000),
+  source_type: z.enum(["auto", "url", "doi", "pubmed", "text"]).default("auto"),
+});
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,79}$/;
 
@@ -60,6 +65,12 @@ async function resolveEmbedder(deps: AdminKnowledgeDeps): Promise<{
   const binding = await deps.routerCache.resolvePurpose("embedding");
   if (!binding || binding.protocol === "anthropic") return { binding: null };
   return { binding, embedText: (text: string) => generateEmbedding(binding, text, deps.fetchFn) };
+}
+
+async function handleParseSource(deps: AdminKnowledgeDeps, rawBody: Buffer): Promise<HttpJsonResponse> {
+  const input = parseAdminBody(ParseSourceSchema, rawBody);
+  const parsed = await parseKnowledgeSource(input.source, input.source_type, deps.fetchFn);
+  return { statusCode: 200, body: parsed };
 }
 
 async function handleImportSource(deps: AdminKnowledgeDeps, rawBody: Buffer, actor: string): Promise<HttpJsonResponse> {
@@ -136,6 +147,7 @@ async function handleCollectionRoute(
     ]);
     return { statusCode: 200, body: { sources, activeProfile, profiles, facets: KNOWLEDGE_FACETS, evidenceLevels: EVIDENCE_LEVELS } };
   }
+  if (action === "parse" && method === "POST") return handleParseSource(deps, rawBody);
   if (method !== "POST") return null;
   if (action === "sources") return handleImportSource(deps, rawBody, actorSubject);
   if (action === "debug") return handleDebugRecall(deps, rawBody);

@@ -24,7 +24,21 @@ import {
   SPORT_OPTIONS,
   TOPIC_OPTIONS,
 } from "@features/agent-console/formatters";
+import { apiFetch } from "@shared/lib/api";
+import { KnowledgeSourceParserPanel } from "@features/agent-console/KnowledgeSourceParserPanel";
 import type { KnowledgeIngestDraft } from "@features/agent-console/types";
+
+interface ParsedKnowledgeDraft extends KnowledgeIngestDraft {
+  readonly parse_notes: ReadonlyArray<string>;
+  readonly content_available: boolean;
+}
+
+async function parseSourceRequest(source: string, source_type: string): Promise<ParsedKnowledgeDraft> {
+  return apiFetch<ParsedKnowledgeDraft>("/agent/admin/knowledge/parse", {
+    method: "POST",
+    body: JSON.stringify({ source, source_type }),
+  });
+}
 
 interface KnowledgeImportDialogProps {
   readonly open: boolean;
@@ -48,18 +62,58 @@ export function KnowledgeImportDialog({
   const [doi, setDoi] = useState("");
   const [url, setUrl] = useState("");
   const [markdown, setMarkdown] = useState("");
+  const [contentAvailable, setContentAvailable] = useState(false);
   const [fileName, setFileName] = useState("");
+  const [sourceInput, setSourceInput] = useState("");
+  const [parsing, setParsing] = useState(false);
+  const [parseNotes, setParseNotes] = useState<ReadonlyArray<string>>([]);
+  const [parseError, setParseError] = useState("");
+
+  const applyParsed = (draft: ParsedKnowledgeDraft) => {
+    setSlug(draft.slug);
+    setTitle(draft.title);
+    setMarkdown(draft.markdown);
+    setContentAvailable(draft.content_available);
+    setSportType(draft.sport_type);
+    setTopic(draft.topic);
+    setInjuryTag(draft.injury_tag);
+    setEvidenceLevel(String(draft.evidence_level));
+    setDoi(draft.doi ?? "");
+    setUrl(draft.url ?? "");
+    setParseNotes(draft.parse_notes);
+    setParseError("");
+  };
+
+  const handleAutoParse = async () => {
+    if (!sourceInput.trim() || parsing || busy) return;
+    setParsing(true);
+    setParseError("");
+    try {
+      const parsed = await parseSourceRequest(sourceInput.trim(), "auto");
+      applyParsed(parsed);
+    } catch (error) {
+      setParseError(error instanceof Error ? error.message : "智能解析失败");
+    } finally {
+      setParsing(false);
+    }
+  };
 
   const handleFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     const text = await file.text();
     setFileName(file.name);
-    setMarkdown(text);
-    const stem = file.name.replace(/\.[^.]+$/, "");
-    if (!title.trim()) setTitle(stem);
-    if (!slug.trim()) {
-      setSlug(stem.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 60));
+    setSourceInput(text);
+    try {
+      const parsed = await parseSourceRequest(text, "text");
+      applyParsed(parsed);
+    } catch {
+      setMarkdown(text);
+      setContentAvailable(text.trim().length >= 20);
+      const stem = file.name.replace(/\.[^.]+$/, "");
+      if (!title.trim()) setTitle(stem);
+      if (!slug.trim()) setSlug(stem.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "").slice(0, 60));
+      setParseNotes(["文件内容已载入；自动解析失败，可手动填写其余字段。"]);
     }
   };
 
@@ -80,7 +134,7 @@ export function KnowledgeImportDialog({
   };
 
   const charCount = markdown.trim().length;
-  const canSubmit = Boolean(!busy && slug.trim() && title.trim() && charCount >= 20);
+  const canSubmit = Boolean(!busy && slug.trim() && title.trim() && charCount >= 20 && contentAvailable);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -88,11 +142,21 @@ export function KnowledgeImportDialog({
         <DialogHeader>
           <DialogTitle>导入运动科学知识源</DialogTitle>
           <DialogDescription>
-            系统按标题树自动切块并写入独立向量索引；不自动爬取外部站点。
+            粘贴 DOI、PubMed 或文章链接后解析并预填；正文可直接使用解析结果，无需手工重写。无法读取全文时，再粘贴摘要或正文作为补充。
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
+          <KnowledgeSourceParserPanel
+            sourceInput={sourceInput}
+            parsing={parsing}
+            busy={busy}
+            parseError={parseError}
+            parseNotes={parseNotes}
+            onSourceChange={setSourceInput}
+            onParse={() => void handleAutoParse()}
+          />
+
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 text-caption1 text-text-secondary">
               <span>唯一标识 Slug</span>
@@ -205,28 +269,34 @@ export function KnowledgeImportDialog({
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-caption1 text-text-secondary">
-            <div className="flex items-center justify-between gap-2">
-              <span>Markdown 正文</span>
-              <span className="num text-text-muted">
-                当前 {charCount} 字{charCount < 20 ? " · 至少 20 字" : ""}
+          <details className="rounded-xl border border-border-default bg-surface-subtle p-3">
+            <summary className="cursor-pointer text-caption1 font-medium text-text-secondary">
+              正文预览与补充（{charCount} 字）{charCount < 20 ? " · 尚未提取到足够正文" : " · 可直接使用，无需手工填写"}
+            </summary>
+            <label className="mt-3 flex flex-col gap-1.5 text-caption1 text-text-secondary">
+              <span>解析后的正文（可校对或补充；不需要重新输入）</span>
+              <textarea
+                className="focus-ring min-h-36 w-full rounded-lg border border-border-default bg-surface-card px-3 py-2 text-base text-text-primary placeholder:text-text-muted md:text-subheadline"
+                placeholder="解析成功后正文会自动出现在这里。若来源无法读取，请粘贴至少 20 字的摘要或正文。"
+                value={markdown}
+                onChange={(e) => {
+                  setMarkdown(e.target.value);
+                  setContentAvailable(e.target.value.trim().length >= 20);
+                }}
+                aria-describedby="knowledge-content-status"
+              />
+              <span id="knowledge-content-status" className="text-caption2 text-text-muted">
+                {charCount >= 20 ? "已提取内容可直接导入；请展开检查来源内容是否完整。" : "来源仅有元数据或无法访问时，需要补充摘要/正文后才能入库。"}
               </span>
-            </div>
-            <textarea
-              className="focus-ring min-h-36 w-full rounded-lg border border-border-default bg-surface-card px-3 py-2 text-base text-text-primary placeholder:text-text-muted md:text-subheadline"
-              placeholder="粘贴包含 # / ## / ### 标题树的 Markdown 正文（至少 20 字）…"
-              value={markdown}
-              onChange={(e) => setMarkdown(e.target.value)}
-              required
-            />
-          </label>
+            </label>
+          </details>
 
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
               取消
             </Button>
-            <Button type="submit" disabled={!canSubmit}>
-              {busy ? "切分入库中…" : "导入并切分入库"}
+            <Button type="submit" disabled={!canSubmit || parsing}>
+              {busy ? "切分入库中…" : parsing ? "等待解析完成…" : "确认并导入"}
             </Button>
           </DialogFooter>
         </form>
