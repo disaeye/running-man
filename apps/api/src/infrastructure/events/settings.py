@@ -13,6 +13,10 @@ class EventDispatchSettings(BaseSettings):
     agent_internal_url: str = ""
     # Shared secret for the HMAC-SHA256 X-Signature header.
     agent_events_secret: str = ""
+    # 0 makes the dispatcher event-driven (cloud/free-tier mode): it still
+    # drains at startup and on explicit wake-ups, but never polls the database
+    # while idle, so sleeping services and Neon computes can scale to zero.
+    event_dispatch_poll_interval_seconds: float = 5.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

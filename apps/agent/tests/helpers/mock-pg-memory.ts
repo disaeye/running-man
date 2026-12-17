@@ -184,19 +184,24 @@ function handleJobsSql(m: MemoryDbState, sql: string, values: unknown[]): pg.Que
     m.jobs.set(claimed.id, claimed);
     return ok([claimed]);
   }
+  if (sql.startsWith("UPDATE agent_background_jobs SET status = 'completed', finished_at = now()")) {
+    const j = m.jobs.get(asStr(values[0]));
+    if (j) m.jobs.set(j.id, { ...j, status: "completed", finished_at: new Date().toISOString(), last_error: null, locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
+    return ok([], j ? 1 : 0);
+  }
   if (sql.startsWith("UPDATE agent_background_jobs SET status = $2, last_error = $3")) {
     const j = m.jobs.get(asStr(values[0]));
-    if (j) m.jobs.set(j.id, { ...j, status: asStr(values[1]) as BackgroundJobStatus, last_error: typeof values[2] === "string" ? values[2] : null, locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
+    if (j) m.jobs.set(j.id, { ...j, status: asStr(values[1]) as BackgroundJobStatus, finished_at: new Date().toISOString(), last_error: typeof values[2] === "string" ? values[2] : null, locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
     return ok([], j ? 1 : 0);
   }
   if (sql.startsWith("UPDATE agent_background_jobs SET status = 'queued', run_after")) {
     const j = m.jobs.get(asStr(values[0]));
-    if (j) m.jobs.set(j.id, { ...j, status: "queued", run_after: asStr(values[1]), last_error: asStr(values[2]), locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
+    if (j) m.jobs.set(j.id, { ...j, status: "queued", run_after: asStr(values[1]), last_error: asStr(values[2]), finished_at: null, locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
     return ok([], j ? 1 : 0);
   }
   if (sql.startsWith("UPDATE agent_background_jobs SET status = 'failed'")) {
     const j = m.jobs.get(asStr(values[0]));
-    if (j) m.jobs.set(j.id, { ...j, status: "failed", last_error: asStr(values[1]), locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
+    if (j) m.jobs.set(j.id, { ...j, status: "failed", finished_at: new Date().toISOString(), last_error: asStr(values[1]), locked_at: null, locked_by: null, updated_at: new Date().toISOString() });
     return ok([], j ? 1 : 0);
   }
   if (sql.startsWith("UPDATE agent_background_jobs SET status = 'queued', attempts = 0")) {
@@ -206,7 +211,7 @@ function handleJobsSql(m: MemoryDbState, sql: string, values: unknown[]): pg.Que
       (o) => o.id !== j.id && o.athlete_id === null && !o.dedupe_key && o.job_name === j.job_name && (o.status === "queued" || o.status === "running"),
     );
     if (conflict) throw Object.assign(new Error("duplicate pending singleton job"), { code: "23505" });
-    m.jobs.set(j.id, { ...j, status: "queued", attempts: 0, run_after: new Date().toISOString(), last_error: null, updated_at: new Date().toISOString() });
+    m.jobs.set(j.id, { ...j, status: "queued", attempts: 0, run_after: new Date().toISOString(), last_error: null, finished_at: null, updated_at: new Date().toISOString() });
     return ok([], 1);
   }
   if (sql.includes("FROM agent_background_jobs ORDER BY created_at DESC")) {

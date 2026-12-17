@@ -32,6 +32,15 @@ const nextConfig = {
     // CDN always revalidates against the origin. Static assets under
     // /_next/static keep their default immutable caching.
     return [
+      ...["/api/:path*", "/auth/:path*", "/webhooks/:path*"].map((source) => ({
+        // The API is proxied through Vercel external rewrites. Never let the
+        // Vercel CDN cache authenticated API/SSE responses.
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "x-vercel-enable-rewrite-caching", value: "0" },
+        ],
+      })),
       {
         // Map tiles are immutable raster images; long-cache them at the CDN.
         source: "/tiles/:path*",

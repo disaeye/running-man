@@ -3,8 +3,5 @@
   "framework": "nextjs",
   "buildCommand": "next build",
   "devCommand": "next dev",
-  "installCommand": "npm install",
-  "env": {
-    "API_URL": "https://running.532333.xyz"
-  }
+  "installCommand": "npm install"
 }

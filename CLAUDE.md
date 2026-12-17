@@ -20,6 +20,7 @@ Key rules:
 - **Kill local Next.js by port, never by name.** Never `pkill -f "next-server"`; use `node apps/web/scripts/kill-port.mjs <port>`.
 - **Database safety**: never touch the retired 1Panel container on `5432`. Moving/dumping databases goes through containers (`docs/postgres-migration.md`). `alembic/env.py` refuses `.env` fallback under pytest; `make test-api` runs pytest inside `api-test` against `wind_runner_test`.
 - **Never install system packages, create DBs/roles, or modify host reverse-proxy/systemd configs without asking.** (`infra/systemd/` is temporarily kept for rollback reference.)
+- **Cloud/free-tier topology** ([docs/cloud-deploy.md](docs/cloud-deploy.md)): Railway Free (`api` + `agent`; `hoops` keeps the third slot and the only volume), Neon Free (`running-man-data` + `running-man-agent`), Vercel Hobby (`running-man-web`). The API container runs the MCP sidecar (`apps/api/scripts/start_cloud.py`) because a fourth Railway service is not allowed; scheduled work is a GitHub Actions cron calling `POST /internal/tick` and running one-shot `apps/api/scripts/cloud_jobs.py`. In this mode `*_POLL_INTERVAL_SECONDS=0`, DB pools use `min_size=0` + `max_idle=60`, and `AGENT_INLINE_WORKER=0` so idle services and Neon computes can sleep.
 
 ## Common Commands (`Makefile`)
 

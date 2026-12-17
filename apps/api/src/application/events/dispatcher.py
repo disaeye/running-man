@@ -7,6 +7,7 @@ so deploying the outbox ahead of the agent changes nothing for the athlete.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -66,13 +67,40 @@ class DomainEventDispatcher:
         client: httpx.AsyncClient | None = None,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
         timeout: float = 5.0,
+        poll_interval_seconds: float = IDLE_SLEEP_SECONDS,
     ) -> None:
         self.url = (url or "").strip()
         self.secret = (secret or "").strip()
         self.max_attempts = max_attempts
         self.timeout = timeout
+        self.poll_interval_seconds = max(0.0, poll_interval_seconds)
         self._client = client
         self._owned_client: httpx.AsyncClient | None = None
+        self._wake_event: asyncio.Event | None = None
+        self._wake_requested = False
+
+    def wake(self) -> None:
+        """Signal an event-driven dispatcher (poll interval 0) to run now."""
+        self._wake_requested = True
+        event = self._wake_event
+        if event is not None:
+            event.set()
+
+    async def _idle(self) -> None:
+        if self.poll_interval_seconds > 0:
+            await anyio.sleep(self.poll_interval_seconds)
+            return
+        event = self._wake_event
+        if event is None:
+            await anyio.sleep(IDLE_SLEEP_SECONDS)
+            return
+        if self._wake_requested:
+            self._wake_requested = False
+            event.clear()
+            return
+        await event.wait()
+        event.clear()
+        self._wake_requested = False
 
     @property
     def deliverable(self) -> bool:
@@ -159,23 +187,52 @@ class DomainEventDispatcher:
         self, task_status: anyio.abc.TaskStatus[None] = anyio.TASK_STATUS_IGNORED
     ) -> None:
         """Task-group entry: deliver until the group is cancelled, then close the client."""
+        self._wake_event = asyncio.Event()
         task_status.started()
         try:
             while True:
                 try:
-                    await self.dispatch_once()
+                    delivered = await self.dispatch_once()
                 except Exception:
                     logger.exception("领域事件分发失败")
-                await anyio.sleep(IDLE_SLEEP_SECONDS)
+                    delivered = 0
+                if delivered >= BATCH_SIZE:
+                    continue
+                await self._idle()
         finally:
+            self._wake_event = None
+            self._wake_requested = False
             await self.aclose()
+
+
+_active_dispatcher: dict[str, DomainEventDispatcher | None] = {"instance": None}
 
 
 def dispatcher_from_settings() -> DomainEventDispatcher:
     return DomainEventDispatcher(
-        url=settings.agent_internal_url, secret=settings.agent_events_secret
+        url=settings.agent_internal_url,
+        secret=settings.agent_events_secret,
+        poll_interval_seconds=settings.event_dispatch_poll_interval_seconds,
     )
 
 
+def wake_domain_event_dispatcher() -> None:
+    dispatcher = _active_dispatcher["instance"]
+    if dispatcher is not None:
+        dispatcher.wake()
+
+
 async def start_domain_event_dispatcher(task_group: anyio.abc.TaskGroup) -> None:
-    await task_group.start(dispatcher_from_settings().run)
+    dispatcher = dispatcher_from_settings()
+
+    async def _run(
+        task_status: anyio.abc.TaskStatus[None] = anyio.TASK_STATUS_IGNORED,
+    ) -> None:
+        try:
+            await dispatcher.run(task_status)
+        finally:
+            if _active_dispatcher["instance"] is dispatcher:
+                _active_dispatcher["instance"] = None
+
+    _active_dispatcher["instance"] = dispatcher
+    await task_group.start(_run)

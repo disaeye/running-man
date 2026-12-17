@@ -20,6 +20,7 @@ export interface AgentJobRecord {
   readonly dedupe_key?: string | null;
   readonly created_at: string;
   readonly updated_at: string;
+  readonly finished_at?: string | null;
 }
 
 export interface QueueEnqueueOptions {
@@ -66,9 +67,9 @@ function toEnqueueOutcome(jobId: string | null): EnqueueOutcome {
 const JOB_COLS = `
   id::text AS id, job_name, athlete_id::text AS athlete_id, payload_json, status,
   attempts, max_attempts, run_after::text AS run_after, locked_at::text AS locked_at,
-  locked_by, last_error, dedupe_key, created_at::text AS created_at, updated_at::text AS updated_at
+  created_at::text AS created_at, updated_at::text AS updated_at,
+  finished_at::text AS finished_at
 `;
-
 export async function insertBackgroundJobOnClient(
   client: QueryExecutor,
   jobName: string,
@@ -98,6 +99,8 @@ export class PgJobQueue implements Queue {
   private readonly handlers = new Map<string, JobHandler>();
   private timer: NodeJS.Timeout | null = null;
   private draining: Promise<void> | null = null;
+  private onEnqueued: (() => void) | null = null;
+  private wakeSuspensions = 0;
 
   constructor(private readonly pool: pg.Pool) {}
 
@@ -105,16 +108,35 @@ export class PgJobQueue implements Queue {
     this.handlers.set(jobName, handler);
   }
 
+  /** Wake callback for event-driven (no polling) cloud deployments. */
+  setOnEnqueued(callback: (() => void) | null): void {
+    this.onEnqueued = callback;
+  }
+
+  suspendEnqueueWakeups(): () => void {
+    this.wakeSuspensions += 1;
+    let resumed = false;
+    return () => {
+      if (resumed) return;
+      resumed = true;
+      this.wakeSuspensions = Math.max(0, this.wakeSuspensions - 1);
+    };
+  }
+
   async enqueue(jobName: string, payload: Record<string, unknown>, opts: QueueEnqueueOptions = {}): Promise<EnqueueOutcome> {
+    let outcome: EnqueueOutcome;
     if (opts.athleteId) {
       const aid = opts.athleteId;
-      return withTransaction(this.pool, async (client) => {
+      outcome = await withTransaction(this.pool, async (client) => {
         await acquireAthleteSharedLock(client, aid);
         if (await isAccountDeleted(client, aid)) return DELETED_ENQUEUE_OUTCOME;
         return toEnqueueOutcome(await insertBackgroundJobOnClient(client, jobName, payload, opts));
       });
+    } else {
+      outcome = toEnqueueOutcome(await insertBackgroundJobOnClient(this.pool, jobName, payload, opts));
     }
-    return toEnqueueOutcome(await insertBackgroundJobOnClient(this.pool, jobName, payload, opts));
+    if (outcome.queued && this.wakeSuspensions === 0) this.onEnqueued?.();
+    return outcome;
   }
 
   enqueueIfNotPending(
@@ -144,7 +166,7 @@ export class PgJobQueue implements Queue {
 
   private async markFinished(job: AgentJobRecord, status: "completed" | "cancelled", error?: string): Promise<void> {
     await this.pool.query(
-      `UPDATE agent_background_jobs SET status = $2, last_error = $3, locked_at = NULL, locked_by = NULL, updated_at = now() WHERE id = $1`,
+      `UPDATE agent_background_jobs SET status = $2, last_error = $3, finished_at = now(), locked_at = NULL, locked_by = NULL, updated_at = now() WHERE id = $1`,
       [job.id, status, error ?? null],
     );
   }
@@ -156,14 +178,14 @@ export class PgJobQueue implements Queue {
       const runAfter = new Date(Date.now() + sec * 1000).toISOString();
       await this.pool.query(
         `UPDATE agent_background_jobs
-            SET status = 'queued', run_after = $2::timestamptz, last_error = $3, locked_at = NULL, locked_by = NULL, updated_at = now()
+            SET status = 'queued', run_after = $2::timestamptz, last_error = $3, finished_at = NULL, locked_at = NULL, locked_by = NULL, updated_at = now()
           WHERE id = $1`,
         [job.id, runAfter, msg],
       );
       return;
     }
     await this.pool.query(
-      `UPDATE agent_background_jobs SET status = 'failed', last_error = $2, locked_at = NULL, locked_by = NULL, updated_at = now() WHERE id = $1`,
+      `UPDATE agent_background_jobs SET status = 'failed', last_error = $2, finished_at = now(), locked_at = NULL, locked_by = NULL, updated_at = now() WHERE id = $1`,
       [job.id, msg],
     );
   }
@@ -178,14 +200,17 @@ export class PgJobQueue implements Queue {
     const handler = this.handlers.get(job.job_name);
     if (!handler) {
       await this.pool.query(
-        "UPDATE agent_background_jobs SET status = 'failed', last_error = $2, updated_at = now() WHERE id = $1",
+        "UPDATE agent_background_jobs SET status = 'failed', last_error = $2, finished_at = now(), updated_at = now() WHERE id = $1",
         [job.id, `No handler registered for ${job.job_name}`],
       );
       return true;
     }
     try {
       await handler(job);
-      await this.markFinished(job, "completed");
+      await this.pool.query(
+        `UPDATE agent_background_jobs SET status = 'completed', finished_at = now(), last_error = NULL, locked_at = NULL, locked_by = NULL, updated_at = now() WHERE id = $1`,
+        [job.id],
+      );
     } catch (error) {
       await this.handleJobFailure(job, error);
     }
@@ -204,7 +229,7 @@ export class PgJobQueue implements Queue {
     try {
       const res = await this.pool.query(
         `UPDATE agent_background_jobs
-            SET status = 'queued', attempts = 0, run_after = now(), last_error = NULL, updated_at = now()
+            SET status = 'queued', attempts = 0, run_after = now(), last_error = NULL, finished_at = NULL, updated_at = now()
           WHERE id = $1 AND status IN ('failed', 'cancelled')`,
         [jobId],
       );

@@ -1,0 +1,86 @@
+name: Cloud Cron
+
+# Free-tier services and Neon computes sleep when idle. This scheduled workflow
+# wakes them for a one-shot sync/maintenance/agent tick and waits for completion.
+# GitHub Actions cron is best-effort; it may be delayed by a few minutes.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+    - cron: "7 3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Which one-shot job to run"
+        type: choice
+        default: sync
+        options: [sync, daily]
+
+permissions:
+  contents: read
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    env:
+      API_BASE_URL: https://api-production-2b24b78e.up.railway.app
+      CLOUD_TICK_SECRET: ${{ secrets.CLOUD_TICK_SECRET }}
+    steps:
+      - name: Trigger tick and wait for completion
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUD_TICK_SECRET" ]; then
+            echo "Missing repository secret CLOUD_TICK_SECRET" >&2
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.mode }}"
+          elif [ "${{ github.event.schedule }}" = "7 3 * * *" ]; then
+            MODE="daily"
+          else
+            MODE="sync"
+          fi
+          headers_file="$(mktemp)"
+          trap 'rm -f "$headers_file"' EXIT
+          accepted=0
+          for attempt in $(seq 1 6); do
+            echo "tick start attempt $attempt (mode=$MODE)"
+            status_code="$(curl -sS -o /tmp/tick-start.json -w '%{http_code}' \
+              -X POST --max-time 90 \
+              -H "X-Cloud-Tick-Secret: $CLOUD_TICK_SECRET" \
+              "$API_BASE_URL/internal/tick?mode=$MODE" || true)"
+            if [ "$status_code" = "202" ] || [ "$status_code" = "200" ]; then
+              cat /tmp/tick-start.json
+              accepted=1
+              break
+            fi
+            echo "start returned HTTP ${status_code:-000}; retrying after wake-up" >&2
+            sleep 10
+          done
+          if [ "$accepted" != "1" ]; then
+            echo "Unable to start cloud tick" >&2
+            exit 1
+          fi
+
+          # Poll status for up to 15 minutes; an HTTP 202 means started, not done.
+          for attempt in $(seq 1 90); do
+            sleep 10
+            status_code="$(curl -sS -o /tmp/tick-status.json -w '%{http_code}' \
+              -H "X-Cloud-Tick-Secret: $CLOUD_TICK_SECRET" \
+              --max-time 30 "$API_BASE_URL/internal/tick/status" || true)"
+            if [ "$status_code" != "200" ]; then
+              echo "status poll $attempt returned HTTP ${status_code:-000}" >&2
+              continue
+            fi
+            cat /tmp/tick-status.json
+            if grep -q '"running":true' /tmp/tick-status.json; then
+              continue
+            fi
+            if grep -q '"status":"ok"' /tmp/tick-status.json; then
+              echo "Cloud tick completed successfully"
+              exit 0
+            fi
+            echo "Cloud tick completed with an error" >&2
+            exit 1
+          done
+          echo "Timed out waiting for cloud tick completion" >&2
+          exit 1

@@ -1,0 +1,13 @@
+*
+!apps/agent/package.json
+!apps/agent/package-lock.json
+!apps/agent/tsconfig.json
+!apps/agent/tsconfig.build.json
+!apps/agent/src
+!apps/agent/scripts
+!apps/agent/migrations
+!apps/agent/skills
+!contracts/agent/v1/guardrails.yaml
+apps/agent/node_modules
+apps/agent/dist
+apps/agent/.env*

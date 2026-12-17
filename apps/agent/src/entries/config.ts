@@ -18,6 +18,7 @@ export interface AgentServerConfig {
   readonly lockLeaseMs: number;
   readonly fakeModel: boolean;
   readonly inlineWorker: boolean;
+  readonly listenNotifications: boolean;
   readonly horizonIntervalMs: number;
   readonly evalIntervalMs: number;
   readonly trustedKeys: ReadonlyMap<string, AgentTrustedKey>;
@@ -50,6 +51,10 @@ const AgentEnvSchema = z.object({
   AGENT_LOCK_LEASE_MS: z.coerce.number().int().min(1000).max(300_000).default(60_000),
   FAKE_MODEL: z.enum(["0", "1"]).default("0"),
   AGENT_INLINE_WORKER: z.enum(["0", "1"]).default("1"),
+  // PG LISTEN connections are kept open forever, which keeps a free-tier Neon
+  // compute (and possibly a sleeping Railway service) awake. Single-process
+  // cloud deployments disable them and invalidate caches in-process instead.
+  AGENT_NOTIFY_LISTENERS: z.enum(["0", "1"]).default("1"),
   AGENT_HORIZON_INTERVAL_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(60 * 60_000),
   AGENT_EVAL_INTERVAL_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(60 * 60_000),
   AGENT_SIGNING_KID: z.string().trim().default(""),
@@ -144,6 +149,7 @@ export function loadAgentConfig(env: NodeJS.ProcessEnv = process.env): AgentServ
     skillsDir: parsed.AGENT_SKILLS_DIR ?? defaultPath("../../skills"),
     sseRetryMs: parsed.AGENT_SSE_RETRY_MS, lockLeaseMs: parsed.AGENT_LOCK_LEASE_MS,
     fakeModel: parsed.FAKE_MODEL === "1", inlineWorker: parsed.AGENT_INLINE_WORKER === "1",
+    listenNotifications: parsed.AGENT_NOTIFY_LISTENERS === "1",
     horizonIntervalMs: parsed.AGENT_HORIZON_INTERVAL_MS, evalIntervalMs: parsed.AGENT_EVAL_INTERVAL_MS,
     trustedKeys,
     ...(workerSigning ? { workerSigning } : {}),

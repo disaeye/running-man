@@ -86,3 +86,4 @@ apps/web/public/decision.html
 apps/web/.auth_tmp_token
 
 release-check.json
+.env.cloud

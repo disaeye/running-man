@@ -7,6 +7,7 @@ Implementation status and design status are different: a design can be accepted 
 | Document | Scope | Status |
 |---|---|---|
 | [deploy.md](deploy.md) | Docker Compose deployment, migrations and rollback | Current operations |
+| [cloud-deploy.md](cloud-deploy.md) | Railway Free + Neon Free + Vercel Hobby deployment (`api` + `agent` + sidecar MCP, cron ticks) | Current cloud operations |
 | [operations.md](operations.md) | Backups, database maintenance, jobs and security | Current operations |
 | [architecture.md](architecture.md) | System boundaries and code structure | Current architecture |
 | [api.md](api.md) | API overview and OpenAPI contract | Current API |

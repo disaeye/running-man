@@ -10,9 +10,10 @@ import { dispatchAdminRoute, requiredScopeForAdmin } from "../gateway/admin.js";
 import { AgentAuthError, AgentAuthVerifier, type AgentScope } from "../gateway/auth.js";
 import { dispatchChatRoute } from "../gateway/chat.js";
 import { GuardrailEngine } from "../gateway/guardrails.js";
-import { handleInternalEvent } from "../gateway/internal-events.js";
+import { dispatchInternalRoute } from "../gateway/internal-routes.js";
 import { createAgentWorkerRuntime } from "../jobs/worker-runtime.js";
-import { createWorkerProposalSessionFactory, startPeriodicSchedules } from "../jobs/scheduler.js";
+import { createQueueDrainer } from "../jobs/cloud-control.js";
+import { createWorkerProposalSessionFactory, startPeriodicSchedules, type ScheduleIntervals } from "../jobs/scheduler.js";
 import { ActiveRunRegistry } from "../runtime/agent-runner.js";
 import { ModelRouterCache } from "../runtime/model-router.js";
 import { SteeringBus } from "../runtime/steering-bus.js";
@@ -36,6 +37,7 @@ export interface AgentServerDeps {
   readonly steeringBus?: SteeringBus;
   readonly skills: ReadonlyArray<LoadedSkill>;
   readonly jobQueue?: PgJobQueue;
+  schedules?: ScheduleIntervals;
   readonly secretsKey: string;
   readonly eventsSecret: string;
   readonly sseRetryMs: number;
@@ -153,13 +155,11 @@ async function dispatchHttp(deps: AgentServerDeps, req: IncomingMessage, res: Se
       return;
     }
     const rawBody = await readRawBody(req);
-    if (req.method === "POST" && url.pathname === "/internal/events") {
-      const opts = deps.jobQueue ? { jobQueue: deps.jobQueue } : undefined;
-      const result = await handleInternalEvent(deps.pool, { eventsSecret: deps.eventsSecret }, rawBody, {
-        eventId: headerStr(req, "x-event-id"),
-        signature: headerStr(req, "x-signature"),
-      }, opts);
-      sendJson(res, result.statusCode, result.body);
+    const internal = await dispatchInternalRoute(deps, {
+      method: req.method ?? "GET", pathname: url.pathname, rawBody, headers: req.headers,
+    });
+    if (internal) {
+      sendJson(res, internal.statusCode, internal.body);
       return;
     }
     if (url.pathname.startsWith("/v1/")) {
@@ -173,8 +173,13 @@ async function dispatchHttp(deps: AgentServerDeps, req: IncomingMessage, res: Se
   }
 }
 
-export function createAgentServer(deps: AgentServerDeps): http.Server {
+export function createAgentServer(deps: AgentServerDeps, onRequestFinished?: () => void): http.Server {
   return http.createServer((req, res) => {
+    const method = (req.method ?? "GET").toUpperCase();
+    const path = (req.url ?? "").split("?")[0];
+    if (onRequestFinished && !["GET", "HEAD", "OPTIONS"].includes(method) && path !== "/internal/tick") {
+      res.on("finish", onRequestFinished);
+    }
     void dispatchHttp(deps, req, res);
   });
 }
@@ -202,6 +207,19 @@ function registerShutdownHandlers(
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
+}
+
+async function subscribeRuntimeNotifications(
+  cfg: AgentServerConfig,
+  deps: AgentServerDeps,
+  steeringBus: SteeringBus,
+): Promise<() => Promise<void>> {
+  if (!cfg.listenNotifications) return () => Promise.resolve();
+  const unlistenConfig = await subscribeConfigChanged(cfg.databaseUrl, () => { deps.routerCache.invalidate(); });
+  const unlistenSteer = await subscribeSteering(cfg.databaseUrl, (raw) => { steeringBus.handleRemotePayload(raw); });
+  return async () => {
+    await Promise.allSettled([unlistenConfig(), unlistenSteer()]);
+  };
 }
 
 async function buildRuntimeDeps(
@@ -233,16 +251,25 @@ async function startServer(): Promise<void> {
   const signingOpts = { mcpUrl: cfg.mcpUrl, ...(cfg.workerSigning ? { workerSigning: cfg.workerSigning } : {}) };
   const planClient = createPlanCommitClient(signingOpts);
   const horizonClient = createHorizonClient(signingOpts);
+  const schedules = { horizonMs: cfg.horizonIntervalMs, evalMs: cfg.evalIntervalMs };
   const { queue } = createAgentWorkerRuntime({ pool, routerCache, fakeModel: cfg.fakeModel, lockLeaseMs: cfg.lockLeaseMs, planClient, horizonClient, mcpSessionFactory: createWorkerProposalSessionFactory(signingOpts) });
   const deps = await buildRuntimeDeps(cfg, pool, routerCache, { jobQueue: queue, planClient, activeRuns, steeringBus });
-  const unlistenConfig = await subscribeConfigChanged(cfg.databaseUrl, () => { deps.routerCache.invalidate(); });
-  const unlistenSteer = await subscribeSteering(cfg.databaseUrl, (raw) => { steeringBus.handleRemotePayload(raw); });
-  const server = createAgentServer(deps);
+  deps.schedules = schedules;
+  const lazyDrain = cfg.inlineWorker ? null : createQueueDrainer(queue);
+  if (lazyDrain) queue.setOnEnqueued(lazyDrain.schedule);
+  const unlisten = await subscribeRuntimeNotifications(cfg, deps, steeringBus);
+  const server = createAgentServer(deps, lazyDrain?.schedule);
   await new Promise<void>((resolve) => { server.listen(cfg.port, cfg.host, resolve); });
-  const stopSchedules = cfg.inlineWorker ? startPeriodicSchedules(queue, { horizonMs: cfg.horizonIntervalMs, evalMs: cfg.evalIntervalMs }) : () => undefined;
-  if (cfg.inlineWorker) queue.start("api-inline", 5000);
+  startWorkerRuntime(cfg, queue, schedules);
   console.log(`Agent API listening on http://${cfg.host}:${cfg.port} (inlineWorker=${cfg.inlineWorker})`);
-  registerShutdownHandlers(server, pool, telemetry, async () => { stopSchedules(); await Promise.allSettled([unlistenConfig(), unlistenSteer()]); }, queue);
+  registerShutdownHandlers(server, pool, telemetry, async () => { await unlisten(); }, queue);
+}
+
+function startWorkerRuntime(cfg: AgentServerConfig, queue: PgJobQueue, schedules: ScheduleIntervals): void {
+  if (cfg.inlineWorker) {
+    startPeriodicSchedules(queue, schedules);
+    queue.start("api-inline", 5000);
+  }
 }
 
 const isEntrypoint = process.argv[1]

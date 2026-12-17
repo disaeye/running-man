@@ -55,10 +55,12 @@ from presentation.api import (
     wellness,
     workouts,
 )
+from presentation.api.internal_cloud import router as internal_cloud_router
 from presentation.api.notifications import router as notifications_router
 from presentation.api.strength_analytics import router as strength_analytics_router
 from presentation.api.zones import router as zones_router
 from presentation.auth.routes import router as auth_router
+from presentation.background_wake import BackgroundWakeMiddleware
 from presentation.errors import register_error_handlers
 from presentation.middleware import ErrorHandlingMiddleware
 from presentation.webhooks.routes import router as webhooks_router
@@ -121,7 +123,9 @@ register_error_handlers(app)
 # ``X-Request-Id`` on every response (including 500s and 404s). A separate
 # ``BaseHTTPMiddleware`` for the version header used to sit inside it; it was
 # redundant and cost ~220 us/request, so it was removed.
+app.add_middleware(BackgroundWakeMiddleware)
 app.add_middleware(ErrorHandlingMiddleware)
+app.include_router(internal_cloud_router)
 app.include_router(auth_router, prefix=API_V1_PREFIX)
 app.include_router(webhooks_router, prefix=WEBHOOKS_V1_PREFIX)
 app.include_router(athletes.router, prefix=API_V1_PREFIX)
