@@ -117,6 +117,7 @@ jobs:
             echo "Missing repository secret VERCEL_TOKEN" >&2
             exit 1
           fi
+          rm -rf .vercel
           npm ci
           npm install -g vercel
           vercel link --yes --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
