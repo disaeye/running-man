@@ -109,7 +109,6 @@ jobs:
           exit 1
 
       - name: Deploy Web (Vercel, prebuilt from apps/web)
-        working-directory: apps/web
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
@@ -118,11 +117,10 @@ jobs:
             exit 1
           fi
           rm -rf .vercel
-          npm ci
+          npm ci --prefix apps/web
           npm install -g vercel
-          cd ../..
           mkdir -p .vercel
           printf '{"projectId":"%s","orgId":"%s"}\n' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > .vercel/project.json
-          vercel pull --yes --environment=production --token="$VERCEL_TOKEN" --cwd apps/web
-          vercel build --prod --token="$VERCEL_TOKEN" --cwd apps/web
-          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd apps/web
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
