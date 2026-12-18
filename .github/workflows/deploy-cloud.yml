@@ -27,7 +27,7 @@ jobs:
       RAILWAY_PROJECT_ID: 4601df43-6ab0-44e8-9e95-048f67b3946c
       RAILWAY_ENVIRONMENT: production
       VERCEL_ORG_ID: team_h08YgfMjyx6HdtiPlP7IpwRo
-      VERCEL_PROJECT_ID: prj_55kDKk6mLAHPPjkfxIXm2zxvbEPw
+      VERCEL_PROJECT_ID: prj_wADGHlc5XOAn7jIBi52Uz7GkcD25
       API_BASE_URL: https://api-production-2b24b78e.up.railway.app
     steps:
       - uses: actions/checkout@v4
