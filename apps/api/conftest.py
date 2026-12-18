@@ -83,11 +83,17 @@ def pg_transaction_rollback(
         yield
         return
 
+    db_conn = cast(psycopg.Connection, request.getfixturevalue("db_conn"))
+
     if request.node.get_closest_marker("no_db"):
+        # No savepoint here — but the test may have left an implicit open
+        # transaction (or an aborted one) on the session connection, which
+        # would block or poison later tests (e.g. the TRUNCATE in
+        # ensure_activity_fact_schema). Clear it.
         yield
+        db_conn.rollback()
         return
 
-    db_conn = cast(psycopg.Connection, request.getfixturevalue("db_conn"))
     with db_conn.transaction(force_rollback=True):
         yield
 
