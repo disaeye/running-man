@@ -1,22 +1,4 @@
-import type { ProviderProtocol } from "../store/types.js";
-
-export interface ModelsDevMatch {
-  readonly provider_id: string;
-  readonly provider_name: string;
-  readonly model_id: string;
-  readonly canonical_model_id: string;
-  readonly display_name: string;
-  readonly description: string;
-  readonly context_length: number | null;
-  readonly max_output_tokens: number | null;
-  readonly input_modalities: ReadonlyArray<string>;
-  readonly output_modalities: ReadonlyArray<string>;
-  readonly reasoning: boolean | null;
-  readonly tool_call: boolean | null;
-  readonly input_cost_per_mtok: number | null;
-  readonly output_cost_per_mtok: number | null;
-  readonly cache_read_cost_per_mtok: number | null;
-}
+import type { ModelsDevMatch, ProviderProtocol } from "../store/types.js";
 
 type ModelsDevModel = {
   readonly id?: unknown;
@@ -80,7 +62,7 @@ function searchSlugs(query: string, protocol: ProviderProtocol): { slugs: string
   return { slugs: [...PROTOCOL_SLUGS[protocol]], term: trimmed.toLowerCase() };
 }
 
-function providerModels(slug: string, provider: ModelsDevProvider): ReadonlyArray<[string, ModelsDevModel]> {
+function providerModels(provider: ModelsDevProvider): ReadonlyArray<[string, ModelsDevModel]> {
   if (typeof provider.models !== "object" || provider.models === null || Array.isArray(provider.models)) return [];
   return Object.entries(provider.models as Record<string, ModelsDevModel>);
 }
@@ -118,7 +100,7 @@ export async function searchModelsDev(
   for (const slug of parsed.slugs) {
     const provider = catalog[slug];
     if (!provider) continue;
-    for (const [key, model] of providerModels(slug, provider)) {
+    for (const [key, model] of providerModels(provider)) {
       const fullId = text(model.id, key);
       const canonicalId = text(model.canonical_model_id, `${slug}/${fullId}`);
       const haystack = `${key} ${fullId} ${canonicalId} ${text(model.name, "")}`.toLowerCase();

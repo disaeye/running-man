@@ -1,6 +1,6 @@
 import type pg from "pg";
 import { probeEmbeddingBinding } from "../runtime/embedding-client.js";
-import { searchModelsDev, modelEntryFromMatch } from "../capabilities/models-dev.js";
+import { searchModelsDev } from "../capabilities/models-dev.js";
 import type { ModelRouterCache } from "../runtime/model-router.js";
 import {
   deleteBinding,
@@ -119,6 +119,19 @@ async function runProviderTest(
   return { statusCode: 200, body: await probe };
 }
 
+async function handleCatalogRoute(
+  deps: AdminGatewayDeps,
+  providerId: string,
+  query: URLSearchParams,
+): Promise<HttpJsonResponse> {
+  const provider = await getProviderWithSecret(deps.pool, deps.secretsKey, providerId);
+  const queryText = query.get("q")?.trim() ?? "";
+  const matches = queryText
+    ? await searchModelsDev(queryText, provider.protocol, deps.fetchFn)
+    : [];
+  return { statusCode: 200, body: { matches } };
+}
+
 async function handleProviderItemRoutes(
   deps: AdminGatewayDeps,
   method: string,
@@ -127,30 +140,58 @@ async function handleProviderItemRoutes(
   rawBody: Buffer,
 ): Promise<HttpJsonResponse | null> {
   const providerId = segments[2];
-  if (!providerId || providerId === "bindings") {
-    return null;
+  if (!providerId || providerId === "bindings") return null;
+
+  switch (segments.length) {
+    case 3:
+      return handleProviderMutationRoute(deps, method, providerId, rawBody);
+    case 4:
+      if (segments[3] === "catalog" && method === "GET") {
+        return handleCatalogRoute(deps, providerId, query);
+      }
+      if (segments[3] === "test" && method === "POST") {
+        return runProviderTest(deps, providerId, rawBody);
+      }
+      return null;
+    default:
+      return null;
   }
-  if (segments.length === 4 && segments[3] === "catalog" && method === "GET") {
-    const provider = await getProviderWithSecret(deps.pool, deps.secretsKey, providerId);
-    const queryText = query.get("q")?.trim() ?? "";
-    if (!queryText) return { statusCode: 200, body: { matches: [] } };
-    return { statusCode: 200, body: { matches: await searchModelsDev(queryText, provider.protocol, deps.fetchFn) } };
+}
+
+async function handleProviderMutationRoute(
+  deps: AdminGatewayDeps,
+  method: string,
+  providerId: string,
+  rawBody: Buffer,
+): Promise<HttpJsonResponse | null> {
+  switch (method) {
+    case "PUT":
+      return updateProviderRoute(deps, providerId, rawBody);
+    case "DELETE":
+      return deleteProviderRoute(deps, providerId);
+    default:
+      return null;
   }
-  if (segments.length === 3 && method === "PUT") {
-    const input = parseAdminBody(ProviderInputSchema, rawBody);
-    const provider = await upsertProvider(deps.pool, deps.secretsKey, { ...input, id: providerId });
-    deps.routerCache.invalidate();
-    return { statusCode: 200, body: { provider } };
-  }
-  if (segments.length === 3 && method === "DELETE") {
-    await deleteProvider(deps.pool, providerId);
-    deps.routerCache.invalidate();
-    return { statusCode: 200, body: { deleted: true } };
-  }
-  if (segments.length === 4 && segments[3] === "test" && method === "POST") {
-    return runProviderTest(deps, providerId, rawBody);
-  }
-  return null;
+}
+
+async function updateProviderRoute(
+  deps: AdminGatewayDeps,
+  providerId: string,
+  rawBody: Buffer,
+): Promise<HttpJsonResponse> {
+  const input = parseAdminBody(ProviderInputSchema, rawBody);
+  const provider = await upsertProvider(deps.pool, deps.secretsKey, { ...input, id: providerId });
+  deps.routerCache.invalidate();
+  return { statusCode: 200, body: { provider } };
+}
+
+async function deleteProviderRoute(
+  deps: AdminGatewayDeps,
+  providerId: string,
+): Promise<HttpJsonResponse> {
+  await deleteProvider(deps.pool, providerId);
+  deps.routerCache.invalidate();
+  return { statusCode: 200, body: { deleted: true } };
 }
 
 async function dispatchOpsRoute(

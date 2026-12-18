@@ -32,14 +32,14 @@ export function KnowledgeSourceParserPanel({
         />
       </label>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-caption2 text-text-muted">自动提取元数据并建议分类，入库前仍可逐项修改。</span>
+        <span className="text-caption1 text-text-muted">自动提取元数据并建议分类，入库前仍可逐项修改。</span>
         <Button type="button" variant="outline" disabled={!sourceInput.trim() || parsing || busy} onClick={onParse}>
           {parsing ? "解析中…" : "智能解析并预填"}
         </Button>
       </div>
-      {parseError ? <p role="alert" className="text-caption2 text-danger">{parseError}</p> : null}
+      {parseError ? <p role="alert" className="text-caption1 text-danger">{parseError}</p> : null}
       {parseNotes.length ? (
-        <ul className="list-disc space-y-1 pl-5 text-caption2 text-text-secondary">
+        <ul className="list-disc space-y-1 pl-5 text-caption1 text-text-secondary">
           {parseNotes.map((note, index) => <li key={`${index}-${note}`}>{note}</li>)}
         </ul>
       ) : null}

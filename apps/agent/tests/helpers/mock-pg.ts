@@ -7,6 +7,7 @@ import type {
   ModelCapability,
   ModelPurpose,
   PlanDraftRecord,
+  ProviderModelEntry,
   ProactiveDeliveryRecord,
   ProviderProtocol,
   RunRecord,
@@ -28,6 +29,7 @@ export interface StoredProviderRow {
   encrypted_api_key: string;
   api_key_last4: string;
   capabilities: ModelCapability[];
+  models?: ReadonlyArray<ProviderModelEntry>;
   input_cost_per_mtok: number | null;
   output_cost_per_mtok: number | null;
   cache_read_cost_per_mtok: number | null;

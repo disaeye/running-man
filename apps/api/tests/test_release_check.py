@@ -39,7 +39,16 @@ def test_manifest_records_head_contract_and_algorithms() -> None:
         "openapi_sha256",
         "generated_client_sha256",
     }
-    assert set(cast(dict[str, object], data["agent_contract"])) == {"events_yaml_sha256"}
+    agent_contract = cast(dict[str, object], data["agent_contract"])
+    assert set(agent_contract) == {
+        "events_yaml_sha256",
+        "mcp_tools_yaml_sha256",
+        "guardrails_yaml_sha256",
+        "agent_http_yaml_sha256",
+        "pacing_yaml_sha256",
+        "eval_baseline_sha256",
+        "skills_index_sha256",
+    }
     assert set(cast(dict[str, object], data["derived_algorithm_versions"])) == {
         "activity_load",
         "pmc",

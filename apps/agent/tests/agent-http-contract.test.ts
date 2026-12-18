@@ -73,7 +73,7 @@ test("TS agent HTTP server handles every proxy_route and service_endpoint declar
   });
   state.providers.set(seededProviderId, {
     id: seededProviderId, name: "p", protocol: "openai", base_url: "", encrypted_api_key: "v1:x", api_key_last4: "1234",
-    capabilities: ["chat", "decision"], input_cost_per_mtok: null, output_cost_per_mtok: null, cache_read_cost_per_mtok: null, enabled: true,
+    capabilities: ["chat", "decision"], models: [], input_cost_per_mtok: null, output_cost_per_mtok: null, cache_read_cost_per_mtok: null, enabled: true,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   });
   state.bindings.set("decision", {

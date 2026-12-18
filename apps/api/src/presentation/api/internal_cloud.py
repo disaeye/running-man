@@ -63,7 +63,12 @@ class CloudJobRunner:
         self._last_result = None
         self._last_mode = mode
         process = await asyncio.create_subprocess_exec(
-            sys.executable, str(_SCRIPT), "--mode", mode, cwd=str(_APP_DIR), env=env,
+            sys.executable,
+            str(_SCRIPT),
+            "--mode",
+            mode,
+            cwd=str(_APP_DIR),
+            env=env,
         )
         self._process = process
         self._reaper = asyncio.create_task(self._reap(process))

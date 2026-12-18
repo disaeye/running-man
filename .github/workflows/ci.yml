@@ -49,6 +49,9 @@ jobs:
           restore-keys: api-gates-${{ runner.os }}-
 
       - name: Lint, typecheck, layer boundaries, OpenAPI
+        env:
+          JWT_SECRET: ci-jwt-secret-placeholder-32bytes
+          WEBHOOK_SECRET: ci-webhook-secret-placeholder
         run: make lint-api check-openapi OPENAPI_BASE_REF="${{ github.base_ref || github.ref_name }}"
 
   web-static:

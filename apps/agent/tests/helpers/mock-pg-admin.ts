@@ -96,6 +96,7 @@ function execModelSql(
       id: randomUUID(), name: String(values[0]), protocol: values[1] as ProviderProtocol, base_url: String(values[2]),
       encrypted_api_key: String(values[3]), api_key_last4: String(values[4]), capabilities: values[5] as ModelCapability[],
       enabled: Boolean(values[6]),
+      models: [],
       input_cost_per_mtok: (values[7] as number | null | undefined) ?? null,
       output_cost_per_mtok: (values[8] as number | null | undefined) ?? null,
       cache_read_cost_per_mtok: (values[9] as number | null | undefined) ?? null,
