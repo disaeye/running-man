@@ -22,9 +22,14 @@ async def test_user_integration_repo_upsert_get_list_status_delete() -> None:
     await _seed(athlete_id)
     repo = UserIntegrationRepo()
 
-    created = await repo.upsert(athlete_id, "intervals_icu", _payload("cipher-1"))
+    created = await repo.upsert(
+        athlete_id,
+        "intervals_icu",
+        {"connected": True, "credentials": {"ciphertext": "cipher-1"}},
+    )
     assert created["connected"] is True
     assert created["credentials"] == {"ciphertext": "cipher-1"}
+    assert created["settings"] == {}
     fetched = await repo.get(athlete_id, "intervals_icu")
     assert fetched is not None
     assert fetched["source"] in ("intervals_icu", b"intervals_icu")

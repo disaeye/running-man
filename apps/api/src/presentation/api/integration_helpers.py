@@ -43,7 +43,9 @@ def decrypt_credentials(row: dict[str, object]) -> dict[str, object]:
 def public_integration(
     row: dict[str, object], data_as_of: datetime | None = None
 ) -> dict[str, object]:
+    settings = row.get("settings")
     return {key: value for key, value in row.items() if key != "credentials"} | {
+        "settings": settings if isinstance(settings, dict) else {},
         "data_as_of": data_as_of,
         "staleness_bucket": staleness_bucket(data_as_of, datetime.now(timezone.utc).date()),
     }

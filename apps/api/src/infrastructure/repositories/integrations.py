@@ -49,9 +49,9 @@ class UserIntegrationRepo:
         self, athlete_id: UUID, source: str, data: dict[str, object]
     ) -> dict[str, object]:
         credentials = _json(data.get("credentials"))
-        # An absent ``settings`` keeps what is stored: refreshing the credentials
-        # must not switch the athlete's sync choices back to their defaults.
-        settings = _json(data["settings"]) if "settings" in data else None
+        # Omitted settings use an empty object on first insert; ON CONFLICT's
+        # NULLIF(..., '{}') still treats that as "keep the stored choices".
+        settings = _json(data.get("settings"))
         connected = bool(data.get("connected", True))
         # Connecting again starts a new connection generation. A job created
         # under the previous one stops at its next boundary afterwards.
@@ -137,7 +137,7 @@ VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, now())
 ON CONFLICT (athlete_id, source) DO UPDATE SET
     connected = EXCLUDED.connected,
     credentials = EXCLUDED.credentials,
-    settings = COALESCE(NULLIF(EXCLUDED.settings, '{}'), user_integrations.settings),
+    settings = COALESCE(NULLIF(EXCLUDED.settings, '{}'), user_integrations.settings, '{}'),
     last_sync_error = NULL,
     updated_at = now()
 RETURNING id, athlete_id, source, connected, credentials, settings, last_sync_at,
@@ -150,7 +150,7 @@ VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, now())
 ON CONFLICT (athlete_id, source) DO UPDATE SET
     connected = EXCLUDED.connected,
     credentials = EXCLUDED.credentials,
-    settings = COALESCE(NULLIF(EXCLUDED.settings, '{}'), user_integrations.settings),
+    settings = COALESCE(NULLIF(EXCLUDED.settings, '{}'), user_integrations.settings, '{}'),
     connection_generation = user_integrations.connection_generation + 1,
     last_sync_error = NULL,
     updated_at = now()
