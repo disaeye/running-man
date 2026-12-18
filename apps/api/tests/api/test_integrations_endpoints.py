@@ -73,20 +73,11 @@ async def test_get_integration() -> None:
 
 @pytest.mark.no_db
 async def test_get_integration_normalizes_legacy_null_settings() -> None:
-    """Rows created without settings must still serialize as an empty object."""
-    _use_repo(
-        _FakeRepo(get_result=_row("intervals_icu", connected=True) | {"settings": None})
-    )
-
+    """Rows created without settings must still serialize as defaults."""
+    _use_repo(_FakeRepo(get_result=_row("intervals_icu", connected=True) | {"settings": None}))
     response = await _get("/api/v1/integrations/intervals_icu")
-
     assert response.status_code == 200
-    assert response.json()["settings"] == {
-        "sync_frequency": None,
-        "auto_sync": None,
-        "import_wellness": None,
-        "primary_activity_source": None,
-    }
+    assert response.json()["settings"] == {"sync_frequency": None, "auto_sync": None, "import_wellness": None, "primary_activity_source": None}
 
 
 @pytest.mark.no_db
