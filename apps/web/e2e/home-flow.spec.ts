@@ -76,7 +76,7 @@ test.describe("home page information flow", () => {
       await page.getByTestId("home-below-fold-shell").scrollIntoViewIfNeeded();
       const aerobic = page.getByTestId("home-pillars-card").locator('[data-pillar-key="aerobic"]');
       await expect(aerobic.getByRole("link", { name: "有氧跑力", exact: true })).toHaveAttribute("href", "/analysis?tab=performance&focus=aerobic");
-      const ruler = card.getByRole("figure", { name: "四距离配速对比标尺" });
+      const ruler = card.getByRole("figure", { name: "四距离等效与 PB 差距" });
       await expect(ruler.getByRole("listitem")).toHaveCount(4);
       await expect(card.getByRole("table")).toHaveCount(0);
       await card.getByRole("button", { name: "五区标尺" }).click();

@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Card } from "@shared/ui/Card";
+import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
 import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
 import { TextLink } from "@shared/ui/TextLink";
-import { formatPaceFromSeconds } from "@shared/lib/format";
-import { NO_VALUE } from "@shared/lib/use-data-state";
-import { cn } from "@shared/lib/utils";
 import type { TrainingPaces } from "../hooks/useAbility";
 import type { DistanceEquivalenceRow } from "../lib/vdot-equivalence";
-import { DistancePaceRuler } from "./VdotEquivalenceParts";
+import { equivalenceTakeaway } from "../lib/pace-ruler";
+import { DistanceGapList } from "./VdotEquivalenceParts";
+import { PaceZoneRuler } from "./VdotPaceZones";
 
 type VdotViewMode = "eq" | "zones";
 
@@ -18,30 +18,20 @@ interface VdotEquivalenceCardProps {
   readonly equivalenceRows: readonly DistanceEquivalenceRow[];
 }
 
-const PACE_ZONES = [
-  { key: "easy", code: "E 轻松", bar: "bg-fill-recovery/65" },
-  { key: "marathon", code: "M 马拉松", bar: "bg-fill-recovery" },
-  { key: "threshold", code: "T 乳酸阈", bar: "bg-chart-pace" },
-  { key: "interval", code: "I 间歇", bar: "bg-fill-warm/80" },
-  { key: "repetition", code: "R 重复", bar: "bg-fill-warm" },
+const VIEW_OPTIONS = [
+  { value: "eq", label: "耐力等效" },
+  { value: "zones", label: "五区标尺" },
 ] as const;
 
+/**
+ * 「今日」右栏：当前跑力折算出的两件事——四个距离的等效成绩（与 PB 的差距），
+ * 以及五个训练强度区间的配速。两张图共用同一条「快 → 慢」的配速语言。
+ */
 export function VdotEquivalenceCard({
   trainingPaces,
   equivalenceRows,
 }: VdotEquivalenceCardProps) {
   const [mode, setMode] = useState<VdotViewMode>("eq");
-
-  const paceZones = PACE_ZONES.map((zone) => {
-    const range = trainingPaces?.[zone.key];
-    const min = range?.min_s_per_km;
-    const max = range?.max_s_per_km;
-    return { ...zone, range: min != null && max != null && Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min ? { min, max } : null };
-  });
-  const zoneBounds = paceZones.flatMap(({ range }) => range ? [range.min, range.max] : []);
-  const zoneLow = Math.min(...zoneBounds);
-  const zoneHigh = Math.max(...zoneBounds);
-  const zonePosition = (pace: number) => zoneHigh > zoneLow ? 4 + 92 * (pace - zoneLow) / (zoneHigh - zoneLow) : 50;
 
   return (
     <Card as="section" padding="md" data-testid="home-vdot-card" className="h-full justify-between gap-4">
@@ -52,10 +42,7 @@ export function VdotEquivalenceCard({
           </h2>
           <SegmentedTabs
             ariaLabel="跑力等效与五区标尺切换"
-            options={[
-              { value: "eq", label: "耐力等效" },
-              { value: "zones", label: "五区标尺" },
-            ]}
+            options={[...VIEW_OPTIONS]}
             value={mode}
             onChange={setMode}
             className="w-full sm:w-auto"
@@ -63,31 +50,30 @@ export function VdotEquivalenceCard({
         </div>
 
         {mode === "eq" ? (
-          <DistancePaceRuler rows={equivalenceRows} />
+          <>
+            <div className="flex items-start gap-1">
+              <p className="min-w-0 flex-1 text-caption1 leading-relaxed text-text-secondary">
+                {equivalenceTakeaway(equivalenceRows)}
+              </p>
+              <MetricInlineDisclosure
+                label="等效成绩"
+                align="right"
+                explanation={{
+                  summary: "按你当前的跑力 VDOT 折算，在该距离上能跑出的成绩。",
+                  reference: "模型推算值，不是实测成绩",
+                  note: "条形从中线伸向 PB：向左表示 PB 更快，向右表示更慢；越长差得越多。",
+                }}
+              />
+            </div>
+            <DistanceGapList rows={equivalenceRows} />
+          </>
         ) : (
-          <div className="space-y-2 pt-1" role="list" aria-label="五区训练配速阶梯，配速从左至右变慢">
-            {zoneBounds.length > 0 ? <p className="text-right text-caption1 text-text-muted">快 → 慢 · /km</p> : null}
-            {paceZones.map((z) => {
-              const range = z.range;
-              return (
-                <div key={z.key} role="listitem" className="grid grid-cols-[4.5rem_minmax(0,1fr)_6.5rem] items-center gap-2">
-                  <span className="text-caption1 font-semibold text-text-primary">{z.code}</span>
-                  <div className="relative h-2 rounded-full bg-surface-overlay" aria-hidden="true">
-                    {range ? range.min === range.max ? (
-                      <span className={cn("absolute size-2 -translate-x-1/2 rounded-full", z.bar)} style={{ left: `${zonePosition(range.min)}%` }} />
-                    ) : (
-                      <span className={cn("absolute inset-y-0 rounded-full", z.bar)} style={{ left: `${zonePosition(range.min)}%`, width: `${zonePosition(range.max) - zonePosition(range.min)}%` }} />
-                    ) : null}
-                  </div>
-                  <span className="num text-right text-caption1 font-semibold text-text-primary">
-                    {range
-                      ? `${formatPaceFromSeconds(range.min)}–${formatPaceFromSeconds(range.max)}`
-                      : NO_VALUE}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <>
+            <p className="text-caption1 leading-relaxed text-text-secondary">
+              按当前跑力折算的五个训练强度配速，越靠左越快。
+            </p>
+            <PaceZoneRuler trainingPaces={trainingPaces} />
+          </>
         )}
       </div>
 
