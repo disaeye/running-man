@@ -8,8 +8,11 @@ from uuid import uuid4
 
 import pytest
 
-from application.data_health import compute_data_health
-from application.data_health_sql import _ACTIVITY_HEALTH_QUERY, _GAPS_QUERY
+from application.data_health import (
+    _ACTIVITY_HEALTH_QUERY,
+    _GAPS_QUERY,
+    compute_data_health,
+)
 from infrastructure.db.pool import get_pool
 
 pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]

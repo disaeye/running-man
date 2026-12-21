@@ -10,8 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 
-from application.goals.milestone_check import check_phase_milestones
-from application.goals.progress import refresh_goal_progress
+from application.goals.progress import check_phase_milestones, refresh_goal_progress
 from infrastructure.db.pool import get_pool
 
 pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]
