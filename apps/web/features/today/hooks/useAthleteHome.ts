@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { isProductSport } from "@shared/config/sport-config";
 import { apiFetch } from "@shared/lib/api";
 import { activityLocalDay, athleteToday, useAthleteTimezoneState } from "@shared/lib/training-day";
+import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
 import type { CoachContext } from "./useCoachContext";
 import { buildAthleteCorridors } from "../lib/athlete-corridors";
 import type { ConnectionState } from "../lib/freshness-caption";
@@ -22,6 +23,7 @@ import { vdotFromThresholdPace } from "../lib/vdot-equivalence";
 export type { VdotTrendPoint };
 
 export function useAthleteHome() {
+  const { mutate } = useSWRConfig();
   const { timezone, resolved } = useAthleteTimezoneState();
   const clientToday = athleteToday(timezone);
   const [syncing, setSyncing] = useState(false);
@@ -216,11 +218,11 @@ export function useAthleteHome() {
     setSyncing(true);
     try {
       await apiFetch("/integrations/intervals_icu/sync", { method: "POST" });
-      await summary.mutate();
+      await invalidateDataCards(mutate, "intervals_icu");
     } finally {
       setSyncing(false);
     }
-  }, [summary]);
+  }, [mutate]);
 
   const errorMessage = summary.error
     ? summary.error instanceof Error

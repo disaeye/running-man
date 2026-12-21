@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
 import {
@@ -16,10 +15,7 @@ import { invalidateDataCards, invalidateTrainingParamDependents } from "@feature
 import { useCurrentReadings } from "@features/health/lib/physiology-display";
 import { ProfileSidebarCard } from "@features/profile/components/ProfileSidebarCard";
 import { ProfileSectionContent } from "@features/profile/components/ProfileSectionContent";
-import { buildPhysiologyParameters } from "@features/profile/lib/physiology-parameters";
 import { useProfile } from "@shared/hooks/use-profile";
-import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";
-import { useZoneOverrides } from "@features/settings/hooks/useZoneOverrides";
 import { useAbility } from "@features/today/hooks/useAbility";
 import { useAthleteGrade } from "@features/today/hooks/useAthleteGrade";
 import { useLifetimeTotals } from "@features/today/hooks/useLifetimeTotals";
@@ -28,6 +24,7 @@ import { tierLabel } from "@features/today/lib/grade-label";
 /**
  * 「我的 (/me)」中国原生个人中心与配置工作区：
  * 收编跑者名片、个人 PB、生理与分区、数据源与动作库、跑鞋与赛事及系统偏好。
+ * 非当前分区的生理阈值与分区请求下沉至分区内部按需触发，降低首屏并发。
  */
 export function MeWorkspace() {
   const searchParams = useSearchParams();
@@ -43,35 +40,11 @@ export function MeWorkspace() {
   };
 
   const { profile, reload: reloadProfile } = useProfile();
-  const {
-    zones,
-    loading: zonesLoading,
-    saving: zonesSaving,
-    saveOverrides,
-    resetZones,
-    selectScheme,
-    reload: reloadZones,
-  } = useZoneOverrides();
-  const thresholds = useThresholdHistory();
   const gradeQuery = useAthleteGrade();
   const lifetime = useLifetimeTotals();
   const ability = useAbility();
   const sync = useSyncDetail("intervals_icu");
-
   const readings = useCurrentReadings();
-
-  const parameters = useMemo(
-    () =>
-      buildPhysiologyParameters({
-        entries: thresholds.entries,
-        readings,
-        lthrFallback: zones?.lthr ?? profile?.lthr ?? null,
-        hrMaxFallback: zones?.hr_max ?? profile?.hr_max ?? null,
-        thresholdPaceFallback: zones?.threshold_pace ?? profile?.threshold_pace ?? null,
-        restingHrFallback: profile?.resting_hr ?? zones?.resting_hr ?? null,
-      }),
-    [thresholds.entries, readings, zones, profile],
-  );
 
   const grade = gradeQuery.data?.grade ?? null;
   const ageGradedPct = gradeQuery.data?.age_graded_pct ?? null;
@@ -85,8 +58,6 @@ export function MeWorkspace() {
     profile?.height_cm ? `身高 ${Math.round(profile.height_cm)} cm` : null,
     ability.data?.vdot ? `VDOT ${ability.data.vdot.toFixed(1)}` : null,
   ];
-  // Rendered as the hero card's display-scale number instead of one more
-  // caption note, so the page opens on a quantity rather than a field list.
   const lifetimeKm = lifetime.distance_m != null ? Math.round(lifetime.distance_m / 1000) : null;
 
   const connected = sync.data?.status === "connected";
@@ -94,7 +65,6 @@ export function MeWorkspace() {
 
   const handleSaved = () => {
     reloadProfile();
-    reloadZones();
     void invalidateTrainingParamDependents(mutate);
     void invalidateDataCards(mutate);
   };
@@ -120,21 +90,6 @@ export function MeWorkspace() {
             <ProfileSectionContent
               section={activeSection}
               profile={profile}
-              parameters={parameters}
-              zones={zones}
-              zonesLoading={zonesLoading}
-              zonesSaving={zonesSaving}
-              onSaveOverrides={async (overrides) => {
-                const ok = await saveOverrides(overrides);
-                if (ok) handleSaved();
-                return ok;
-              }}
-              onResetZones={async () => {
-                const ok = await resetZones();
-                if (ok) handleSaved();
-                return ok;
-              }}
-              onSelectScheme={selectScheme}
               onSaved={handleSaved}
             />
           </GridSpan>

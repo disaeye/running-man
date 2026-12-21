@@ -12,7 +12,6 @@ const PROTECTED_PATHS = [
   "/profile",
   "/settings",
   "/strength",
-  "/showcase",
   "/training",
 ];
 

@@ -41,7 +41,7 @@ function UnifiedTrainingHome() {
   const [addOpen, setAddOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
 
-  const h = useHomeTraining(view, family, explicitAnchor);
+  const h = useHomeTraining(view, family, explicitAnchor, editingDate);
   const addDefaults = useTrainingAddDefaults();
   const scaleDays = useMemo(() => dailyTss(h.scaleActivities.data, h.timezone), [h.scaleActivities.data, h.timezone]);
 
@@ -81,7 +81,7 @@ function UnifiedTrainingHome() {
         <TrainingLogView />
       ) : (
         <div className="space-y-4">
-          {h.resolved && !h.coachQuery.loading && !h.activities.loading && !h.hasData ? (
+          {h.resolved && !h.integration.loading && !h.activities.loading && !h.hasData ? (
             <HomeSetupCard
               connection={h.connection}
               lastSync={h.integration.data?.last_sync ?? null}

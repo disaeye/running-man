@@ -47,9 +47,6 @@ const TABS: readonly { value: AnalysisTabId; label: string }[] = [
 const FOCUS_LABEL: Record<string, string> = {
   aerobic: "有氧跑力",
   endurance: "长距离耐力",
-  polarization: "强度极化",
-  strength: "力量均衡",
-  adherence: "计划执行",
 };
 
 export function AnalysisContent() {
