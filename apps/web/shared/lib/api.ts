@@ -1,5 +1,8 @@
 const API_BASE = "/api/v1";
 const EXPECTED_API_VERSION = "1";
+const READ_RETRY_METHODS = new Set(["GET", "HEAD"]);
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+const DEFAULT_RETRY_DELAYS_MS: readonly number[] = [800, 2000];
 
 export const API_ERROR_KINDS = {
   unauthorized: "unauthorized",
@@ -38,6 +41,7 @@ export class ApiContractError extends Error {
 
 export type ApiRequestOptions = RequestInit & {
   readonly params?: Record<string, string>;
+  readonly retryDelaysMs?: readonly number[];
 };
 
 function errorKindForStatus(status: number): ApiErrorKind {
@@ -163,26 +167,55 @@ function requestHeaders(headers: HeadersInit | undefined, body: BodyInit | null 
   return { "Content-Type": "application/json", ...headers };
 }
 
+function sleepWithAbort(ms: number, signal?: AbortSignal | null): Promise<void> {
+  if (ms <= 0 || signal?.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 async function requestJson<T>(
   endpoint: string,
   options: ApiRequestOptions,
   credentials: RequestCredentials,
 ): Promise<T> {
-  const { params, headers, ...init } = options;
-  let response: Response;
-  try {
-    response = await fetch(apiUrl(endpoint, params), {
-      credentials,
-      headers: requestHeaders(headers, init.body),
-      ...init,
-    });
-  } catch {
-    throw new ApiError(0, "网络请求失败", API_ERROR_KINDS.request);
+  const { params, headers, retryDelaysMs, ...init } = options;
+  const method = (init.method ?? "GET").toUpperCase();
+  const delays = READ_RETRY_METHODS.has(method) ? (retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS) : [];
+  const url = apiUrl(endpoint, params);
+  const reqHeaders = requestHeaders(headers, init.body);
+
+  for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetch(url, { credentials, headers: reqHeaders, ...init });
+    } catch {
+      if (init.signal?.aborted || attempt >= delays.length) {
+        throw new ApiError(0, "网络请求失败", API_ERROR_KINDS.request);
+      }
+      await sleepWithAbort(delays[attempt] ?? 0, init.signal);
+      continue;
+    }
+    if (!response.ok) {
+      if (TRANSIENT_STATUSES.has(response.status) && !init.signal?.aborted && attempt < delays.length) {
+        await sleepWithAbort(delays[attempt] ?? 0, init.signal);
+        continue;
+      }
+      throw await readApiError(response);
+    }
+    assertApiVersion(response);
+    if (response.status === 204) return undefined as T;
+    return response.json() as Promise<T>;
   }
-  if (!response.ok) throw await readApiError(response);
-  assertApiVersion(response);
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  throw new ApiError(0, "网络请求失败", API_ERROR_KINDS.request);
 }
 
 export function apiFetch<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {

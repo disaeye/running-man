@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from typing import Final
 from uuid import UUID, uuid4
 
@@ -36,6 +35,7 @@ from presentation.agent.proxy_routes import (
     is_agent_admin,
     resolve_route,
 )
+from presentation.agent.upstream import open_upstream
 from presentation.auth.deps import get_current_athlete
 
 logger = logging.getLogger(__name__)
@@ -102,19 +102,6 @@ async def _stream(response: httpx.Response) -> AsyncIterator[bytes]:
             yield block
     except httpx.HTTPError as error:
         logger.warning("agent stream interrupted (%s)", type(error).__name__)
-    finally:
-        await response.aclose()
-
-
-@asynccontextmanager
-async def _open_upstream(
-    client: httpx.AsyncClient, method: str, url: str, body: bytes, headers: dict[str, str],
-) -> AsyncIterator[httpx.Response]:
-    """Hold the HTTPX stream open until Starlette has sent the final SSE chunk."""
-    request = client.build_request(method, url, content=body, headers=headers)
-    response = await client.send(request, stream=True)
-    try:
-        yield response
     finally:
         await response.aclose()
 
@@ -203,7 +190,9 @@ async def _handle(request: Request, athlete: Athlete) -> StreamingResponse:
     headers = _upstream_headers(request, athlete, scope, upstream_path, token, binding)
     headers["Content-Length"] = str(len(body))
     try:
-        upstream_context = _open_upstream(client, request.method, url, body, headers)
+        upstream_context = open_upstream(
+            client, request.method, url, body, headers, upstream_path=upstream_path,
+        )
         upstream = await upstream_context.__aenter__()
     except (httpx.HTTPError, AgentUnavailableError) as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "agent unavailable") from error

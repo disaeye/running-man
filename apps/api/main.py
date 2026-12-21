@@ -93,7 +93,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     _app.state.agent_api_url = os.environ.get("AGENT_API_URL", "")
     _app.state.agent_admin_emails = os.environ.get("AGENT_ADMIN_EMAILS", "")
     agent_client = httpx.AsyncClient(
-        timeout=httpx.Timeout(connect=5.0, read=180.0, write=30.0, pool=5.0),
+        timeout=httpx.Timeout(connect=15.0, read=180.0, write=30.0, pool=10.0),
         trust_env=False,
     )
     _app.state.agent_http_client = agent_client

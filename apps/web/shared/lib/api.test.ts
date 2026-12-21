@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiContractError, ApiError, API_ERROR_KINDS, apiErrorMessage, readApiError } from "./api";
+import {
+  ApiContractError,
+  ApiError,
+  API_ERROR_KINDS,
+  apiErrorMessage,
+  apiFetch,
+  readApiError,
+} from "./api";
 
 /**
  * One failure, one sentence.
@@ -18,6 +25,20 @@ function errorResponse(body: unknown, status = 400): Response {
     headers: { "content-type": "application/json" },
   });
 }
+
+function okJsonResponse(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: {
+      "content-type": "application/json",
+      "X-API-Version": "1",
+    },
+  });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("readApiError", () => {
   it("reads the envelope the API writes", async () => {
@@ -85,5 +106,53 @@ describe("apiErrorMessage", () => {
     expect(apiErrorMessage(new ApiContractError("Expected X-API-Version: 1"))).toContain(
       "后端服务暂时不可达",
     );
+  });
+});
+
+describe("apiFetch cold-start retries", () => {
+  it("retries GET on 502/503 and returns the recovered payload", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("bad gateway", { status: 502 }))
+      .mockResolvedValueOnce(new Response("waking", { status: 503 }))
+      .mockResolvedValueOnce(okJsonResponse({ ok: true }));
+
+    const data = await apiFetch<{ ok: boolean }>("/home/summary", { retryDelaysMs: [0, 0] });
+    expect(data).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry POST requests on 503", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(errorResponse({ detail: "unavailable" }, 503));
+
+    await expect(
+      apiFetch("/goals", { method: "POST", body: "{}", retryDelaysMs: [0, 0] }),
+    ).rejects.toMatchObject({ status: 503, kind: API_ERROR_KINDS.server });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws ApiError after exhausting GET retries", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("sleeping", { status: 503, statusText: "Service Unavailable" }));
+
+    await expect(apiFetch("/home/summary", { retryDelaysMs: [0, 0] })).rejects.toMatchObject({
+      status: 503,
+      kind: API_ERROR_KINDS.server,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry when the AbortSignal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValue(new DOMException("aborted", "AbortError"));
+
+    await expect(
+      apiFetch("/home/summary", { signal: controller.signal, retryDelaysMs: [0, 0] }),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
