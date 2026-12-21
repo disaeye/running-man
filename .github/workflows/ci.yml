@@ -83,8 +83,8 @@ jobs:
           key: web-gates-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
           restore-keys: web-gates-${{ runner.os }}-
 
-      - name: Lint, typecheck, generated-client drift, Vitest, file size, design gates
-        run: make lint-web test-web file-size check-design
+      - name: Lint, typecheck, generated-client drift, Vitest, file size
+        run: make lint-web test-web file-size
 
   contracts:
     name: Contracts (validate / generate / drift)

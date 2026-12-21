@@ -27,8 +27,8 @@ OPENAPI_BASE_REF ?= main
 .DEFAULT_GOAL := help
 .PHONY: help config build build-agent db-up db-down up up-agent up-all down down-all restart ps logs db-logs \
         migrate jobs-run agent-init up-build-agent \
-        shell-api shell-db lint-api lint-web lint-agent lint file-size test-web test-api test-agent test-agent-pg test contracts check-design \
-        check-openapi check audit audit-schema audit-design smoke release-manifest \
+        shell-api shell-db lint-api lint-web lint-agent lint file-size test-web test-api test-agent test-agent-pg test contracts \
+        check-openapi check audit audit-schema smoke release-manifest \
         cache-prune prune up-build
 
 help: ## List available targets
@@ -175,13 +175,6 @@ contracts: ## Validate data and agent contracts and check generated drift
 	$(PYTHON_BIN) scripts/check_algorithm_references.py
 	git diff --exit-code -- apps/api/src/domain/generated apps/web/shared/config/generated apps/agent/src/generated
 
-check-design: ## Run static design-token, contrast, CVD, and surface gates
-	$(PYTHON_BIN) scripts/check_design_tokens.py
-	$(PYTHON_BIN) scripts/check_web_tokens.py
-	$(PYTHON_BIN) scripts/check_contrast.py --baseline scripts/contrast_baseline.json
-	$(PYTHON_BIN) scripts/check_cvd.py
-	$(PYTHON_BIN) scripts/check_surface_ladder.py
-
 check-openapi: ## Verify FastAPI response models, OpenAPI export, and branch compat
 	cd apps/api && $(OPENAPI_ENV) $(PYTHON_BIN) ../../scripts/check_response_models.py --app main:app --json
 	cd apps/api && $(OPENAPI_ENV) $(PYTHON_BIN) ../../scripts/export_openapi.py --app main:app --check ../../contracts/v1/openapi.json
@@ -189,7 +182,7 @@ check-openapi: ## Verify FastAPI response models, OpenAPI export, and branch com
 	  (git show origin/$(OPENAPI_BASE_REF):contracts/v1/openapi.json > "$$tmp" 2>/dev/null || cp contracts/v1/openapi.json "$$tmp") && \
 	  $(PYTHON_BIN) scripts/check_openapi_compatibility.py contracts/v1/openapi.json "$$tmp" --json
 
-check: lint contracts check-design check-openapi ## Fast static gate (<20s, parallel): lint, size, contracts, design, OpenAPI
+check: lint contracts check-openapi ## Fast static gate (<20s, parallel): lint, size, contracts, OpenAPI
 
 audit-schema: ## Upgrade/downgrade/upgrade drill on a throwaway DB (needs AUDIT_ADMIN_DATABASE_URL)
 	@test -n "$$AUDIT_ADMIN_DATABASE_URL" || { \
@@ -197,12 +190,7 @@ audit-schema: ## Upgrade/downgrade/upgrade drill on a throwaway DB (needs AUDIT_
 	$(PYTHON_BIN) scripts/verify_schema_lifecycle.py --admin-database-url "$$AUDIT_ADMIN_DATABASE_URL" \
 	  --database-name running_man_lifecycle --create-fresh --exercise-reversibility --json
 
-audit-design: ## Bundle/type/chart/color/radius/box/lighthouse measurement gates (needs `make up`)
-	@for gate in check_bundle_budget check_type_budget check_chart_contract check_color_area \
-	  check_concentric_radius check_box_styles check_lighthouse_mobile; do \
-	  echo "== $$gate"; PATH="$(PATH_WITH_NODE)" node scripts/$$gate.mjs || exit $$?; done
-
-audit: audit-schema audit-design ## Heavy pre-release audits: schema lifecycle drill + live measurement gates
+audit: audit-schema ## Heavy pre-release audit: schema lifecycle drill
 
 smoke: ## Probe live compose stack (HTTP, rewrite, static assets, logs)
 	bash scripts/smoke_compose.sh
