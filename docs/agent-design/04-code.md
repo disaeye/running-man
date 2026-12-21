@@ -50,5 +50,5 @@ apps/web/
 
 ## 4. 工程纪律与门禁
 
-1. **文件体积与干净代码**：所有源码与设计文档受 [lint_file_size.py](../../scripts/lint_file_size.py) 约束（**≤ 250 非空行**）；`apps/agent` 强制 `eslint --max-warnings=0`（`complexity ≤ 10`、`max-lines-per-function ≤ 30`、零 `any`）；`apps/api` 强制 `ruff` + `mypy --strict` + `check_layer_boundaries.py`。
+1. **文件体积与干净代码**：所有源码与设计文档受 [lint_file_size.py](../../scripts/lint_file_size.py) 约束（**≤ 400 非空行**）；`apps/agent` 强制 `eslint --max-warnings=0`（`complexity ≤ 10`、`max-lines-per-function ≤ 30`、零 `any`）；`apps/api` 强制 `ruff` + `mypy --strict` + `check_layer_boundaries.py`。
 2. **提交前全量门禁**：`make check`（静态快门禁含 Agent ESLint/tsc、Skill/契约漂移校验）＋ `make test`（Web Vitest + Agent Vitest + API pytest）＋ `scripts/smoke_compose.sh --with-agent`（验证生产 `compose.yaml` 无 31005/31007 宿主机暴露且容器间私钥通道通畅）。

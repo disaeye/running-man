@@ -39,7 +39,7 @@ web
 
 AI 分析以自动客观结论呈现：跟随当前时间范围生成一句话数据摘要，覆盖负荷走向、强度结构、能力变化，放在趋势图顶部结论位。在此基础上提供运动智能体入口（`/agent`，**Phase 1–3 已落地**，配套 `/console/agent` 控制面）：支持对话式复盘、导入式知识库 RAG、双层长期记忆、HITL 课表调整草案、主动触达频控与离线评测基线，遵循「建议 → 用户确认 → 落库」，不代用户静默修改课表，不以聊天替代客观结论（ADR-0008；分期与验收见 `docs/agent/11-roadmap.md`）。
 
-技术约束：Mobile-First 响应式工作台（以手机端首屏行动闭环与户外阳光可读性为主，兼容未来原生 App 壳层，并保留桌面 `216px` 侧栏 + `12` 列 `1320px` 并览复盘），交互触控高度不小于 `40px`（主行动按钮与移动底栏 `≥ 44px`）。后端分为 presentation / application / domain / infrastructure 四层；手写源码单文件不超过 250 行；接口契约登记在 `contracts/v1`；前端按 `app / features / shared` 组织，`features/` 依赖 `shared/`，反向依赖禁止；生产环境必须用 `next start`。
+技术约束：Mobile-First 响应式工作台（以手机端首屏行动闭环与户外阳光可读性为主，兼容未来原生 App 壳层，并保留桌面 `216px` 侧栏 + `12` 列 `1320px` 并览复盘），交互触控高度不小于 `40px`（主行动按钮与移动底栏 `≥ 44px`）。后端分为 presentation / application / domain / infrastructure 四层；手写源码单文件不超过 400 行；接口契约登记在 `contracts/v1`；前端按 `app / features / shared` 组织，`features/` 依赖 `shared/`，反向依赖禁止；生产环境必须用 `next start`。
 
 术语：训练负荷、最大摄氧量、乳酸阈、静息心率、心率变异使用中文全称；TSS、CTL、ATL、TSB、ACWR、HRV、LTHR、GAP、EF、VDOT、e1RM 保留拉丁缩写，不翻译。
 

@@ -21,7 +21,7 @@
 
 | Unit | Limit |
 |---|---:|
-| File | 250 LOC excluding blanks/comments, except `__init__.py` |
+| File | 400 LOC excluding blanks/comments, except `__init__.py` |
 | Function | 30 lines |
 | Cyclomatic complexity | `< 10` |
 | Public methods per class | 5 |

@@ -179,4 +179,4 @@ shared/       Cross-feature primitives:
 
 Path aliases (`tsconfig.json`): `@shared/*` → `./shared/*`, `@features/*` → `./features/*`.
 
-Rules: `features/` depends on `shared/`, never the reverse. `app/` route files are thin assembly (`≤ 250` LOC across all source files). Navigation uses 4 primary Chinese native entries (`今日 /`, `训练 /training`, `分析 /analysis` [default `能力演进`], `我的 /me`), plus planning & immersive sub-pages (`/goals`, `/activities/[id]`, `/strength`).
+Rules: `features/` depends on `shared/`, never the reverse. `app/` route files are thin assembly (`≤ 400` LOC across all source files). Navigation uses 4 primary Chinese native entries (`今日 /`, `训练 /training`, `分析 /analysis` [default `能力演进`], `我的 /me`), plus planning & immersive sub-pages (`/goals`, `/activities/[id]`, `/strength`).

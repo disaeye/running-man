@@ -6,6 +6,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict
 
 from domain.time import today_in_zone
 from infrastructure.auth.models import Athlete
@@ -21,32 +22,120 @@ from infrastructure.repositories.strength_kinetic_analytics import StrengthKinet
 from infrastructure.repositories.wellness import WellnessRepo
 from presentation.api.activities import list_activities as read_activities
 from presentation.api.activity_stats import get_activity_stats
-from presentation.api.analytics_analysis_contracts import RacePredictionResponse
+from presentation.api.analytics_analysis_contracts import (
+    CoachCaveatResponse,
+    CoachContextReadinessResponse,
+    CoachFreshnessEntryResponse,
+    CoachPlanAdherenceResponse,
+    CoachRecentLoadResponse,
+    CoachRecommendationResponse,
+    CoachRecoverySignalsResponse,
+    RacePredictionResponse,
+)
 from presentation.api.analytics_health_contracts import WellnessEntryResponse
-from presentation.api.athlete_grade import athlete_grade
+from presentation.api.analytics_insight_contracts import (
+    PlanQualityResponse,
+    RidePersonalRecordResponse,
+    RunPersonalRecordResponse,
+)
+from presentation.api.analytics_performance_contracts import PmcPointResponse
+from presentation.api.athlete_grade import AthleteGradeResponse, athlete_grade
 from presentation.api.athletes import me, threshold_history
 from presentation.api.calendar import list_events
 from presentation.api.coach_context import get_coach_context
-from presentation.api.gear import list_shoes
+from presentation.api.gear import ShoeResponse, list_shoes
+from presentation.api.goal_schemas import GoalResponse
 from presentation.api.goals import list_goals
-from presentation.api.home_summary_schemas import (
-    DatedVo2maxResponse,
-    HomeCoachContextSummary,
-    HomeDataFreshnessSummary,
-    HomeIntegrationSummary,
-    HomeIntensityDistributionPoint,
-    HomeSummaryResponse,
-)
 from presentation.api.insights import get_intensity_distribution, get_personal_records
-from presentation.api.insights_ability import get_ability_current
+from presentation.api.insights_ability import AbilitySnapshotResponse, get_ability_current
 from presentation.api.insights_plan_quality import get_plan_quality
 from presentation.api.integrations import get_integration
+from presentation.api.plan_adjustment_responses import AdjustmentListResponse
 from presentation.api.plan_adjustments import list_adjustments
 from presentation.api.plan_state import get_active_plan
+from presentation.api.plan_state_contracts import ActivePlanResponse
 from presentation.api.pmc import get_pmc
 from presentation.api.race import _fetch_running_activities, get_effort_references, get_predict
+from presentation.api.schemas import (
+    ActivityStatsResponse,
+    ActivitySummary,
+    AthleteMe,
+    CalendarEvent,
+    ThresholdHistoryEntry,
+)
 from presentation.api.strength_catalog import get_kinetic_chain_analytics
+from presentation.api.strength_v2_schemas import KineticChainAnalyticsResponse
 from presentation.auth.deps import get_current_athlete
+
+
+class DatedVo2maxResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    value: float
+    day: date
+
+
+class HomeIntegrationSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    connected: bool
+    last_sync_at: datetime | None = None
+    last_sync_status: str | None = None
+
+
+class HomeDataFreshnessSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    activities: CoachFreshnessEntryResponse | None = None
+    wellness: CoachFreshnessEntryResponse | None = None
+
+
+class HomeCoachContextSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    data_freshness: HomeDataFreshnessSummary
+    recent_load: CoachRecentLoadResponse
+    recovery_signals: CoachRecoverySignalsResponse
+    plan_adherence: CoachPlanAdherenceResponse
+    missing_data_caveats: list[CoachCaveatResponse]
+    recommendation: CoachRecommendationResponse
+    readiness: CoachContextReadinessResponse
+
+
+class HomeIntensityDistributionPoint(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    bucket: date
+    zone_seconds: list[int]
+    distribution_type: str
+
+
+class HomeSummaryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    today: date
+    profile: AthleteMe
+    grade: AthleteGradeResponse
+    lifetime: ActivityStatsResponse
+    integration: HomeIntegrationSummary
+    ability: AbilitySnapshotResponse
+    thresholds: list[ThresholdHistoryEntry]
+    records: list[RunPersonalRecordResponse | RidePersonalRecordResponse]
+    coach_context: HomeCoachContextSummary
+    wellness_90d: list[WellnessEntryResponse]
+    latest_vo2max: DatedVo2maxResponse | None = None
+    pmc_14d: list[PmcPointResponse]
+    today_activities: list[ActivitySummary]
+    today_events: list[CalendarEvent]
+    intensity_28d: list[HomeIntensityDistributionPoint]
+    plan_quality_28d: PlanQualityResponse
+    kinetic_chains_14d: KineticChainAnalyticsResponse
+    goals: list[GoalResponse]
+    active_plan: ActivePlanResponse
+    prediction: RacePredictionResponse
+    shoes: list[ShoeResponse]
+    adjustments: AdjustmentListResponse
+
 
 router = APIRouter(prefix="/home", tags=["home"])
 

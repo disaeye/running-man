@@ -6,7 +6,7 @@
 
 | 规则（`CONTRIBUTING.md` / `clean-code.md`） | Python 现状 | TS 落地（`apps/agent`） |
 |---|---|---|
-| 单文件 ≤ 250 行 | `scripts/lint_file_size.py` | 同一脚本已覆盖 `.ts`；`apps/agent` 自动纳入 |
+| 单文件 ≤ 400 行 | `scripts/lint_file_size.py` | 同一脚本已覆盖 `.ts`；`apps/agent` 自动纳入 |
 | 函数 ≤ 30 行 | 约定 + 评审 | ESLint `max-lines-per-function: ["error", { max: 30, skipBlankLines: true, skipComments: true }]` |
 | 圈复杂度 < 10 | `ruff C901` | ESLint `complexity: ["error", 9]`（web 侧仍为 off，不回溯改） |
 | 参数 ≤ 8 | `ruff max-args = 8` | `max-params: ["error", 8]` |

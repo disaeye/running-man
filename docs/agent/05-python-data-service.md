@@ -30,7 +30,7 @@ presentation/mcp/
   auth_middleware.py   纯 ASGI 中间件：解析 Authorization / X-Agent-Service → Principal → contextvar
   context.py           Principal(athlete_id, via: "user"|"service", scopes) ；current_principal()
   errors.py            AppError / ValueError → ToolError(JSON 信封)，五类码（§5.6）
-  tools/*.py           每个工具一个文件，≤ 250 行；server.py 只做注册
+  tools/*.py           每个工具一个文件，≤ 400 行；server.py 只做注册
 ```
 
 工具与现有函数的映射（`kind` 与 `exposed_to_model` 进 `contracts/agent/v1/mcp-tools.yaml`）：

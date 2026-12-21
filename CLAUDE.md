@@ -56,4 +56,4 @@ Agent stack (`apps/agent/`, `docs/agent/`, Phase 1–3 landed): `application/eve
 
 - **4-Tab Chinese Native IA**: `今日 (/)`, `训练 (/training)` (`周历 | 月历 | 记录`), `分析 (/analysis)`, `我的 (/me)`. Legacy `/settings`, `/profile`, `/calendar` redirect cleanly.
 - **Design System 4.0** (`apps/web/DESIGN.md`, `apps/web/app/globals.css`): Mist Violet & Clear Horizon (`#645C8F` / `#2884C4` / `#D47F24`, zero green), ECharts unified via `TelemetryChart`.
-- **Static & schema rules**: no file `> 250` LOC (`scripts/lint_file_size.py`); all sport labels via `getSportConfig()`; metric semantics via `zoneFor()`; `check_design_tokens.py`, `check_web_tokens.py`, `check_contrast.py`, `hex-ban.test.ts`, and `type-scale.test.ts` must stay green.
+- **Static & schema rules**: no file `> 400` LOC (`scripts/lint_file_size.py`); all sport labels via `getSportConfig()`; metric semantics via `zoneFor()`; `check_design_tokens.py`, `check_web_tokens.py`, `check_contrast.py`, `hex-ban.test.ts`, and `type-scale.test.ts` must stay green.

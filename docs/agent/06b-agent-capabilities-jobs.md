@@ -119,4 +119,4 @@ budget: { max_turns: 4, max_tool_calls: 6, max_seconds: 90, max_cost_usd: 0.15 }
 | `VectorIndex` | `pgvector` + `pg_trgm` | 同 |
 | OTel `SpanExporter` | OTLP 导出器（`OTEL_EXPORTER_OTLP_ENDPOINT`） | 任一 OTLP 接收端 |
 
-仓库层一律手写参数化 SQL（`pg`），每个表一个文件 ≤ 250 行；迁移 `migrations/*.sql`（`001`–`008`）由 `scripts/migrate.ts` 执行，宿主机可用 `make test-agent-pg`（连接 `127.0.0.1:5433/running_man_agent_test`），CI `agent` 作业挂载 `pgvector/pgvector:pg18` 先迁移再跑并发集成测试。事件 `dedupe_key` 为全状态永久唯一索引，终态作业恢复一律使用 `retryJob`。账户删除已提前至 **Phase 1**：收到 `account_deleted` 事件 → 单事务清除该 `user_id` 全部表数据、写入 `deleted_accounts` 墓碑防复活并取消在途运行/作业后再返回 200 ACK，且 `PgJobQueue` 所有按运动员入队均获取同一用户共享锁复核墓碑（`06c` §4）。
+仓库层一律手写参数化 SQL（`pg`），每个表一个文件 ≤ 400 行；迁移 `migrations/*.sql`（`001`–`008`）由 `scripts/migrate.ts` 执行，宿主机可用 `make test-agent-pg`（连接 `127.0.0.1:5433/running_man_agent_test`），CI `agent` 作业挂载 `pgvector/pgvector:pg18` 先迁移再跑并发集成测试。事件 `dedupe_key` 为全状态永久唯一索引，终态作业恢复一律使用 `retryJob`。账户删除已提前至 **Phase 1**：收到 `account_deleted` 事件 → 单事务清除该 `user_id` 全部表数据、写入 `deleted_accounts` 墓碑防复活并取消在途运行/作业后再返回 200 ACK，且 `PgJobQueue` 所有按运动员入队均获取同一用户共享锁复核墓碑（`06c` §4）。

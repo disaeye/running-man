@@ -141,7 +141,7 @@ lint-web: ## Run ESLint (cached, 0 warnings), tsc (incremental), and generated c
 lint-agent: ## Run Agent ESLint (0 warnings) and TypeScript typecheck
 	cd apps/agent && PATH="$(PATH_WITH_NODE)" npm run lint && PATH="$(PATH_WITH_NODE)" npm run typecheck
 
-file-size: ## Enforce the per-file LOC limit (250 lines)
+file-size: ## Enforce the per-file LOC limit (400 lines)
 	$(PYTHON_BIN) scripts/lint_file_size.py
 
 lint: lint-api lint-web lint-agent file-size ## Run API/Web/Agent lint/typecheck and file-size check

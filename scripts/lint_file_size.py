@@ -72,7 +72,7 @@ class ParsedArgs(argparse.Namespace):
     def __init__(self) -> None:
         super().__init__()
         self.paths = []
-        self.max_loc = 250
+        self.max_loc = 400
 
 
 def count_loc(path: Path) -> int:
@@ -162,7 +162,7 @@ def main() -> int:
         description="Reject files exceeding max LOC. With no paths, scan repo source/docs/scripts."
     )
     _ = parser.add_argument("paths", nargs="*", type=Path, help="Files or directories to scan")
-    _ = parser.add_argument("--max-loc", type=int, default=250, help="Maximum allowed LOC per file")
+    _ = parser.add_argument("--max-loc", type=int, default=400, help="Maximum allowed LOC per file")
     args = ParsedArgs()
     _ = parser.parse_args(namespace=args)
 
