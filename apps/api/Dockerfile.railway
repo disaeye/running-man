@@ -10,6 +10,7 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv_bin
 FROM python:${PYTHON_VERSION}-slim-bookworm AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    MALLOC_ARENA_MAX=2 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     TZ=UTC \
@@ -34,6 +35,6 @@ COPY --chown=appuser:appuser apps/api/scripts ./scripts
 COPY --chown=appuser:appuser contracts/v1/grading.yaml ./contracts/v1/grading.yaml
 RUN uv sync --frozen --no-dev
 ENV PORT=31001 \
-    FORWARDED_ALLOW_IPS=127.0.0.1
+    FORWARDED_ALLOW_IPS=*
 EXPOSE 31001
 CMD ["sh", "-c", "exec python scripts/start_cloud.py"]

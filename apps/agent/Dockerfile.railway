@@ -16,6 +16,7 @@ RUN npm run build
 
 FROM deps AS runtime
 ENV NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=320 \
     TZ=UTC \
     HOST=0.0.0.0 \
     PORT=31005 \

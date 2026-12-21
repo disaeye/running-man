@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from application.computation.queue_worker import start_recompute_worker
 from application.events.dispatcher import start_domain_event_dispatcher
 from application.integrations.sync_jobs import retire_abandoned_jobs
-from infrastructure.db.pool import close_pool, close_sync_pool, open_pool
+from infrastructure.db.pool import close_pool, close_sync_pool, get_pool, open_pool
 from presentation.agent.proxy import router as agent_proxy_router
 from presentation.api import (
     activities,
@@ -83,7 +83,9 @@ def _operation_id(route: APIRoute) -> str:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    await open_pool()
+    opened_pool = bool(get_pool().closed)
+    if opened_pool:
+        await open_pool()
     # No sync executor survives a restart, so any job still marked queued or
     # running belongs to the previous process and has to be retired before this
     # one starts serving; otherwise it would refuse every new trigger.
@@ -106,8 +108,9 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
                 task_group.cancel_scope.cancel()
     finally:
         await agent_client.aclose()
-        close_sync_pool()
-        await close_pool()
+        if opened_pool:
+            close_sync_pool()
+            await close_pool()
 
 
 app = FastAPI(
