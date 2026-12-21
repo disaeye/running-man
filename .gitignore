@@ -87,3 +87,6 @@ apps/web/.auth_tmp_token
 
 release-check.json
 .env.cloud
+
+# Generated OpenAPI client (built from contracts/v1/openapi.json)
+apps/web/shared/api/generated/

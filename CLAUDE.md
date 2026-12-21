@@ -25,7 +25,7 @@ Key rules:
 ## Common Commands (`Makefile`)
 
 ```bash
-make check               # fast static gate (<20s, parallel): ruff, mypy, layer boundaries, eslint, tsc, api:check, size, contracts, design, openapi
+make check               # fast static gate (<20s, parallel): ruff, mypy, layer boundaries, eslint, tsc, size, contracts, design, openapi
 make test                # integration gate: test-web (Vitest) + test-api (pytest)
 make db-up               # ensure external PG volume exists and start stateful Postgres
 make migrate             # run explicit one-off Alembic migration (--rm ephemeral container)

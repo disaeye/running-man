@@ -118,6 +118,7 @@ jobs:
           fi
           rm -rf .vercel
           npm ci --prefix apps/web
+          npm run api:generate --prefix apps/web
           npm install -g vercel
           mkdir -p .vercel
           printf '{"projectId":"%s","orgId":"%s"}\n' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > .vercel/project.json

@@ -102,6 +102,7 @@ jobs:
         run: |
           uv sync --project apps/api --no-dev --locked
           npm ci --prefix apps/web
+          npm run api:generate --prefix apps/web
           npx --prefix apps/web playwright install --with-deps chromium
 
       - name: Run every Playwright spec

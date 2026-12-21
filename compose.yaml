@@ -55,8 +55,8 @@ services:
   web:
     image: ${IMAGE_PREFIX:-running-man}/web:${IMAGE_TAG:-local}
     build:
-      context: ./apps/web
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/web/Dockerfile
       target: runtime
       args:
         API_URL: http://api:31001

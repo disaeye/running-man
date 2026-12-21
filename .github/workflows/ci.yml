@@ -83,7 +83,7 @@ jobs:
           key: web-gates-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
           restore-keys: web-gates-${{ runner.os }}-
 
-      - name: Lint, typecheck, generated-client drift, Vitest, file size
+      - name: Generate API client, lint, typecheck, Vitest, file size
         run: make lint-web test-web file-size
 
   contracts:
@@ -280,6 +280,7 @@ jobs:
         run: |
           uv sync --project apps/api --no-dev --locked
           npm ci --prefix apps/web
+          npm run api:generate --prefix apps/web
           npx --prefix apps/web playwright install --with-deps chromium
 
       - name: Playwright smoke tests

@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "NEXT_DIST_DIR=.next-dev next dev -p 31003",
+    "prebuild": "npm run api:generate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings=0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint-gate.cache",
@@ -18,7 +19,6 @@
     "test:e2e": "playwright test",
     "test:visual": "npx playwright test e2e/visual-baseline.spec.ts",
     "api:generate": "orval --config orval.config.ts && node scripts/write-generated-clients-barrel.mjs",
-    "api:check": "node scripts/api-check.mjs",
     "qa:auth-bootstrap": "../../apps/api/.venv/bin/python ../../scripts/bootstrap_web_qa_auth.py",
     "qa:service-preflight": "node scripts/service-preflight.mjs",
     "qa:kill-port": "node scripts/kill-port.mjs",

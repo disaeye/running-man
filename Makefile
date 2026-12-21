@@ -135,8 +135,8 @@ lint-api: ## Run ruff, mypy, layer-boundary, and agent contract drift gates on t
 	cd apps/api && $(PYTHON_BIN) ../../scripts/check_layer_boundaries.py src
 	$(PYTHON_BIN) scripts/check_agent_contract_drift.py
 
-lint-web: ## Run ESLint (cached, 0 warnings), tsc (incremental), and generated client drift check
-	cd apps/web && PATH="$(PATH_WITH_NODE)" npm run lint && PATH="$(PATH_WITH_NODE)" npm run typecheck && PATH="$(PATH_WITH_NODE)" npm run api:check
+lint-web: ## Generate OpenAPI client, then run ESLint (0 warnings) and tsc
+	cd apps/web && PATH="$(PATH_WITH_NODE)" npm run api:generate && PATH="$(PATH_WITH_NODE)" npm run lint && PATH="$(PATH_WITH_NODE)" npm run typecheck
 
 lint-agent: ## Run Agent ESLint (0 warnings) and TypeScript typecheck
 	cd apps/agent && PATH="$(PATH_WITH_NODE)" npm run lint && PATH="$(PATH_WITH_NODE)" npm run typecheck
@@ -146,8 +146,8 @@ file-size: ## Enforce the per-file LOC limit (400 lines)
 
 lint: lint-api lint-web lint-agent file-size ## Run API/Web/Agent lint/typecheck and file-size check
 
-test-web: ## Run Vitest unit and design-token scan tests
-	cd apps/web && PATH="$(PATH_WITH_NODE)" npm run test
+test-web: ## Generate OpenAPI client and run Vitest unit and design-token scan tests
+	cd apps/web && PATH="$(PATH_WITH_NODE)" npm run api:generate && PATH="$(PATH_WITH_NODE)" npm run test
 
 test-agent: ## Run Agent Vitest unit and integration tests
 	cd apps/agent && PATH="$(PATH_WITH_NODE)" npm run test

@@ -37,7 +37,7 @@ def test_manifest_records_head_contract_and_algorithms() -> None:
     assert isinstance(data["api_version"], str) and data["api_version"]
     assert set(cast(dict[str, object], data["client_contract"])) == {
         "openapi_sha256",
-        "generated_client_sha256",
+        "orval_config_sha256",
     }
     agent_contract = cast(dict[str, object], data["agent_contract"])
     assert set(agent_contract) == {

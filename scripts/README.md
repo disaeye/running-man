@@ -8,7 +8,6 @@ calls the same `make` targets, so there is exactly one command source.
 | Tier | `make` target | Scripts |
 | :--- | :--- | :--- |
 | **T1 static** (`<20s`, parallel) | `lint-api` | `check_layer_boundaries.py` (SQL placement + import direction) |
-| | `lint-web` | `apps/web/scripts/api-check.mjs` (generated client drift) |
 | | `file-size` | `lint_file_size.py` |
 | | `contracts` | `validate_data_contract.py`, `verify_confirmed_source.py`, `generate_data_contract.py`, `generate_agent_contract.py --check`, `check_generated_data_contract.py`, `check_grading_contract.py`, `check_metric_semantics.py`, `check_algorithm_references.py` |
 | | `check-openapi` | `check_response_models.py`, `export_openapi.py --check`, `check_openapi_compatibility.py` |

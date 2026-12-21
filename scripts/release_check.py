@@ -28,7 +28,7 @@ AGENT_HTTP = REPO_ROOT / "contracts/agent/v1/agent-http.yaml"
 AGENT_PACING = REPO_ROOT / "contracts/agent/v1/pacing.yaml"
 EVAL_BASELINE = REPO_ROOT / "evals/baseline.json"
 AGENT_SKILLS_INDEX = REPO_ROOT / "apps/agent/skills/index.yaml"
-GENERATED_CLIENT = REPO_ROOT / "apps/web/shared/api/generated/clients.ts"
+ORVAL_CONFIG = REPO_ROOT / "apps/web/orval.config.ts"
 VERSIONS = REPO_ROOT / "apps/api/alembic/versions"
 
 sys.path.insert(0, str(REPO_ROOT / "apps/api/src"))
@@ -90,7 +90,7 @@ def manifest() -> dict[str, object]:
         "alembic_head": alembic_head(),
         "client_contract": {
             "openapi_sha256": _sha256(OPENAPI),
-            "generated_client_sha256": _sha256(GENERATED_CLIENT),
+            "orval_config_sha256": _sha256(ORVAL_CONFIG),
         },
         # The vocabulary the data service and the agent service share; which
         # version of it went live decides what the agent can understand.
