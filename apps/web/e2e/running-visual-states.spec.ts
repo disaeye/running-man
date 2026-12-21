@@ -64,30 +64,6 @@ for (const width of [390, 1280]) {
       await expect(track.getByText(/较快|较慢/)).toHaveCount(0);
     });
 
-    test("home track keeps the current phase after retained plan revisions", async ({ page }) => {
-      await page.route("**/api/v1/home/summary?*", async (route) => {
-        const response = await route.fetch();
-        const home = await response.json();
-        const phases = ["基础期", "强化期", "巅峰期", "基础期", "强化期", "巅峰期", "减量期"].map((label, index) => ({
-          name: ["base", "build", "peak", "base", "build", "peak", "taper"][index],
-          label, start_date: `2026-11-${10 + index * 2}`, end_date: `2026-11-${11 + index * 2}`,
-          is_current: index === 4,
-        }));
-        await route.fulfill({ response, json: {
-          ...home,
-          goals: [goal],
-          active_plan: { ...home.active_plan, goal_id: GOAL_ID, phases, current_phase: phases[4] },
-        } });
-      });
-      await page.goto("/");
-      // The phase track lives below the fold and mounts as it nears the
-      // viewport, so scroll to it the way a reader does.
-      await page.getByTestId("home-below-fold-shell").scrollIntoViewIfNeeded();
-      const track = page.getByTestId("home-phase-track");
-      await expect(track.locator("span:not([aria-hidden] *)")).toHaveText(["基础期", "强化期", "巅峰期", "减量期"]);
-      await expect(track.locator('[aria-current="step"]')).toHaveText("强化期");
-    });
-
     test("My gear shows the real mileage slot and preserves shoe management", async ({ page }) => {
       await mockGet(page, "/gear/shoes", [{ id: "qa-shoe", name: "日常训练鞋 · QA 场景", brand: null, model: null, purchase_date: null, mileage_m: 320000, total_activities: 18, last_used_at: null, retirement_alert: false, retired_at: null, notes: null }]);
       await page.goto("/me?section=gear");

@@ -1,18 +1,82 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SWRConfig, type Middleware } from "swr";
+import { SWRConfig, type Cache, type Middleware, type State } from "swr";
 import { swrFetcher } from "@shared/lib/swr-fetcher";
 
-/**
- * 让 `isLoading` 只表示「当前没有任何可展示的数据」。
- *
- * SWR 的 `isLoading` 在 key 变化时重新计数，即使 `keepPreviousData` 让 `data`
- * 仍然持有上一组结果，它也会回到 true。页面里到处是 `loading ? <Skeleton/> :
- * <Content/>`，这样的语义会让每一次切周期、切 Tab 都先回到骨架屏。
- * 这里把 `isLoading` 收窄为「请求进行中且 data 为空」，`isValidating` 仍然表示
- * 请求进行中，需要「正在刷新」提示的地方读它。
- */
+const STORAGE_KEY = "rm:swr:v1";
+const PERSIST_TTL_MS = 24 * 60 * 60 * 1000;
+const PERSIST_PREFIXES = ['"/home/summary"', "/home/summary", "/athletes/me"];
+
+interface PersistedEnvelope {
+  readonly savedAt: number;
+  readonly entries: readonly [string, State<unknown, unknown>][];
+}
+
+function shouldPersistKey(key: string): boolean {
+  return PERSIST_PREFIXES.some((prefix) => key.includes(prefix));
+}
+
+function createPersistentCache(): Cache<unknown> {
+  const map = new Map<string, State<unknown, unknown>>();
+  if (typeof window === "undefined") {
+    return map;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedEnvelope>;
+      if (
+        typeof parsed.savedAt === "number" &&
+        Date.now() - parsed.savedAt < PERSIST_TTL_MS &&
+        Array.isArray(parsed.entries)
+      ) {
+        for (const [k, v] of parsed.entries) {
+          if (typeof k === "string" && v && typeof v === "object" && "data" in v) {
+            map.set(k, { data: v.data });
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore storage read / JSON errors in restricted browser modes.
+  }
+
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    flushTimer = null;
+    try {
+      const entries: [string, State<unknown, unknown>][] = [];
+      for (const [k, v] of map.entries()) {
+        if (shouldPersistKey(k) && v?.data !== undefined) {
+          entries.push([k, { data: v.data }]);
+        }
+      }
+      const payload: PersistedEnvelope = { savedAt: Date.now(), entries };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota / private-mode write failures.
+    }
+  };
+
+  window.addEventListener("pagehide", flush);
+
+  return {
+    get: (key) => map.get(key),
+    set: (key, value) => {
+      map.set(key, value);
+      if (shouldPersistKey(key) && value?.data !== undefined && !flushTimer) {
+        flushTimer = setTimeout(flush, 400);
+      }
+    },
+    delete: (key) => {
+      map.delete(key);
+    },
+    keys: () => map.keys(),
+  };
+}
+
 const presentPreviousData: Middleware = (useSWRNext) => (key, fetcher, config) => {
   const swr = useSWRNext(key, fetcher, config);
   const rawLoading = Object.getOwnPropertyDescriptor(swr, "isLoading");
@@ -29,20 +93,14 @@ const presentPreviousData: Middleware = (useSWRNext) => (key, fetcher, config) =
 };
 
 /**
- * Global SWR configuration.
- *
- * - keepPreviousData: 切换日期范围、Tab 或分页时继续展示上一组数据，新数据到达后
- *   由各组件（ECharts 插值、列表重排）原地更新，不再先回到骨架屏。
- * - revalidateOnFocus: disabled to avoid surprising global refetches; hooks
- *   with user-triggered mutations invalidate their own cache entries.
- * - dedupingInterval: 5s window collapses in-flight + just-completed identical
- *   requests (PMC 90d fetched by both TodayStatusBar and PmcTrendChart → 1 request).
- * - refreshInterval: 0 (polling is opt-in per-hook via useSWR's refreshInterval).
+ * Global SWR configuration with lightweight localStorage snapshot persistence
+ * for instant PWA cold starts while Railway free-tier wakes in the background.
  */
 export function SWRProvider({ children }: { children: ReactNode }) {
   return (
     <SWRConfig
       value={{
+        provider: createPersistentCache,
         fetcher: swrFetcher,
         keepPreviousData: true,
         use: [presentPreviousData],

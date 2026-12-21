@@ -7,9 +7,9 @@ import { apiFetch } from "@shared/lib/api";
 import { activityLocalDay, athleteToday, useAthleteTimezoneState } from "@shared/lib/training-day";
 import type { CoachContext } from "./useCoachContext";
 import { buildAthleteCorridors } from "../lib/athlete-corridors";
-import { buildCapabilityPillars } from "../lib/capability-pillars";
 import type { ConnectionState } from "../lib/freshness-caption";
 import { resolveTodayWorkoutState } from "../lib/home-readings";
+import { resolveHomeScenario } from "../lib/home-scenario";
 import {
   normalizeHomeReadings,
   normalizeIntensityPoints,
@@ -17,7 +17,7 @@ import {
   type VdotTrendPoint,
 } from "../lib/home-summary-types";
 import { assessReadiness } from "../lib/readiness-presentation";
-import { buildDistanceEquivalenceRows, vdotFromThresholdPace } from "../lib/vdot-equivalence";
+import { vdotFromThresholdPace } from "../lib/vdot-equivalence";
 
 export type { VdotTrendPoint };
 
@@ -36,17 +36,7 @@ export function useAthleteHome() {
   const thresholds = useMemo(() => data?.thresholds ?? [], [data?.thresholds]);
   const ability = data?.ability ?? null;
   const profile = data?.profile ?? null;
-  const records = useMemo(
-    () =>
-      (data?.records ?? []).map((record) => ({
-        ...record,
-        activityId:
-          record.activityId ??
-          (record as typeof record & { activity_id?: string }).activity_id ??
-          "",
-      })),
-    [data?.records],
-  );
+  const records = useMemo(() => data?.records ?? [], [data?.records]);
 
   const thresholdPaceS = ability?.threshold_pace_s_per_km ?? profile?.threshold_pace ?? null;
   const latestThresholdVdot = useMemo(() => {
@@ -103,18 +93,19 @@ export function useAthleteHome() {
   }, [data?.coach_context?.readiness]);
 
   const assessment = useMemo(() => assessReadiness(readiness), [readiness]);
+  const assessedScore = assessment.available ? (readiness?.score ?? null) : null;
+  const recentLoad = data?.coach_context?.recent_load ?? null;
   const corridors = useMemo(
     () =>
       buildAthleteCorridors({
         readiness,
         wellness90d,
         latestPmc,
-        recentLoad: data?.coach_context?.recent_load ?? null,
+        recentLoad,
       }),
-    [readiness, wellness90d, latestPmc, data?.coach_context?.recent_load],
+    [readiness, wellness90d, latestPmc, recentLoad],
   );
 
-  const equivalenceRows = useMemo(() => buildDistanceEquivalenceRows(vdot, records), [vdot, records]);
   const primaryGoal = useMemo(() => {
     const list = data?.goals ?? [];
     return (
@@ -124,18 +115,9 @@ export function useAthleteHome() {
     );
   }, [data?.goals]);
 
-  const pillars = useMemo(
-    () =>
-      buildCapabilityPillars({
-        vdot,
-        primaryGoal,
-        equivalenceRows,
-        intensityPoints28d: normalizeIntensityPoints(data?.intensity_28d),
-        kineticChains14d: data?.kinetic_chains_14d ?? null,
-        planSessions: data?.active_plan?.week_sessions ?? [],
-        today,
-      }),
-    [vdot, primaryGoal, equivalenceRows, data?.intensity_28d, data?.kinetic_chains_14d, data?.active_plan?.week_sessions, today],
+  const intensity28d = useMemo(
+    () => normalizeIntensityPoints(data?.intensity_28d),
+    [data?.intensity_28d],
   );
 
   const todayProduct = useMemo(
@@ -170,7 +152,8 @@ export function useAthleteHome() {
     [data?.adjustments?.adjustments],
   );
 
-  const asOf = data?.coach_context?.data_freshness?.activities?.data_as_of?.slice(0, 10) ?? null;
+  const lastActivityDay = data?.coach_context?.data_freshness?.activities?.data_as_of?.slice(0, 10) ?? null;
+  const lastWellnessDay = data?.coach_context?.data_freshness?.wellness?.data_as_of?.slice(0, 10) ?? null;
   const connected = data?.integration?.connected ?? data?.integration?.status === "connected";
   const connection: ConnectionState = summary.error
     ? "error"
@@ -181,11 +164,48 @@ export function useAthleteHome() {
         : "disconnected";
 
   const hasData = Boolean(
-    asOf ||
+    lastActivityDay ||
+      lastWellnessDay ||
       ability?.data_available ||
       (data?.lifetime?.activity_count ?? 0) > 0 ||
       wellness90d.length > 0 ||
       records.length > 0,
+  );
+
+  const scenarioState = useMemo(
+    () =>
+      resolveHomeScenario({
+        today,
+        hasData,
+        lastActivityDay,
+        lastWellnessDay,
+        assessedScore,
+        readiness,
+        decision: data?.coach_context?.recommendation ?? null,
+        corridors,
+        latestPmc,
+        recentLoad,
+        todayEvent,
+        completedToday,
+        activePlan: data?.active_plan ?? null,
+        pendingAdjustments,
+      }),
+    [
+      today,
+      hasData,
+      lastActivityDay,
+      lastWellnessDay,
+      assessedScore,
+      readiness,
+      data?.coach_context?.recommendation,
+      corridors,
+      latestPmc,
+      recentLoad,
+      todayEvent,
+      completedToday,
+      data?.active_plan,
+      pendingAdjustments,
+    ],
   );
 
   const reloadHome = useCallback(async () => {
@@ -202,16 +222,23 @@ export function useAthleteHome() {
     }
   }, [summary]);
 
+  const errorMessage = summary.error
+    ? summary.error instanceof Error
+      ? summary.error.message
+      : String(summary.error)
+    : null;
+
   return {
     today,
     loading: !resolved || summary.isLoading,
+    error: errorMessage,
     hasData,
+    scenarioState,
     syncing,
     connection,
     lastSync: data?.integration?.last_sync_at ?? data?.integration?.last_sync ?? null,
     profile,
     grade: data?.grade ?? null,
-    lifetimeKm: data?.lifetime?.total_distance_m != null ? Math.round(data.lifetime.total_distance_m / 1000) : null,
     ability,
     vdot,
     vdotSeries,
@@ -220,15 +247,15 @@ export function useAthleteHome() {
     vo2maxObservedOn,
     lthr,
     readiness,
-    assessedScore: assessment.available ? (readiness?.score ?? null) : null,
+    assessedScore,
     decision: data?.coach_context?.recommendation ?? null,
     corridors,
-    equivalenceRows,
-    pillars,
+    latestPmc,
+    recentLoadTss7d: recentLoad?.d7_tss ?? null,
+    intensity28d,
     todayEvent,
     completedToday,
     primaryGoal,
-    activePlan: data?.active_plan ?? null,
     predictedTimeS,
     activeShoe,
     pendingAdjustments,

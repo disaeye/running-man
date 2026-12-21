@@ -11,7 +11,6 @@ import type { PersonalRecord } from "@features/performance/components/Performanc
 import type { ThresholdHistoryEntry } from "@features/settings/hooks/useThresholdHistory";
 import type { AbilitySnapshot } from "../hooks/useAbility";
 import type { CoachContext } from "../hooks/useCoachContext";
-import type { KineticChainSummaryInput } from "./capability-pillars";
 import type { AthleteGradePayload } from "./grade-label";
 
 export interface VdotTrendPoint {
@@ -78,7 +77,7 @@ export interface HomeSummaryApiResponse {
   readonly today_activities: readonly ActivitySummary[];
   readonly today_events: readonly CalendarEventDTO[];
   readonly intensity_28d: readonly HomeIntensityDto[];
-  readonly kinetic_chains_14d: KineticChainSummaryInput | null;
+  readonly kinetic_chains_14d?: unknown;
   readonly goals: readonly Goal[];
   readonly active_plan: ActivePlan;
   readonly prediction: {

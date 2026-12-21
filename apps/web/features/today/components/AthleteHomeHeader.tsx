@@ -3,22 +3,24 @@
 import Link from "next/link";
 import { Flag, RefreshCw, Sparkles } from "lucide-react";
 import { useAgentAccess } from "@features/agent/useAgentAccess";
-import { Badge } from "@shared/ui/Badge";
 import { ThemeToggle } from "@shared/ui/ThemeToggle";
 import type { Goal } from "@shared/types/goals";
-import type { AthleteGradePayload } from "@features/today/lib/grade-label";
-import { tierLabel } from "@features/today/lib/grade-label";
 import type { ConnectionState } from "@features/today/lib/freshness-caption";
 
 interface AthleteHomeHeaderProps {
   readonly today: string;
-  readonly name: string | null | undefined;
-  readonly grade: AthleteGradePayload | null;
-  readonly lifetimeKm: number | null;
   readonly primaryGoal: Goal | null;
   readonly connection: ConnectionState;
   readonly syncing: boolean;
   readonly onSync: () => void;
+}
+
+function formatZhMonthDay(iso: string): string {
+  const parts = iso.slice(0, 10).split("-");
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (!Number.isFinite(month) || !Number.isFinite(day)) return iso;
+  return `${month}月${day}日`;
 }
 
 function daysUntil(fromIso: string, toIso: string | null | undefined): number | null {
@@ -28,23 +30,17 @@ function daysUntil(fromIso: string, toIso: string | null | undefined): number | 
 }
 
 /**
- * 「今日 (/)」中国原生单层顶栏：
- * 左侧单一 `<h1>今日</h1>` + 跑者称呼/等级徽章 + 主目标倒计时快捷入口；
- * 右侧支持点击同步状态与日夜主题切换（44px 触控热区，8px 安全间距）。
+ * 「今日 (/)」精简单层顶栏：
+ * 仅保留日期标题（+ 可选主目标倒计时）、AI 教练入口与数据同步按钮。
  */
 export function AthleteHomeHeader({
   today,
-  name,
-  grade,
-  lifetimeKm,
   primaryGoal,
   connection,
   syncing,
   onSync,
 }: AthleteHomeHeaderProps) {
   const { access } = useAgentAccess();
-  const tier = grade?.grade?.tier ? tierLabel(grade.grade.tier) : null;
-  const agePct = grade?.age_graded_pct != null ? `${grade.age_graded_pct.toFixed(1)}%` : null;
   const daysLeft = primaryGoal ? daysUntil(today, primaryGoal.target_date) : null;
   const dotColor =
     connection === "connected"
@@ -64,24 +60,16 @@ export function AthleteHomeHeader({
 
   return (
     <header className="flex items-center justify-between gap-2 pb-0.5 lg:border-b lg:border-border-subtle lg:pb-2.5">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <h1
           data-page-title
           className="min-w-0 shrink-0 text-title2 font-semibold leading-snug tracking-tight text-text-primary sm:text-display-sm"
         >
           今日
         </h1>
-        {name?.trim() ? (
-          <span className="truncate text-caption1 font-medium text-text-secondary">
-            {name.trim()}
-          </span>
-        ) : null}
-        {tier ? (
-          <Badge variant="info" className="hidden shrink-0 sm:inline-flex">
-            {tier}
-            {agePct ? ` · ${agePct}` : ""}
-          </Badge>
-        ) : null}
+        <span className="num text-caption1 font-medium text-text-muted">
+          {formatZhMonthDay(today)}
+        </span>
         {primaryGoal ? (
           <Link
             href="/goals"
@@ -103,11 +91,8 @@ export function AthleteHomeHeader({
             className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 font-medium text-text-secondary shadow-[var(--shadow-card)] transition-colors hover:bg-surface-active hover:text-text-primary lg:min-h-10"
           >
             <Sparkles className="size-3.5 text-accent-strong" aria-hidden="true" />
-            <span className="hidden sm:inline">助手</span>
+            <span className="hidden sm:inline">教练</span>
           </Link>
-        ) : null}
-        {lifetimeKm != null && lifetimeKm > 0 ? (
-          <span className="num hidden text-caption1 text-text-muted sm:inline">累计 {lifetimeKm} km</span>
         ) : null}
         {connection === "connected" ? (
           <button

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { ChevronRight } from "lucide-react";
@@ -12,7 +13,9 @@ import { physiologyApiV1AthletesMePhysiologyGet } from "@shared/api/generated/cl
 import * as Generated from "@shared/api/generated/model";
 import { useProfile } from "@shared/hooks/use-profile";
 import { formatPace, useAbility } from "@features/today/hooks/useAbility";
-import { vdotFromThresholdPace } from "@features/today/lib/vdot-equivalence";
+import { VdotEquivalenceCard } from "@features/today/components/VdotEquivalenceCard";
+import { buildDistanceEquivalenceRows, vdotFromThresholdPace } from "@features/today/lib/vdot-equivalence";
+import { usePersonalRecords } from "@features/performance/hooks/usePersonalRecords";
 import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";
 import { useActivities } from "@features/activity/hooks/useActivities";
 import { useSessionClassifications } from "@features/activity/hooks/useSessionClassifications";
@@ -27,6 +30,7 @@ import { InlineSparkline, type SparkSample } from "./InlineSparkline";
 export function AnalysisPerformance({ from, to, focus }: { from: string; to: string; focus?: string }) {
   const { profile } = useProfile();
   const ability = useAbility();
+  const recordsQuery = usePersonalRecords();
   const { entries } = useThresholdHistory();
   const activitiesQuery = useActivities(from, to);
   const activities = activitiesQuery.data;
@@ -53,6 +57,10 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
   const lthrValue = profile?.lthr ?? null;
   const paceValue = profile?.threshold_pace ?? null;
   const vdot = ability.data?.vdot ?? (paceValue != null ? vdotFromThresholdPace(paceValue) : null);
+  const equivalenceRows = useMemo(
+    () => buildDistanceEquivalenceRows(vdot, recordsQuery.data),
+    [vdot, recordsQuery.data],
+  );
 
   const inWindow = (day: string) => (!from || day >= from) && (!to || day <= to);
   const thresholdWindow = entries.filter((entry) => inWindow(entry.effective_from));
@@ -107,6 +115,11 @@ export function AnalysisPerformance({ from, to, focus }: { from: string; to: str
       <PageCard hero title="核心生理阈值与跑力基线">
         <StatStrip items={statItems} columns={4} bordered={false} emphasis />
       </PageCard>
+
+      <VdotEquivalenceCard
+        trainingPaces={ability.data?.trainingPaces ?? null}
+        equivalenceRows={equivalenceRows}
+      />
 
       <PageGrid>
         <GridSpan span={6}>
