@@ -36,7 +36,6 @@ web
 
 已确认具备：Intervals.icu 增量同步与历史回填、训练负荷计算（TSS/CTL/ATL/TSB/ACWR）、今日训练决策与排课、目标与周期化备赛计划、基于 `exercises-dataset`（1,300+ 动作，支持可选动图缓存导入与动力链分析）的力量训练模块、生理参数估计（HRmax/LTHR/阈值配速/VDOT 四距离等效，纯 Python 实现）、活动详情与公开分享、数据源健康监控、批量导入与导出。
 
-历史缺口分析见 `docs/archive/product-gap-analysis.md`；它是归档快照，不作为当前能力清单。实施前应核对现有代码与运行手册。
 
 AI 分析以自动客观结论呈现：跟随当前时间范围生成一句话数据摘要，覆盖负荷走向、强度结构、能力变化，放在趋势图顶部结论位。在此基础上提供运动智能体入口（`/agent`，**Phase 1–3 已落地**，配套 `/console/agent` 控制面）：支持对话式复盘、导入式知识库 RAG、双层长期记忆、HITL 课表调整草案、主动触达频控与离线评测基线，遵循「建议 → 用户确认 → 落库」，不代用户静默修改课表，不以聊天替代客观结论（ADR-0008；分期与验收见 `docs/agent/11-roadmap.md`）。
 
@@ -50,10 +49,6 @@ AI 分析以自动客观结论呈现：跟随当前时间范围生成一句话�
 - 文案与能力剖析只呈现从真实数据库与生理模型严谨推算的事实（缺值展示「未记录」），绝不虚构群组百分位排名、模拟训练效果或默认填充值。
 - 数据来源限定为 Intervals.icu 与本地导入/手动录入；Strava 历史遗留接入已废弃。
 - **Mist Violet & Clear Horizon（Mobile-First Athletic Telemetry）双主题**：以冷静浅云灰画布（`#F5F6FA`）与极暗曜石夜间画布（`#0B0B0F`）为底，严格执行 **1 品牌主色（克制薄雾紫 `#645C8F` / 夜 `#A39BC9`）+ 2 清透语义色（晴海蓝达标 `#2884C4` + 暖杏琥珀预警短板 `#D47F24`）** 的无绿三阶配色体系（极浅微承载面 + 安全带 + 高对比字色），告别吵闹渐变与色块冲突。
-
-## Evidence on Hand
-
-历史材料保存在 `docs/archive/product-gap-analysis.md`、`docs/archive/sync-experience.md` 和 `docs/archive/experience-walkthrough.md`；这些是当时的架构对照与体验走查快照，不替代当前代码核验。
 
 ## Product Principles
 

@@ -22,7 +22,7 @@ calls the same `make` targets, so there is exactly one command source.
 ## On-demand operational tools (not gates, intentionally manual)
 
 - Backups / restore: `backup.sh`, `backup_lib.sh`, `restore.sh`, `restore_archive.py`, `restore_manifest.py`, `verify_restore.py`, `archive_old_streams.py`
-- Database moves: `postgres_migrate.py`, `verify_fresh_schema.py` (+`.sh`), `fresh_schema_catalog.py`, `fresh_schema_columns.py`
+- Database moves: `postgres_migrate.py`, `verify_fresh_schema.py`, `fresh_schema_catalog.py`, `fresh_schema_columns.py`
 - Data repair: `backfill_polyline.py`, `reconcile_intervals_icu.py`, `record_intervals_cassettes.py`, `prune_empty_accounts.py`
 - Diagnostics: `bench_pmc.py` (PMC read, isolated `wind_runner_test` only; needs `--confirm-isolated`), `perf_baseline.py` (HTTP GETs against an explicitly supplied isolated loopback app; production and DB ports are refused), `perf_stats.py` (shared P50/P95/P99 reporting; P95 needs 100 samples, P99 needs 500), `monitor_peak_rss.py`, `validate_intervals_api.py`, `verify_recompute_idempotent.py`
 - Performance A/B: `node scripts/bench_stream_lookup.mjs` (same 200 lookups on 50,000 points; includes index construction); `bench_recompute.py --confirm-isolated` (existing loopback `wind_runner_test` via `TEST_DATABASE_URL`, starts at five history activities; process RSS, not a cgroup measurement). See [results](../docs/performance-results.md).
