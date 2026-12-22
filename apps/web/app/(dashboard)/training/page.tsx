@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { activityLocalDay } from "@shared/lib/training-day";
 import { HomeSetupCard } from "@features/today/components/HomeSetupCard";
@@ -9,7 +9,7 @@ import type { DaySheetMode } from "@features/calendar/components/CalendarDayShee
 import { HomeTrainingSheets } from "@features/calendar/components/HomeTrainingSheets";
 import { TrainingViewPanels } from "@features/calendar/components/TrainingViewPanels";
 import { TrainingLogView } from "@features/activity/components/TrainingLogView";
-import { resolveCalendarView } from "@features/calendar/lib/calendar-view";
+import { resolveCalendarView, type CalendarView } from "@features/calendar/lib/calendar-view";
 import {
   buildCalendarUrl,
   dailyTss,
@@ -19,6 +19,27 @@ import {
 import { defaultSportForFamily } from "@features/calendar/lib/workout-prescription";
 import { useTrainingAddDefaults } from "@features/training/lib/training-add-defaults";
 import { useHomeTraining } from "./use-home-training";
+
+const VIEW_PREF_KEY = "rm:training:view:v1";
+
+function readSavedView(): CalendarView | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(VIEW_PREF_KEY);
+    return raw === "week" || raw === "month" || raw === "log" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveViewPreference(next: CalendarView) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(VIEW_PREF_KEY, next);
+  } catch {
+    // Ignore storage failures in restricted browser modes.
+  }
+}
 
 export default function TrainingPage() {
   return (
@@ -32,7 +53,8 @@ function UnifiedTrainingHome() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const params = new URLSearchParams(searchParams.toString());
-  const view = resolveCalendarView(params.get("view"));
+  const rawView = params.get("view");
+  const view = resolveCalendarView(rawView);
   const family = parseSportFamilyParam(params.get("sport"));
   const explicitAnchor = parseCalendarDateParam(params.get("date"));
 
@@ -47,6 +69,17 @@ function UnifiedTrainingHome() {
 
   const patchUrl = (patch: Parameters<typeof buildCalendarUrl>[1]) =>
     router.replace(buildCalendarUrl(params, patch, "/training"), { scroll: false });
+
+  useEffect(() => {
+    if (rawView) return;
+    const saved = readSavedView();
+    if (saved && saved !== "week") {
+      router.replace(buildCalendarUrl(new URLSearchParams(searchParams.toString()), { view: saved }, "/training"), {
+        scroll: false,
+      });
+    }
+  }, [rawView, router, searchParams]);
+
   const openDaySheet = (day: string, mode?: DaySheetMode) => {
     setSheetMode(mode);
     setEditingDate(day);
@@ -71,7 +104,10 @@ function UnifiedTrainingHome() {
         syncing={h.syncing}
         connection={h.connection}
         syncCaption={h.syncCaption}
-        onViewChange={(next) => patchUrl({ view: next })}
+        onViewChange={(next) => {
+          saveViewPreference(next);
+          patchUrl({ view: next });
+        }}
         onBackToToday={() => patchUrl({ date: null })}
         onSync={() => void h.startSync()}
         onOpenAdd={() => setAddOpen(true)}
@@ -91,7 +127,6 @@ function UnifiedTrainingHome() {
             />
           ) : null}
 
-          {/* 周期标题留在首屏（它是「这是哪一周」的答案）；运动筛选收进工具栏的筛选面板。 */}
           <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
             {h.periodTitle}
           </p>

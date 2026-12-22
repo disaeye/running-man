@@ -18,7 +18,6 @@ from infrastructure.repositories.gear import GearRepo
 from infrastructure.repositories.goals import GoalsRepo
 from infrastructure.repositories.integrations import UserIntegrationRepo
 from infrastructure.repositories.pmc import PmcRepo
-from infrastructure.repositories.strength_kinetic_analytics import StrengthKineticAnalyticsRepo
 from infrastructure.repositories.wellness import WellnessRepo
 from presentation.api.activities import list_activities as read_activities
 from presentation.api.activity_stats import get_activity_stats
@@ -46,9 +45,8 @@ from presentation.api.coach_context import get_coach_context
 from presentation.api.gear import ShoeResponse, list_shoes
 from presentation.api.goal_schemas import GoalResponse
 from presentation.api.goals import list_goals
-from presentation.api.insights import get_intensity_distribution, get_personal_records
+from presentation.api.insights import get_intensity_distribution
 from presentation.api.insights_ability import AbilitySnapshotResponse, get_ability_current
-from presentation.api.insights_plan_quality import get_plan_quality
 from presentation.api.integrations import get_integration
 from presentation.api.plan_adjustment_responses import AdjustmentListResponse
 from presentation.api.plan_adjustments import list_adjustments
@@ -63,7 +61,6 @@ from presentation.api.schemas import (
     CalendarEvent,
     ThresholdHistoryEntry,
 )
-from presentation.api.strength_catalog import get_kinetic_chain_analytics
 from presentation.api.strength_v2_schemas import KineticChainAnalyticsResponse
 from presentation.auth.deps import get_current_athlete
 
@@ -139,6 +136,34 @@ class HomeSummaryResponse(BaseModel):
 
 router = APIRouter(prefix="/home", tags=["home"])
 
+_EMPTY_PLAN_QUALITY = PlanQualityResponse(
+    grade="B",
+    score=0,
+    strengths=[],
+    risks=[],
+    recommendations=[],
+    message="",
+    weekly_tss=0.0,
+    target_tss=0.0,
+    load_comparison=None,
+    key_sessions_completed=0,
+    key_sessions_total=0,
+    concerns=[],
+)
+_EMPTY_KINETIC_CHAINS = KineticChainAnalyticsResponse(
+    window_days=14,
+    total_hard_sets=0,
+    total_volume_kg=0.0,
+    chains=[],
+    exercises=[],
+)
+_EMPTY_PREDICTION = RacePredictionResponse(
+    predictions=[],
+    basis=None,
+    confidence=None,
+    data_sufficient=False,
+)
+
 
 async def _load_wellness_90d(
     athlete_id: object, start: date, end: date
@@ -167,13 +192,6 @@ async def get_home_summary(
     dt_end = datetime.combine(target, time.max)
     pool = get_pool()
 
-    async def _predict() -> RacePredictionResponse:
-        run_acts, refs = await asyncio.gather(
-            _fetch_running_activities(athlete.id),
-            get_effort_references(athlete),
-        )
-        return await get_predict(run_acts, refs)
-
     batch_a = asyncio.gather(
         me(athlete),
         athlete_grade(athlete),
@@ -183,7 +201,6 @@ async def get_home_summary(
         threshold_history(athlete),
     )
     batch_b = asyncio.gather(
-        get_personal_records(athlete, None),
         get_coach_context(target, athlete, PmcRepo(), CalendarRepo(), pool),
         _load_wellness_90d(athlete.id, start_90, target),
         _load_latest_vo2max(athlete.id, target),
@@ -193,23 +210,29 @@ async def get_home_summary(
     batch_c = asyncio.gather(
         list_events(dt_start, dt_end, athlete, CalendarRepo()),
         get_intensity_distribution(athlete, start_28, target),
-        get_plan_quality(athlete, start_28, target),
-        get_kinetic_chain_analytics(athlete, StrengthKineticAnalyticsRepo(), 14),
         list_goals(athlete, GoalsRepo()),
         get_active_plan(athlete, None),
-    )
-    batch_d = asyncio.gather(
-        _predict(),
         list_shoes(athlete, GearRepo()),
         list_adjustments(athlete, None),
     )
 
     (
         (profile, grade, lifetime, raw_integration, ability, thresholds),
-        (records, raw_coach, wellness_90d, latest_vo2max, pmc_14d, today_activities),
-        (today_events, raw_intensity_28d, plan_quality_28d, kinetic_chains_14d, goals, active_plan),
-        (prediction, shoes, adjustments),
-    ) = await asyncio.gather(batch_a, batch_b, batch_c, batch_d)
+        (raw_coach, wellness_90d, latest_vo2max, pmc_14d, today_activities),
+        (today_events, raw_intensity_28d, goals, active_plan, shoes, adjustments),
+    ) = await asyncio.gather(batch_a, batch_b, batch_c)
+
+    has_active_race_goal = any(
+        g.status == "active" and g.race_distance_m is not None for g in goals
+    )
+    if has_active_race_goal:
+        run_acts, refs = await asyncio.gather(
+            _fetch_running_activities(athlete.id),
+            get_effort_references(athlete),
+        )
+        prediction = await get_predict(run_acts, refs)
+    else:
+        prediction = _EMPTY_PREDICTION
 
     integration = HomeIntegrationSummary(
         connected=raw_integration.connected,
@@ -245,7 +268,7 @@ async def get_home_summary(
         integration=integration,
         ability=ability,
         thresholds=thresholds,
-        records=records,
+        records=[],
         coach_context=coach_context,
         wellness_90d=wellness_90d,
         latest_vo2max=latest_vo2max,
@@ -253,8 +276,8 @@ async def get_home_summary(
         today_activities=today_activities,
         today_events=today_events,
         intensity_28d=intensity_28d,
-        plan_quality_28d=plan_quality_28d,
-        kinetic_chains_14d=kinetic_chains_14d,
+        plan_quality_28d=_EMPTY_PLAN_QUALITY,
+        kinetic_chains_14d=_EMPTY_KINETIC_CHAINS,
         goals=goals,
         active_plan=active_plan,
         prediction=prediction,
