@@ -31,16 +31,15 @@ const HomeSetupCard = dynamic(
  */
 export function AthleteHomeView() {
   const h = useAthleteHome();
-  const [slowLoading, setSlowLoading] = useState(false);
+  const [slowDayKey, setSlowDayKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!h.loading) {
-      setSlowLoading(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setSlowLoading(true), 2500);
+    if (!h.loading) return;
+    const timer = window.setTimeout(() => setSlowDayKey(h.today), 2500);
     return () => window.clearTimeout(timer);
-  }, [h.loading]);
+  }, [h.loading, h.today]);
+
+  const slowLoading = h.loading && slowDayKey === h.today;
 
   return (
     <div className="page-stack" data-testid="athlete-home-page">

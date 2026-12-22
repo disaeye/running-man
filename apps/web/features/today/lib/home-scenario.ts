@@ -1,4 +1,5 @@
 import type { BadgeVariant } from "@shared/ui/Badge";
+import { zoneFor } from "@shared/lib/metric-zone";
 import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 import type { ActivePlan } from "@features/goals/hooks/useActivePlan";
@@ -105,26 +106,33 @@ function buildReadinessVerdict(input: ResolveHomeScenarioInput): HomeVerdict {
 function buildActivityLoadVerdict(input: ResolveHomeScenarioInput): HomeVerdict {
   const tsb = input.latestPmc?.tsb ?? null;
   const acwr = input.latestPmc?.acwr ?? null;
+  const acwrZone = zoneFor("acwr", acwr);
+  const tsbZone = zoneFor("tsb", tsb);
 
-  if ((acwr != null && acwr >= 1.35) || (tsb != null && tsb <= -22)) {
+  const highLoad =
+    acwrZone?.tone === "danger" ||
+    acwrZone?.tone === "caution" ||
+    tsbZone?.tone === "danger";
+
+  if (highLoad) {
     return {
       tone: "warning",
-      badge: "负荷偏高",
+      badge: acwrZone?.label ?? tsbZone?.label ?? "负荷偏高",
       headline: "近期训练负荷偏高，今天建议轻松跑或休跑",
       detail: `当前负荷比 ${acwr != null ? acwr.toFixed(2) : "偏高"}，先给身体 1–2 天吸收期更能稳住状态。`,
     };
   }
-  if (tsb != null && tsb >= 5) {
+  if (tsbZone?.tone === "safe" && tsb != null && tsb > 0) {
     return {
       tone: "success",
-      badge: "身体新鲜",
+      badge: tsbZone.label,
       headline: "近期恢复充分，今天适合安排节奏跑或间歇",
       detail: `当前新鲜度 TSB +${Math.round(tsb)}，体能储备充足，可承接较高质量刺激。`,
     };
   }
   return {
     tone: "info",
-    badge: "负荷平稳",
+    badge: acwrZone?.label ?? tsbZone?.label ?? "常态训练",
     headline: "近期跑量与负荷平稳，适合按自己节奏正常训练",
     detail:
       tsb != null

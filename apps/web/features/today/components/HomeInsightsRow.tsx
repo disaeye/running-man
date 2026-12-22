@@ -65,10 +65,8 @@ export function HomeInsightsRow({
       ? lastVdot - firstVdot
       : null;
 
-  const shoeMaxKm = activeShoe?.max_mileage_km ?? null;
   const shoeKm = activeShoe ? activeShoe.mileage_m / 1000 : null;
-  const shoeNearLimit =
-    shoeMaxKm != null && shoeMaxKm > 0 && shoeKm != null && shoeKm / shoeMaxKm >= 0.8;
+  const shoeNearLimit = Boolean(activeShoe?.retirement_alert && shoeKm != null);
 
   return (
     <div className="space-y-4">
@@ -193,13 +191,13 @@ export function HomeInsightsRow({
         </GridSpan>
       </PageGrid>
 
-      {shoeNearLimit && activeShoe && shoeKm != null && shoeMaxKm != null ? (
+      {shoeNearLimit && activeShoe && shoeKm != null ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-card px-4 py-2.5 text-caption1">
           <span className="flex items-center gap-2 text-text-secondary">
             <AlertTriangle className="size-4 shrink-0 text-domain-warm" aria-hidden="true" />
             <span>
               跑鞋 <strong className="font-medium text-text-primary">{activeShoe.name}</strong> 已跑{" "}
-              <span className="num">{Math.round(shoeKm)}/{Math.round(shoeMaxKm)} km</span>，接近更换阈值
+              <span className="num">{Math.round(shoeKm)} km</span>，接近更换阈值
             </span>
           </span>
           <TextLink href="/me?section=gear" arrow>

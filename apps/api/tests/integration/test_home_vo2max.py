@@ -25,8 +25,7 @@ from infrastructure.db.migration_sql.fact_partition_bounds_sql import DAILY_FACT
 from infrastructure.db.pool import get_pool
 from infrastructure.repositories import metric_series, wellness
 from infrastructure.repositories.metric_series import MetricSeriesRepo
-from presentation.api.home_summary import _load_latest_vo2max
-from presentation.api.home_summary import DatedVo2maxResponse
+from presentation.api.home_summary import DatedVo2maxResponse, _load_latest_vo2max
 
 pytestmark = [pytest.mark.asyncio(loop_scope="session"), pytest.mark.no_db]
 
