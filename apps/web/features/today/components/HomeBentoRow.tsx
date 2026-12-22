@@ -5,10 +5,12 @@ import Link from "next/link";
 import { cn } from "@shared/lib/utils";
 import { metricZones, zoneFor, ZONE_TONE_CLASS } from "@shared/lib/metric-zone";
 import type { IntensityPoint } from "@features/performance/components/PerformanceIntensity";
+import type { DailyRunBar } from "../hooks/useAthleteHome";
 
 interface HomeBentoRowProps {
   readonly latestPmc: { readonly tsb: number; readonly acwr: number | null } | null;
   readonly recentLoadTss7d: number | null;
+  readonly dailyKm7d: readonly DailyRunBar[];
   readonly intensity28d: readonly IntensityPoint[];
 }
 
@@ -30,23 +32,34 @@ function resolveStatusFromTsb(tsb: number | null): {
   };
 }
 
-const WEEKDAY_SHORT = ["日", "一", "二", "三", "四", "五", "六"] as const;
-
-function shortDayLabel(bucket: string, isLast: boolean): string {
-  if (isLast) return "今";
-  const d = new Date(`${bucket.slice(0, 10)}T00:00:00`);
-  const wd = d.getDay();
-  return Number.isFinite(wd) ? (WEEKDAY_SHORT[wd] ?? bucket.slice(8, 10)) : bucket.slice(8, 10);
-}
-
 /**
  * 中段 2 列 Bento 卡片：
- * 左卡 COROS 五段训练状态光谱卡；右卡 Apple Fitness 风格近 7 天圆角柱状图。
+ * 左卡 COROS 五段训练状态光谱卡；右卡 Apple Fitness 风格近 7 天真实每日跑量柱状图。
  */
-export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeBentoRowProps) {
+export function HomeBentoRow({
+  latestPmc,
+  recentLoadTss7d,
+  dailyKm7d,
+  intensity28d,
+}: HomeBentoRowProps) {
   const status = resolveStatusFromTsb(latestPmc?.tsb ?? null);
 
+  const totalKm7d = useMemo(
+    () => Number(dailyKm7d.reduce((acc, d) => acc + d.km, 0).toFixed(1)),
+    [dailyKm7d],
+  );
+
   const bars = useMemo(() => {
+    if (dailyKm7d.length > 0 && totalKm7d > 0) {
+      return dailyKm7d.map((d) => ({
+        key: d.day,
+        short: d.short,
+        label: d.label,
+        value: d.km,
+        unit: "km",
+        isToday: d.isToday,
+      }));
+    }
     const recent = intensity28d.slice(-7);
     if (recent.length > 0) {
       return recent.map((pt, idx) => {
@@ -56,27 +69,30 @@ export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeB
         const isLast = idx === recent.length - 1;
         return {
           key: pt.bucket,
-          short: shortDayLabel(pt.bucket, isLast),
+          short: isLast ? "今" : pt.bucket.slice(8, 10),
           label: isLast ? "今天" : pt.bucket.slice(5, 10),
           value: totalMin,
+          unit: "分",
           isToday: isLast,
         };
       });
     }
-    return ["三", "四", "五", "六", "日", "一", "今"].map((s, idx) => ({
-      key: `empty-${idx}`,
-      short: s,
-      label: idx === 6 ? "今天" : `周${s}`,
+    return dailyKm7d.map((d) => ({
+      key: d.day,
+      short: d.short,
+      label: d.label,
       value: 0,
-      isToday: idx === 6,
+      unit: "km",
+      isToday: d.isToday,
     }));
-  }, [intensity28d]);
+  }, [dailyKm7d, totalKm7d, intensity28d]);
 
-  const [selectedBar, setSelectedBar] = useState<number>(bars.length - 1);
+  const [selectedBar, setSelectedBar] = useState<number>(Math.max(0, bars.length - 1));
   const safeIdx = Math.min(selectedBar, Math.max(0, bars.length - 1));
   const activeBar = bars[safeIdx];
-  const maxVal = Math.max(30, ...bars.map((b) => b.value));
-  const totalMin7d = bars.reduce((acc, b) => acc + b.value, 0);
+  const isKmMode = activeBar?.unit === "km";
+  const maxVal = Math.max(isKmMode ? 10 : 30, ...bars.map((b) => b.value));
+  const totalVal = bars.reduce((acc, b) => acc + b.value, 0);
 
   return (
     <section aria-label="训练状态与近7天节奏" className="grid grid-cols-2 gap-3">
@@ -125,7 +141,7 @@ export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeB
         </div>
       </Link>
 
-      {/* Right: Apple Fitness 7-Day Rounded Bar Chart Card */}
+      {/* Right: Apple Fitness 7-Day Daily Running Volume Bar Chart */}
       <div
         data-testid="home-intensity-card"
         className="flex min-h-[156px] flex-col justify-between rounded-2xl border border-border-subtle bg-surface-card p-3.5"
@@ -135,16 +151,16 @@ export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeB
             <h2 className="text-subheadline font-semibold text-text-primary">近 7 天</h2>
             <span className="num truncate text-caption1 font-medium text-sleep">
               {activeBar && activeBar.value > 0
-                ? `${activeBar.label} ${activeBar.value}分`
+                ? `${activeBar.label} ${isKmMode ? `${activeBar.value.toFixed(1)}k` : `${activeBar.value}分`}`
                 : `${activeBar?.label ?? "今天"} 休`}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
             <span className="num text-title1 font-bold leading-none text-text-primary">
-              {totalMin7d > 0 ? totalMin7d : recentLoadTss7d != null ? Math.round(recentLoadTss7d) : 0}
+              {isKmMode ? totalVal.toFixed(1) : Math.round(totalVal)}
             </span>
             <span className="text-caption1 text-text-secondary">
-              {totalMin7d > 0 ? "分钟" : "TSS"}
+              {isKmMode ? "km" : "分钟"}
             </span>
           </div>
         </div>
@@ -158,7 +174,7 @@ export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeB
                 key={bar.key}
                 type="button"
                 onClick={() => setSelectedBar(idx)}
-                aria-label={`${bar.label} ${bar.value}分钟`}
+                aria-label={`${bar.label} ${bar.value}${bar.unit}`}
                 className="focus-ring flex h-full flex-1 flex-col items-center justify-end gap-1.5"
               >
                 <span className="flex h-11 w-full max-w-3 items-end justify-center">

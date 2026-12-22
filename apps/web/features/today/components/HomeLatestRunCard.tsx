@@ -6,7 +6,7 @@ import type { ActivitySummary } from "@shared/types/activity";
 import type { CalendarEventDTO } from "@features/calendar/components/types";
 
 interface HomeLatestRunCardProps {
-  readonly recentActivities: readonly ActivitySummary[];
+  readonly latestRun: ActivitySummary | null;
   readonly todayEvent: CalendarEventDTO | null;
 }
 
@@ -90,8 +90,8 @@ function decodePolylineToSvgPath(encoded: string | null | undefined): string | n
  * 纯净版 Strava 最近一次跑步卡片（去社交/去营销噪音）：
  * 展示标题、3 项核心指标与极简暗色 GPS 轨迹，点击直达活动详情。
  */
-export function HomeLatestRunCard({ recentActivities, todayEvent }: HomeLatestRunCardProps) {
-  const latest = recentActivities[0] ?? null;
+export function HomeLatestRunCard({ latestRun, todayEvent }: HomeLatestRunCardProps) {
+  const latest = latestRun;
 
   if (!latest) {
     return (

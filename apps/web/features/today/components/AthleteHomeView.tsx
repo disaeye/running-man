@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { Card } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
 import { Skeleton } from "@shared/ui/Skeleton";
@@ -17,18 +17,27 @@ const HomeSetupCard = dynamic(
   { ssr: false, loading: () => null },
 );
 
+function formatPaceMinSec(secPerKm: number | null): string {
+  if (secPerKm == null || !Number.isFinite(secPerKm) || secPerKm <= 0) return "--";
+  const m = Math.floor(secPerKm / 60);
+  const s = Math.round(secPerKm % 60);
+  return `${m}'${String(s).padStart(2, "0")}"`;
+}
+
 /**
  * 「今日 (/)」移动端优先原生首页：
  * 1. 精简顶栏（日期 + 同步 + /me 设置）
  * 2. 无框 WHOOP 三圆环主视觉 + 一句话教练结论跳转条
- * 3. 双列 Bento（COROS 训练状态光谱卡 + Apple Fitness 近 7 天柱状图）
- * 4. 去社交纯净版 Strava 最近一次跑步轨迹卡
+ * 3. 双列 Bento（COROS 训练状态光谱卡 + Apple Fitness 近 7 天真实每日跑量柱图）
+ * 4. 纯净版 Strava 最近一次跑步轨迹卡（支持跨天回退）
+ * 5. 紧凑跑力与阈值能力摘要行 + 待确认计划微调/跑鞋提醒
  */
 export function AthleteHomeView() {
   const h = useAthleteHome();
 
   const shoeKm = h.activeShoe ? Math.round(h.activeShoe.mileage_m / 1000) : null;
   const shoeNearEnd = Boolean(h.activeShoe?.retirement_alert);
+  const pendingAdj = h.pendingAdjustments[0] ?? null;
 
   return (
     <div className="page-stack mx-auto max-w-xl" data-testid="athlete-home-page">
@@ -87,13 +96,61 @@ export function AthleteHomeView() {
           <HomeBentoRow
             latestPmc={h.latestPmc}
             recentLoadTss7d={h.recentLoadTss7d}
+            dailyKm7d={h.dailyKm7d}
             intensity28d={h.intensity28d}
           />
 
           <HomeLatestRunCard
-            recentActivities={h.recentActivities}
+            latestRun={h.latestRun}
             todayEvent={h.todayEvent}
           />
+
+          {/* 紧凑能力摘要行：补齐 VDOT / 阈值配速 / LTHR 或 VO2max，直达趋势页 */}
+          <Link
+            href="/analysis?tab=performance"
+            data-testid="home-ability-strip"
+            className="focus-ring tactile block rounded-2xl border border-border-subtle bg-surface-card px-4 py-3 transition-colors hover:border-border-default hover:bg-surface-active/60"
+          >
+            <div aria-label="当前核心状态指标" className="grid grid-cols-3 gap-2">
+              <div>
+                <span className="num block text-callout font-bold text-text-primary">
+                  {h.vdot != null ? h.vdot.toFixed(1) : "--"}
+                </span>
+                <span className="text-caption1 text-text-secondary">跑力 VDOT</span>
+              </div>
+              <div>
+                <span className="num block text-callout font-bold text-text-primary">
+                  {formatPaceMinSec(h.thresholdPaceS)}
+                </span>
+                <span className="text-caption1 text-text-secondary">阈值配速</span>
+              </div>
+              <div>
+                <span className="num block text-callout font-bold text-text-primary">
+                  {h.lthr != null
+                    ? `${Math.round(h.lthr)}`
+                    : h.vo2max != null
+                      ? `${Math.round(h.vo2max)}`
+                      : "--"}
+                </span>
+                <span className="text-caption1 text-text-secondary">
+                  {h.lthr != null ? "乳酸阈心率" : "最大摄氧量"}
+                </span>
+              </div>
+            </div>
+          </Link>
+
+          {pendingAdj ? (
+            <Link
+              href="/training"
+              data-testid="home-pending-adjustment"
+              className="focus-ring flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-card px-4 py-3 text-caption1 text-text-primary transition-colors hover:bg-surface-active/60"
+            >
+              <span className="truncate">
+                待确认课表微调：{pendingAdj.trigger_summary || pendingAdj.event_title || "教练建议调整近期训练安排"}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            </Link>
+          ) : null}
 
           {shoeNearEnd && h.activeShoe ? (
             <Link

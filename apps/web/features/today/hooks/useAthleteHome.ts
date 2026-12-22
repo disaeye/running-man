@@ -6,6 +6,7 @@ import { isProductSport } from "@shared/config/sport-config";
 import { apiFetch } from "@shared/lib/api";
 import { activityLocalDay, athleteToday, useAthleteTimezoneState } from "@shared/lib/training-day";
 import { invalidateDataCards } from "@features/data/lib/invalidate-after-sync";
+import { useActivities } from "@features/activity/hooks/useActivities";
 import type { CoachContext } from "./useCoachContext";
 import { buildAthleteCorridors } from "../lib/athlete-corridors";
 import type { ConnectionState } from "../lib/freshness-caption";
@@ -22,6 +23,22 @@ import { vdotFromThresholdPace } from "../lib/vdot-equivalence";
 
 export type { VdotTrendPoint };
 
+export interface DailyRunBar {
+  readonly day: string;
+  readonly short: string;
+  readonly label: string;
+  readonly km: number;
+  readonly isToday: boolean;
+}
+
+const WEEKDAY_SHORT = ["日", "一", "二", "三", "四", "五", "六"] as const;
+
+function shiftIsoDay(iso: string, deltaDays: number): string {
+  const ms = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return iso;
+  return new Date(ms + deltaDays * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function useAthleteHome() {
   const { mutate } = useSWRConfig();
   const { timezone, resolved } = useAthleteTimezoneState();
@@ -35,6 +52,8 @@ export function useAthleteHome() {
 
   const data = summary.data ?? null;
   const today = data?.today ?? clientToday;
+  const recent30dFrom = useMemo(() => shiftIsoDay(today, -29), [today]);
+  const activities30d = useActivities(resolved ? recent30dFrom : "", resolved ? today : "");
   const thresholds = useMemo(() => data?.thresholds ?? [], [data?.thresholds]);
   const ability = data?.ability ?? null;
   const profile = data?.profile ?? null;
@@ -133,6 +152,42 @@ export function useAthleteHome() {
     () => resolveTodayWorkoutState(data?.today_events ?? [], todayProduct, timezone, today),
     [data?.today_events, todayProduct, timezone, today],
   );
+
+  const productActivities30d = useMemo(
+    () =>
+      activities30d.data
+        .filter((a) => isProductSport(a.sport))
+        .sort((a, b) => (b.start_time ?? "").localeCompare(a.start_time ?? "")),
+    [activities30d.data],
+  );
+
+  const latestRun = useMemo(
+    () => todayProduct[0] ?? productActivities30d[0] ?? null,
+    [todayProduct, productActivities30d],
+  );
+
+  const dailyKm7d: readonly DailyRunBar[] = useMemo(() => {
+    const byDay = new Map<string, number>();
+    for (const a of productActivities30d) {
+      const d = activityLocalDay(a.start_time, timezone);
+      if (!d) continue;
+      byDay.set(d, (byDay.get(d) ?? 0) + (a.distance_m ?? 0) / 1000);
+    }
+    const out: DailyRunBar[] = [];
+    for (let offset = -6; offset <= 0; offset += 1) {
+      const day = shiftIsoDay(today, offset);
+      const wd = new Date(`${day}T00:00:00Z`).getUTCDay();
+      const isToday = offset === 0;
+      out.push({
+        day,
+        short: isToday ? "今" : (WEEKDAY_SHORT[wd] ?? day.slice(8, 10)),
+        label: isToday ? "今天" : day.slice(5, 10),
+        km: Number((byDay.get(day) ?? 0).toFixed(1)),
+        isToday,
+      });
+    }
+    return out;
+  }, [productActivities30d, timezone, today]);
 
   const activeShoe = useMemo(
     () =>
@@ -258,6 +313,8 @@ export function useAthleteHome() {
     recentLoad,
     recentLoadTss7d: recentLoad?.d7_tss ?? null,
     recentActivities: data?.today_activities ?? [],
+    latestRun,
+    dailyKm7d,
     intensity28d,
     todayEvent,
     completedToday,

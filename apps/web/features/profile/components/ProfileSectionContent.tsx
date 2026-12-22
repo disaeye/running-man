@@ -1,25 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
-import type { TermKey } from "@shared/config/terms";
+import { ChevronRight } from "lucide-react";
 import type { ProfileSectionId } from "@shared/config/canonical-routes";
-import { NO_VALUE } from "@shared/lib/use-data-state";
-import { Badge, type BadgeVariant } from "@shared/ui/Badge";
 import { PageCard } from "@shared/ui/Card";
-import { MetricInlineDisclosure } from "@shared/ui/MetricInlineDisclosure";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { ThemeModeSelector } from "@shared/ui/ThemeToggle";
-import { useCurrentReadings } from "@features/health/lib/physiology-display";
 import { ProfilePbGrid, ProfilePendingSetup } from "@features/profile/components/ProfilePortraitCards";
 import { ProfileZonesCard } from "@features/profile/components/ProfileZonesCard";
-import {
-  buildPhysiologyParameters,
-  type ParameterSource,
-  type PhysiologyParameter,
-} from "@features/profile/lib/physiology-parameters";
 import type { UserProfile } from "@shared/lib/auth";
-import { useThresholdHistory } from "@features/settings/hooks/useThresholdHistory";
 import { useZoneOverrides, type ZoneOverride } from "@features/settings/hooks/useZoneOverrides";
 import { SettingsTrainingParams } from "@features/settings/components/SettingsTrainingParams";
 import { SettingsZones } from "@features/settings/components/SettingsZones";
@@ -70,19 +60,6 @@ const SettingsSignOut = dynamic(
   { ssr: false, loading: SectionSkeleton },
 );
 
-const PROFILE_PARAM_TERMS: Record<string, TermKey> = {
-  vo2max: "VO2MAX",
-  lthr: "LTHR",
-  threshold_pace: "THRESHOLD_PACE",
-  resting_hr: "RHR",
-};
-
-const SOURCE_VIEW: Record<ParameterSource, { label: string; variant: BadgeVariant }> = {
-  device: { label: "设备同步", variant: "info" },
-  manual: { label: "人工设置", variant: "neutral" },
-  estimate: { label: "系统估算", variant: "warning" },
-};
-
 interface ProfileSectionContentProps {
   readonly section: ProfileSectionId;
   readonly profile: UserProfile | null;
@@ -105,21 +82,6 @@ function ProfileTrainingSection({
     selectScheme,
     reload: reloadZones,
   } = useZoneOverrides();
-  const thresholds = useThresholdHistory();
-  const readings = useCurrentReadings();
-
-  const parameters = useMemo(
-    () =>
-      buildPhysiologyParameters({
-        entries: thresholds.entries,
-        readings,
-        lthrFallback: zones?.lthr ?? profile?.lthr ?? null,
-        hrMaxFallback: zones?.hr_max ?? profile?.hr_max ?? null,
-        thresholdPaceFallback: zones?.threshold_pace ?? profile?.threshold_pace ?? null,
-        restingHrFallback: profile?.resting_hr ?? zones?.resting_hr ?? null,
-      }),
-    [thresholds.entries, readings, zones, profile],
-  );
 
   const handleSavedWithZones = () => {
     reloadZones();
@@ -130,13 +92,13 @@ function ProfileTrainingSection({
     <>
       <ProfilePbGrid />
 
-      <PageCard title="生理参数">
-        <div className="divide-y divide-border-subtle">
-          {parameters.map((parameter) => (
-            <ParameterRow key={parameter.key} parameter={parameter} />
-          ))}
-        </div>
-      </PageCard>
+      <Link
+        href="/analysis?tab=performance"
+        className="focus-ring tactile flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-surface-card px-4 py-3 text-caption1 text-text-secondary transition-colors hover:border-border-default hover:text-text-primary"
+      >
+        <span>跑力、阈值与身体基线走势已收归「趋势」页查看</span>
+        <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+      </Link>
 
       {profile ? (
         <>
@@ -227,26 +189,6 @@ export function ProfileSectionContent({
           <SettingsSignOut />
         </>
       ) : null}
-    </div>
-  );
-}
-
-function ParameterRow({ parameter }: { parameter: PhysiologyParameter }) {
-  const termKey = PROFILE_PARAM_TERMS[parameter.key];
-  const src = parameter.source ? SOURCE_VIEW[parameter.source] : null;
-  return (
-    <div className="flex items-center justify-between gap-2 py-2.5" data-testid={`physiology-${parameter.key}`}>
-      <div className="min-w-0">
-        <div className="flex items-center text-subheadline font-medium text-text-primary">
-          <span className="whitespace-nowrap">{parameter.label}</span>
-          {termKey ? <MetricInlineDisclosure termKey={termKey} /> : null}
-        </div>
-        <div className="text-caption1 text-text-muted">{parameter.dateLabel ?? "尚未记录"}</div>
-      </div>
-      <div className="flex shrink-0 items-center justify-end gap-2">
-        <span className="num text-callout font-semibold text-text-primary">{parameter.value ?? NO_VALUE}</span>
-        {src ? <Badge variant={src.variant}>{src.label}</Badge> : null}
-      </div>
     </div>
   );
 }
