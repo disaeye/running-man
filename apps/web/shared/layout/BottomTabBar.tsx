@@ -25,7 +25,7 @@ export function BottomTabBar() {
       data-shell-region="bottom"
       data-layout-token="mobile-nav"
       data-safe-area="bottom"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-rail/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-rail/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none lg:hidden"
     >
       <div data-nav-row className="mx-auto grid h-16 max-w-lg grid-cols-4">
         {MOBILE_TAB_ENTRIES.map((entry) => {
