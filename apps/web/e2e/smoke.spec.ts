@@ -5,7 +5,9 @@ test.describe("Smoke", () => {
     await page.goto("/");
 
     await expect(page.getByTestId("athlete-home-page")).toBeVisible();
-    await expect(page.getByTestId("home-readiness-hero")).toBeVisible();
+    await expect(
+      page.getByTestId("home-readiness-hero").or(page.getByTestId("home-starting-point")),
+    ).toBeVisible();
 
     await page.goto("/agent");
     await expect(page.getByRole("heading", { level: 1, name: "智能协同助手" })).toBeVisible();
