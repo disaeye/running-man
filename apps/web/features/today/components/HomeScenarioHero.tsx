@@ -86,7 +86,6 @@ export function HomeScenarioHero(props: HomeScenarioHeroProps) {
   return (
     <HeroCard
       as="section"
-      padding="lg"
       data-testid="home-readiness-hero"
       data-home-scenario={state.scenario}
       className="gap-4"
