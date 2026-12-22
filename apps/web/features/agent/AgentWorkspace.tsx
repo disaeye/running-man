@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { MessageSquarePlus, RotateCcw, Send, Square } from "lucide-react";
 import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
@@ -13,7 +12,6 @@ import { useAgentAccess } from "@features/agent/useAgentAccess";
 import { useAgentChat } from "@features/agent/useAgentChat";
 
 export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?: string }) {
-  const router = useRouter();
   const { access, loading: accessLoading } = useAgentAccess();
   const chat = useAgentChat(access.enabled);
   const [draft, setDraft] = useState(initialPrompt);
@@ -29,7 +27,7 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
   if (accessLoading) {
     return (
       <div className="page-stack">
-        <PageHeader title="智能协同助手" back onBack={() => router.back()} />
+        <PageHeader title="AI 教练" />
         <PageCard>
           <p className="text-subheadline text-text-muted">正在检查服务权限…</p>
         </PageCard>
@@ -40,7 +38,7 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
   if (!access.enabled) {
     return (
       <div className="page-stack">
-        <PageHeader title="智能协同助手" back onBack={() => router.back()} />
+        <PageHeader title="AI 教练" />
         <PageCard title="功能尚未开启" subtitle="需后端管理员开启 Agent 服务及签名密钥">
           <p className="text-subheadline text-text-secondary">
             当前环境未启用运动智能体服务。训练数据、日历与个人配置均可正常使用。
@@ -51,12 +49,10 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
   }
 
   return (
-    <div className="page-stack flex min-h-[calc(100vh-5rem)] flex-col">
+    <div className="page-stack flex min-h-[calc(100dvh-9.5rem)] flex-col">
       <PageHeader
-        title="智能协同助手"
-        meta="数据协同 · 多轮对话 · HITL 草案"
-        back
-        onBack={() => router.back()}
+        title="AI 教练"
+        meta="结合近期恢复与训练负荷"
         action={
           <Button type="button" variant="outline" size="sm" onClick={chat.startNewSession}>
             <MessageSquarePlus className="size-4" aria-hidden="true" />

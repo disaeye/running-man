@@ -34,14 +34,14 @@ interface ThemeContextValue extends ThemeState {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readStoredMode(): ThemeMode {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (raw === "light" || raw === "dark" || raw === "system") return raw;
   } catch {
     // ignore storage access issues
   }
-  return "light";
+  return "dark";
 }
 
 function resolveSystemTheme(): ResolvedTheme {
@@ -85,7 +85,7 @@ function supportsRadialTransition(): boolean {
 }
 
 export function ThemeProvider({ children }: { readonly children: ReactNode }) {
-  const [state, setState] = useState<ThemeState>({ mode: "light", resolved: "light" });
+  const [state, setState] = useState<ThemeState>({ mode: "dark", resolved: "dark" });
 
   useEffect(() => {
     const initialMode = readStoredMode();

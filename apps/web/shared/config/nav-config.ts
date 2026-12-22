@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
-import { CalendarDays, Compass, LineChart, User } from "lucide-react";
+import { BarChart3, Clock, MessageCircle, TrendingUp } from "lucide-react";
 
-export type NavId = "today" | "training" | "analysis" | "me";
+export type NavId = "today" | "training" | "analysis" | "coach";
 
 export interface NavEntry {
   readonly id: NavId;
@@ -12,15 +12,15 @@ export interface NavEntry {
 }
 
 /**
- * 主导航 — 4 栏中国移动端原生心智（MECE）：
- * 今日 (/) · 训练 (/training) · 分析 (/analysis) · 我的 (/me · 收编资料/PB/装备/同步/设置)。
- * 赛季目标融入今日备赛卡与训练页头，独立详情保留在 /goals。
+ * 主导航 — 4 栏原生移动端心智（MECE）：
+ * 今日 (/) · 记录 (/training) · 趋势 (/analysis) · 教练 (/agent)。
+ * 个人中心 (/me)、赛事目标 (/goals) 与力量 (/strength) 统一从顶栏右上角入口与桌面侧栏进入。
  */
 export const NAV_ENTRIES: readonly NavEntry[] = [
-  { id: "today", label: "今日", href: "/", Icon: Compass, mobile: "tab" },
-  { id: "training", label: "训练", href: "/training", Icon: CalendarDays, mobile: "tab" },
-  { id: "analysis", label: "分析", href: "/analysis", Icon: LineChart, mobile: "tab" },
-  { id: "me", label: "我的", href: "/me", Icon: User, mobile: "tab" },
+  { id: "today", label: "今日", href: "/", Icon: Clock, mobile: "tab" },
+  { id: "training", label: "记录", href: "/training?view=log", Icon: TrendingUp, mobile: "tab" },
+  { id: "analysis", label: "趋势", href: "/analysis", Icon: BarChart3, mobile: "tab" },
+  { id: "coach", label: "教练", href: "/agent", Icon: MessageCircle, mobile: "tab" },
 ] as const;
 
 export const MOBILE_TAB_ENTRIES: readonly NavEntry[] = NAV_ENTRIES.filter((e) => e.mobile === "tab");
@@ -31,27 +31,14 @@ export function isImmersiveRoute(pathname: string): boolean {
     pathname.startsWith("/activities/") ||
     pathname === "/strength" ||
     pathname.startsWith("/strength/") ||
-    pathname === "/agent" ||
-    pathname.startsWith("/agent/") ||
     pathname === "/console/agent" ||
     pathname.startsWith("/console/agent/")
   );
 }
 
 export function activeNavFromPath(pathname: string): NavId | null {
-  if (pathname === "/" || pathname === "/agent" || pathname.startsWith("/agent/")) return "today";
-  if (
-    pathname === "/me" ||
-    pathname.startsWith("/me/") ||
-    pathname === "/settings" ||
-    pathname.startsWith("/settings/") ||
-    pathname === "/profile" ||
-    pathname.startsWith("/profile/") ||
-    pathname === "/console/agent" ||
-    pathname.startsWith("/console/agent/")
-  ) {
-    return "me";
-  }
+  if (pathname === "/") return "today";
+  if (pathname === "/agent" || pathname.startsWith("/agent/")) return "coach";
   if (
     pathname === "/training" ||
     pathname.startsWith("/training/") ||
@@ -66,8 +53,6 @@ export function activeNavFromPath(pathname: string): NavId | null {
   ) {
     return "training";
   }
-  const entry = NAV_ENTRIES.find(
-    (e) => e.href !== "/" && (pathname === e.href || pathname.startsWith(`${e.href}/`)),
-  );
-  return entry ? entry.id : null;
+  if (pathname === "/analysis" || pathname.startsWith("/analysis/")) return "analysis";
+  return null;
 }

@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Flag, RefreshCw, Sparkles } from "lucide-react";
-import { useAgentAccess } from "@features/agent/useAgentAccess";
-import { ThemeToggle } from "@shared/ui/ThemeToggle";
+import { RefreshCw, Settings } from "lucide-react";
 import type { Goal } from "@shared/types/goals";
 import type { ConnectionState } from "@features/today/lib/freshness-caption";
 
@@ -30,8 +28,8 @@ function daysUntil(fromIso: string, toIso: string | null | undefined): number | 
 }
 
 /**
- * 「今日 (/)」精简单层顶栏：
- * 仅保留日期标题（+ 可选主目标倒计时）、AI 教练入口与数据同步按钮。
+ * 「今日 (/)」精简原生顶栏：
+ * 左侧日期标题（有主目标时附极简倒计时），右侧同步图标 + 个人中心 (/me) 入口。
  */
 export function AthleteHomeHeader({
   today,
@@ -40,81 +38,63 @@ export function AthleteHomeHeader({
   syncing,
   onSync,
 }: AthleteHomeHeaderProps) {
-  const { access } = useAgentAccess();
   const daysLeft = primaryGoal ? daysUntil(today, primaryGoal.target_date) : null;
-  const dotColor =
-    connection === "connected"
-      ? "bg-fill-recovery"
-      : connection === "disconnected" || connection === "error"
-        ? "bg-fill-warm"
-        : "bg-text-muted";
-  const syncLabel = syncing
-    ? "同步中"
-    : connection === "connected"
-      ? "已同步"
-      : connection === "error"
-        ? "同步异常"
-        : connection === "disconnected"
-          ? "去连接"
-          : "检查中";
 
   return (
-    <header className="flex items-center justify-between gap-2 pb-0.5 lg:border-b lg:border-border-subtle lg:pb-2.5">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <header className="flex items-center justify-between gap-2 pb-1">
+      <div className="flex min-w-0 items-baseline gap-2">
         <h1
           data-page-title
-          className="min-w-0 shrink-0 text-title2 font-semibold leading-snug tracking-tight text-text-primary sm:text-display-sm"
+          className="shrink-0 text-title3 font-semibold tracking-tight text-text-primary"
         >
-          今日
+          今日 · {formatZhMonthDay(today)}
         </h1>
-        <span className="num text-caption1 font-medium text-text-muted">
-          {formatZhMonthDay(today)}
-        </span>
-        {primaryGoal ? (
+        {primaryGoal && daysLeft != null && daysLeft >= 0 ? (
           <Link
             href="/goals"
             data-testid="home-goal-chip"
-            className="focus-ring tactile inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full bg-tint-strain px-2.5 py-0.5 text-caption1 font-medium text-accent-strong transition-colors hover:bg-surface-overlay lg:min-h-8"
+            className="focus-ring truncate text-caption1 font-medium text-text-muted transition-colors hover:text-text-primary"
           >
-            <Flag className="size-3 shrink-0" aria-hidden="true" />
-            <span className="max-w-28 truncate sm:max-w-36">{primaryGoal.title}</span>
-            {daysLeft != null && daysLeft >= 0 ? <span className="num shrink-0">· {daysLeft}天</span> : null}
+            {primaryGoal.title} {daysLeft}天
           </Link>
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {access.enabled ? (
-          <Link
-            href="/agent"
-            data-testid="home-agent-link"
-            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 font-medium text-text-secondary shadow-[var(--shadow-card)] transition-colors hover:bg-surface-active hover:text-text-primary lg:min-h-10"
-          >
-            <Sparkles className="size-3.5 text-accent-strong" aria-hidden="true" />
-            <span className="hidden sm:inline">教练</span>
-          </Link>
-        ) : null}
+      <div className="flex shrink-0 items-center gap-2">
         {connection === "connected" ? (
           <button
             type="button"
             onClick={onSync}
             disabled={syncing}
+            aria-label="同步数据"
             title="立即同步 Intervals.icu 数据"
-            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 font-medium text-text-secondary shadow-[var(--shadow-card)] transition-colors hover:bg-surface-active hover:text-text-primary"
+            className="focus-ring tactile inline-flex size-9 items-center justify-center rounded-full border border-border-subtle bg-surface-card text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
           >
-            <RefreshCw className={`size-3.5 ${syncing ? "animate-spin text-accent-strong" : ""}`} aria-hidden="true" />
-            <span>{syncLabel}</span>
+            <RefreshCw
+              className={`size-4 ${syncing ? "animate-spin text-accent-strong" : ""}`}
+              aria-hidden="true"
+            />
           </button>
         ) : (
           <Link
             href="/me?section=data"
-            className="focus-ring tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-card px-3 text-caption1 text-text-muted shadow-[var(--shadow-card)] hover:text-text-primary"
+            aria-label="连接数据源"
+            className="focus-ring tactile inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 text-caption1 text-text-secondary transition-colors hover:text-text-primary"
           >
-            <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dotColor}`} />
-            <span>{syncLabel}</span>
+            <span aria-hidden="true" className="size-2 rounded-full bg-fill-warm" />
+            <span>去连接</span>
           </Link>
         )}
-        <ThemeToggle className="lg:hidden" />
+
+        <Link
+          href="/me"
+          data-testid="home-me-link"
+          aria-label="个人与设置"
+          title="个人中心与设置"
+          className="focus-ring tactile inline-flex size-9 items-center justify-center rounded-full border border-border-subtle bg-surface-card text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
+        >
+          <Settings className="size-4" aria-hidden="true" />
+        </Link>
       </div>
     </header>
   );

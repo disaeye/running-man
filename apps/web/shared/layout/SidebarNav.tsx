@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ExternalLink, Flag } from "lucide-react";
+import { Activity, ExternalLink, Flag, User } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { activeNavFromPath, NAV_ENTRIES } from "@shared/config/nav-config";
 import { useIsDesktop } from "@shared/lib/use-breakpoint";
@@ -71,6 +71,14 @@ export function SidebarNav() {
         </div>
 
         <div className="space-y-2 border-t border-border-subtle pt-3">
+          <Link
+            href="/me"
+            data-testid="sidebar-me-link"
+            className="focus-ring tactile flex min-h-10 items-center justify-between rounded-lg bg-surface-subtle px-3 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
+          >
+            <span>个人与设置</span>
+            <User className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
           <Link
             href="/goals"
             data-testid="sidebar-goals-link"

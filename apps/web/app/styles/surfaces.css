@@ -1,122 +1,56 @@
 [data-surface="dark"] {
   color-scheme: dark;
-  --color-surface-overlay: oklch(0.300 0.036 288);
-  --color-tint-strain: oklch(0.310 0.042 290);
-  --color-tint-recovery: oklch(0.305 0.055 242);
-  --color-tint-sleep: oklch(0.300 0.040 268);
-  --color-tint-warm: oklch(0.315 0.055 66);
-  --color-domain-strain: oklch(0.975 0.012 290);
-  --color-domain-recovery: oklch(0.895 0.085 242);
-  --color-domain-sleep: oklch(0.940 0.025 270);
-  --color-domain-warm: oklch(0.915 0.085 72);
-  --color-fill-strain: oklch(0.985 0.004 275);
-  --color-fill-recovery: oklch(0.736 0.119 242.4);
-  --color-fill-sleep: oklch(0.865 0.055 270);
-  --color-fill-warm: oklch(0.848 0.105 71.5);
-  --color-success: oklch(0.895 0.085 242);
-  --color-warning: oklch(0.915 0.085 72);
-  --color-error: oklch(0.890 0.095 16);
-  --color-info: oklch(0.975 0.012 290);
-  --color-accent-strong: oklch(0.985 0.004 275);
-  --color-text-primary: oklch(0.985 0.004 275);
-  --color-text-secondary: oklch(0.885 0.014 282);
-  --color-text-muted: oklch(0.815 0.016 282);
+  --color-surface-overlay: oklch(0.245 0.014 258);
+  --color-tint-strain: oklch(0.255 0.045 36);
+  --color-tint-recovery: oklch(0.248 0.042 152);
+  --color-tint-sleep: oklch(0.248 0.038 225);
+  --color-tint-warm: oklch(0.255 0.042 75);
+  --color-domain-strain: oklch(0.690 0.190 36);
+  --color-domain-recovery: oklch(0.790 0.175 152);
+  --color-domain-sleep: oklch(0.770 0.145 225);
+  --color-domain-warm: oklch(0.770 0.160 75);
+  --color-fill-strain: oklch(0.690 0.190 36);
+  --color-fill-recovery: oklch(0.790 0.175 152);
+  --color-fill-sleep: oklch(0.770 0.145 225);
+  --color-fill-warm: oklch(0.770 0.160 75);
+  --color-success: oklch(0.790 0.175 152);
+  --color-warning: oklch(0.770 0.160 75);
+  --color-error: oklch(0.650 0.210 15);
+  --color-info: oklch(0.770 0.145 225);
+  --color-accent-strong: oklch(0.750 0.175 36);
+  --color-text-primary: oklch(0.968 0.005 255);
+  --color-text-secondary: oklch(0.720 0.018 256);
+  --color-text-muted: oklch(0.575 0.020 256);
 }
 
 :root:not(.dark) [data-surface="dark"]:not([data-surface="dark"] [data-surface="dark"]) {
   background-color: var(--color-surface-dark);
-  background-image: radial-gradient(
-    ellipse 92% 64% at 16% 0%,
-    oklch(0.504 0.080 290.4 / 24%) 0%,
-    transparent 74%
-  );
-  box-shadow: 0 10px 26px rgba(24, 22, 42, 0.18), 0 2px 6px rgba(24, 22, 42, 0.10);
+  box-shadow: 0 6px 20px rgba(10, 12, 16, 0.18);
 }
 
 .dark [data-surface="dark"] {
   color-scheme: dark;
-  --color-surface-overlay: oklch(0.295 0.032 288);
-  --color-tint-strain: oklch(0.265 0.034 290);
-  --color-tint-recovery: oklch(0.265 0.044 242);
-  --color-tint-sleep: oklch(0.260 0.036 268);
-  --color-tint-warm: oklch(0.275 0.046 66);
-  --color-domain-strain: oklch(0.790 0.068 292.6);
-  --color-domain-recovery: oklch(0.818 0.095 241.5);
-  --color-domain-sleep: oklch(0.785 0.085 268);
-  --color-domain-warm: oklch(0.848 0.105 71.5);
-  --color-fill-strain: oklch(0.712 0.067 292.6);
-  --color-fill-recovery: oklch(0.736 0.119 242.4);
-  --color-fill-sleep: oklch(0.720 0.095 268);
-  --color-fill-warm: oklch(0.795 0.127 70.3);
-  --color-success: oklch(0.818 0.095 241.5);
-  --color-warning: oklch(0.848 0.105 71.5);
-  --color-error: oklch(0.785 0.135 16);
-  --color-info: oklch(0.790 0.068 292.6);
-  --color-accent-strong: oklch(0.790 0.068 292.6);
-  --color-text-secondary: oklch(0.845 0.015 282);
-  --color-text-muted: oklch(0.765 0.018 282);
-  background-color: var(--color-surface-dark);
-  background-image: radial-gradient(
-    ellipse 88% 58% at 18% 0%,
-    oklch(0.525 0.076 291 / 18%) 0%,
-    transparent 72%
-  );
+  background-color: var(--color-surface-card);
+  border-color: var(--color-border-subtle);
 }
 
 :root:not(.dark) [data-surface="dark"] [data-slot="button"][data-variant="default"] {
-  background-color: oklch(0.996 0.002 270);
-  color: oklch(0.437 0.074 289.8);
-  box-shadow: 0 2px 10px rgba(24, 22, 42, 0.16);
+  background-color: oklch(0.992 0.002 255);
+  color: oklch(0.198 0.012 258);
 }
 
 :root:not(.dark) [data-surface="dark"] [data-slot="button"][data-variant="default"]:hover {
-  background-color: oklch(0.952 0.010 282);
+  background-color: oklch(0.945 0.008 255);
 }
 
-/*
- * 主角卡的紫色氛围。
- *
- * 品牌紫在屏幕上的占比原本只有 0.2–1.8%——它只是按钮和链接的颜色，整站读起来像
- * 蓝灰后台。主角卡是唯一允许承载品牌氛围的容器（Card 的 card-override 规则禁止
- * 其它容器自行上色），每条主路由首屏各设一张，由固定像素尺寸的上下双端薄雾紫光晕
- * 提供稳定面积：既不随卡片高度变化而在短卡（/me 174px）塌缩，也保证光晕中心对
- * --color-text-muted 仍保持 ≥4.5:1 AA 对比度，明暗两套全部由
- * scripts/check_color_area.mjs 在 5 条路由首屏强制校验于 5–8% 区间。
- */
 :root:not(.dark) .hero-focal-card {
   background-color: var(--color-surface-card);
-  background-image:
-    radial-gradient(
-      ellipse 225px 70px at 56% 0px,
-      oklch(0.73 0.155 288 / 28%) 0%,
-      oklch(0.73 0.155 288 / 20%) 40%,
-      transparent 80%
-    ),
-    radial-gradient(
-      ellipse 210px 76px at 38% 100%,
-      oklch(0.73 0.155 288 / 27%) 0%,
-      oklch(0.73 0.155 288 / 18%) 42%,
-      transparent 80%
-    );
-  border-color: oklch(0.502 0.125 288 / 30%);
+  border-color: var(--color-border-default);
   box-shadow: var(--shadow-panel);
 }
 
 .dark .hero-focal-card {
   background-color: var(--color-surface-card);
-  background-image:
-    radial-gradient(
-      ellipse 235px 72px at 56% 0px,
-      oklch(0.60 0.145 292 / 26%) 0%,
-      oklch(0.60 0.145 292 / 18%) 42%,
-      transparent 80%
-    ),
-    radial-gradient(
-      ellipse 220px 78px at 38% 100%,
-      oklch(0.60 0.145 292 / 25%) 0%,
-      oklch(0.60 0.145 292 / 17%) 42%,
-      transparent 80%
-    );
-  border-color: oklch(0.730 0.115 288 / 38%);
-  box-shadow: var(--shadow-panel);
+  border-color: var(--color-border-default);
+  box-shadow: var(--shadow-card);
 }

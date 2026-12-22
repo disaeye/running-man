@@ -53,21 +53,21 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#F5F6FA",
+  themeColor: "#0A0C10",
 };
 
 const THEME_BOOTSTRAP_SCRIPT = `(() => {
   try {
     var mode = window.localStorage.getItem("rm.theme");
-    var isDark = mode === "dark"
-      ? true
+    var isDark = mode === "light"
+      ? false
       : mode === "system"
         ? Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
-        : false;
+        : true;
     var root = document.documentElement;
     root.classList.toggle("dark", isDark);
     root.style.colorScheme = isDark ? "dark" : "light";
-    var color = isDark ? "#0C0C11" : "#F5F6FA";
+    var color = isDark ? "#0A0C10" : "#F5F6FA";
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < metas.length; i++) {
       if (i === 0) metas[i].setAttribute("content", color);
