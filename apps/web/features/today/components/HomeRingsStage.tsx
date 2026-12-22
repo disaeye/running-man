@@ -124,7 +124,7 @@ export function HomeRingsStage(props: HomeRingsStageProps) {
   const dotClass = activeRing ? activeRing.dotClass : "bg-fill-recovery";
 
   return (
-    <section aria-label="今日核心状态" className="flex flex-col gap-2.5 pt-1">
+    <section aria-label="今日核心状态" data-testid="home-readiness-hero" className="flex flex-col gap-2.5 pt-1">
       <div className="grid grid-cols-3 gap-2">
         {items.map((item, idx) => {
           const offset = circ * (1 - item.pct / 100);
@@ -181,7 +181,7 @@ export function HomeRingsStage(props: HomeRingsStageProps) {
 
       <Link
         href="/agent"
-        data-testid="home-coach-verdict"
+        data-testid="home-primary-cta"
         className="focus-ring tactile flex items-center justify-between gap-2 border-y border-border-subtle px-1 py-2.5 text-caption1 transition-opacity hover:opacity-85"
       >
         <span className="flex min-w-0 items-center gap-2">

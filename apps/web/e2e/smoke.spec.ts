@@ -10,7 +10,7 @@ test.describe("Smoke", () => {
     ).toBeVisible();
 
     await page.goto("/agent");
-    await expect(page.getByRole("heading", { level: 1, name: "智能协同助手" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "AI 教练" })).toBeVisible();
 
     await page.goto("/settings?section=account");
 

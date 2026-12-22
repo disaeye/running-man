@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { cn } from "@shared/lib/utils";
+import { metricZones, zoneFor, ZONE_TONE_CLASS } from "@shared/lib/metric-zone";
 import type { IntensityPoint } from "@features/performance/components/PerformanceIntensity";
 
 interface HomeBentoRowProps {
@@ -16,12 +17,17 @@ function resolveStatusFromTsb(tsb: number | null): {
   pinPct: number;
   toneClass: string;
 } {
-  if (tsb == null) return { label: "评估中", pinPct: 50, toneClass: "text-text-secondary" };
-  if (tsb > 15) return { label: "恢复", pinPct: 12, toneClass: "text-info" };
-  if (tsb > 5) return { label: "最佳", pinPct: 54, toneClass: "text-success" };
-  if (tsb >= -10) return { label: "维持", pinPct: 34, toneClass: "text-sleep" };
-  if (tsb >= -25) return { label: "高负荷", pinPct: 76, toneClass: "text-warning" };
-  return { label: "过量", pinPct: 92, toneClass: "text-error" };
+  const zone = zoneFor("tsb", tsb);
+  if (!zone) return { label: "评估中", pinPct: 50, toneClass: "text-text-secondary" };
+  const zones = metricZones("tsb");
+  const idx = zones.findIndex((z) => z.label === zone.label);
+  const ratio = zones.length > 1 && idx >= 0 ? (zones.length - 1 - idx) / (zones.length - 1) : 0.5;
+  const pinPct = Math.round(10 + ratio * 80);
+  return {
+    label: zone.shortLabel,
+    pinPct,
+    toneClass: ZONE_TONE_CLASS[zone.tone].text,
+  };
 }
 
 const WEEKDAY_SHORT = ["日", "一", "二", "三", "四", "五", "六"] as const;
@@ -77,7 +83,7 @@ export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeB
       {/* Left: COROS Training Status Spectrum Card */}
       <Link
         href="/analysis?tab=load"
-        data-testid="home-coros-status-card"
+        data-testid="home-trend-card"
         className="focus-ring tactile flex min-h-[156px] flex-col justify-between rounded-2xl border border-border-subtle bg-surface-card p-3.5 transition-colors hover:border-border-default hover:bg-surface-active/60"
       >
         <div>
@@ -121,7 +127,7 @@ export function HomeBentoRow({ latestPmc, recentLoadTss7d, intensity28d }: HomeB
 
       {/* Right: Apple Fitness 7-Day Rounded Bar Chart Card */}
       <div
-        data-testid="home-af-bars-card"
+        data-testid="home-intensity-card"
         className="flex min-h-[156px] flex-col justify-between rounded-2xl border border-border-subtle bg-surface-card p-3.5"
       >
         <div>
