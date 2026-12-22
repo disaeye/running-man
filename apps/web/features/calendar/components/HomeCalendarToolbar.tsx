@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@shared/ui/PageHeader";
+import { TopBarQuickLinks } from "@shared/ui/TopBarQuickLinks";
 import { Button } from "@shared/ui/button";
 import { FilterPanel } from "@shared/ui/FilterPanel";
 import { Skeleton } from "@shared/ui/Skeleton";
@@ -53,7 +54,7 @@ export function HomeCalendarToolbar({
 }: HomeCalendarToolbarProps) {
   return (
     <PageHeader
-      title="训练"
+      title="记录"
       singleRow
       inlineControl={
         <span data-testid="calendar-view-switch">
@@ -93,8 +94,11 @@ export function HomeCalendarToolbar({
             className="rounded-full"
           >
             <Plus className="size-4" aria-hidden="true" />
-            <span>添加训练</span>
+            <span className="hidden sm:inline">添加训练</span>
+            <span className="sm:hidden">添加</span>
           </Button>
+
+          <TopBarQuickLinks />
         </div>
       }
     />

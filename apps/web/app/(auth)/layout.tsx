@@ -61,7 +61,7 @@ export default function AuthLayout({
               从 Intervals.icu 导入活动，把训练数据变成今天的决定。
             </p>
           </div>
-          <Card padding="lg" className="w-full shadow-[var(--shadow-panel)]">
+          <Card padding="lg" className="w-full">
             {children}
           </Card>
         </div>

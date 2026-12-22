@@ -1,7 +1,9 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { BarChart3, Dumbbell, Target } from "lucide-react";
 import { activityLocalDay } from "@shared/lib/training-day";
 import { HomeSetupCard } from "@features/today/components/HomeSetupCard";
 import { HomeCalendarToolbar } from "@features/calendar/components/HomeCalendarToolbar";
@@ -112,6 +114,30 @@ function UnifiedTrainingHome() {
         onSync={() => void h.startSync()}
         onOpenAdd={() => setAddOpen(true)}
       />
+
+      <div className="flex items-center gap-2 overflow-x-auto pb-0.5 text-caption1">
+        <Link
+          href="/goals"
+          className="focus-ring tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
+        >
+          <Target className="size-3.5 text-primary" aria-hidden="true" />
+          <span>备赛目标</span>
+        </Link>
+        <Link
+          href="/strength"
+          className="focus-ring tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
+        >
+          <Dumbbell className="size-3.5 text-domain-warm" aria-hidden="true" />
+          <span>力量工作台</span>
+        </Link>
+        <Link
+          href="/analysis?tab=load"
+          className="focus-ring tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
+        >
+          <BarChart3 className="size-3.5 text-domain-sleep" aria-hidden="true" />
+          <span>负荷趋势</span>
+        </Link>
+      </div>
 
       {view === "log" ? (
         <TrainingLogView />

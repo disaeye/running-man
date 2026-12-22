@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { ListFilter, Target } from "lucide-react";
+import { Calendar, ListFilter, Sparkles, Target } from "lucide-react";
 import { Page } from "@shared/ui/PageHeader";
 import { PageCard } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
@@ -28,7 +30,15 @@ import type { Goal } from "@shared/types/goals";
 export default function GoalsPage() {
   const { goals: rawGoals, loading, error, refresh } = useGoals();
   const goals = rawGoals;
+  const router = useRouter();
   const { mutate } = useSWRConfig();
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/");
+  };
   const [formOpen, setFormOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [initialPreset, setInitialPreset] = useState<Partial<GoalFormData> | null>(null);
@@ -113,7 +123,25 @@ export default function GoalsPage() {
   return (
     <Page
       title="目标"
-      right={<Button type="button" size="sm" onClick={openCreate}>创建目标</Button>}
+      back
+      onBack={handleBack}
+      right={
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
+            <Link href="/training">
+              <Calendar className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">训练课表</span>
+            </Link>
+          </Button>
+          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
+            <Link href={`/agent?ask=${encodeURIComponent("请结合我当前体能和目标，评估备赛进度并给出建议")}`}>
+              <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+              <span className="hidden sm:inline">问教练</span>
+            </Link>
+          </Button>
+          <Button type="button" size="sm" className="rounded-full" onClick={openCreate}>创建目标</Button>
+        </div>
+      }
     >
       {goals.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2">

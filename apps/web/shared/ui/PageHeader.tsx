@@ -53,7 +53,7 @@ export function PageHeader({
         data-page-title
         style={titleStyle}
         className={cn(
-          "min-w-0 font-semibold leading-snug tracking-tight text-text-primary text-title2 sm:text-display-sm",
+          "min-w-0 font-semibold leading-snug tracking-tight text-text-primary text-title3 sm:text-title2",
           compactRow ? "max-w-full truncate" : "shrink-0 break-words",
         )}
       >
@@ -66,7 +66,7 @@ export function PageHeader({
   );
 
   return (
-    <header className={cn("space-y-2.5 pb-1 lg:space-y-2 lg:border-b lg:border-border-subtle lg:pb-3", className)}>
+    <header className={cn("space-y-2 pb-1", className)}>
       <div
         className={cn(
           "flex gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
@@ -79,7 +79,7 @@ export function PageHeader({
               type="button"
               onClick={onBack}
               aria-label="返回"
-              className="focus-ring tactile -ml-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-overlay text-text-secondary hover:bg-surface-active hover:text-text-primary lg:min-h-10 lg:min-w-10"
+              className="focus-ring tactile inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface-card text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
@@ -154,7 +154,7 @@ export function Page({
         onBack={onBack}
         titleStyle={titleStyle}
       />
-      <div className="space-y-4">{children}</div>
+      <div className="space-y-3.5">{children}</div>
     </div>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Calendar, ChevronRight, Sparkles } from "lucide-react";
 import { PageCard } from "@shared/ui/Card";
 import { SegmentedTabs } from "@shared/ui/SegmentedTabs";
 import { FilterPanel } from "@shared/ui/FilterPanel";
@@ -154,6 +156,29 @@ export function AnalysisContent() {
         ) : (
           <AnalysisBodyLife from={activeRange.from} to={activeRange.to} />
         )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <Link
+          href={`/agent?ask=${encodeURIComponent("请结合我近期的体能、疲劳和能力趋势，给出下一阶段训练重点建议")}`}
+          className="focus-ring tactile flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-card px-4 py-3 text-caption1 font-medium text-text-primary transition-colors hover:bg-surface-active/60"
+        >
+          <span className="flex items-center gap-2">
+            <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>让 AI 教练解读当前趋势</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+        </Link>
+        <Link
+          href="/training"
+          className="focus-ring tactile flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-surface-card px-4 py-3 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-active/60 hover:text-text-primary"
+        >
+          <span className="flex items-center gap-2">
+            <Calendar className="size-4 shrink-0 text-domain-sleep" aria-hidden="true" />
+            <span>回到课表调整本周训练</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );

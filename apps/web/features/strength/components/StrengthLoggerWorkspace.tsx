@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Dumbbell, Plus } from "lucide-react";
+import { BarChart3, CheckCircle2, Dumbbell, Plus } from "lucide-react";
 import { useSWRConfig } from "swr";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { useHaptics } from "@shared/lib/use-haptics";
@@ -188,9 +188,17 @@ export function StrengthLoggerWorkspace() {
         router.push("/training");
       }}
       right={
-        <Button type="button" disabled={saveDisabled} onClick={() => void handleSave()} data-testid="strength-save-button" className="hidden lg:inline-flex">
-          {saving ? "保存中…" : "保存训练"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
+            <Link href="/analysis?tab=strength">
+              <BarChart3 className="size-3.5 text-domain-sleep" aria-hidden="true" />
+              <span>力量平衡</span>
+            </Link>
+          </Button>
+          <Button type="button" disabled={saveDisabled} onClick={() => void handleSave()} data-testid="strength-save-button" className="hidden rounded-full lg:inline-flex">
+            {saving ? "保存中…" : "保存训练"}
+          </Button>
+        </div>
       }
     >
       <div className="space-y-4 pb-24 lg:pb-0" data-testid="strength-page">

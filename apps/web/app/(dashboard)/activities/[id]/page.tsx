@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
 import Link from "next/link";
-import { AlertTriangle, MoreHorizontal, RotateCcw, Share2, Sparkles } from "lucide-react";
+import { AlertTriangle, BarChart3, ChevronRight, List, MoreHorizontal, RotateCcw, Share2, Sparkles } from "lucide-react";
 import { useAgentAccess } from "@features/agent/useAgentAccess";
 import { Card } from "@shared/ui/Card";
 import { Page } from "@shared/ui/PageHeader";
@@ -190,6 +190,29 @@ export default function ActivityDetailPage() {
             }}
           />
         ) : null}
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <Link
+            href="/analysis?tab=load"
+            className="focus-ring tactile flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-surface-card px-4 py-3 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-active/60 hover:text-text-primary"
+          >
+            <span className="flex items-center gap-2">
+              <BarChart3 className="size-4 shrink-0 text-domain-sleep" aria-hidden="true" />
+              <span>查看这次训练对负荷趋势的影响</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/training?view=log"
+            className="focus-ring tactile flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-surface-card px-4 py-3 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-active/60 hover:text-text-primary"
+          >
+            <span className="flex items-center gap-2">
+              <List className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>返回全部训练记录</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          </Link>
+        </div>
 
         {shareMounted ? (
           <ShareDialog activityId={id} open={shareOpen} onClose={() => setShareOpen(false)} />

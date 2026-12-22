@@ -26,14 +26,13 @@ const PADDING = {
 } as const;
 
 const TONE_CLASS: Record<CardTone, string> = {
-  default: "border border-border-subtle/80 bg-surface-card text-text-primary shadow-[var(--shadow-card)] dark:border-border-subtle",
-  dark: "border border-border-dark bg-surface-dark text-on-dark shadow-[var(--shadow-panel)]",
-  // Strain is workload data, not a brand state; if callers need a chart mark,
-  // they choose the chart-load role instead of washing an entire card violet.
-  strain: "border border-border-subtle/80 bg-surface-subtle text-text-primary shadow-[var(--shadow-card)]",
-  recovery: "border border-domain-recovery/18 bg-tint-recovery text-text-primary shadow-[var(--shadow-card)]",
-  sleep: "border border-domain-sleep/18 bg-tint-sleep text-text-primary shadow-[var(--shadow-card)]",
-  warm: "border border-domain-warm/18 bg-tint-warm text-text-primary shadow-[var(--shadow-card)]",
+  default: "border border-border-subtle/80 bg-surface-card text-text-primary shadow-[var(--shadow-card)] dark:border-border-subtle dark:shadow-none",
+  dark: "border border-border-dark bg-surface-dark text-on-dark shadow-[var(--shadow-panel)] dark:border-border-subtle dark:bg-surface-card dark:shadow-none",
+  // Strain is workload data, not a brand state; keep unified OLED card surface in dark mode.
+  strain: "border border-border-subtle/80 bg-surface-subtle text-text-primary shadow-[var(--shadow-card)] dark:border-border-subtle dark:bg-surface-card dark:shadow-none",
+  recovery: "border border-domain-recovery/22 bg-tint-recovery text-text-primary shadow-[var(--shadow-card)] dark:bg-surface-card dark:shadow-none",
+  sleep: "border border-domain-sleep/22 bg-tint-sleep text-text-primary shadow-[var(--shadow-card)] dark:bg-surface-card dark:shadow-none",
+  warm: "border border-domain-warm/22 bg-tint-warm text-text-primary shadow-[var(--shadow-card)] dark:bg-surface-card dark:shadow-none",
 };
 
 /**
@@ -78,7 +77,7 @@ export function Card({
   const Component = as;
   const surface =
     tone === "default" && variant === "action"
-      ? "border border-primary/30 bg-surface-raised text-text-primary shadow-[var(--shadow-panel)] dark:border-border-default"
+      ? "border border-primary/30 bg-surface-raised text-text-primary shadow-[var(--shadow-panel)] dark:border-border-default dark:shadow-none"
       : TONE_CLASS[tone];
   return (
     <Component

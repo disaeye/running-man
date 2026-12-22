@@ -51,6 +51,6 @@
 
 .dark .hero-focal-card {
   background-color: var(--color-surface-card);
-  border-color: var(--color-border-default);
-  box-shadow: var(--shadow-card);
+  border-color: var(--color-border-subtle);
+  box-shadow: none;
 }

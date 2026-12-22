@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RefreshCw, Settings } from "lucide-react";
+import { RefreshCw, Settings, Target } from "lucide-react";
 import type { Goal } from "@shared/types/goals";
 import type { ConnectionState } from "@features/today/lib/freshness-caption";
 
@@ -61,6 +61,16 @@ export function AthleteHomeHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {!(primaryGoal && daysLeft != null && daysLeft >= 0) ? (
+          <Link
+            href="/goals"
+            aria-label="赛事目标"
+            title="赛事与训练目标"
+            className="focus-ring tactile inline-flex size-9 items-center justify-center rounded-full border border-border-subtle bg-surface-card text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
+          >
+            <Target className="size-4" aria-hidden="true" />
+          </Link>
+        ) : null}
         {connection === "connected" ? (
           <button
             type="button"

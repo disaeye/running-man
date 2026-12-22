@@ -9,6 +9,7 @@ import {
 } from "@shared/config/canonical-routes";
 import { NO_VALUE } from "@shared/lib/use-data-state";
 import { Page } from "@shared/ui/PageHeader";
+import { TopBarQuickLinks } from "@shared/ui/TopBarQuickLinks";
 import { PageGrid, GridSpan } from "@shared/ui/PageGrid";
 import { useSyncDetail } from "@features/data/hooks/useSyncDetail";
 import { invalidateDataCards, invalidateTrainingParamDependents } from "@features/data/lib/invalidate-after-sync";
@@ -69,8 +70,16 @@ export function MeWorkspace() {
     void invalidateDataCards(mutate);
   };
 
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/");
+  };
+
   return (
-    <Page title="我的">
+    <Page title="我的" back onBack={handleBack} right={<TopBarQuickLinks showProfile={false} />}>
       <div data-testid="athlete-settings-page">
         <PageGrid>
           <GridSpan span={3}>

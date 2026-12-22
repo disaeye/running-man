@@ -7,7 +7,7 @@ import { AgentWorkspace } from "@features/agent/AgentWorkspace";
 function AgentPageInner() {
   const params = useSearchParams();
   const prompt = params.get("ask") ?? params.get("prompt") ?? "";
-  return <AgentWorkspace initialPrompt={prompt} />;
+  return <AgentWorkspace key={prompt} initialPrompt={prompt} />;
 }
 
 export default function AgentPage() {

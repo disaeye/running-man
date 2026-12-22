@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  */
 export function ShareShell({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-surface-base px-4 py-10">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-surface-sunken px-4 py-10 text-text-primary">
       <div className="w-full max-w-2xl">{children}</div>
       <Link
         href="/"
