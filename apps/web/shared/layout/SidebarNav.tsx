@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Award, Dumbbell, Flag, User } from "lucide-react";
+import { Activity, Award, Dumbbell, Flag, Settings, User } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { activeNavFromPath, NAV_ENTRIES } from "@shared/config/nav-config";
 import { useIsDesktop } from "@shared/lib/use-breakpoint";
@@ -12,13 +12,14 @@ const PRIMARY_DESKTOP_ENTRIES = NAV_ENTRIES.filter((entry) => entry.id !== "me")
 
 /**
  * 桌面端固定左侧工作台导航栏（>= 1024px 展示，固定 216px 宽）。
- * 上区为日常训练主链路（今日 · 训练 · 趋势 · 教练），下区为跑者资产与设置（目标 · 护照 · 力量 · 我的）。
+ * 上区为日常训练主链路（今日 · 训练 · 趋势 · 教练），下区为跑者资产与系统设置。
  */
 export function SidebarNav() {
   const isDesktop = useIsDesktop();
   const pathname = usePathname();
   const activeId = activeNavFromPath(pathname);
   const inMe = pathname === "/me" || pathname.startsWith("/me/");
+  const inSettings = pathname === "/settings" || pathname.startsWith("/settings/");
   const inGoals = pathname === "/goals" || pathname.startsWith("/goals/");
   const inPassport = pathname === "/passport" || pathname.startsWith("/passport/");
   const inStrength = pathname === "/strength" || pathname.startsWith("/strength/");
@@ -44,7 +45,8 @@ export function SidebarNav() {
 
           <nav className="space-y-1.5" aria-label="主导航">
             {PRIMARY_DESKTOP_ENTRIES.map((entry) => {
-              const active = activeId === entry.id && !inMe && !inGoals && !inPassport && !inStrength;
+              const active =
+                activeId === entry.id && !inMe && !inSettings && !inGoals && !inPassport && !inStrength;
               const Icon = entry.Icon;
               return (
                 <Link
@@ -76,7 +78,21 @@ export function SidebarNav() {
         </div>
 
         <div className="space-y-1.5 border-t border-border-subtle pt-3">
-          <p className="px-2 pb-0.5 text-caption1 font-medium text-text-muted">资产与配置</p>
+          <p className="px-2 pb-0.5 text-caption1 font-medium text-text-muted">资产与设置</p>
+          <Link
+            href="/me"
+            data-testid="sidebar-me-link"
+            aria-current={inMe ? "page" : undefined}
+            className={cn(
+              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
+              inMe
+                ? "bg-tint-strain font-semibold text-accent-strong"
+                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
+            )}
+          >
+            <span>我的档案与跑鞋</span>
+            <User className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
           <Link
             href="/goals"
             data-testid="sidebar-goals-link"
@@ -112,25 +128,25 @@ export function SidebarNav() {
               "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
               inStrength
                 ? "bg-tint-strain font-semibold text-accent-strong"
-                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
+                : "bg-surface-subtle text-text-primary hover:bg-tint-strain hover:text-accent-strong",
             )}
           >
             <span>力量训练工作台</span>
             <Dumbbell className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
           <Link
-            href="/me"
-            data-testid="sidebar-me-link"
-            aria-current={inMe ? "page" : undefined}
+            href="/settings"
+            data-testid="sidebar-settings-link"
+            aria-current={inSettings ? "page" : undefined}
             className={cn(
               "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
-              inMe
+              inSettings
                 ? "bg-tint-strain font-semibold text-accent-strong"
                 : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
             )}
           >
-            <span>个人与设置</span>
-            <User className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>系统设置</span>
+            <Settings className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
 
           <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1">

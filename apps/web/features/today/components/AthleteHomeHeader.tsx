@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RefreshCw, Settings, Target } from "lucide-react";
+import { RefreshCw, Target } from "lucide-react";
 import type { Goal } from "@shared/types/goals";
 import type { ConnectionState } from "@features/today/lib/freshness-caption";
 
@@ -29,7 +29,7 @@ function daysUntil(fromIso: string, toIso: string | null | undefined): number | 
 
 /**
  * 「今日 (/)」精简原生顶栏：
- * 左侧日期标题（有主目标时附极简倒计时），右侧同步图标 + 个人中心 (/me) 入口。
+ * 左侧日期标题（有主目标时附极简倒计时），右侧同步图标或「去连接」状态入口。
  */
 export function AthleteHomeHeader({
   today,
@@ -87,7 +87,7 @@ export function AthleteHomeHeader({
           </button>
         ) : (
           <Link
-            href="/me?section=data"
+            href="/settings?section=data"
             aria-label="连接数据源"
             className="focus-ring tactile inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 text-caption1 text-text-secondary transition-colors hover:text-text-primary"
           >
@@ -95,16 +95,6 @@ export function AthleteHomeHeader({
             <span>去连接</span>
           </Link>
         )}
-
-        <Link
-          href="/me"
-          data-testid="home-me-link"
-          aria-label="个人与设置"
-          title="个人中心与设置"
-          className="focus-ring tactile inline-flex size-9 items-center justify-center rounded-full border border-border-subtle bg-surface-card text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
-        >
-          <Settings className="size-4" aria-hidden="true" />
-        </Link>
       </div>
     </header>
   );

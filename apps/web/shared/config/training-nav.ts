@@ -38,7 +38,17 @@ export function activityDetailUrl(activityId: string, returnTo: string): string 
 export function trainingReturnUrl(value: string | null): string | null {
   if (!value) return null;
   if (value === "/" || value.startsWith("/?")) return value;
-  for (const prefix of ["/training", "/calendar", "/activities", "/strength", "/analysis", "/goals", "/me"]) {
+  for (const prefix of [
+    "/training",
+    "/calendar",
+    "/activities",
+    "/strength",
+    "/analysis",
+    "/goals",
+    "/passport",
+    "/me",
+    "/settings",
+  ]) {
     if (value === prefix || value.startsWith(`${prefix}?`)) return value;
   }
   return null;

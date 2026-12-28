@@ -14,8 +14,7 @@ export interface NavEntry {
 /**
  * 主导航 — 5 栏 MECE 清晰心智模型：
  * 今日 (/) · 训练 (/training) · 趋势 (/analysis) · 教练 (/agent) · 我的 (/me)。
- * 桌面侧栏上方固定 4 个日常工作台，下方归口「跑者资产与设置」（我的 / 目标 / 护照 / 力量）；
- * 移动端底栏展示全部 5 栏，确保「我的」与跑者资产清晰可达。
+ * 设置 (/settings) 为从「我的」或桌面侧栏进入的二级配置页。
  */
 export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: "today", label: "今日", href: "/", Icon: Clock, mobile: "tab" },
@@ -59,6 +58,8 @@ export function activeNavFromPath(pathname: string): NavId | null {
   if (
     pathname === "/me" ||
     pathname.startsWith("/me/") ||
+    pathname === "/settings" ||
+    pathname.startsWith("/settings/") ||
     pathname === "/goals" ||
     pathname.startsWith("/goals/") ||
     pathname === "/passport" ||

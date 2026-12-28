@@ -11,24 +11,25 @@ interface TopBarQuickLinksProps {
 }
 
 /**
- * 全站一级页统一顶栏右侧快捷入口：
- * 与「今日 (/)」同源的 36px 圆形 OLED 图标按钮，确保任意 Tab 一键直达「目标 (/goals)」与「我的 (/me)」。
+ * 顶栏辅助快捷入口（按需挂载，避免在已有底部 5 栏导航的一级页重复堆叠设置图标）。
  */
 export function TopBarQuickLinks({
   showGoals = true,
-  showProfile = true,
+  showProfile = false,
 }: TopBarQuickLinksProps) {
   const pathname = usePathname();
   const onGoals = pathname === "/goals" || pathname.startsWith("/goals/");
-  const onMe = pathname === "/me" || pathname.startsWith("/me/");
+  const onSettings = pathname === "/settings" || pathname.startsWith("/settings/");
+
+  if (!showGoals && !showProfile) return null;
 
   return (
     <div className="flex shrink-0 items-center gap-2">
       {showGoals ? (
         <Link
           href="/goals"
-          aria-label="赛事目标"
-          title="赛事与训练目标"
+          aria-label="赛季目标"
+          title="赛季目标与周期"
           className={`focus-ring tactile inline-flex size-9 items-center justify-center rounded-full border transition-colors ${
             onGoals
               ? "border-primary/45 bg-surface-active text-primary"
@@ -40,11 +41,11 @@ export function TopBarQuickLinks({
       ) : null}
       {showProfile ? (
         <Link
-          href="/me"
-          aria-label="个人中心与设置"
-          title="个人中心与设置"
+          href="/settings"
+          aria-label="设置"
+          title="系统设置"
           className={`focus-ring tactile inline-flex size-9 items-center justify-center rounded-full border transition-colors ${
-            onMe
+            onSettings
               ? "border-primary/45 bg-surface-active text-primary"
               : "border-border-subtle bg-surface-card text-text-secondary hover:bg-surface-active hover:text-text-primary"
           }`}

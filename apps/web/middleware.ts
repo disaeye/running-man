@@ -69,12 +69,20 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(dest, 308);
   }
 
-  // Canonical `/me`（「我的」个人、装备、同步与系统偏好）；旧 `/settings` 与 `/profile` 统一归口到 `/me`，`?section=strength` 跳转 `/strength`.
+  // 「我的 (/me)」承载跑者档案、目标/护照入口与跑鞋；「设置 (/settings)」承载生理参数、数据源、教练记忆与通用账号配置。
   if (pathname === "/me" || pathname.startsWith("/me/")) {
     if (!accessToken) return redirectToLogin(request);
-    const sec = request.nextUrl.searchParams.get("section") ?? request.nextUrl.searchParams.get("tab");
+    const sec =
+      request.nextUrl.searchParams.get("section") ??
+      request.nextUrl.searchParams.get("tab") ??
+      request.nextUrl.searchParams.get("drawer");
     if (sec === "strength") {
       return NextResponse.redirect(new URL("/strength", request.url), 308);
+    }
+    if (sec && sec !== "gear") {
+      const mapped = mapProfileSectionQuery(request.nextUrl.searchParams) ?? sec;
+      const target = mapped === "training" ? "/settings" : `/settings?section=${mapped}`;
+      return NextResponse.redirect(new URL(target, request.url), 308);
     }
     return NextResponse.next();
   }
@@ -85,16 +93,22 @@ export function middleware(request: NextRequest) {
     if (sec === "strength") {
       return NextResponse.redirect(new URL("/strength", request.url), 308);
     }
-    const mapped = mapProfileSectionQuery(request.nextUrl.searchParams);
-    const target = mapped ? `/me?section=${mapped}` : "/me";
-    return NextResponse.redirect(new URL(target, request.url), 308);
+    if (sec === "gear") {
+      return NextResponse.redirect(new URL("/me#shoes", request.url), 308);
+    }
+    return NextResponse.next();
   }
 
-  // Legacy `/profile` merges into `/me?section=...`.
+  // Legacy `/profile` merges into `/me`.
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
     if (!accessToken) return redirectToLogin(request);
     const mapped = mapProfileSectionQuery(request.nextUrl.searchParams);
-    const target = mapped ? `/me?section=${mapped}` : "/me";
+    const target =
+      mapped && mapped !== "gear"
+        ? mapped === "training"
+          ? "/settings"
+          : `/settings?section=${mapped}`
+        : "/me";
     return NextResponse.redirect(new URL(target, request.url), 308);
   }
 

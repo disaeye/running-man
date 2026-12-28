@@ -49,7 +49,7 @@ export function HomeSetupCard({ connection, lastSync, profile, syncing = false, 
             </Button>
           ) : (
             <Button asChild size="sm" variant="secondary">
-              <Link href="/me?section=data">去连接</Link>
+              <Link href="/settings?section=data">去连接</Link>
             </Button>
           )}
         </div>
@@ -65,7 +65,7 @@ export function HomeSetupCard({ connection, lastSync, profile, syncing = false, 
               </p>
             </div>
             <Button asChild size="sm" variant="outline">
-              <Link href="/me#thresholds">前往填写</Link>
+              <Link href="/settings?section=physiology#thresholds">前往填写</Link>
             </Button>
           </div>
         ) : null}

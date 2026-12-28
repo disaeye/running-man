@@ -5,8 +5,8 @@
 export type AnalysisTabId = "load" | "performance" | "strength" | "body";
 export type AnalysisPageTab = AnalysisTabId;
 export type CalendarViewId = "week" | "month" | "log";
-export type SettingsSectionId = "training" | "data" | "gear" | "memory" | "account";
-export type ProfileDrawerId = "training" | "data" | "account" | "dataset" | "gear";
+export type SettingsSectionId = "physiology" | "data" | "memory" | "account";
+export type ProfileDrawerId = "training" | "physiology" | "data" | "account" | "dataset" | "gear" | "memory";
 export type ProfileSectionId = SettingsSectionId;
 
 const ANALYSIS_TAB_ALIASES: Readonly<Record<string, AnalysisTabId>> = {
@@ -18,15 +18,32 @@ const ANALYSIS_TAB_ALIASES: Readonly<Record<string, AnalysisTabId>> = {
 };
 
 const DEFAULT_ANALYSIS_TAB: AnalysisPageTab = "performance";
-const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "training";
+const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "physiology";
 const CANONICAL_ANALYSIS_TABS: ReadonlySet<AnalysisTabId> = new Set(["load", "performance", "strength", "body"]);
 const CANONICAL_CALENDAR_VIEWS: ReadonlySet<CalendarViewId> = new Set(["week", "month", "log"]);
-const CANONICAL_SETTINGS_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(["training", "data", "gear", "memory", "account"]);
+const CANONICAL_SETTINGS_SECTIONS: ReadonlySet<SettingsSectionId> = new Set([
+  "physiology",
+  "data",
+  "memory",
+  "account",
+]);
 const SETTINGS_SECTION_ALIASES: Readonly<Record<string, SettingsSectionId>> = {
-  profile: "account",
+  training: "physiology",
+  thresholds: "physiology",
+  zones: "physiology",
   dataset: "data",
+  profile: "account",
+  gear: "account",
 };
-const CANONICAL_DRAWERS: ReadonlySet<ProfileDrawerId> = new Set(["training", "data", "account", "dataset", "gear"]);
+const CANONICAL_DRAWERS: ReadonlySet<ProfileDrawerId> = new Set([
+  "training",
+  "physiology",
+  "data",
+  "account",
+  "dataset",
+  "gear",
+  "memory",
+]);
 
 export function resolveAnalysisPageTab(raw: string | null): AnalysisPageTab {
   if (raw == null || raw === "") return DEFAULT_ANALYSIS_TAB;
@@ -57,8 +74,9 @@ export function resolveProfileSection(sectionParam: string | null, drawerParam: 
   return resolveSettingsSection(sectionParam, drawerParam);
 }
 
-export function profileSectionUrl(section: ProfileSectionId): string {
-  return settingsSectionUrl(section, "/me");
+export function profileSectionUrl(section: ProfileSectionId | "gear" | "training"): string {
+  if (section === "gear") return "/me#shoes";
+  return settingsSectionUrl(resolveSettingsSection(section), "/settings");
 }
 
 export function analysisTabUrl(tab: AnalysisPageTab): string {
@@ -69,14 +87,14 @@ export function calendarViewUrl(view: CalendarViewId, pathname = "/training"): s
   return view === "week" ? pathname : `${pathname}?view=${view}`;
 }
 
-export function settingsSectionUrl(section: SettingsSectionId, pathname = "/me"): string {
+export function settingsSectionUrl(section: SettingsSectionId, pathname = "/settings"): string {
   return section === DEFAULT_SETTINGS_SECTION ? pathname : `${pathname}?section=${section}`;
 }
 
 export function settingsSectionNavUrl(
   currentParams: URLSearchParams,
   nextSection: SettingsSectionId,
-  pathname = "/me",
+  pathname = "/settings",
 ): string {
   const preserved = new URLSearchParams();
   for (const [key, value] of currentParams.entries()) {
@@ -156,10 +174,11 @@ export function resolveProfileDrawer(raw: string | null): ProfileDrawerId | null
 
 export function profileDrawerUrl(drawer: ProfileDrawerId | null): string {
   if (!drawer) return "/me";
-  return settingsSectionUrl(resolveSettingsSection(drawer), "/me");
+  if (drawer === "gear") return "/me#shoes";
+  return settingsSectionUrl(resolveSettingsSection(drawer), "/settings");
 }
 
-export function canonicalSettingsSearch(currentParams: URLSearchParams, pathname = "/me"): string | null {
+export function canonicalSettingsSearch(currentParams: URLSearchParams, pathname = "/settings"): string | null {
   const resolved = resolveSettingsSection(
     currentParams.get("section"),
     currentParams.get("tab") ?? currentParams.get("drawer"),

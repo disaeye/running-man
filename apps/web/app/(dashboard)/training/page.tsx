@@ -133,7 +133,7 @@ function UnifiedTrainingHome() {
                   添加一堂训练
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <Link href="/me?section=data">连接数据源</Link>
+                  <Link href="/settings?section=data">连接数据源</Link>
                 </Button>
               </div>
             </Card>
