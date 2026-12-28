@@ -120,27 +120,13 @@ test.describe("路由、骨架与数据切换", () => {
     expect(Number.parseFloat(pressed)).toBeLessThan(Number.parseFloat(idle));
   });
 
-  test("路由入场没有位移，View Transition 与 template 淡入互斥", async ({ page }) => {
+  test("路由入场使用非阻塞纯 CSS 淡入且没有位移", async ({ page }) => {
     await mockDashboard(page);
     await page.goto("/");
     await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "训练", exact: true }).click();
     await expect(page).toHaveURL(/\/training/);
     await expect(page.locator(".page-arrival")).toHaveCount(0);
-    await expect(page.locator(".route-arrival")).toHaveCount(0);
-
-    const plain = await page.context().newPage();
-    await plain.addInitScript(() => {
-      Object.defineProperty(Document.prototype, "startViewTransition", {
-        value: undefined,
-        configurable: true,
-        writable: true,
-      });
-    });
-    await mockDashboard(plain);
-    await plain.goto("/");
-    await plain.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "分析", exact: true }).click();
-    await expect(plain).toHaveURL(/\/analysis/);
-    const arrival = plain.locator(".route-arrival");
+    const arrival = page.locator(".route-arrival");
     await expect(arrival).toHaveCount(1);
     const style = await arrival.evaluate((element) => {
       const computed = getComputedStyle(element);
@@ -148,7 +134,6 @@ test.describe("路由、骨架与数据切换", () => {
     });
     expect(style.name).toBe("page-in");
     expect(style.transform).toBe("none");
-    await plain.close();
   });
   test("图表入场由 ChartFrame 触发，且 reduced-motion 下关闭", async ({ page }) => {
     // 真实数据：mockDashboard 会拦截图表请求，页面就没有绘图区可测。

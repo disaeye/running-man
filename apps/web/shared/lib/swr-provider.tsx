@@ -6,7 +6,18 @@ import { swrFetcher } from "@shared/lib/swr-fetcher";
 
 const STORAGE_KEY = "rm:swr:v1";
 const PERSIST_TTL_MS = 24 * 60 * 60 * 1000;
-const PERSIST_PREFIXES = ['"/home/summary"', "/home/summary", "/athletes/me"];
+const PERSIST_PREFIXES = [
+  "/home/summary",
+  "/athletes/me",
+  "/goals",
+  "/marathons/passport",
+  "/gear/shoes",
+  "/readiness",
+  "/integrations",
+  "/calendar/events",
+  "/activities",
+  "/pmc",
+];
 
 interface PersistedEnvelope {
   readonly savedAt: number;
@@ -94,7 +105,7 @@ const presentPreviousData: Middleware = (useSWRNext) => (key, fetcher, config) =
 
 /**
  * Global SWR configuration with lightweight localStorage snapshot persistence
- * for instant PWA cold starts while Railway free-tier wakes in the background.
+ * for instant tab switches and PWA cold starts while the API wakes in the background.
  */
 export function SWRProvider({ children }: { children: ReactNode }) {
   return (
@@ -105,7 +116,7 @@ export function SWRProvider({ children }: { children: ReactNode }) {
         keepPreviousData: true,
         use: [presentPreviousData],
         revalidateOnFocus: false,
-        dedupingInterval: 5000,
+        dedupingInterval: 30000,
         refreshInterval: 0,
       }}
     >

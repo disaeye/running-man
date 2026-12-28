@@ -52,6 +52,7 @@ export function SidebarNav() {
                 <div key={entry.id} className="space-y-1.5">
                   <Link
                     href={entry.href}
+                    prefetch
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-subheadline transition-colors",
@@ -75,6 +76,7 @@ export function SidebarNav() {
                   {entry.id === "training" ? (
                     <Link
                       href="/strength"
+                      prefetch
                       aria-current={inStrength ? "page" : undefined}
                       className={cn(
                         "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-subheadline transition-colors",
@@ -106,6 +108,7 @@ export function SidebarNav() {
           <p className="px-2 pb-0.5 text-caption1 font-medium text-text-muted">资产与设置</p>
           <Link
             href="/me"
+            prefetch
             data-testid="sidebar-me-link"
             aria-current={inMe ? "page" : undefined}
             className={cn(
@@ -120,6 +123,7 @@ export function SidebarNav() {
           </Link>
           <Link
             href="/goals"
+            prefetch
             data-testid="sidebar-goals-link"
             aria-current={inGoals ? "page" : undefined}
             className={cn(
@@ -134,6 +138,7 @@ export function SidebarNav() {
           </Link>
           <Link
             href="/passport"
+            prefetch
             data-testid="sidebar-passport-link"
             aria-current={inPassport ? "page" : undefined}
             className={cn(
@@ -148,6 +153,7 @@ export function SidebarNav() {
           </Link>
           <Link
             href="/settings"
+            prefetch
             data-testid="sidebar-settings-link"
             aria-current={inSettings ? "page" : undefined}
             className={cn(

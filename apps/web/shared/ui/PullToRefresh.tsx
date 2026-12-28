@@ -21,18 +21,14 @@ interface PullToRefreshProps {
 /**
  * Pull-to-refresh for the mobile shell.
  *
- * A training app is opened to check today's numbers, and on a phone the
- * established gesture for "is this current?" is a pull. Without it the reader
- * has to find a sync button, which is what the training page used to stack in
- * its header.
- *
- * It only engages at the top of the scroll, so it never fights a normal
+ * Only engages at the top of the scroll, so it never fights a normal
  * scroll, and it yields when the reader asked for less motion.
  */
 export function PullToRefresh({ onRefresh, children, className = "" }: PullToRefreshProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [offset, setOffset] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const offsetRef = useRef(0);
   const start = useRef<{ y: number; engaged: boolean } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -45,6 +41,11 @@ export function PullToRefresh({ onRefresh, children, className = "" }: PullToRef
     if (reducedMotion || refreshing) return;
     const node = containerRef.current;
     if (!node) return;
+
+    const updateOffset = (next: number) => {
+      offsetRef.current = next;
+      setOffset(next);
+    };
 
     const onTouchStart = (event: TouchEvent) => {
       if (!atTop() || event.touches.length !== 1) {
@@ -59,25 +60,25 @@ export function PullToRefresh({ onRefresh, children, className = "" }: PullToRef
       if (!origin) return;
       const delta = event.touches[0]!.clientY - origin.y;
       if (delta <= 0) {
-        setOffset(0);
+        if (offsetRef.current !== 0) updateOffset(0);
         return;
       }
       if (!origin.engaged && delta < DEAD_ZONE_PX) return;
       origin.engaged = true;
-      setOffset(Math.min(TRIGGER_PX * 1.5, delta * RESISTANCE));
+      updateOffset(Math.min(TRIGGER_PX * 1.5, delta * RESISTANCE));
     };
 
     const onTouchEnd = () => {
-      const shouldRefresh = start.current?.engaged && offset >= TRIGGER_PX * RESISTANCE * 2;
+      const shouldRefresh = start.current?.engaged && offsetRef.current >= TRIGGER_PX * RESISTANCE * 2;
       start.current = null;
       if (!shouldRefresh) {
-        setOffset(0);
+        if (offsetRef.current !== 0) updateOffset(0);
         return;
       }
       setRefreshing(true);
       void Promise.resolve(onRefresh()).finally(() => {
         setRefreshing(false);
-        setOffset(0);
+        updateOffset(0);
       });
     };
 
@@ -91,7 +92,7 @@ export function PullToRefresh({ onRefresh, children, className = "" }: PullToRef
       node.removeEventListener("touchend", onTouchEnd);
       node.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, [atTop, offset, onRefresh, reducedMotion, refreshing]);
+  }, [atTop, onRefresh, reducedMotion, refreshing]);
 
   const activeOffset = reducedMotion ? 0 : offset;
   const activeRefreshing = reducedMotion ? false : refreshing;

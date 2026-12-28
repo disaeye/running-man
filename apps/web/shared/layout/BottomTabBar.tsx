@@ -35,6 +35,7 @@ export function BottomTabBar() {
             <Link
               key={entry.id}
               href={entry.href}
+              prefetch
               data-indicator-key={entry.id}
               aria-current={active ? "page" : undefined}
               className={cn(
