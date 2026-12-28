@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { Award, Calendar, ListFilter, Sparkles, Target } from "lucide-react";
+import { Award, ListFilter, Target } from "lucide-react";
 import { Page } from "@shared/ui/PageHeader";
 import { PageCard } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
@@ -37,7 +37,7 @@ export default function GoalsPage() {
       router.back();
       return;
     }
-    router.push("/");
+    router.push("/me");
   };
   const [formOpen, setFormOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
@@ -122,7 +122,7 @@ export default function GoalsPage() {
 
   return (
     <Page
-      title="目标"
+      title="赛季目标"
       back
       onBack={handleBack}
       right={
@@ -131,18 +131,6 @@ export default function GoalsPage() {
             <Link href="/passport">
               <Award className="size-3.5 text-accent-strong" aria-hidden="true" />
               <span className="hidden sm:inline">马拉松护照</span>
-            </Link>
-          </Button>
-          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
-            <Link href="/training">
-              <Calendar className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">训练课表</span>
-            </Link>
-          </Button>
-          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
-            <Link href={`/agent?ask=${encodeURIComponent("请结合我当前体能和目标，评估备赛进度并给出建议")}`}>
-              <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-              <span className="hidden sm:inline">问教练</span>
             </Link>
           </Button>
           {goals.length > 0 ? (

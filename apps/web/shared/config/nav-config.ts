@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
-import { BarChart3, Clock, MessageCircle, TrendingUp } from "lucide-react";
+import { BarChart3, CalendarDays, Clock, MessageCircle, User } from "lucide-react";
 
-export type NavId = "today" | "training" | "analysis" | "coach";
+export type NavId = "today" | "training" | "analysis" | "coach" | "me";
 
 export interface NavEntry {
   readonly id: NavId;
@@ -12,15 +12,17 @@ export interface NavEntry {
 }
 
 /**
- * 主导航 — 4 栏原生移动端心智（MECE）：
- * 今日 (/) · 记录 (/training) · 趋势 (/analysis) · 教练 (/agent)。
- * 个人中心 (/me)、赛事目标 (/goals) 与力量 (/strength) 统一从顶栏右上角入口与桌面侧栏进入。
+ * 主导航 — 5 栏 MECE 清晰心智模型：
+ * 今日 (/) · 训练 (/training) · 趋势 (/analysis) · 教练 (/agent) · 我的 (/me)。
+ * 桌面侧栏上方固定 4 个日常工作台，下方归口「跑者资产与设置」（我的 / 目标 / 护照 / 力量）；
+ * 移动端底栏展示全部 5 栏，确保「我的」与跑者资产清晰可达。
  */
 export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: "today", label: "今日", href: "/", Icon: Clock, mobile: "tab" },
-  { id: "training", label: "记录", href: "/training?view=log", Icon: TrendingUp, mobile: "tab" },
+  { id: "training", label: "训练", href: "/training", Icon: CalendarDays, mobile: "tab" },
   { id: "analysis", label: "趋势", href: "/analysis", Icon: BarChart3, mobile: "tab" },
   { id: "coach", label: "教练", href: "/agent", Icon: MessageCircle, mobile: "tab" },
+  { id: "me", label: "我的", href: "/me", Icon: User, mobile: "tab" },
 ] as const;
 
 export const MOBILE_TAB_ENTRIES: readonly NavEntry[] = NAV_ENTRIES.filter((e) => e.mobile === "tab");
@@ -38,7 +40,9 @@ export function isImmersiveRoute(pathname: string): boolean {
 
 export function activeNavFromPath(pathname: string): NavId | null {
   if (pathname === "/") return "today";
-  if (pathname === "/agent" || pathname.startsWith("/agent/")) return "coach";
+  if (pathname === "/agent" || pathname.startsWith("/agent/") || pathname.startsWith("/console/agent")) {
+    return "coach";
+  }
   if (
     pathname === "/training" ||
     pathname.startsWith("/training/") ||
@@ -47,12 +51,20 @@ export function activeNavFromPath(pathname: string): NavId | null {
     pathname === "/activities" ||
     pathname.startsWith("/activities/") ||
     pathname === "/strength" ||
-    pathname.startsWith("/strength/") ||
-    pathname === "/goals" ||
-    pathname.startsWith("/goals/")
+    pathname.startsWith("/strength/")
   ) {
     return "training";
   }
   if (pathname === "/analysis" || pathname.startsWith("/analysis/")) return "analysis";
+  if (
+    pathname === "/me" ||
+    pathname.startsWith("/me/") ||
+    pathname === "/goals" ||
+    pathname.startsWith("/goals/") ||
+    pathname === "/passport" ||
+    pathname.startsWith("/passport/")
+  ) {
+    return "me";
+  }
   return null;
 }

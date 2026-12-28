@@ -54,7 +54,7 @@ export function HomeCalendarToolbar({
 }: HomeCalendarToolbarProps) {
   return (
     <PageHeader
-      title="记录"
+      title="训练"
       inlineControl={
         <span data-testid="calendar-view-switch">
           <CalendarViewSwitch view={view} onChange={onViewChange} />

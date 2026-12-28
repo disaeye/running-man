@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Award, ChevronRight } from "lucide-react";
+import { Award, ChevronRight, Flag } from "lucide-react";
 import { useAgentAccess } from "@features/agent/useAgentAccess";
 import type { ProfileSectionId } from "@shared/config/canonical-routes";
 import { Card, HeroCard } from "@shared/ui/Card";
@@ -105,18 +105,32 @@ export function ProfileSidebarCard({
         </div>
       </HeroCard>
 
-      <Card padding="sm">
-        <Link
-          href="/passport"
-          data-testid="me-passport-link"
-          className="focus-ring tactile flex min-h-11 items-center justify-between rounded-xl px-3 text-subheadline font-medium text-text-primary transition-colors hover:bg-surface-subtle lg:min-h-10"
-        >
-          <span className="inline-flex items-center gap-2">
-            <Award className="size-4 text-accent-strong" aria-hidden="true" />
-            马拉松护照
-          </span>
-          <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
-        </Link>
+      <Card padding="sm" className="gap-1">
+        <p className="px-3 pt-1 pb-0.5 text-caption1 font-medium text-text-muted">跑者资产</p>
+        <div className="divide-y divide-border-subtle">
+          <Link
+            href="/goals"
+            data-testid="me-goals-link"
+            className="focus-ring tactile flex min-h-11 items-center justify-between rounded-xl px-3 text-subheadline font-medium text-text-primary transition-colors hover:bg-surface-subtle lg:min-h-10"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Flag className="size-4 text-primary" aria-hidden="true" />
+              赛季目标与周期
+            </span>
+            <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/passport"
+            data-testid="me-passport-link"
+            className="focus-ring tactile flex min-h-11 items-center justify-between rounded-xl px-3 text-subheadline font-medium text-text-primary transition-colors hover:bg-surface-subtle lg:min-h-10"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Award className="size-4 text-accent-strong" aria-hidden="true" />
+              马拉松护照
+            </span>
+            <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
+          </Link>
+        </div>
       </Card>
 
       <Card padding="sm" className="hidden lg:flex">

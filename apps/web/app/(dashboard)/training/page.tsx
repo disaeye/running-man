@@ -3,9 +3,10 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BarChart3, Dumbbell, Target } from "lucide-react";
+import { ChevronRight, Dumbbell } from "lucide-react";
 import { activityLocalDay } from "@shared/lib/training-day";
-import { HomeSetupCard } from "@features/today/components/HomeSetupCard";
+import { Card } from "@shared/ui/Card";
+import { Button } from "@shared/ui/button";
 import { HomeCalendarToolbar } from "@features/calendar/components/HomeCalendarToolbar";
 import type { DaySheetMode } from "@features/calendar/components/CalendarDaySheet";
 import { HomeTrainingSheets } from "@features/calendar/components/HomeTrainingSheets";
@@ -115,47 +116,42 @@ function UnifiedTrainingHome() {
         onOpenAdd={() => setAddOpen(true)}
       />
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-0.5 text-caption1">
-        <Link
-          href="/goals"
-          className="focus-ring tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
-        >
-          <Target className="size-3.5 text-primary" aria-hidden="true" />
-          <span>备赛目标</span>
-        </Link>
-        <Link
-          href="/strength"
-          className="focus-ring tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
-        >
-          <Dumbbell className="size-3.5 text-domain-warm" aria-hidden="true" />
-          <span>力量工作台</span>
-        </Link>
-        <Link
-          href="/analysis?tab=load"
-          className="focus-ring tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-text-secondary transition-colors hover:bg-surface-active hover:text-text-primary"
-        >
-          <BarChart3 className="size-3.5 text-domain-sleep" aria-hidden="true" />
-          <span>负荷趋势</span>
-        </Link>
-      </div>
-
       {view === "log" ? (
         <TrainingLogView />
       ) : (
         <div className="space-y-4">
           {h.resolved && !h.integration.loading && !h.activities.loading && !h.hasData ? (
-            <HomeSetupCard
-              connection={h.connection}
-              lastSync={h.integration.data?.last_sync ?? null}
-              profile={h.profileQuery.profile}
-              syncing={h.syncing}
-              onSync={() => void h.startSync()}
-            />
+            <Card padding="md" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-subheadline font-semibold text-text-primary">当前周期还没有课表或训练记录</p>
+                <p className="mt-0.5 text-caption1 text-text-muted">
+                  你可以直接手动排一堂课，或在个人设置中连接 Intervals.icu 自动同步历史训练。
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button type="button" size="sm" variant="secondary" onClick={() => setAddOpen(true)}>
+                  添加一堂训练
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/me?section=data">连接数据源</Link>
+                </Button>
+              </div>
+            </Card>
           ) : null}
 
-          <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
-            {h.periodTitle}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
+              {h.periodTitle}
+            </p>
+            <Link
+              href="/strength"
+              className="focus-ring tactile inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary"
+            >
+              <Dumbbell className="size-3.5 text-domain-warm" aria-hidden="true" />
+              <span>力量工作台</span>
+              <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
+            </Link>
+          </div>
 
           <TrainingViewPanels
             view={view}

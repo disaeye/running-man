@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Award, ExternalLink, Flag, User } from "lucide-react";
+import { Activity, Award, Dumbbell, Flag, User } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { activeNavFromPath, NAV_ENTRIES } from "@shared/config/nav-config";
 import { useIsDesktop } from "@shared/lib/use-breakpoint";
 import { ThemeToggle } from "@shared/ui/ThemeToggle";
 
+const PRIMARY_DESKTOP_ENTRIES = NAV_ENTRIES.filter((entry) => entry.id !== "me");
+
 /**
  * 桌面端固定左侧工作台导航栏（>= 1024px 展示，固定 216px 宽）。
- * 对齐中国 4 栏原生结构：今日 · 训练 · 分析 · 教练，底部保留个人、目标、护照与力量入口。
+ * 上区为日常训练主链路（今日 · 训练 · 趋势 · 教练），下区为跑者资产与设置（目标 · 护照 · 力量 · 我的）。
  */
 export function SidebarNav() {
   const isDesktop = useIsDesktop();
@@ -41,7 +43,7 @@ export function SidebarNav() {
           </div>
 
           <nav className="space-y-1.5" aria-label="主导航">
-            {NAV_ENTRIES.map((entry) => {
+            {PRIMARY_DESKTOP_ENTRIES.map((entry) => {
               const active = activeId === entry.id && !inMe && !inGoals && !inPassport && !inStrength;
               const Icon = entry.Icon;
               return (
@@ -74,20 +76,7 @@ export function SidebarNav() {
         </div>
 
         <div className="space-y-1.5 border-t border-border-subtle pt-3">
-          <Link
-            href="/me"
-            data-testid="sidebar-me-link"
-            aria-current={inMe ? "page" : undefined}
-            className={cn(
-              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
-              inMe
-                ? "bg-tint-strain font-semibold text-accent-strong"
-                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
-            )}
-          >
-            <span>个人与设置</span>
-            <User className="size-3.5 shrink-0" aria-hidden="true" />
-          </Link>
+          <p className="px-2 pb-0.5 text-caption1 font-medium text-text-muted">资产与配置</p>
           <Link
             href="/goals"
             data-testid="sidebar-goals-link"
@@ -116,7 +105,6 @@ export function SidebarNav() {
             <span>马拉松护照</span>
             <Award className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
-
           <Link
             href="/strength"
             aria-current={inStrength ? "page" : undefined}
@@ -124,11 +112,25 @@ export function SidebarNav() {
               "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
               inStrength
                 ? "bg-tint-strain font-semibold text-accent-strong"
-                : "bg-surface-subtle text-text-primary hover:bg-tint-strain hover:text-accent-strong",
+                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
             )}
           >
             <span>力量训练工作台</span>
-            <ExternalLink className="size-3.5 text-text-muted" aria-hidden="true" />
+            <Dumbbell className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/me"
+            data-testid="sidebar-me-link"
+            aria-current={inMe ? "page" : undefined}
+            className={cn(
+              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
+              inMe
+                ? "bg-tint-strain font-semibold text-accent-strong"
+                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
+            )}
+          >
+            <span>个人与设置</span>
+            <User className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
 
           <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1">

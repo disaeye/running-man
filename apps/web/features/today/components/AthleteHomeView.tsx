@@ -11,6 +11,7 @@ import { AthleteHomeHeader } from "./AthleteHomeHeader";
 import { HomeRingsStage } from "./HomeRingsStage";
 import { HomeBentoRow } from "./HomeBentoRow";
 import { HomeLatestRunCard } from "./HomeLatestRunCard";
+import { HomeCapabilityMapCard } from "./HomeCapabilityMapCard";
 
 const HomeSetupCard = dynamic(
   () => import("./HomeSetupCard").then((m) => m.HomeSetupCard),
@@ -25,12 +26,9 @@ function formatPaceMinSec(secPerKm: number | null): string {
 }
 
 /**
- * 「今日 (/)」移动端优先原生首页：
- * 1. 精简顶栏（日期 + 同步 + /me 设置）
- * 2. 无框 WHOOP 三圆环主视觉 + 一句话教练结论跳转条
- * 3. 双列 Bento（COROS 训练状态光谱卡 + Apple Fitness 近 7 天真实每日跑量柱图）
- * 4. 纯净版 Strava 最近一次跑步轨迹卡（支持跨天回退）
- * 5. 紧凑跑力与阈值能力摘要行 + 待确认计划微调/跑鞋提醒
+ * 「今日 (/)」响应式首页：
+ * 移动端单列聚焦今日状态；桌面宽屏（>= lg）展开为 12 列双栏工作台。
+ * 冷启动期左侧展示 3 步接入清单，右侧展示全站功能导览卡，帮助新用户快速建立产品心智。
  */
 export function AthleteHomeView() {
   const h = useAthleteHome();
@@ -40,7 +38,7 @@ export function AthleteHomeView() {
   const pendingAdj = h.pendingAdjustments[0] ?? null;
 
   return (
-    <div className="page-stack mx-auto max-w-xl" data-testid="athlete-home-page">
+    <div className="page-stack mx-auto max-w-xl lg:max-w-5xl" data-testid="athlete-home-page">
       <AthleteHomeHeader
         today={h.today}
         primaryGoal={h.primaryGoal}
@@ -74,96 +72,114 @@ export function AthleteHomeView() {
           </div>
         </Card>
       ) : !h.hasData ? (
-        <HomeSetupCard
-          connection={h.connection}
-          lastSync={h.lastSync}
-          profile={h.profile}
-          syncing={h.syncing}
-          onSync={() => void h.syncAction()}
-        />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <HomeSetupCard
+              connection={h.connection}
+              lastSync={h.lastSync}
+              profile={h.profile}
+              syncing={h.syncing}
+              onSync={() => void h.syncAction()}
+            />
+          </div>
+          <div className="lg:col-span-5">
+            <HomeCapabilityMapCard />
+          </div>
+        </div>
       ) : (
-        <>
-          <HomeRingsStage
-            scenarioState={h.scenarioState}
-            assessedScore={h.assessedScore}
-            readiness={h.readiness}
-            wellness90d={h.wellness90d}
-            vdot={h.vdot}
-            latestPmc={h.latestPmc}
-            recentLoadTss7d={h.recentLoadTss7d}
-          />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <HomeRingsStage
+              scenarioState={h.scenarioState}
+              assessedScore={h.assessedScore}
+              readiness={h.readiness}
+              wellness90d={h.wellness90d}
+              vdot={h.vdot}
+              latestPmc={h.latestPmc}
+              recentLoadTss7d={h.recentLoadTss7d}
+            />
 
-          <HomeBentoRow
-            latestPmc={h.latestPmc}
-            recentLoadTss7d={h.recentLoadTss7d}
-            dailyKm7d={h.dailyKm7d}
-            intensity28d={h.intensity28d}
-          />
+            <HomeLatestRunCard
+              latestRun={h.latestRun}
+              todayEvent={h.todayEvent}
+            />
+          </div>
 
-          <HomeLatestRunCard
-            latestRun={h.latestRun}
-            todayEvent={h.todayEvent}
-          />
+          <div className="space-y-4 lg:col-span-5">
+            <HomeBentoRow
+              latestPmc={h.latestPmc}
+              recentLoadTss7d={h.recentLoadTss7d}
+              dailyKm7d={h.dailyKm7d}
+              intensity28d={h.intensity28d}
+            />
 
-          {/* 紧凑能力摘要行：补齐 VDOT / 阈值配速 / LTHR 或 VO2max，直达趋势页 */}
-          <Link
-            href="/analysis?tab=performance"
-            data-testid="home-ability-strip"
-            className="focus-ring tactile block rounded-2xl border border-border-subtle bg-surface-card px-4 py-3 transition-colors hover:border-border-default hover:bg-surface-active/60"
-          >
-            <div aria-label="当前核心状态指标" className="grid grid-cols-3 gap-2">
-              <div>
-                <span className="num block text-callout font-bold text-text-primary">
-                  {h.vdot != null ? h.vdot.toFixed(1) : "--"}
-                </span>
-                <span className="text-caption1 text-text-secondary">跑力 VDOT</span>
-              </div>
-              <div>
-                <span className="num block text-callout font-bold text-text-primary">
-                  {formatPaceMinSec(h.thresholdPaceS)}
-                </span>
-                <span className="text-caption1 text-text-secondary">阈值配速</span>
-              </div>
-              <div>
-                <span className="num block text-callout font-bold text-text-primary">
-                  {h.lthr != null
-                    ? `${Math.round(h.lthr)}`
-                    : h.vo2max != null
-                      ? `${Math.round(h.vo2max)}`
-                      : "--"}
-                </span>
-                <span className="text-caption1 text-text-secondary">
-                  {h.lthr != null ? "乳酸阈心率" : "最大摄氧量"}
-                </span>
-              </div>
-            </div>
-          </Link>
-
-          {pendingAdj ? (
+            {/* 紧凑能力摘要行：补齐 VDOT / 阈值配速 / LTHR 或 VO2max，带明确下钻导向 */}
             <Link
-              href="/training"
-              data-testid="home-pending-adjustment"
-              className="focus-ring flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-card px-4 py-3 text-caption1 text-text-primary transition-colors hover:bg-surface-active/60"
+              href="/analysis?tab=performance"
+              data-testid="home-ability-strip"
+              className="focus-ring tactile block rounded-2xl border border-border-subtle bg-surface-card px-4 py-3.5 transition-colors hover:border-border-default hover:bg-surface-active/60"
             >
-              <span className="truncate">
-                待确认课表微调：{pendingAdj.trigger_summary || pendingAdj.event_title || "教练建议调整近期训练安排"}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-caption1 font-medium text-text-muted">跑力与阈值快照</span>
+                <span className="inline-flex items-center gap-0.5 text-caption1 text-text-secondary">
+                  能力趋势
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </span>
+              </div>
+              <div aria-label="当前核心状态指标" className="grid grid-cols-3 gap-2">
+                <div>
+                  <span className="num block text-callout font-bold text-text-primary">
+                    {h.vdot != null ? h.vdot.toFixed(1) : "--"}
+                  </span>
+                  <span className="text-caption1 text-text-secondary">跑力 VDOT</span>
+                </div>
+                <div>
+                  <span className="num block text-callout font-bold text-text-primary">
+                    {formatPaceMinSec(h.thresholdPaceS)}
+                  </span>
+                  <span className="text-caption1 text-text-secondary">阈值配速</span>
+                </div>
+                <div>
+                  <span className="num block text-callout font-bold text-text-primary">
+                    {h.lthr != null
+                      ? `${Math.round(h.lthr)}`
+                      : h.vo2max != null
+                        ? `${Math.round(h.vo2max)}`
+                        : "--"}
+                  </span>
+                  <span className="text-caption1 text-text-secondary">
+                    {h.lthr != null ? "乳酸阈心率" : "最大摄氧量"}
+                  </span>
+                </div>
+              </div>
             </Link>
-          ) : null}
 
-          {shoeNearEnd && h.activeShoe ? (
-            <Link
-              href="/me?section=gear"
-              className="focus-ring flex items-center justify-between rounded-2xl border border-domain-warm/35 bg-surface-card px-4 py-3 text-caption1 text-text-secondary transition-colors hover:text-text-primary"
-            >
-              <span>
-                跑鞋提醒：{h.activeShoe.name} 已跑 {shoeKm} km（接近更换寿命）
-              </span>
-              <span className="text-warning">查看 ›</span>
-            </Link>
-          ) : null}
-        </>
+            {pendingAdj ? (
+              <Link
+                href="/training"
+                data-testid="home-pending-adjustment"
+                className="focus-ring flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-card px-4 py-3 text-caption1 text-text-primary transition-colors hover:bg-surface-active/60"
+              >
+                <span className="truncate">
+                  待确认课表微调：{pendingAdj.trigger_summary || pendingAdj.event_title || "教练建议调整近期训练安排"}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              </Link>
+            ) : null}
+
+            {shoeNearEnd && h.activeShoe ? (
+              <Link
+                href="/me?section=gear"
+                className="focus-ring flex items-center justify-between gap-2 rounded-2xl border border-domain-warm/35 bg-surface-card px-4 py-3 text-caption1 text-text-secondary transition-colors hover:text-text-primary"
+              >
+                <span className="truncate">
+                  跑鞋提醒：{h.activeShoe.name} 已跑 {shoeKm} km（接近更换寿命）
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-warning" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
+        </div>
       )}
     </div>
   );

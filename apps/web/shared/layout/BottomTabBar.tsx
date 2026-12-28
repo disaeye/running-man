@@ -10,9 +10,9 @@ import {
 } from "@shared/config/nav-config";
 
 /**
- * 移动端 / 平板竖屏底部 4 栏原生固定导航（< 1024px）：
- * 今日 (/) · 记录 (/training) · 趋势 (/analysis) · 教练 (/agent)。
- * 采用极简磨砂暗黑底栏，无装饰性彩色胶囊，二级沉浸详情页自动隐藏。
+ * 移动端 / 平板竖屏底部 5 栏原生固定导航（< 1024px）：
+ * 今日 (/) · 训练 (/training) · 趋势 (/analysis) · 教练 (/agent) · 我的 (/me)。
+ * 采用极简磨砂暗黑底栏，二级沉浸详情页自动隐藏。
  */
 export function BottomTabBar() {
   const pathname = usePathname();
@@ -27,7 +27,7 @@ export function BottomTabBar() {
       data-safe-area="bottom"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-rail/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none lg:hidden"
     >
-      <div data-nav-row className="mx-auto grid h-16 max-w-lg grid-cols-4">
+      <div data-nav-row className="mx-auto grid h-16 max-w-lg grid-cols-5">
         {MOBILE_TAB_ENTRIES.map((entry) => {
           const active = activeId === entry.id;
           const Icon = entry.Icon;
