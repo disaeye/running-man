@@ -45,8 +45,10 @@ jobs:
           path: |
             apps/api/.mypy_cache
             apps/api/.ruff_cache
-          key: api-gates-${{ runner.os }}-${{ hashFiles('apps/api/uv.lock', 'apps/api/pyproject.toml') }}
-          restore-keys: api-gates-${{ runner.os }}-
+          key: api-gates-${{ runner.os }}-${{ hashFiles('apps/api/uv.lock', 'apps/api/pyproject.toml') }}-${{ github.sha }}
+          restore-keys: |
+            api-gates-${{ runner.os }}-${{ hashFiles('apps/api/uv.lock', 'apps/api/pyproject.toml') }}-
+            api-gates-${{ runner.os }}-
 
       - name: Lint, typecheck, layer boundaries, OpenAPI
         env:
@@ -66,25 +68,50 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
-      - uses: actions/setup-python@v5
+      - name: Restore apps/web node_modules cache
+        id: web-deps-cache
+        uses: actions/cache@v4
         with:
-          python-version: "3.12"
+          path: apps/web/node_modules
+          key: web-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/web/package-lock.json') }}
 
       - name: Install dependencies
+        if: steps.web-deps-cache.outputs.cache-hit != 'true'
         working-directory: apps/web
         run: npm ci
 
       # ESLint (content strategy) and tsc buildinfo caches are safe to restore
-      # across runs: both key on file content, not on the previous tree.
+      # across runs: rolling sha key ensures updated caches are saved on every run.
       - name: Restore eslint / tsc caches
         uses: actions/cache@v4
         with:
           path: apps/web/node_modules/.cache
-          key: web-gates-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}
-          restore-keys: web-gates-${{ runner.os }}-
+          key: web-gates-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-gates-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}-
+            web-gates-${{ runner.os }}-
 
-      - name: Generate API client, lint, typecheck, Vitest, file size
-        run: make lint-web test-web file-size
+      - name: Generate API client (once) and run lint, typecheck, Vitest, file size in parallel
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --prefix apps/web run api:generate
+
+          npm --prefix apps/web run lint &
+          pid_lint=$!
+          npm --prefix apps/web run typecheck &
+          pid_tsc=$!
+          npm --prefix apps/web run test &
+          pid_test=$!
+          python3 scripts/lint_file_size.py &
+          pid_size=$!
+
+          rc=0
+          wait "$pid_lint" || rc=$?
+          wait "$pid_tsc" || rc=$?
+          wait "$pid_test" || rc=$?
+          wait "$pid_size" || rc=$?
+          exit "$rc"
 
   contracts:
     name: Contracts (validate / generate / drift)
@@ -135,17 +162,42 @@ jobs:
       - name: Install PyYAML for skill gate
         run: python -m pip install PyYAML
 
+      - name: Restore apps/agent node_modules cache
+        id: agent-deps-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/agent/node_modules
+          key: agent-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/agent/package-lock.json') }}
+
       - name: Install Agent dependencies
+        if: steps.agent-deps-cache.outputs.cache-hit != 'true'
         working-directory: apps/agent
         run: npm ci
 
-      - name: Lint, typecheck, Vitest, PG concurrency, build, and skill validation
+      - name: Lint, typecheck, Vitest, PG concurrency, build, and skill validation (parallel)
+        shell: bash
         env:
           AGENT_TEST_DATABASE_URL: postgresql://postgres:ci-postgres-password@127.0.0.1:5432/postgres
         run: |
-          make lint-agent test-agent
-          npm --prefix apps/agent run build
-          python3 scripts/validate_skills.py
+          set -euo pipefail
+          npm --prefix apps/agent run lint &
+          pid_lint=$!
+          npm --prefix apps/agent run typecheck &
+          pid_tsc=$!
+          make test-agent &
+          pid_test=$!
+          npm --prefix apps/agent run build &
+          pid_build=$!
+          python3 scripts/validate_skills.py &
+          pid_skills=$!
+
+          rc=0
+          wait "$pid_lint" || rc=$?
+          wait "$pid_tsc" || rc=$?
+          wait "$pid_test" || rc=$?
+          wait "$pid_build" || rc=$?
+          wait "$pid_skills" || rc=$?
+          exit "$rc"
 
   compose-smoke:
     name: Compose full-stack ${{ matrix.arch }} (build / smoke / pytest / playwright / push)
@@ -284,10 +336,19 @@ jobs:
           key: playwright-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/web/package-lock.json') }}
           restore-keys: playwright-${{ runner.os }}-${{ matrix.arch }}-
 
+      - name: Restore apps/web node_modules cache
+        id: compose-web-deps-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/web/node_modules
+          key: web-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/web/package-lock.json') }}
+
       - name: Install Playwright & QA bootstrap deps
         run: |
           uv sync --project apps/api --no-dev --locked
-          npm ci --prefix apps/web
+          if [ "${{ steps.compose-web-deps-cache.outputs.cache-hit }}" != "true" ]; then
+            npm ci --prefix apps/web
+          fi
           npm run api:generate --prefix apps/web
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             npx --prefix apps/web playwright install-deps chromium

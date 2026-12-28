@@ -130,8 +130,20 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Restore Railway CLI cache
+        id: railway-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.railway-cli
+          key: railway-cli-${{ runner.os }}-${{ runner.arch }}-5.90.1
+
       - name: Install Railway CLI
-        run: npm install -g @railway/cli@5.90.1
+        run: |
+          if [ "${{ steps.railway-cli-cache.outputs.cache-hit }}" != "true" ]; then
+            mkdir -p "$HOME/.railway-cli"
+            npm install --prefix "$HOME/.railway-cli" @railway/cli@5.90.1
+          fi
+          echo "$HOME/.railway-cli/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Deploy API (Railway)
         env:
@@ -170,6 +182,14 @@ jobs:
           cache: npm
           cache-dependency-path: apps/agent/package-lock.json
 
+      - name: Restore apps/agent node_modules cache
+        if: needs.changes.outputs.agent_migrations == 'true'
+        id: agent-deps-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/agent/node_modules
+          key: agent-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/agent/package-lock.json') }}
+
       - name: Upgrade Agent database schema (when migrations changed)
         if: needs.changes.outputs.agent_migrations == 'true'
         env:
@@ -179,11 +199,25 @@ jobs:
             echo "Missing repository secret AGENT_DATABASE_URL" >&2
             exit 1
           fi
-          npm ci --prefix apps/agent
+          if [ "${{ steps.agent-deps-cache.outputs.cache-hit }}" != "true" ]; then
+            npm ci --prefix apps/agent
+          fi
           npm --prefix apps/agent run migrate
 
+      - name: Restore Railway CLI cache
+        id: railway-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.railway-cli
+          key: railway-cli-${{ runner.os }}-${{ runner.arch }}-5.90.1
+
       - name: Install Railway CLI
-        run: npm install -g @railway/cli@5.90.1
+        run: |
+          if [ "${{ steps.railway-cli-cache.outputs.cache-hit }}" != "true" ]; then
+            mkdir -p "$HOME/.railway-cli"
+            npm install --prefix "$HOME/.railway-cli" @railway/cli@5.90.1
+          fi
+          echo "$HOME/.railway-cli/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Deploy Agent (Railway)
         env:
@@ -210,6 +244,20 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
+      - name: Restore apps/web node_modules cache
+        id: web-deps-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/web/node_modules
+          key: web-node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/web/package-lock.json') }}
+
+      - name: Restore Vercel CLI cache
+        id: vercel-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.vercel-cli
+          key: vercel-cli-${{ runner.os }}-${{ runner.arch }}-v1
+
       - name: Restore Next.js build cache
         uses: actions/cache@v4
         with:
@@ -228,8 +276,14 @@ jobs:
             exit 1
           fi
           rm -rf .vercel
-          npm ci --prefix apps/web
-          npm install -g vercel
+          if [ "${{ steps.web-deps-cache.outputs.cache-hit }}" != "true" ]; then
+            npm ci --prefix apps/web
+          fi
+          if [ "${{ steps.vercel-cli-cache.outputs.cache-hit }}" != "true" ]; then
+            mkdir -p "$HOME/.vercel-cli"
+            npm install --prefix "$HOME/.vercel-cli" vercel
+          fi
+          export PATH="$HOME/.vercel-cli/node_modules/.bin:$PATH"
           mkdir -p .vercel
           printf '{"projectId":"%s","orgId":"%s"}\n' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > .vercel/project.json
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
