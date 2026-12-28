@@ -86,17 +86,17 @@ export function HomeInsightsRow({
               <div className="space-y-3">
                 <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-subtle">
                   <div
-                    className="bg-fill-recovery transition-all"
+                    className="bg-fill-recovery transition-[width] duration-300"
                     style={{ width: `${intensity.easyPct}%` }}
                     title={`轻松有氧 ${intensity.easyPct}%`}
                   />
                   <div
-                    className="bg-chart-load transition-all"
+                    className="bg-chart-load transition-[width] duration-300"
                     style={{ width: `${intensity.tempoPct}%` }}
                     title={`节奏灰区 ${intensity.tempoPct}%`}
                   />
                   <div
-                    className="bg-fill-warm transition-all"
+                    className="bg-fill-warm transition-[width] duration-300"
                     style={{ width: `${intensity.highPct}%` }}
                     title={`高强度 ${intensity.highPct}%`}
                   />

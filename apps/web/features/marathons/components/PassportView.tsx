@@ -7,6 +7,7 @@ import { Award, Compass, ExternalLink, MapPin, Plus, RefreshCw, Trash2, Trophy }
 import { Page } from "@shared/ui/PageHeader";
 import { PageCard } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
+import { SegmentedTabs, type SegmentedOption } from "@shared/ui/SegmentedTabs";
 import { useToast } from "@shared/ui/Toast";
 import { apiErrorMessage } from "@shared/lib/api";
 import {
@@ -24,12 +25,12 @@ import { StampFormDialog } from "./StampFormDialog";
 
 type TabFilter = "all" | DistanceCategory;
 
-const TABS: readonly { id: TabFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "marathon", label: "全马" },
-  { id: "half", label: "半马" },
-  { id: "10k", label: "10K" },
-  { id: "5k", label: "5K" },
+const TABS: readonly SegmentedOption<TabFilter>[] = [
+  { value: "all", label: "全部" },
+  { value: "marathon", label: "全马" },
+  { value: "half", label: "半马" },
+  { value: "10k", label: "10K" },
+  { value: "5k", label: "5K" },
 ];
 
 export function PassportView() {
@@ -142,7 +143,7 @@ export function PassportView() {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             {(passport?.personal_bests ?? []).map((pb) => (
-              <div key={pb.distance_category} className="rounded-xl border border-border-subtle bg-surface-overlay/35 p-3">
+              <div key={pb.distance_category} className="rounded-xl bg-surface-overlay/45 p-3">
                 <p className="text-caption1 text-text-muted">
                   {DISTANCE_CATEGORY_LABELS[pb.distance_category]}
                 </p>
@@ -162,13 +163,13 @@ export function PassportView() {
             <Award className="size-4 text-accent-strong" aria-hidden />
             <h2 className="text-headline font-semibold text-text-primary">大满贯收集进度</h2>
           </div>
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="mt-3 divide-y divide-border-subtle">
             {(passport?.series_progress ?? []).map((series) => {
               const pct = series.total_count > 0
                 ? Math.round((series.completed_count / series.total_count) * 100)
                 : 0;
               return (
-                <div key={series.series_key} className="rounded-xl border border-border-subtle bg-surface-overlay/35 p-3">
+                <div key={series.series_key} className="py-3 first:pt-1 last:pb-1">
                   <div className="flex items-center justify-between">
                     <span className="text-subheadline font-medium text-text-primary">{series.title}</span>
                     <span className="text-caption1 font-semibold tabular-nums text-accent-strong">
@@ -177,22 +178,22 @@ export function PassportView() {
                   </div>
                   <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-overlay">
                     <div
-                      className="h-full rounded-full bg-accent transition-all"
+                      className="h-full rounded-full bg-accent transition-[width] duration-300"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                 </div>
               );
             })}
-            {syncStatus ? (
-              <p className="text-caption1 text-text-muted">
-                赛事目录已收录 {syncStatus.total_events} 场赛事 · {syncStatus.total_editions} 届信息
-                {syncStatus.last_run?.finished_at
-                  ? `（最近同步 ${syncStatus.last_run.finished_at.slice(0, 10)}）`
-                  : ""}
-              </p>
-            ) : null}
           </div>
+          {syncStatus ? (
+            <p className="mt-3 border-t border-border-subtle pt-3 text-caption1 text-text-muted">
+              赛事目录已收录 {syncStatus.total_events} 场赛事 · {syncStatus.total_editions} 届信息
+              {syncStatus.last_run?.finished_at
+                ? `（最近同步 ${syncStatus.last_run.finished_at.slice(0, 10)}）`
+                : ""}
+            </p>
+          ) : null}
         </PageCard>
       </div>
 
@@ -206,7 +207,7 @@ export function PassportView() {
             {passport?.lit_cities.map((city) => (
               <span
                 key={`${city.country_code ?? ""}-${city.city_zh}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-overlay/40 px-3 py-1 text-caption1 text-text-primary"
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-overlay/55 px-3 py-1 text-caption1 text-text-primary"
               >
                 <MapPin className="size-3.5 text-accent-strong" aria-hidden />
                 {city.city_zh}
@@ -218,25 +219,15 @@ export function PassportView() {
       ) : null}
 
       <PageCard className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-headline font-semibold text-text-primary">电子完赛印章</h2>
-          <div className="flex flex-wrap gap-1.5">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={tab === item.id}
-                onClick={() => setTab(item.id)}
-                className={`min-h-8 rounded-full border px-3 text-caption1 ${
-                  tab === item.id
-                    ? "border-accent bg-accent/15 text-accent-strong"
-                    : "border-border-default text-text-secondary"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            value={tab}
+            options={TABS}
+            onChange={setTab}
+            ariaLabel="按距离筛选完赛印章"
+            asTabs
+          />
         </div>
 
         {filteredStamps.length === 0 ? (
@@ -251,7 +242,7 @@ export function PassportView() {
             {filteredStamps.map((stamp) => (
               <div
                 key={stamp.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-border-default bg-surface-overlay/30 p-4"
+                className="flex flex-col justify-between gap-3 rounded-2xl bg-surface-overlay/40 p-4 transition-colors hover:bg-surface-overlay/60"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -260,12 +251,12 @@ export function PassportView() {
                         {DISTANCE_CATEGORY_LABELS[stamp.distance_category]}
                       </span>
                       {stamp.a1_certified ? (
-                        <span className="rounded-full border border-border-default px-2 py-0.5 text-caption1 text-text-secondary">
+                        <span className="rounded-full bg-surface-raised px-2 py-0.5 text-caption1 text-text-secondary">
                           A1 认证
                         </span>
                       ) : null}
                       {stamp.series.includes("WMM") ? (
-                        <span className="rounded-full border border-accent/40 px-2 py-0.5 text-caption1 text-accent-strong">
+                        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-caption1 text-accent-strong">
                           WMM
                         </span>
                       ) : null}
@@ -304,7 +295,7 @@ export function PassportView() {
                     type="button"
                     onClick={() => handleDelete(stamp.id)}
                     aria-label="删除印章"
-                    className="inline-flex items-center gap-1 text-caption1 text-text-muted hover:text-error"
+                    className="inline-flex items-center gap-1 text-caption1 text-text-muted transition-colors hover:text-error"
                   >
                     <Trash2 className="size-3.5" aria-hidden />
                     移除

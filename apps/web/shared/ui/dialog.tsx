@@ -52,7 +52,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-250 data-[state=open]:ease-enter data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-200 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -77,11 +77,11 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed z-50 flex w-full flex-col overflow-hidden bg-surface-card p-0 shadow-elevated outline-none data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=open]:fade-in-0",
+          "fixed z-50 flex w-full flex-col overflow-hidden bg-surface-card p-0 shadow-elevated ring-1 ring-border-subtle/70 outline-none data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-240 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:fade-in-0",
           mobileSheet
             ? cn(
-                /* 手机：贴底抽屉，顶部 28px 圆角，从底部升起 */
-                "inset-x-0 bottom-0 max-h-[calc(100dvh-2rem)] translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none border-t border-border-subtle data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
+                /* 手机：贴底抽屉，顶部 20px 圆角，从底部升起 */
+                "inset-x-0 bottom-0 max-h-[calc(100dvh-2rem)] translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none border-t border-border-default data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
                 /* sm 及以上：恢复居中模态，宽高同时受视口安全边界约束 */
                 "sm:inset-x-auto sm:bottom-auto sm:top-[50%] sm:left-[50%] sm:w-[calc(100vw-2rem)] sm:max-h-[calc(100dvh-3rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:border-border-default sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:max-w-lg",
               )
@@ -99,7 +99,7 @@ function DialogContent({
         >
           <div className="flex flex-col gap-4">
             {mobileSheet ? (
-              <span className="mx-auto -mt-2.5 -mb-0.5 block h-1 w-9 shrink-0 rounded-full bg-text-muted/30 sm:hidden" aria-hidden="true" />
+              <span className="mx-auto -mt-2.5 -mb-0.5 block h-1 w-10 shrink-0 rounded-full bg-text-muted/35 sm:hidden" aria-hidden="true" />
             ) : null}
             {children}
           </div>
@@ -107,7 +107,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="tactile absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="tactile absolute top-2.5 right-2.5 z-20 flex size-10 items-center justify-center rounded-full text-text-secondary transition-[background-color,color,opacity] duration-150 hover:bg-surface-overlay hover:text-text-primary focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">关闭</span>
@@ -122,7 +122,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 pr-10 text-left", className)}
+      className={cn("flex flex-col gap-1.5 pr-10 text-left", className)}
       {...props}
     />
   )
@@ -140,7 +140,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -162,7 +162,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-headline leading-none font-semibold", className)}
+      className={cn("text-headline leading-snug font-semibold tracking-tight text-text-primary", className)}
       {...props}
     />
   )
@@ -175,7 +175,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-subheadline text-muted-foreground", className)}
+      className={cn("text-subheadline leading-relaxed text-text-secondary", className)}
       {...props}
     />
   )

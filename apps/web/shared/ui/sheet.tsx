@@ -36,7 +36,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-250 data-[state=open]:ease-enter data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:duration-150 data-[state=closed]:ease-exit data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:duration-200 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -60,7 +60,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed z-50 flex flex-col overflow-hidden bg-surface-card shadow-elevated data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:ease-exit data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "fixed z-50 flex flex-col overflow-hidden bg-surface-card shadow-elevated ring-1 ring-border-subtle/70 outline-none data-[state=closed]:animate-out data-[state=closed]:duration-180 data-[state=closed]:ease-exit data-[state=open]:animate-in data-[state=open]:duration-240 data-[state=open]:ease-[cubic-bezier(0.22,1,0.36,1)]",
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 border-l border-border-default data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
           side === "left" &&
@@ -80,12 +80,12 @@ function SheetContent({
           )}
         >
           {side === "bottom" ? (
-            <span className="mx-auto mt-2.5 -mb-1.5 block h-1 w-9 shrink-0 rounded-full bg-text-muted/30" aria-hidden="true" />
+            <span className="mx-auto mt-2.5 -mb-1.5 block h-1 w-10 shrink-0 rounded-full bg-text-muted/35" aria-hidden="true" />
           ) : null}
           {children}
         </div>
         {showCloseButton && (
-          <SheetPrimitive.Close className="tactile absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-lg opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close className="tactile absolute top-2.5 right-2.5 z-20 flex size-10 items-center justify-center rounded-full text-text-secondary transition-[background-color,color,opacity] duration-150 hover:bg-surface-overlay hover:text-text-primary focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
             <XIcon className="size-4" />
             <span className="sr-only">关闭</span>
           </SheetPrimitive.Close>
@@ -122,7 +122,7 @@ function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("font-semibold text-foreground", className)}
+      className={cn("font-semibold tracking-tight text-text-primary", className)}
       {...props}
     />
   )
@@ -135,7 +135,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-subheadline text-muted-foreground", className)}
+      className={cn("text-subheadline leading-relaxed text-text-secondary", className)}
       {...props}
     />
   )

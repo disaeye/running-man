@@ -43,17 +43,19 @@ export function Drawer({
           className,
         )}
       >
-        <SheetHeader className="border-b border-border-subtle">
-          <SheetTitle className="text-title3 text-text-primary">{title}</SheetTitle>
+        <SheetHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14">
+          <SheetTitle className="text-headline text-text-primary">{title}</SheetTitle>
           {description ? (
             <SheetDescription className="text-caption1 text-text-muted">
               {description}
             </SheetDescription>
           ) : null}
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer ? (
-          <div className="border-t border-border-subtle bg-surface-card px-4 py-3">{footer}</div>
+          <div className="shrink-0 border-t border-border-subtle bg-surface-card px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-3.5">
+            {footer}
+          </div>
         ) : null}
       </SheetContent>
     </Sheet>

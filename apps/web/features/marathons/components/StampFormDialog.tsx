@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@shared/ui/dia
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
 import { DateInput } from "@shared/ui/DateInput";
+import { SegmentedTabs, type SegmentedOption } from "@shared/ui/SegmentedTabs";
 import { apiErrorMessage } from "@shared/lib/api";
 import { useToast } from "@shared/ui/Toast";
 import {
@@ -20,7 +21,9 @@ interface Props {
   onSaved: () => Promise<void> | void;
 }
 
-const CATEGORIES: readonly DistanceCategory[] = ["marathon", "half", "10k", "5k"];
+const CATEGORY_OPTIONS: readonly SegmentedOption<DistanceCategory>[] = (
+  ["marathon", "half", "10k", "5k"] as const
+).map((value) => ({ value, label: DISTANCE_CATEGORY_LABELS[value] }));
 
 export function StampFormDialog({ open, onClose, onSaved }: Props) {
   const { toast } = useToast();
@@ -113,25 +116,15 @@ export function StampFormDialog({ open, onClose, onSaved }: Props) {
             />
           </label>
 
-          <div>
+          <div className="flex flex-col gap-1.5">
             <span className="text-subheadline font-medium text-text-secondary">比赛项目</span>
-            <div className="mt-2 grid grid-cols-4 gap-2">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  aria-pressed={distance === cat}
-                  onClick={() => setDistance(cat)}
-                  className={`min-h-11 rounded-xl border text-caption1 font-medium ${
-                    distance === cat
-                      ? "border-accent bg-accent/15 text-accent-strong"
-                      : "border-border-default text-text-secondary"
-                  }`}
-                >
-                  {DISTANCE_CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs
+              value={distance}
+              options={CATEGORY_OPTIONS}
+              onChange={setDistance}
+              ariaLabel="选择比赛项目"
+              fullWidth
+            />
           </div>
 
           <div>
@@ -154,12 +147,12 @@ export function StampFormDialog({ open, onClose, onSaved }: Props) {
             </label>
           </div>
 
-          <label className="flex items-center gap-2.5 rounded-xl border border-border-default px-3 py-2.5">
+          <label className="flex items-center gap-2.5 rounded-xl bg-surface-overlay/45 px-3 py-2.5">
             <input
               type="checkbox"
               checked={a1Certified}
               onChange={(e) => setA1Certified(e.target.checked)}
-              className="size-4"
+              className="size-4 accent-primary"
             />
             <span className="text-caption1 text-text-secondary">中国田协 A1 类认证赛事</span>
           </label>
@@ -171,7 +164,7 @@ export function StampFormDialog({ open, onClose, onSaved }: Props) {
 
           {error ? <p role="alert" className="text-caption1 text-error">{error}</p> : null}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex items-center justify-end gap-2 border-t border-border-subtle bg-surface-card/95 px-6 py-3.5 backdrop-blur-sm">
             <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>取消</Button>
             <Button type="submit" disabled={submitting}>
               {submitting ? "保存中…" : "确认盖章"}

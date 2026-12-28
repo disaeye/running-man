@@ -191,7 +191,7 @@ export function TrainingWeekGridDesktop({
               <button
                 type="button"
                 onClick={() => onSelectDate(day.day, "plan")}
-                className="focus-ring mt-2 flex min-h-10 w-full items-center justify-center gap-1 rounded-lg text-caption1 text-text-muted opacity-65 transition-all hover:bg-surface-card hover:text-accent-strong group-hover:opacity-100"
+                className="focus-ring mt-2 flex min-h-10 w-full items-center justify-center gap-1 rounded-lg text-caption1 text-text-muted opacity-65 transition-[background-color,color,opacity] hover:bg-surface-card hover:text-accent-strong group-hover:opacity-100"
               >
                 <Plus className="size-3.5" aria-hidden="true" />
                 <span>排课</span>

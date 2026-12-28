@@ -145,7 +145,9 @@ export default function GoalsPage() {
               <span className="hidden sm:inline">问教练</span>
             </Link>
           </Button>
-          <Button type="button" size="sm" className="rounded-full" onClick={openCreate}>创建目标</Button>
+          {goals.length > 0 ? (
+            <Button type="button" size="sm" className="rounded-full" onClick={openCreate}>创建目标</Button>
+          ) : null}
         </div>
       }
     >

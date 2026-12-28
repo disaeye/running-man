@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ExternalLink, Flag, User } from "lucide-react";
+import { Activity, Award, ExternalLink, Flag, User } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { activeNavFromPath, NAV_ENTRIES } from "@shared/config/nav-config";
 import { useIsDesktop } from "@shared/lib/use-breakpoint";
@@ -10,13 +10,16 @@ import { ThemeToggle } from "@shared/ui/ThemeToggle";
 
 /**
  * 桌面端固定左侧工作台导航栏（>= 1024px 展示，固定 216px 宽）。
- * 对齐中国 4 栏原生结构：今日 · 训练 · 分析 · 我的，底部保留目标规划与力量入口。
+ * 对齐中国 4 栏原生结构：今日 · 训练 · 分析 · 教练，底部保留个人、目标、护照与力量入口。
  */
 export function SidebarNav() {
   const isDesktop = useIsDesktop();
   const pathname = usePathname();
   const activeId = activeNavFromPath(pathname);
+  const inMe = pathname === "/me" || pathname.startsWith("/me/");
   const inGoals = pathname === "/goals" || pathname.startsWith("/goals/");
+  const inPassport = pathname === "/passport" || pathname.startsWith("/passport/");
+  const inStrength = pathname === "/strength" || pathname.startsWith("/strength/");
 
   if (!isDesktop) return null;
 
@@ -32,14 +35,14 @@ export function SidebarNav() {
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-on-primary shadow-[var(--shadow-card)]">
               <Activity className="size-4" aria-hidden="true" />
             </span>
-            <span className="text-callout font-semibold tracking-tight whitespace-nowrap">
+            <span className="text-headline font-bold tracking-tight whitespace-nowrap">
               Running Man
             </span>
           </div>
 
           <nav className="space-y-1.5" aria-label="主导航">
             {NAV_ENTRIES.map((entry) => {
-              const active = activeId === entry.id;
+              const active = activeId === entry.id && !inMe && !inGoals && !inPassport && !inStrength;
               const Icon = entry.Icon;
               return (
                 <Link
@@ -70,11 +73,17 @@ export function SidebarNav() {
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-border-subtle pt-3">
+        <div className="space-y-1.5 border-t border-border-subtle pt-3">
           <Link
             href="/me"
             data-testid="sidebar-me-link"
-            className="focus-ring tactile flex min-h-10 items-center justify-between rounded-lg bg-surface-subtle px-3 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
+            aria-current={inMe ? "page" : undefined}
+            className={cn(
+              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
+              inMe
+                ? "bg-tint-strain font-semibold text-accent-strong"
+                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
+            )}
           >
             <span>个人与设置</span>
             <User className="size-3.5 shrink-0" aria-hidden="true" />
@@ -93,10 +102,30 @@ export function SidebarNav() {
             <span>赛季目标与周期</span>
             <Flag className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
+          <Link
+            href="/passport"
+            data-testid="sidebar-passport-link"
+            aria-current={inPassport ? "page" : undefined}
+            className={cn(
+              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
+              inPassport
+                ? "bg-tint-strain font-semibold text-accent-strong"
+                : "bg-surface-subtle text-text-secondary hover:bg-surface-overlay hover:text-text-primary",
+            )}
+          >
+            <span>马拉松护照</span>
+            <Award className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
 
           <Link
             href="/strength"
-            className="focus-ring tactile flex min-h-10 items-center justify-between rounded-lg bg-surface-subtle px-3 text-caption1 font-medium text-text-primary transition-colors hover:bg-tint-strain hover:text-accent-strong"
+            aria-current={inStrength ? "page" : undefined}
+            className={cn(
+              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
+              inStrength
+                ? "bg-tint-strain font-semibold text-accent-strong"
+                : "bg-surface-subtle text-text-primary hover:bg-tint-strain hover:text-accent-strong",
+            )}
           >
             <span>力量训练工作台</span>
             <ExternalLink className="size-3.5 text-text-muted" aria-hidden="true" />

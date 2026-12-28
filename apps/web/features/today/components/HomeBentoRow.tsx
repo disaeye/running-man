@@ -180,7 +180,7 @@ export function HomeBentoRow({
                 <span className="flex h-11 w-full max-w-3 items-end justify-center">
                   <span
                     className={cn(
-                      "w-full rounded-full transition-all duration-200",
+                      "w-full rounded-full transition-[height,background-color] duration-200",
                       bar.value <= 0
                         ? "bg-border-subtle"
                         : bar.isToday

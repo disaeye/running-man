@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Award, Calendar, MapPin, Search, X } from "lucide-react";
 import { Input } from "@shared/ui/input";
+import { SegmentedTabs, type SegmentedOption } from "@shared/ui/SegmentedTabs";
 import {
   DISTANCE_CATEGORY_LABELS,
   type DistanceCategory,
@@ -27,11 +28,11 @@ interface Props {
 
 type FilterChip = "all" | "WMM" | "CMM" | "CAA_A1";
 
-const FILTER_CHIPS: readonly { id: FilterChip; label: string }[] = [
-  { id: "all", label: "全部赛事" },
-  { id: "WMM", label: "世界大满贯" },
-  { id: "CMM", label: "中国大满贯" },
-  { id: "CAA_A1", label: "国内 A1" },
+const FILTER_CHIPS: readonly SegmentedOption<FilterChip>[] = [
+  { value: "all", label: "全部" },
+  { value: "WMM", label: "世界大满贯" },
+  { value: "CMM", label: "中国大满贯" },
+  { value: "CAA_A1", label: "国内 A1" },
 ];
 
 function preferredDistance(event: MarathonEvent): DistanceCategory {
@@ -66,7 +67,7 @@ export function MarathonPicker({
   const visibleEvents = useMemo(() => events.slice(0, compact ? 12 : 24), [events, compact]);
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-border-default bg-surface-overlay/30 p-3">
+    <div className="flex flex-col gap-3 rounded-xl bg-surface-overlay/35 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-subheadline font-medium text-text-primary">
           从马拉松赛事目录选择
@@ -75,7 +76,7 @@ export function MarathonPicker({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border-default px-2.5 text-caption1 text-text-secondary hover:text-text-primary"
+            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-raised px-2.5 text-caption1 text-text-secondary transition-colors hover:text-text-primary"
           >
             <X className="size-3.5" aria-hidden />
             切回自定义
@@ -84,7 +85,7 @@ export function MarathonPicker({
       </div>
 
       {selectedEvent ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-caption1">
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-accent/12 px-3 py-2 text-caption1 ring-1 ring-accent/35">
           <div className="min-w-0">
             <p className="truncate font-semibold text-accent-strong">{selectedEvent.name_zh}</p>
             <p className="text-text-secondary">
@@ -110,25 +111,15 @@ export function MarathonPicker({
         />
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {FILTER_CHIPS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={chip === item.id}
-            onClick={() => setChip(item.id)}
-            className={`min-h-8 rounded-full border px-3 text-caption1 transition-colors ${
-              chip === item.id
-                ? "border-accent bg-accent/15 text-accent-strong"
-                : "border-border-default text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        value={chip}
+        options={FILTER_CHIPS}
+        onChange={setChip}
+        ariaLabel="筛选马拉松赛事类别"
+        fullWidth
+      />
 
-      <div className={`flex flex-col gap-1.5 overflow-y-auto ${compact ? "max-h-44" : "max-h-56"}`}>
+      <div className={`flex flex-col gap-1 overflow-y-auto ${compact ? "max-h-44" : "max-h-56"}`}>
         {loading ? (
           <p className="py-4 text-center text-caption1 text-text-muted">加载赛事目录中…</p>
         ) : visibleEvents.length === 0 ? (
@@ -150,10 +141,10 @@ export function MarathonPicker({
                     distance: preferredDistance(ev),
                   })
                 }
-                className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors ${
                   active
-                    ? "border-accent bg-accent/15"
-                    : "border-border-subtle bg-surface-card hover:border-border-default"
+                    ? "bg-accent/15 ring-1 ring-accent/45"
+                    : "bg-surface-card/75 hover:bg-surface-raised"
                 }`}
               >
                 <div className="min-w-0 flex-1">

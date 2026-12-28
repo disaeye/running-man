@@ -71,6 +71,14 @@ const TONE_DOT: Record<Exclude<StatDomainTone, "neutral">, string> = {
   warm: "bg-fill-warm",
 };
 
+const HAS_CJK_RE = /[\u4e00-\u9fff]/;
+
+function isTextualPlaceholder(item: StatItem): boolean {
+  if (item.numeric != null) return false;
+  if (!item.value) return false;
+  return HAS_CJK_RE.test(item.value) && !/\d/.test(item.value);
+}
+
 /**
  * A stat's reading, counted up when it changes.
  *
@@ -126,6 +134,7 @@ export function StatStrip({
     >
       {items.map((item, idx) => {
         const missing = item.value == null || item.value === "" || item.value === NO_VALUE;
+        const placeholderText = !missing && isTextualPlaceholder(item);
         const tone = item.tone ?? "neutral";
         const spanFullMobile =
           idx === items.length - 1 && items.length % 2 === 1 && (columns === 3 || columns === 6);
@@ -168,15 +177,17 @@ export function StatStrip({
                   "num truncate tracking-tight",
                   missing
                     ? cn("text-subheadline font-medium", isDark ? "text-on-dark-soft" : "text-text-muted")
-                    : cn(
-                        "font-bold",
-                        isDark ? "text-on-dark" : "text-text-primary",
-                        emphasis && idx === 0
-                          ? "text-metric-xl"
-                          : compact
-                            ? "text-title2"
-                            : "text-title1 sm:text-metric-lg",
-                      ),
+                    : placeholderText
+                      ? cn("text-headline font-semibold", isDark ? "text-on-dark-soft" : "text-text-secondary")
+                      : cn(
+                          "font-bold",
+                          isDark ? "text-on-dark" : "text-text-primary",
+                          emphasis && idx === 0
+                            ? "text-metric-xl"
+                            : compact
+                              ? "text-title2"
+                              : "text-title1 sm:text-metric-lg",
+                        ),
                 )}
               >
                 {missing ? NO_VALUE : <StatValue item={item} />}
@@ -231,7 +242,7 @@ export function StatStrip({
                 <div
                   style={{ width: `${clampedBar}%` }}
                   className={cn(
-                    "h-full rounded-full transition-all duration-300",
+                    "h-full rounded-full transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
                     tone !== "neutral" ? TONE_DOT[tone] : isDark ? "bg-on-dark" : "bg-primary",
                   )}
                 />
