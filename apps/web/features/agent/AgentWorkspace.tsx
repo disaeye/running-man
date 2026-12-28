@@ -205,17 +205,27 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
           {chat.errorMessage ? (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-error/10 px-3 py-2 text-caption1 text-error">
               <span>{chat.errorMessage}</span>
-              {chat.interruptedAttempt ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void chat.retryLastAttempt()}
-                >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  重试发送
-                </Button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {access.is_admin && chat.errorMessage.includes("尚未配置对话模型") ? (
+                  <Link
+                    href="/console/agent?tab=models"
+                    className="focus-ring rounded-lg bg-surface-card px-2.5 py-1 font-medium text-accent-strong underline underline-offset-2"
+                  >
+                    去配置模型
+                  </Link>
+                ) : null}
+                {chat.interruptedAttempt ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void chat.retryLastAttempt()}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    重试发送
+                  </Button>
+                ) : null}
+              </div>
             </div>
           ) : null}
 

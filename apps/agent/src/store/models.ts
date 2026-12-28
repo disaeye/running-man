@@ -28,7 +28,7 @@ export const UPDATE_PROVIDER_SQL = `
          input_cost_per_mtok = COALESCE($9, input_cost_per_mtok),
          output_cost_per_mtok = COALESCE($10, output_cost_per_mtok),
          cache_read_cost_per_mtok = COALESCE($11, cache_read_cost_per_mtok),
-         models_json = $12::jsonb,
+         models_json = COALESCE($12::jsonb, models_json),
          updated_at = now()
    WHERE id = $1
    RETURNING ${PROVIDER_COLUMNS}`;
@@ -119,7 +119,7 @@ async function updateExistingProvider(
     input.input_cost_per_mtok ?? null,
     input.output_cost_per_mtok ?? null,
     input.cache_read_cost_per_mtok ?? null,
-    JSON.stringify(input.models ?? []),
+    input.models ? JSON.stringify(input.models) : null,
   ];
   const res = await db.query<PublicProviderSummary>(UPDATE_PROVIDER_SQL, params);
   if (!res.rows[0]) {

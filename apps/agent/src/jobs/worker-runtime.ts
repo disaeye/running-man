@@ -10,7 +10,7 @@ import { extractMemoriesFromTurn, type ExtractedMemoryProposal } from "../capabi
 import type { PlanCommitClient } from "../capabilities/plan-commit-client.js";
 import { runProactiveCoachJob } from "../capabilities/proactive-coach.js";
 import { compactSessionIfNeeded } from "../capabilities/session-compactor.js";
-import { generateEmbedding } from "../runtime/embedding-client.js";
+import { tryEmbedForChat } from "../runtime/embedding-client.js";
 import { createProtocolStreamFn, type ModelRouterCache } from "../runtime/model-router.js";
 import { expirePendingDrafts } from "../store/plan-drafts.js";
 import { PgJobQueue } from "../store/queue.js";
@@ -69,8 +69,8 @@ function buildMemoryEmbedder(routerCache: ModelRouterCache, fakeModel: boolean) 
     if (fakeModel) return null;
     const binding = await routerCache.resolvePurpose("embedding");
     if (!binding || binding.protocol === "anthropic") return null;
-    const embedding = await generateEmbedding(binding, text);
-    return { providerId: binding.provider_id, modelId: binding.model_id, embedding };
+    const embedding = await tryEmbedForChat(binding, text);
+    return embedding ? { providerId: binding.provider_id, modelId: binding.model_id, embedding } : null;
   };
 }
 

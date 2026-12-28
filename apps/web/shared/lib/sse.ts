@@ -42,12 +42,30 @@ function emitParsedBlock(block: string, onEvent: (event: string, data: unknown) 
   }
 }
 
+const AGENT_ERROR_MESSAGES: Record<string, string> = {
+  model_unconfigured: "尚未配置对话模型，请在「智能体控制台 → 模型与策略」添加模型提供商并绑定主对话模型。",
+  agent_disabled: "AI 教练当前已暂停，请在「智能体控制台」开启后再试。",
+  budget_exceeded: "今日 Agent Token / 费用额度已用完，可在「智能体控制台 → 模型与策略」调整额度。",
+  run_in_progress: "上一条消息仍在处理中，请稍候再发。",
+  internal_error: "教练服务处理出现异常，请稍后重试。",
+};
+
 async function readErrorMessage(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { message?: unknown; detail?: unknown; error?: unknown };
+    const body = (await response.json()) as {
+      message?: unknown;
+      detail?: unknown;
+      error?: unknown;
+    };
     if (typeof body.message === "string" && body.message) return body.message;
     if (typeof body.detail === "string" && body.detail) return body.detail;
-    if (typeof body.error === "string" && body.error) return body.error;
+    if (body.error && typeof body.error === "object") {
+      const nested = body.error as { message?: unknown };
+      if (typeof nested.message === "string" && nested.message) return nested.message;
+    }
+    if (typeof body.error === "string" && body.error) {
+      return AGENT_ERROR_MESSAGES[body.error] ?? body.error;
+    }
   } catch {
     // ignore non-JSON body
   }

@@ -1,6 +1,6 @@
 import { normalizeContext, type AssistantMessage } from "@earendil-works/pi-ai";
 import { z } from "zod";
-import { classifyDecision, createProtocolStreamFn, type ModelRouterCache, type RoutedChatModel } from "../runtime/model-router.js";
+import { classifyDecision, createProtocolStreamFn, isNativeSystemOneModel, type ModelRouterCache, type RoutedChatModel } from "../runtime/model-router.js";
 import type { GuardrailReviewDecision, GuardrailReviewer, GuardrailReviewerInput } from "./guardrails.js";
 
 const ReviewDecisionSchema = z.object({
@@ -69,5 +69,5 @@ export async function createFastModelReviewer(
   if (fakeModel) return undefined;
   const route = await routerCache.resolveDecisionRoute();
   if (!route) return undefined;
-  return route.routeKind === "decision" ? (input) => reviewWithClassifier(route, input) : (input) => reviewWithChat(route, input);
+  return isNativeSystemOneModel(route.binding.model_id) ? (input) => reviewWithClassifier(route, input) : (input) => reviewWithChat(route, input);
 }

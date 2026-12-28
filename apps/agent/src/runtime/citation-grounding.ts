@@ -5,7 +5,7 @@ import { buildSourcesCard } from "../capabilities/rag-search.js";
 import { getChunkStatusMap } from "../store/knowledge.js";
 import type { KnowledgeSearchHit } from "../store/knowledge-search.js";
 import type { ResolvedModelBinding, UiCardSpec } from "../store/types.js";
-import { classifyDecision, createProtocolStreamFn, type ModelRouterCache, type RoutedChatModel } from "./model-router.js";
+import { classifyDecision, createProtocolStreamFn, isNativeSystemOneModel, type ModelRouterCache, type RoutedChatModel } from "./model-router.js";
 
 export const DEGRADED_MISSING_EVIDENCE =
   "当前知识库无足够有效依据支持该结论，建议先在控制台导入相关运动科学文献；如有不适请咨询专业运动医学医师。";
@@ -161,7 +161,7 @@ export function createFastModelClaimVerifier(
     if (fakeModel) return lexicalSupportCheck(input.draftAnswer, input.chunks);
     const route = await routerCache.resolveDecisionRoute({ fallbackToPrimary: true });
     if (!route) return { supported: false, conflict: false, reason: "verifier_model_unavailable" };
-    return route.routeKind === "decision" ? verifyWithClassifier(route.binding, input) : verifyWithChat(route, input);
+    return isNativeSystemOneModel(route.binding.model_id) ? verifyWithClassifier(route.binding, input) : verifyWithChat(route, input);
   };
 }
 

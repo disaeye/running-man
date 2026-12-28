@@ -115,7 +115,7 @@ async function runProviderTest(
   if (input.purpose === "embedding") {
     return { statusCode: 200, body: await probeEmbeddingBinding(binding, deps.fetchFn) };
   }
-  const probe = input.purpose === "decision" ? probeDecisionBinding(binding, deps.fetchFn) : probeChatBinding(binding);
+  const probe = input.purpose === "decision" ? probeDecisionBinding(binding, deps.fetchFn) : probeChatBinding(binding, deps.fetchFn);
   return { statusCode: 200, body: await probe };
 }
 

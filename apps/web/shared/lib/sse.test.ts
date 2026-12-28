@@ -112,4 +112,14 @@ describe("streamSsePost & streamAgentSsePost", () => {
     await expect(streamSsePost("/agent/chat", {}, { onEvent: () => undefined })).rejects.toThrow("服务已暂停");
     fetchMock.mockRestore();
   });
+
+  it("maps model_unconfigured error code into actionable Chinese guidance", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "model_unconfigured" }), { status: 503 }),
+    );
+    await expect(streamSsePost("/agent/chat", {}, { onEvent: () => undefined })).rejects.toThrow(
+      /尚未配置对话模型/,
+    );
+    fetchMock.mockRestore();
+  });
 });

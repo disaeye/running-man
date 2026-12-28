@@ -1,6 +1,6 @@
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { z } from "zod";
-import { bindingToPiModel, classifyDecision, createProtocolStreamFn } from "../runtime/model-router.js";
+import { bindingToPiModel, classifyDecision, createProtocolStreamFn, isNativeSystemOneModel } from "../runtime/model-router.js";
 import { StoreValidationError, type ResolvedModelBinding } from "../store/types.js";
 
 export const AGENT_JOBS_CATALOG = [
@@ -91,7 +91,9 @@ export const ProviderInputSchema = z.object({
   input_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
   output_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
   cache_read_cost_per_mtok: z.number().nonnegative().max(1000).nullable().optional(),
-  models: z.array(ProviderModelSchema).default([]),
+  // Omitted on partial edits (e.g. renaming provider) keeps stored catalog;
+  // explicit [] clears it. Admin UI omits it unless catalog picker sends it.
+  models: z.array(ProviderModelSchema).optional(),
 });
 
 export const BindingPurposeSchema = z.enum(["chat_primary", "chat_fast", "decision", "embedding"]);
@@ -157,6 +159,13 @@ export function parseIntQuery(query: URLSearchParams, name: string, fallback: nu
 }
 
 export async function probeDecisionBinding(binding: ResolvedModelBinding, fetchFn?: typeof fetch): Promise<Record<string, unknown>> {
+  if (!isNativeSystemOneModel(binding.model_id)) {
+    const chatProbe = await probeChatBinding(binding, fetchFn);
+    return {
+      ...chatProbe,
+      detail: `决策对话模型连通测试通过：${binding.model_id}（${chatProbe.latencyMs}ms，护栏/核验将使用 JSON 对话协议）`,
+    };
+  }
   const started = Date.now();
   const result = await classifyDecision(binding, {
     state: { number: 2 },
@@ -171,13 +180,19 @@ export async function probeDecisionBinding(binding: ResolvedModelBinding, fetchF
   return { ok: true, latencyMs: Date.now() - started, detail: `System One 连通性测试通过：${binding.model_id}` };
 }
 
-export async function probeChatBinding(binding: ResolvedModelBinding): Promise<Record<string, unknown>> {
+export interface ChatProbeResult {
+  readonly ok: true;
+  readonly latencyMs: number;
+  readonly detail: string;
+}
+
+export async function probeChatBinding(binding: ResolvedModelBinding, fetchFn?: typeof fetch): Promise<ChatProbeResult> {
   const started = Date.now();
   const model = bindingToPiModel(binding);
   const stream = createProtocolStreamFn()(
     model,
     normalizeContext({ messages: [{ role: "user", content: "ping", timestamp: started }] }),
-    { apiKey: binding.api_key, maxTokens: 8, signal: AbortSignal.timeout(8000) },
+    { apiKey: binding.api_key, maxTokens: 64, signal: AbortSignal.timeout(8000), ...(fetchFn ? { fetch: fetchFn } : {}) },
   );
   const msg = await stream.result();
   if (msg.stopReason === "error") {

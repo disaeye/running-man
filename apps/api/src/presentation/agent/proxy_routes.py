@@ -38,6 +38,7 @@ ROUTE_SCOPES: Final[dict[tuple[str, str], str]] = {
     ("PUT", "admin/models/bindings"): SCOPE_AGENT_ADMIN_WRITE,
     ("PATCH", "admin/config"): SCOPE_AGENT_ADMIN_WRITE,
     ("POST", "admin/knowledge/sources"): SCOPE_AGENT_ADMIN_WRITE,
+    ("POST", "admin/knowledge/parse"): SCOPE_AGENT_ADMIN_WRITE,
     ("POST", "admin/knowledge/reindex"): SCOPE_AGENT_ADMIN_WRITE,
     ("POST", "admin/knowledge/debug"): SCOPE_AGENT_ADMIN_WRITE,
     ("GET", "proactive"): SCOPE_AGENT_CHAT,
@@ -62,9 +63,11 @@ PROXY_ROUTES: Final[tuple[tuple[str, tuple[str, ...]], ...]] = (
     ("/admin/models/bindings/{purpose}", ("DELETE",)),
     ("/admin/models/{provider_id}", ("PUT", "DELETE")),
     ("/admin/models/{provider_id}/test", ("POST",)),
+    ("/admin/models/{provider_id}/catalog", ("GET",)),
     ("/admin/runs", ("GET",)),
     ("/admin/jobs", ("GET",)),
     ("/admin/knowledge/sources", ("GET", "POST")),
+    ("/admin/knowledge/parse", ("POST",)),
     ("/admin/knowledge/sources/{source_id}/chunks", ("GET",)),
     ("/admin/knowledge/sources/{source_id}/withdraw", ("POST",)),
     ("/admin/knowledge/reindex", ("POST",)),
@@ -104,6 +107,17 @@ _PATTERN_ROUTES: Final[tuple[tuple[re.Pattern[str], frozenset[str], str], ...]] 
         SCOPE_AGENT_ADMIN_WRITE,
     ),
     (
+        re.compile(rf"admin/models/{_UUID_RE}/catalog\Z"),
+        frozenset({"GET"}),
+        SCOPE_AGENT_ADMIN_READ,
+    ),
+    (
+        # Inbound event IDs are opaque strings (or UUIDs); mirror store/events.ts.
+        re.compile(r"admin/events/[A-Za-z0-9_.:-]{1,200}/replay\Z"),
+        frozenset({"POST"}),
+        SCOPE_AGENT_ADMIN_WRITE,
+    ),
+    (
         re.compile(rf"admin/knowledge/sources/{_UUID_RE}/chunks\Z"),
         frozenset({"GET"}),
         SCOPE_AGENT_ADMIN_READ,
@@ -115,11 +129,6 @@ _PATTERN_ROUTES: Final[tuple[tuple[re.Pattern[str], frozenset[str], str], ...]] 
     ),
     (
         re.compile(rf"admin/jobs/{_UUID_RE}/retry\Z"),
-        frozenset({"POST"}),
-        SCOPE_AGENT_ADMIN_WRITE,
-    ),
-    (
-        re.compile(rf"admin/events/{_UUID_RE}/replay\Z"),
         frozenset({"POST"}),
         SCOPE_AGENT_ADMIN_WRITE,
     ),

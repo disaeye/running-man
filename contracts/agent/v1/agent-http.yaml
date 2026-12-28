@@ -71,6 +71,10 @@ proxy_routes:
     methods: [POST]
     scope: agent:admin:write
     response: json
+  - path: /admin/models/{provider_id}/catalog
+    methods: [GET]
+    scope: agent:admin:read
+    response: json
   - path: /admin/runs
     methods: [GET]
     scope: agent:admin:read
@@ -84,6 +88,10 @@ proxy_routes:
     scope_by_method:
       GET: agent:admin:read
       POST: agent:admin:write
+    response: json
+  - path: /admin/knowledge/parse
+    methods: [POST]
+    scope: agent:admin:write
     response: json
   - path: /admin/knowledge/sources/{source_id}/chunks
     methods: [GET]

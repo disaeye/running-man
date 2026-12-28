@@ -10,7 +10,7 @@ import {
 } from "../generated/knowledge.js";
 import type { KnowledgeSearchHit } from "../store/knowledge-search.js";
 import type { UiCardSpec } from "../store/types.js";
-import { generateEmbedding } from "./embedding-client.js";
+import { tryEmbedForChat } from "./embedding-client.js";
 import type { ModelRouterCache } from "./model-router.js";
 import { withKbSearchSpan } from "./telemetry.js";
 import type { ToolResultDetails } from "./tool-gateway.js";
@@ -67,7 +67,8 @@ export function createEmbeddingRunner(
     if (fakeModel) return null;
     const binding = await routerCache.resolvePurpose("embedding");
     if (!binding || binding.protocol === "anthropic") return null;
-    return generateEmbedding(binding, text, fetchFn);
+    const embedFetch: typeof fetch = fetchFn ?? globalThis.fetch;
+    return tryEmbedForChat(binding, text, embedFetch);
   };
 }
 

@@ -23,6 +23,15 @@ const PROTOCOL_API: Record<ProviderProtocol, Api> = {
 
 export const REASONING_MODEL_RE = /(?:^|[/._-])(o1|o3|o4|reasoner|thinking|r1)(?:$|[/._-])|claude-(?:3\.7|4)|gemini-(?:2\.5|3)/i;
 
+/**
+ * Only native System One classifier endpoints speak the `/systemone` wire
+ * protocol (TypeSafe native or OpenRouter `*decider*` / `pplx-decider*` models).
+ * Ordinary chat LLMs bound to the `decision` slot must use JSON chat prompts.
+ */
+export function isNativeSystemOneModel(modelId: string): boolean {
+  return /(?:^|[/_.:-])(?:pplx-)?decider(?:$|[/_.:-])|system-?one|typesafe/i.test(modelId.trim());
+}
+
 export interface RoutedChatModel {
   readonly binding: ResolvedModelBinding;
   readonly model: Model<Api>;

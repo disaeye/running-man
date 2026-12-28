@@ -111,6 +111,22 @@ def test_admin_write_routes_resolve_to_admin_write_scope() -> None:
         f"admin/events/{provider_id}/replay",
         "agent:admin:write",
     )
+    assert proxy.resolve_route("admin/events/evt-custom_1:2/replay", "POST") == (
+        "admin/events/evt-custom_1:2/replay",
+        "agent:admin:write",
+    )
+    assert proxy.resolve_route("admin/events/../replay", "POST") is None
+    assert proxy.resolve_route("admin/events/evt-bad/replay", "GET") is None
+    assert proxy.resolve_route("admin/knowledge/parse", "POST") == (
+        "admin/knowledge/parse",
+        "agent:admin:write",
+    )
+    assert proxy.resolve_route("admin/knowledge/parse", "GET") is None
+    assert proxy.resolve_route(f"admin/models/{provider_id}/catalog", "GET") == (
+        f"admin/models/{provider_id}/catalog",
+        "agent:admin:read",
+    )
+    assert proxy.resolve_route(f"admin/models/{provider_id}/catalog", "POST") is None
     assert proxy.resolve_route("admin/evals", "GET") == ("admin/evals", "agent:admin:read")
     assert proxy.resolve_route(f"admin/evals/{provider_id}", "PATCH") == (
         f"admin/evals/{provider_id}",
