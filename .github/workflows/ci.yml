@@ -276,12 +276,24 @@ jobs:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
 
+      - name: Restore Playwright Chromium cache
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('apps/web/package-lock.json') }}
+          restore-keys: playwright-${{ runner.os }}-${{ matrix.arch }}-
+
       - name: Install Playwright & QA bootstrap deps
         run: |
           uv sync --project apps/api --no-dev --locked
           npm ci --prefix apps/web
           npm run api:generate --prefix apps/web
-          npx --prefix apps/web playwright install --with-deps chromium
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx --prefix apps/web playwright install-deps chromium
+          else
+            npx --prefix apps/web playwright install --with-deps chromium
+          fi
 
       - name: Playwright smoke tests
         working-directory: apps/web

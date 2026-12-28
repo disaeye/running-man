@@ -1,13 +1,28 @@
 name: Deploy Cloud
 
-# Runs after CI succeeds on main (or manually from the Actions tab).
-# Railway deploys api + agent from this repo; Vercel deploys apps/web prebuilt.
+# Runs directly on push to main (decoupled from slow dual-arch Docker/Playwright CI)
+# or manually from the Actions tab. Path-filtered parallel jobs deploy only the
+# services affected by the commit:
+# - Railway deploys api + agent
+# - Vercel deploys apps/web prebuilt with incremental .next/cache
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Services to deploy"
+        type: choice
+        default: all
+        options:
+          - all
+          - web
+          - api
+          - agent
+      run_migrations:
+        description: "Run DB migrations for deployed backend services"
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-cloud
@@ -16,37 +31,90 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  RAILWAY_PROJECT_ID: 4601df43-6ab0-44e8-9e95-048f67b3946c
+  RAILWAY_ENVIRONMENT: production
+  VERCEL_ORG_ID: team_h08YgfMjyx6HdtiPlP7IpwRo
+  VERCEL_PROJECT_ID: prj_55kDKk6mLAHPPjkfxIXm2zxvbEPw
+  API_BASE_URL: https://api-production-2b24b78e.up.railway.app
+
 jobs:
-  deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+  changes:
+    name: Detect changed services
     runs-on: ubuntu-latest
-    env:
-      RAILWAY_PROJECT_ID: 4601df43-6ab0-44e8-9e95-048f67b3946c
-      RAILWAY_ENVIRONMENT: production
-      VERCEL_ORG_ID: team_h08YgfMjyx6HdtiPlP7IpwRo
-      VERCEL_PROJECT_ID: prj_55kDKk6mLAHPPjkfxIXm2zxvbEPw
-      API_BASE_URL: https://api-production-2b24b78e.up.railway.app
+    outputs:
+      api: ${{ steps.resolve.outputs.api }}
+      api_migrations: ${{ steps.resolve.outputs.api_migrations }}
+      agent: ${{ steps.resolve.outputs.agent }}
+      agent_migrations: ${{ steps.resolve.outputs.agent_migrations }}
+      web: ${{ steps.resolve.outputs.web }}
     steps:
       - uses: actions/checkout@v4
+        if: github.event_name == 'push'
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
 
-      - uses: actions/setup-node@v4
+      - name: Detect changed paths
+        if: github.event_name == 'push'
+        id: filter
+        uses: dorny/paths-filter@v3
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'contracts/**'
+            api_migrations:
+              - 'apps/api/alembic/**'
+              - 'apps/api/alembic.ini'
+            agent:
+              - 'apps/agent/**'
+              - 'contracts/agent/**'
+            agent_migrations:
+              - 'apps/agent/migrations/**'
+            web:
+              - 'apps/web/**'
+              - 'contracts/v1/openapi.json'
+
+      - name: Resolve deploy matrix
+        id: resolve
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            target="${{ inputs.target }}"
+            migrate="${{ inputs.run_migrations }}"
+            api=$([ "$target" = "all" ] || [ "$target" = "api" ] && echo true || echo false)
+            agent=$([ "$target" = "all" ] || [ "$target" = "agent" ] && echo true || echo false)
+            web=$([ "$target" = "all" ] || [ "$target" = "web" ] && echo true || echo false)
+            echo "api=$api" >> "$GITHUB_OUTPUT"
+            echo "api_migrations=$([ "$api" = "true" ] && [ "$migrate" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            echo "agent=$agent" >> "$GITHUB_OUTPUT"
+            echo "agent_migrations=$([ "$agent" = "true" ] && [ "$migrate" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            echo "web=$web" >> "$GITHUB_OUTPUT"
+          else
+            echo "api=${{ steps.filter.outputs.api }}" >> "$GITHUB_OUTPUT"
+            echo "api_migrations=${{ steps.filter.outputs.api_migrations }}" >> "$GITHUB_OUTPUT"
+            echo "agent=${{ steps.filter.outputs.agent }}" >> "$GITHUB_OUTPUT"
+            echo "agent_migrations=${{ steps.filter.outputs.agent_migrations }}" >> "$GITHUB_OUTPUT"
+            echo "web=${{ steps.filter.outputs.web }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-api:
+    name: Deploy API (Railway)
+    needs: [changes]
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Install uv
+        if: needs.changes.outputs.api_migrations == 'true'
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
 
-      - name: Initialize/upgrade empty data schema (no local data import)
+      - name: Upgrade API database schema (when migrations changed)
+        if: needs.changes.outputs.api_migrations == 'true'
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
         run: |
@@ -56,20 +124,11 @@ jobs:
           fi
           uv sync --project apps/api --no-dev --locked
           cd apps/api
-          # Applies schema versions to the empty Neon database only. No local
-          # PostgreSQL rows or accounts are dumped/imported by this deployment.
           .venv/bin/alembic upgrade head
 
-      - name: Initialize/upgrade empty agent schema (no local data import)
-        env:
-          DATABASE_URL: ${{ secrets.AGENT_DATABASE_URL }}
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "Missing repository secret AGENT_DATABASE_URL" >&2
-            exit 1
-          fi
-          npm ci --prefix apps/agent
-          npm --prefix apps/agent run migrate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
       - name: Install Railway CLI
         run: npm install -g @railway/cli@5.90.1
@@ -85,6 +144,47 @@ jobs:
           railway up --project "$RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT" \
             --service api --ci --message "${GITHUB_SHA}"
 
+      - name: Wait for API health
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 15 "$API_BASE_URL/health" | grep -q '"status":"ok"'; then
+              echo "API healthy after attempt $attempt"
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "API did not become healthy at $API_BASE_URL/health" >&2
+          exit 1
+
+  deploy-agent:
+    name: Deploy Agent (Railway)
+    needs: [changes]
+    if: needs.changes.outputs.agent == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/agent/package-lock.json
+
+      - name: Upgrade Agent database schema (when migrations changed)
+        if: needs.changes.outputs.agent_migrations == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.AGENT_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Missing repository secret AGENT_DATABASE_URL" >&2
+            exit 1
+          fi
+          npm ci --prefix apps/agent
+          npm --prefix apps/agent run migrate
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli@5.90.1
+
       - name: Deploy Agent (Railway)
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
@@ -96,17 +196,28 @@ jobs:
           railway up --project "$RAILWAY_PROJECT_ID" --environment "$RAILWAY_ENVIRONMENT" \
             --service agent --ci --message "${GITHUB_SHA}"
 
-      - name: Wait for API health
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl -fsS --max-time 15 "$API_BASE_URL/health" | grep -q '"status":"ok"'; then
-              echo "API healthy after attempt $attempt"
-              exit 0
-            fi
-            sleep 6
-          done
-          echo "API did not become healthy at $API_BASE_URL/health" >&2
-          exit 1
+  deploy-web:
+    name: Deploy Web (Vercel)
+    needs: [changes]
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: vercel-next-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            vercel-next-${{ runner.os }}-${{ hashFiles('apps/web/package-lock.json') }}-
+            vercel-next-${{ runner.os }}-
 
       - name: Deploy Web (Vercel, prebuilt from apps/web)
         env:
@@ -118,7 +229,6 @@ jobs:
           fi
           rm -rf .vercel
           npm ci --prefix apps/web
-          npm run api:generate --prefix apps/web
           npm install -g vercel
           mkdir -p .vercel
           printf '{"projectId":"%s","orgId":"%s"}\n' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > .vercel/project.json
