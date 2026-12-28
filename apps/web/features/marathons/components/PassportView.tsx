@@ -86,16 +86,10 @@ export function PassportView() {
       back
       onBack={handleBack}
       right={
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handleSyncCatalog} disabled={syncing}>
-            <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} aria-hidden />
-            <span className="hidden sm:inline">{syncing ? "同步中…" : "更新赛事库"}</span>
-          </Button>
-          <Button size="sm" onClick={() => setStampOpen(true)}>
-            <Plus className="size-4" aria-hidden />
-            盖章录入
-          </Button>
-        </div>
+        <Button size="sm" className="rounded-full" onClick={() => setStampOpen(true)}>
+          <Plus className="size-4" aria-hidden />
+          盖章录入
+        </Button>
       }
     >
       {error ? (
@@ -187,12 +181,25 @@ export function PassportView() {
             })}
           </div>
           {syncStatus ? (
-            <p className="mt-3 border-t border-border-subtle pt-3 text-caption1 text-text-muted">
-              赛事目录已收录 {syncStatus.total_events} 场赛事 · {syncStatus.total_editions} 届信息
-              {syncStatus.last_run?.finished_at
-                ? `（最近同步 ${syncStatus.last_run.finished_at.slice(0, 10)}）`
-                : ""}
-            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+              <p className="text-caption1 text-text-muted">
+                赛事目录已收录 {syncStatus.total_events} 场赛事 · {syncStatus.total_editions} 届信息
+                {syncStatus.last_run?.finished_at
+                  ? `（最近同步 ${syncStatus.last_run.finished_at.slice(0, 10)}）`
+                  : ""}
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleSyncCatalog}
+                disabled={syncing}
+                className="h-7 px-2 text-caption1 text-text-secondary"
+              >
+                <RefreshCw className={`size-3.5 ${syncing ? "animate-spin" : ""}`} aria-hidden />
+                {syncing ? "同步中…" : "更新赛事库"}
+              </Button>
+            </div>
           ) : null}
         </PageCard>
       </div>

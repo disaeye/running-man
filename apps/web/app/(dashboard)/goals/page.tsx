@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { Award, ListFilter, Target } from "lucide-react";
+import { ListFilter, Target } from "lucide-react";
 import { Page } from "@shared/ui/PageHeader";
 import { PageCard } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
@@ -126,17 +125,9 @@ export default function GoalsPage() {
       back
       onBack={handleBack}
       right={
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
-            <Link href="/passport">
-              <Award className="size-3.5 text-accent-strong" aria-hidden="true" />
-              <span className="hidden sm:inline">马拉松护照</span>
-            </Link>
-          </Button>
-          {goals.length > 0 ? (
-            <Button type="button" size="sm" className="rounded-full" onClick={openCreate}>创建目标</Button>
-          ) : null}
-        </div>
+        goals.length > 0 ? (
+          <Button type="button" size="sm" className="rounded-full" onClick={openCreate}>创建目标</Button>
+        ) : undefined
       }
     >
       {goals.length > 0 ? (

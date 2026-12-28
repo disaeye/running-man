@@ -169,7 +169,7 @@ export function AthleteHomeView() {
 
             {shoeNearEnd && h.activeShoe ? (
               <Link
-                href="/me?section=gear"
+                href="/me#shoes"
                 className="focus-ring flex items-center justify-between gap-2 rounded-2xl border border-domain-warm/35 bg-surface-card px-4 py-3 text-caption1 text-text-secondary transition-colors hover:text-text-primary"
               >
                 <span className="truncate">

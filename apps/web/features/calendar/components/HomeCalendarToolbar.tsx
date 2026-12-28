@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@shared/ui/PageHeader";
-import { TopBarQuickLinks } from "@shared/ui/TopBarQuickLinks";
 import { Button } from "@shared/ui/button";
 import { FilterPanel } from "@shared/ui/FilterPanel";
 import { Skeleton } from "@shared/ui/Skeleton";
@@ -97,7 +96,6 @@ export function HomeCalendarToolbar({
             <span className="sm:hidden">添加</span>
           </Button>
 
-          <TopBarQuickLinks />
         </div>
       }
     />

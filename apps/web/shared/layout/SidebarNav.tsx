@@ -49,29 +49,54 @@ export function SidebarNav() {
                 activeId === entry.id && !inMe && !inSettings && !inGoals && !inPassport && !inStrength;
               const Icon = entry.Icon;
               return (
-                <Link
-                  key={entry.id}
-                  href={entry.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-subheadline transition-colors",
-                    active
-                      ? "bg-tint-strain font-semibold text-accent-strong"
-                      : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary",
-                  )}
-                >
-                  <span
+                <div key={entry.id} className="space-y-1.5">
+                  <Link
+                    href={entry.href}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+                      "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-subheadline transition-colors",
                       active
-                        ? "bg-primary text-on-primary shadow-[var(--shadow-card)]"
-                        : "bg-surface-subtle text-text-muted",
+                        ? "bg-tint-strain font-semibold text-accent-strong"
+                        : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary",
                     )}
                   >
-                    <Icon className="size-3.5" aria-hidden="true" />
-                  </span>
-                  <span className="flex-1 truncate">{entry.label}</span>
-                </Link>
+                    <span
+                      className={cn(
+                        "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+                        active
+                          ? "bg-primary text-on-primary shadow-[var(--shadow-card)]"
+                          : "bg-surface-subtle text-text-muted",
+                      )}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="flex-1 truncate">{entry.label}</span>
+                  </Link>
+                  {entry.id === "training" ? (
+                    <Link
+                      href="/strength"
+                      aria-current={inStrength ? "page" : undefined}
+                      className={cn(
+                        "focus-ring tactile flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 text-subheadline transition-colors",
+                        inStrength
+                          ? "bg-tint-strain font-semibold text-accent-strong"
+                          : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+                          inStrength
+                            ? "bg-primary text-on-primary shadow-[var(--shadow-card)]"
+                            : "bg-surface-subtle text-text-muted",
+                        )}
+                      >
+                        <Dumbbell className="size-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="flex-1 truncate">力量</span>
+                    </Link>
+                  ) : null}
+                </div>
               );
             })}
           </nav>
@@ -120,19 +145,6 @@ export function SidebarNav() {
           >
             <span>马拉松护照</span>
             <Award className="size-3.5 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/strength"
-            aria-current={inStrength ? "page" : undefined}
-            className={cn(
-              "focus-ring tactile flex min-h-10 items-center justify-between rounded-lg px-3 text-caption1 font-medium transition-colors",
-              inStrength
-                ? "bg-tint-strain font-semibold text-accent-strong"
-                : "bg-surface-subtle text-text-primary hover:bg-tint-strain hover:text-accent-strong",
-            )}
-          >
-            <span>力量训练工作台</span>
-            <Dumbbell className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
           <Link
             href="/settings"

@@ -200,7 +200,7 @@ export function HomeInsightsRow({
               <span className="num">{Math.round(shoeKm)} km</span>，接近更换阈值
             </span>
           </span>
-          <TextLink href="/me?section=gear" arrow>
+          <TextLink href="/me#shoes" arrow>
             管理装备
           </TextLink>
         </div>

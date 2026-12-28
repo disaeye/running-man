@@ -8,7 +8,6 @@ import { PageCard } from "@shared/ui/Card";
 import { DistanceMedalSvg } from "@shared/ui/RunningVisuals";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { TextLink } from "@shared/ui/TextLink";
-import { profileSectionUrl } from "@shared/config/canonical-routes";
 import { activityDetailUrl } from "@shared/config/training-nav";
 import { apiFetch } from "@shared/lib/api";
 import { NO_VALUE } from "@shared/lib/use-data-state";
@@ -134,7 +133,7 @@ export function ProfilePendingSetup() {
   const missing = [shoesEmpty ? "跑鞋与装备" : null, racesEmpty ? "正式参赛成绩" : null].filter(Boolean);
   return (
     <p data-testid="profile-pending-setup" className="text-caption1 text-text-muted">
-      尚未补充{missing.join("、")} <TextLink href={profileSectionUrl("gear")} arrow>去登记</TextLink>
+      尚未补充{missing.join("、")} <TextLink href={shoesEmpty ? "/me#shoes" : "/passport"} arrow>去登记</TextLink>
     </p>
   );
 }
@@ -148,7 +147,7 @@ export function ProfileRaceSummary() {
     <PageCard
       testId="profile-race-summary"
       title="比赛成绩"
-      action={<TextLink href={profileSectionUrl("gear")} arrow>管理比赛成绩</TextLink>}
+      action={<TextLink href="/passport" arrow>管理比赛成绩</TextLink>}
     >
       {loading ? (
         <p className="text-caption1 text-text-muted">正在读取比赛成绩…</p>

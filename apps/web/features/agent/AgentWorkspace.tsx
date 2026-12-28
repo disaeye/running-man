@@ -7,7 +7,6 @@ import { Badge } from "@shared/ui/Badge";
 import { Button } from "@shared/ui/button";
 import { Card, PageCard } from "@shared/ui/Card";
 import { PageHeader } from "@shared/ui/PageHeader";
-import { TopBarQuickLinks } from "@shared/ui/TopBarQuickLinks";
 import { Input } from "@shared/ui/input";
 import { AgentMessageList } from "@features/agent/AgentMessageList";
 import { useAgentAccess } from "@features/agent/useAgentAccess";
@@ -44,7 +43,7 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
   if (accessLoading) {
     return (
       <div className="page-stack">
-        <PageHeader title="AI 教练" action={<TopBarQuickLinks />} />
+        <PageHeader title="AI 教练" />
         <PageCard>
           <p className="text-subheadline text-text-muted">正在检查服务权限…</p>
         </PageCard>
@@ -55,7 +54,7 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
   if (!access.enabled) {
     return (
       <div className="page-stack">
-        <PageHeader title="AI 教练" action={<TopBarQuickLinks />} />
+        <PageHeader title="AI 教练" />
         <PageCard title="功能尚未开启" subtitle="需后端管理员开启 Agent 服务及签名密钥">
           <p className="text-subheadline text-text-secondary">
             当前环境未启用运动智能体服务。训练数据、日历与个人配置均可正常使用。
@@ -95,7 +94,6 @@ export function AgentWorkspace({ initialPrompt = "" }: { readonly initialPrompt?
               <MessageSquarePlus className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">新会话</span>
             </Button>
-            <TopBarQuickLinks />
           </div>
         }
       />

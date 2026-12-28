@@ -116,6 +116,24 @@ function UnifiedTrainingHome() {
         onOpenAdd={() => setAddOpen(true)}
       />
 
+      <div className="flex items-center justify-between gap-2">
+        {view !== "log" ? (
+          <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
+            {h.periodTitle}
+          </p>
+        ) : (
+          <p className="text-caption1 text-text-muted">历史训练与完赛明细</p>
+        )}
+        <Link
+          href="/strength"
+          className="focus-ring tactile inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-card px-3 py-1 text-caption1 font-medium text-text-secondary transition-colors hover:border-border-default hover:text-text-primary"
+        >
+          <Dumbbell className="size-3.5 text-domain-warm" aria-hidden="true" />
+          <span>力量工作台</span>
+          <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
+        </Link>
+      </div>
+
       {view === "log" ? (
         <TrainingLogView />
       ) : (
@@ -125,7 +143,7 @@ function UnifiedTrainingHome() {
               <div className="min-w-0">
                 <p className="text-subheadline font-semibold text-text-primary">当前周期还没有课表或训练记录</p>
                 <p className="mt-0.5 text-caption1 text-text-muted">
-                  你可以直接手动排一堂课，或在个人设置中连接 Intervals.icu 自动同步历史训练。
+                  你可以直接手动排一堂课，或在系统设置中连接 Intervals.icu 自动同步历史训练。
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -138,20 +156,6 @@ function UnifiedTrainingHome() {
               </div>
             </Card>
           ) : null}
-
-          <div className="flex items-center justify-between gap-2">
-            <p className="num text-caption1 text-text-muted" data-testid="calendar-period-title">
-              {h.periodTitle}
-            </p>
-            <Link
-              href="/strength"
-              className="focus-ring tactile inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption1 font-medium text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary"
-            >
-              <Dumbbell className="size-3.5 text-domain-warm" aria-hidden="true" />
-              <span>力量工作台</span>
-              <ChevronRight className="size-3.5 text-text-muted" aria-hidden="true" />
-            </Link>
-          </div>
 
           <TrainingViewPanels
             view={view}

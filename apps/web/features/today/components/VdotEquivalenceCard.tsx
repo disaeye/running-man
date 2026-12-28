@@ -78,7 +78,7 @@ export function VdotEquivalenceCard({
       </div>
 
       <div className="flex items-center justify-end border-t border-border-subtle pt-2.5 text-caption1 text-text-muted">
-        <TextLink href="/me" arrow>调整生理阈值</TextLink>
+        <TextLink href="/settings?section=physiology#thresholds" arrow>调整生理阈值</TextLink>
       </div>
     </Card>
   );

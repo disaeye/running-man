@@ -48,7 +48,7 @@ export function TrainingMorePanel({
         </Button>
       ) : view !== "log" && (connection === "disconnected" || connection === "error") ? (
         <Button asChild size="sm" variant="ghost" className="w-full justify-start rounded-full">
-          <Link href="/me?section=data">{syncCaption}</Link>
+          <Link href="/settings?section=data">{syncCaption}</Link>
         </Button>
       ) : null}
 
