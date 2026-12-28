@@ -5481,6 +5481,29 @@
             "title": "Is Primary",
             "type": "boolean"
           },
+          "marathon_edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Edition Id"
+          },
+          "marathon_event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Event Key"
+          },
           "race_distance_m": {
             "anyOf": [
               {
@@ -5724,6 +5747,28 @@
             "title": "Is Primary",
             "type": "boolean"
           },
+          "marathon_edition_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Edition Id"
+          },
+          "marathon_event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Event Key"
+          },
           "race_activity_id": {
             "anyOf": [
               {
@@ -5883,6 +5928,11 @@
               }
             ],
             "title": "Finish Time S"
+          },
+          "stamp_passport": {
+            "default": true,
+            "title": "Stamp Passport",
+            "type": "boolean"
           }
         },
         "title": "GoalResultCreate",
@@ -5938,6 +5988,29 @@
               }
             ],
             "title": "Is Primary"
+          },
+          "marathon_edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Edition Id"
+          },
+          "marathon_event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Event Key"
           },
           "race_distance_m": {
             "anyOf": [
@@ -7735,6 +7808,420 @@
         "title": "ManualActivityResponse",
         "type": "object"
       },
+      "MarathonEditionItem": {
+        "properties": {
+          "date_status": {
+            "title": "Date Status",
+            "type": "string"
+          },
+          "distances": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Distances",
+            "type": "array"
+          },
+          "edition_id": {
+            "title": "Edition Id",
+            "type": "string"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "registration_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Url"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "synced_at": {
+            "format": "date-time",
+            "title": "Synced At",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "edition_id",
+          "event_key",
+          "year",
+          "date_status",
+          "source",
+          "synced_at"
+        ],
+        "title": "MarathonEditionItem",
+        "type": "object"
+      },
+      "MarathonEventItem": {
+        "properties": {
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "city_zh": {
+            "title": "City Zh",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "country_zh": {
+            "title": "Country Zh",
+            "type": "string"
+          },
+          "distances": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Distances",
+            "type": "array"
+          },
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/MarathonEditionItem"
+            },
+            "title": "Editions",
+            "type": "array"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "name_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name En"
+          },
+          "name_zh": {
+            "title": "Name Zh",
+            "type": "string"
+          },
+          "next_edition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarathonEditionItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "province_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province Zh"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "synced_at": {
+            "format": "date-time",
+            "title": "Synced At",
+            "type": "string"
+          },
+          "typical_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Month"
+          }
+        },
+        "required": [
+          "event_key",
+          "name_zh",
+          "country_code",
+          "country_zh",
+          "city_zh",
+          "source",
+          "synced_at"
+        ],
+        "title": "MarathonEventItem",
+        "type": "object"
+      },
+      "MarathonPassportResponse": {
+        "properties": {
+          "a1_certified_count": {
+            "title": "A1 Certified Count",
+            "type": "integer"
+          },
+          "cities_count": {
+            "title": "Cities Count",
+            "type": "integer"
+          },
+          "countries_count": {
+            "title": "Countries Count",
+            "type": "integer"
+          },
+          "counts_by_distance": {
+            "items": {
+              "$ref": "#/components/schemas/PassportDistanceCount"
+            },
+            "title": "Counts By Distance",
+            "type": "array"
+          },
+          "lit_cities": {
+            "items": {
+              "$ref": "#/components/schemas/PassportLitCity"
+            },
+            "title": "Lit Cities",
+            "type": "array"
+          },
+          "personal_bests": {
+            "items": {
+              "$ref": "#/components/schemas/PassportPersonalBest"
+            },
+            "title": "Personal Bests",
+            "type": "array"
+          },
+          "provinces_count": {
+            "title": "Provinces Count",
+            "type": "integer"
+          },
+          "series_progress": {
+            "items": {
+              "$ref": "#/components/schemas/PassportSeriesProgress"
+            },
+            "title": "Series Progress",
+            "type": "array"
+          },
+          "stamps": {
+            "items": {
+              "$ref": "#/components/schemas/PassportStampItem"
+            },
+            "title": "Stamps",
+            "type": "array"
+          },
+          "total_finishes": {
+            "title": "Total Finishes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_finishes",
+          "a1_certified_count",
+          "countries_count",
+          "provinces_count",
+          "cities_count"
+        ],
+        "title": "MarathonPassportResponse",
+        "type": "object"
+      },
+      "MarathonSyncRunItem": {
+        "properties": {
+          "editions_upserted": {
+            "title": "Editions Upserted",
+            "type": "integer"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "events_upserted": {
+            "title": "Events Upserted",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "source",
+          "status",
+          "events_upserted",
+          "editions_upserted",
+          "started_at"
+        ],
+        "title": "MarathonSyncRunItem",
+        "type": "object"
+      },
+      "MarathonSyncStatusResponse": {
+        "properties": {
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarathonSyncRunItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_editions": {
+            "title": "Total Editions",
+            "type": "integer"
+          },
+          "total_events": {
+            "title": "Total Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_events",
+          "total_editions"
+        ],
+        "title": "MarathonSyncStatusResponse",
+        "type": "object"
+      },
+      "MarathonSyncTriggerResponse": {
+        "properties": {
+          "editions_upserted": {
+            "title": "Editions Upserted",
+            "type": "integer"
+          },
+          "events_upserted": {
+            "title": "Events Upserted",
+            "type": "integer"
+          },
+          "remote_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Error"
+          },
+          "remote_feed_status": {
+            "title": "Remote Feed Status",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "events_upserted",
+          "editions_upserted",
+          "remote_feed_status"
+        ],
+        "title": "MarathonSyncTriggerResponse",
+        "type": "object"
+      },
       "Metric": {
         "enum": [
           "acwr",
@@ -8492,6 +8979,406 @@
           "max_s_per_km"
         ],
         "title": "PaceTargetsResponse",
+        "type": "object"
+      },
+      "PassportDistanceCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "distance_category": {
+            "enum": [
+              "5k",
+              "10k",
+              "half",
+              "marathon"
+            ],
+            "title": "Distance Category",
+            "type": "string"
+          }
+        },
+        "required": [
+          "distance_category",
+          "count"
+        ],
+        "title": "PassportDistanceCount",
+        "type": "object"
+      },
+      "PassportLitCity": {
+        "properties": {
+          "city_zh": {
+            "title": "City Zh",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "country_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Zh"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "province_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province Zh"
+          }
+        },
+        "required": [
+          "city_zh",
+          "count"
+        ],
+        "title": "PassportLitCity",
+        "type": "object"
+      },
+      "PassportPersonalBest": {
+        "properties": {
+          "distance_category": {
+            "enum": [
+              "5k",
+              "10k",
+              "half",
+              "marathon"
+            ],
+            "title": "Distance Category",
+            "type": "string"
+          },
+          "event_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Name"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time S"
+          }
+        },
+        "required": [
+          "distance_category"
+        ],
+        "title": "PassportPersonalBest",
+        "type": "object"
+      },
+      "PassportSeriesProgress": {
+        "properties": {
+          "completed_count": {
+            "title": "Completed Count",
+            "type": "integer"
+          },
+          "completed_event_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Event Keys",
+            "type": "array"
+          },
+          "series_key": {
+            "title": "Series Key",
+            "type": "string"
+          },
+          "target_event_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Event Keys",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "series_key",
+          "title",
+          "completed_count",
+          "total_count"
+        ],
+        "title": "PassportSeriesProgress",
+        "type": "object"
+      },
+      "PassportStampItem": {
+        "properties": {
+          "a1_certified": {
+            "title": "A1 Certified",
+            "type": "boolean"
+          },
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "bib_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bib Number"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "city_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City Zh"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "country_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Zh"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "distance_category": {
+            "enum": [
+              "5k",
+              "10k",
+              "half",
+              "marathon"
+            ],
+            "title": "Distance Category",
+            "type": "string"
+          },
+          "event_name": {
+            "title": "Event Name",
+            "type": "string"
+          },
+          "gun_time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gun Time S"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "marathon_edition_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Edition Id"
+          },
+          "marathon_event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Event Key"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "province_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province Zh"
+          },
+          "race_date": {
+            "format": "date",
+            "title": "Race Date",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "time_s": {
+            "title": "Time S",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "event_name",
+          "distance_category",
+          "time_s",
+          "race_date",
+          "a1_certified",
+          "created_at"
+        ],
+        "title": "PassportStampItem",
         "type": "object"
       },
       "PersonalRangeFigureResponse": {
@@ -10513,6 +11400,17 @@
             ],
             "title": "Activity Id"
           },
+          "bib_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bib Number"
+          },
           "distance_category": {
             "enum": [
               "5k",
@@ -10527,6 +11425,52 @@
             "minLength": 1,
             "title": "Event Name",
             "type": "string"
+          },
+          "gun_time_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gun Time S"
+          },
+          "marathon_edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Edition Id"
+          },
+          "marathon_event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Event Key"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           },
           "race_date": {
             "format": "date",
@@ -10570,6 +11514,17 @@
             "title": "Athlete Id",
             "type": "string"
           },
+          "bib_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bib Number"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -10589,10 +11544,55 @@
             "title": "Event Name",
             "type": "string"
           },
+          "gun_time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gun Time S"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "marathon_edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Edition Id"
+          },
+          "marathon_event_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marathon Event Key"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           },
           "race_date": {
             "format": "date",
@@ -21271,6 +22271,175 @@
         ]
       }
     },
+    "/api/v1/marathons": {
+      "get": {
+        "operationId": "list_marathons_api_v1_marathons_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "series",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Series"
+            }
+          },
+          {
+            "in": "query",
+            "name": "certification",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Certification"
+            }
+          },
+          {
+            "in": "query",
+            "name": "distance",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Distance"
+            }
+          },
+          {
+            "in": "query",
+            "name": "upcoming_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Upcoming Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarathonEventItem"
+                  },
+                  "title": "Response List Marathons Api V1 Marathons Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Marathons",
+        "tags": [
+          "marathons"
+        ]
+      }
+    },
+    "/api/v1/marathons/sync": {
+      "post": {
+        "operationId": "trigger_marathon_sync_api_v1_marathons_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarathonSyncTriggerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Trigger Marathon Sync",
+        "tags": [
+          "marathons"
+        ]
+      }
+    },
+    "/api/v1/marathons/sync-status": {
+      "get": {
+        "operationId": "get_marathon_sync_status_api_v1_marathons_sync-status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarathonSyncStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Marathon Sync Status",
+        "tags": [
+          "marathons"
+        ]
+      }
+    },
     "/api/v1/metrics/series": {
       "get": {
         "operationId": "get_metric_series_api_v1_metrics_series_get",
@@ -21574,6 +22743,27 @@
         "summary": "Mark Notification Read",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/api/v1/passport": {
+      "get": {
+        "operationId": "get_marathon_passport_api_v1_passport_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarathonPassportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Marathon Passport",
+        "tags": [
+          "passport"
         ]
       }
     },

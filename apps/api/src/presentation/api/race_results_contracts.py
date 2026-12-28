@@ -19,6 +19,11 @@ class RaceResultCreate(BaseModel):
     race_date: date
     a1_certified: bool = False
     activity_id: str | None = None
+    marathon_event_key: str | None = None
+    marathon_edition_id: UUID | None = None
+    bib_number: str | None = None
+    gun_time_s: int | None = Field(default=None, gt=0)
+    notes: str | None = None
 
 
 class RaceResultResponse(BaseModel):
@@ -32,4 +37,9 @@ class RaceResultResponse(BaseModel):
     race_date: date
     a1_certified: bool
     activity_id: str | None = None
+    marathon_event_key: str | None = None
+    marathon_edition_id: UUID | None = None
+    bib_number: str | None = None
+    gun_time_s: int | None = None
+    notes: str | None = None
     created_at: datetime

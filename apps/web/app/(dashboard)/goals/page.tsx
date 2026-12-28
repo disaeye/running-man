@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
-import { Calendar, ListFilter, Sparkles, Target } from "lucide-react";
+import { Award, Calendar, ListFilter, Sparkles, Target } from "lucide-react";
 import { Page } from "@shared/ui/PageHeader";
 import { PageCard } from "@shared/ui/Card";
 import { Button } from "@shared/ui/button";
@@ -127,6 +127,12 @@ export default function GoalsPage() {
       onBack={handleBack}
       right={
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
+            <Link href="/passport">
+              <Award className="size-3.5 text-accent-strong" aria-hidden="true" />
+              <span className="hidden sm:inline">马拉松护照</span>
+            </Link>
+          </Button>
           <Button asChild type="button" variant="outline" size="sm" className="rounded-full">
             <Link href="/training">
               <Calendar className="size-3.5" aria-hidden="true" />

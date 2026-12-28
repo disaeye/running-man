@@ -9,9 +9,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
+from domain.race.passport import distance_category_for_meters
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.goal_race_results import GoalRaceRepo
 from infrastructure.repositories.goals import GoalsRepo
+from infrastructure.repositories.marathons import MarathonCatalogRepo
+from infrastructure.repositories.race_results import RaceResultPassportMeta, RaceResultRepo
 from presentation.api.goal_schemas import GoalResponse
 from presentation.auth.deps import get_current_athlete
 from presentation.errors import NotFoundError
@@ -50,6 +53,7 @@ class GoalResultCreate(BaseModel):
 
     activity_id: str | None = None
     finish_time_s: int | None = Field(default=None, ge=60, le=172_800)
+    stamp_passport: bool = True
 
 
 async def _require_event_goal(
@@ -71,6 +75,40 @@ def _distance_or_none(distance: object) -> float | None:
     if isinstance(distance, int | float) and not isinstance(distance, bool):
         return float(distance)
     return None
+
+
+async def _stamp_passport_from_goal(
+    athlete_id: UUID,
+    goal: dict[str, object],
+    finish_time_s: int,
+    activity_id: str | None,
+) -> None:
+    category = distance_category_for_meters(_distance_or_none(goal.get("race_distance_m")))
+    race_day = goal.get("target_date")
+    if category is None or not isinstance(race_day, date):
+        return
+    event_key_raw = goal.get("marathon_event_key")
+    edition_id_raw = goal.get("marathon_edition_id")
+    event_key = str(event_key_raw) if event_key_raw else None
+    edition_uuid = UUID(str(edition_id_raw)) if edition_id_raw else None
+    a1 = False
+    if event_key:
+        ev = await MarathonCatalogRepo().get_event(event_key)
+        certs = ev.get("certifications") if ev else None
+        a1 = isinstance(certs, list) and "CAA_A1" in certs
+    _ = await RaceResultRepo().create(
+        athlete_id,
+        str(goal.get("title") or "比赛记录"),
+        category,
+        finish_time_s,
+        race_day,
+        a1,
+        activity_id,
+        passport=RaceResultPassportMeta(
+            marathon_event_key=event_key,
+            marathon_edition_id=edition_uuid,
+        ),
+    )
 
 
 @router.get("/{goal_id}/race-candidates", response_model=GoalRaceCandidateList)
@@ -118,13 +156,8 @@ async def record_race_result(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="目标没有比赛日期，无法匹配活动",
             )
-        race_day: date = target
-        distance = goal.get("race_distance_m")
         candidates = await GoalRaceRepo().race_candidates(
-            athlete.id,
-            goal_id,
-            race_day,
-            float(distance) if isinstance(distance, int | float) else None,
+            athlete.id, goal_id, target, _distance_or_none(goal.get("race_distance_m"))
         )
         known = {str(row.get("activity_id")): row for row in candidates}
         if activity_id not in known:
@@ -132,11 +165,11 @@ async def record_race_result(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="这个活动不在比赛日范围内，不能作为结案依据",
             )
-        if finish_time_s is None:
-            duration = known[activity_id].get("duration_s")
-            if isinstance(duration, int):
-                finish_time_s = duration
+        if finish_time_s is None and isinstance(known[activity_id].get("duration_s"), int):
+            finish_time_s = int(str(known[activity_id]["duration_s"]))
     row = await GoalRaceRepo().record_race_result(athlete.id, goal_id, finish_time_s, activity_id)
     if row is None:
         raise NotFoundError("goal not found")
+    if payload.stamp_passport and finish_time_s is not None:
+        await _stamp_passport_from_goal(athlete.id, goal, finish_time_s, activity_id)
     return GoalResponse.model_validate(row)

@@ -36,7 +36,9 @@ from presentation.api import (
     integration_jobs,
     integrations,
     manual_activity,
+    marathons,
     metrics,
+    passport,
     personal_range,
     plan,
     plan_adjustments,
@@ -171,6 +173,8 @@ app.include_router(weight.router, prefix=API_V1_PREFIX)
 app.include_router(export.router, prefix=API_V1_PREFIX)
 app.include_router(gear.router, prefix=API_V1_PREFIX)
 app.include_router(race_results.router, prefix=API_V1_PREFIX)
+app.include_router(marathons.router, prefix=API_V1_PREFIX)
+app.include_router(passport.router, prefix=API_V1_PREFIX)
 app.include_router(athlete_grade.router, prefix=API_V1_PREFIX)
 app.include_router(auto_calculate.router, prefix=API_V1_PREFIX)
 app.include_router(agent_proxy_router, prefix=API_V1_PREFIX)

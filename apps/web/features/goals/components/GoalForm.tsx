@@ -49,7 +49,8 @@ function defaults(): GoalFormData {
     type: "event", title: "", target_value: null, current_value: 0, unit: null,
     start_date: null, sport_key: "run", is_primary: false, baseline_value: null,
     direction: "increase", target_date: null, race_distance_m: null,
-    race_target_time_s: null, status: "active",
+    race_target_time_s: null, marathon_event_key: null, marathon_edition_id: null,
+    status: "active",
   };
 }
 
@@ -60,7 +61,10 @@ function fromGoal(goal: Goal): GoalFormData {
     sport_key: goal.sport_key ?? "run", is_primary: goal.is_primary,
     baseline_value: goal.baseline_value, direction: goal.direction,
     target_date: goal.target_date, race_distance_m: goal.race_distance_m,
-    race_target_time_s: goal.race_target_time_s, status: goal.status,
+    race_target_time_s: goal.race_target_time_s,
+    marathon_event_key: goal.marathon_event_key ?? null,
+    marathon_edition_id: goal.marathon_edition_id ?? null,
+    status: goal.status,
   };
 }
 
@@ -121,6 +125,8 @@ function GoalFormFields({ editingGoal, initialPreset, onClose, onSubmit, submitt
       title: form.title.trim(),
       target_value: form.type === "event" ? null : form.target_value,
       unit: form.type === "event" ? null : unitFor(form.type, form.unit),
+      marathon_event_key: form.type === "event" ? (form.marathon_event_key ?? null) : null,
+      marathon_edition_id: form.type === "event" ? (form.marathon_edition_id ?? null) : null,
       direction:
         form.type === "weight"
           ? (form.target_value != null && form.baseline_value != null && form.target_value > form.baseline_value ? "increase" : "decrease")

@@ -52,6 +52,8 @@ export function goalFromResponse(raw: Generated.GoalResponseOutput): Goal {
     race_target_time_s: raw.race_target_time_s ?? null,
     race_actual_time_s: raw.race_actual_time_s ?? null,
     race_activity_id: raw.race_activity_id ?? null,
+    marathon_event_key: raw.marathon_event_key ?? null,
+    marathon_edition_id: raw.marathon_edition_id ?? null,
     status: narrowToLiteral(raw.status, GOAL_STATUSES, "active"),
     created_at: raw.created_at,
     updated_at: raw.updated_at,
@@ -150,6 +152,8 @@ export async function createGoal(payload: GoalPayload): Promise<Goal> {
     target_date: payload.target_date,
     race_distance_m: payload.race_distance_m,
     race_target_time_s: payload.race_target_time_s,
+    marathon_event_key: payload.marathon_event_key ?? null,
+    marathon_edition_id: payload.marathon_edition_id ?? null,
     status: payload.status,
   };
   return callOrvalValidated(
@@ -176,6 +180,8 @@ export async function updateGoal(
     target_date: payload.target_date,
     race_distance_m: payload.race_distance_m,
     race_target_time_s: payload.race_target_time_s,
+    marathon_event_key: payload.marathon_event_key,
+    marathon_edition_id: payload.marathon_edition_id,
     status: payload.status,
   };
   return callOrvalValidated(

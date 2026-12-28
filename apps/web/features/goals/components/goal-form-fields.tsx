@@ -5,7 +5,9 @@ import { Flag, Flame, Ruler, Scale, Timer, type LucideIcon } from "lucide-react"
 import { Input } from "@shared/ui/input";
 import { getSportConfig } from "@shared/config/sport-config";
 import { formatPaceFromSeconds } from "@shared/lib/format";
+import { DISTANCE_CATEGORY_METERS } from "@shared/types/marathons";
 import type { GoalDirection, GoalType, GoalStatus } from "@shared/types/goals";
+import { MarathonPicker, type MarathonSelection } from "@features/marathons/components/MarathonPicker";
 
 export interface GoalFormData {
   type: GoalType;
@@ -21,6 +23,8 @@ export interface GoalFormData {
   target_date: string | null;
   race_distance_m: number | null;
   race_target_time_s: number | null;
+  marathon_event_key?: string | null;
+  marathon_edition_id?: string | null;
   status: GoalStatus;
 }
 
@@ -116,8 +120,25 @@ export function EventFields({ form, update, errors, targetPace }: {
     });
   };
 
+  const handleSelectMarathon = ({ event, edition, distance }: MarathonSelection) => {
+    const title = edition ? `${edition.year} ${event.name_zh}` : event.name_zh;
+    update({
+      title,
+      marathon_event_key: event.event_key,
+      marathon_edition_id: edition?.edition_id ?? null,
+      race_distance_m: DISTANCE_CATEGORY_METERS[distance],
+      ...(edition?.race_date ? { target_date: edition.race_date } : {}),
+    });
+  };
+
   return (
     <div className="flex flex-col gap-3">
+      <MarathonPicker
+        selectedEventKey={form.marathon_event_key ?? null}
+        onSelect={handleSelectMarathon}
+        onClear={() => update({ marathon_event_key: null, marathon_edition_id: null })}
+        compact
+      />
       <div>
         <span className="text-subheadline font-medium text-text-secondary">比赛距离</span>
         <div className="mt-2 flex flex-wrap gap-2">

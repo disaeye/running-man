@@ -1,0 +1,3672 @@
+{
+  "schema_version": 1,
+  "source": "builtin_seed",
+  "events": [
+    {
+      "event_key": "tokyo-marathon",
+      "name_zh": "东京马拉松",
+      "name_en": "Tokyo Marathon",
+      "country_code": "JP",
+      "country_zh": "日本",
+      "province_zh": "东京都",
+      "city_zh": "东京",
+      "lat": 35.6762,
+      "lng": 139.6503,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon",
+        "10k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://www.marathon.tokyo/en/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k"
+          ],
+          "registration_url": "https://www.marathon.tokyo/en/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k"
+          ],
+          "registration_url": "https://www.marathon.tokyo/en/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-07",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "10k"
+          ],
+          "registration_url": "https://www.marathon.tokyo/en/"
+        }
+      ]
+    },
+    {
+      "event_key": "boston-marathon",
+      "name_zh": "波士顿马拉松",
+      "name_en": "Boston Marathon",
+      "country_code": "US",
+      "country_zh": "美国",
+      "province_zh": "马萨诸塞州",
+      "city_zh": "波士顿",
+      "lat": 42.3601,
+      "lng": -71.0589,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": "https://www.baa.org/races/boston-marathon",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.baa.org/races/boston-marathon"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.baa.org/races/boston-marathon"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-04-19",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.baa.org/races/boston-marathon"
+        }
+      ]
+    },
+    {
+      "event_key": "london-marathon",
+      "name_zh": "伦敦马拉松",
+      "name_en": "TCS London Marathon",
+      "country_code": "GB",
+      "country_zh": "英国",
+      "province_zh": "大伦敦",
+      "city_zh": "伦敦",
+      "lat": 51.5072,
+      "lng": -0.1276,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 4,
+      "official_url": "https://www.tcslondonmarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-27",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.tcslondonmarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.tcslondonmarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-04-25",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.tcslondonmarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "sydney-marathon",
+      "name_zh": "悉尼马拉松",
+      "name_en": "TCS Sydney Marathon",
+      "country_code": "AU",
+      "country_zh": "澳大利亚",
+      "province_zh": "新南威尔士州",
+      "city_zh": "悉尼",
+      "lat": -33.8688,
+      "lng": 151.2093,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 8,
+      "official_url": "https://sydneymarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-08-31",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://sydneymarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-08-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://sydneymarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-08-29",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://sydneymarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "berlin-marathon",
+      "name_zh": "柏林马拉松",
+      "name_en": "BMW Berlin Marathon",
+      "country_code": "DE",
+      "country_zh": "德国",
+      "province_zh": "柏林州",
+      "city_zh": "柏林",
+      "lat": 52.52,
+      "lng": 13.405,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 9,
+      "official_url": "https://www.bmw-berlin-marathon.com/en/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.bmw-berlin-marathon.com/en/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-27",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.bmw-berlin-marathon.com/en/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-09-26",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.bmw-berlin-marathon.com/en/"
+        }
+      ]
+    },
+    {
+      "event_key": "chicago-marathon",
+      "name_zh": "芝加哥马拉松",
+      "name_en": "Bank of America Chicago Marathon",
+      "country_code": "US",
+      "country_zh": "美国",
+      "province_zh": "伊利诺伊州",
+      "city_zh": "芝加哥",
+      "lat": 41.8781,
+      "lng": -87.6298,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": "https://www.chicagomarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-12",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.chicagomarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-11",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.chicagomarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-10",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.chicagomarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "new-york-city-marathon",
+      "name_zh": "纽约马拉松",
+      "name_en": "TCS New York City Marathon",
+      "country_code": "US",
+      "country_zh": "美国",
+      "province_zh": "纽约州",
+      "city_zh": "纽约",
+      "lat": 40.7128,
+      "lng": -74.006,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [
+        "WMM"
+      ],
+      "distances": [
+        "marathon",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": "https://www.nyrr.org/tcsnycmarathon",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.nyrr.org/tcsnycmarathon"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.nyrr.org/tcsnycmarathon"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.nyrr.org/tcsnycmarathon"
+        }
+      ]
+    },
+    {
+      "event_key": "xiamen-marathon",
+      "name_zh": "厦门马拉松",
+      "name_en": "Xiamen Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "福建省",
+      "city_zh": "厦门",
+      "lat": 24.4798,
+      "lng": 118.0894,
+      "certifications": [
+        "WA_PLATINUM",
+        "CAA_A1"
+      ],
+      "series": [
+        "CMM"
+      ],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 1,
+      "official_url": "https://www.xmim.org/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-01-05",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.xmim.org/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-01-04",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.xmim.org/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-01-03",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.xmim.org/"
+        }
+      ]
+    },
+    {
+      "event_key": "hong-kong-marathon",
+      "name_zh": "渣打香港马拉松",
+      "name_en": "Standard Chartered Hong Kong Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "香港特别行政区",
+      "city_zh": "香港",
+      "lat": 22.3193,
+      "lng": 114.1694,
+      "certifications": [
+        "WA_GOLD"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "10k"
+      ],
+      "typical_month": 1,
+      "official_url": "https://www.hkmarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-02-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k"
+          ],
+          "registration_url": "https://www.hkmarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-01-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k"
+          ],
+          "registration_url": "https://www.hkmarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-01-17",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k"
+          ],
+          "registration_url": "https://www.hkmarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "chongqing-marathon",
+      "name_zh": "重庆马拉松",
+      "name_en": "Chongqing Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "重庆市",
+      "city_zh": "重庆",
+      "lat": 29.563,
+      "lng": 106.5516,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [
+        "CMM"
+      ],
+      "distances": [
+        "marathon",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://www.cqmarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.cqmarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-22",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.cqmarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-21",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.cqmarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "wuxi-marathon",
+      "name_zh": "无锡马拉松",
+      "name_en": "Wuxi Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "无锡",
+      "lat": 31.4912,
+      "lng": 120.3119,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://wuximarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-23",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://wuximarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-22",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://wuximarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-21",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://wuximarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "wuhan-marathon",
+      "name_zh": "武汉马拉松",
+      "name_en": "Wuhan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "武汉",
+      "lat": 30.5928,
+      "lng": 114.3055,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [
+        "CMM"
+      ],
+      "distances": [
+        "marathon",
+        "half",
+        "10k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://www.wuhanmarathon.org/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-23",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k"
+          ],
+          "registration_url": "https://www.wuhanmarathon.org/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-22",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k"
+          ],
+          "registration_url": "https://www.wuhanmarathon.org/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-21",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "10k"
+          ],
+          "registration_url": "https://www.wuhanmarathon.org/"
+        }
+      ]
+    },
+    {
+      "event_key": "suzhou-marathon",
+      "name_zh": "苏州马拉松",
+      "name_en": "Suzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "苏州",
+      "lat": 31.2989,
+      "lng": 120.5853,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://www.suzhou-marathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.suzhou-marathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.suzhou-marathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.suzhou-marathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "nanjing-pukou-marathon",
+      "name_zh": "南京浦口马拉松",
+      "name_en": "Nanjing Pukou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "南京",
+      "lat": 32.0584,
+      "lng": 118.6279,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-08",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yangzhou-half-marathon",
+      "name_zh": "扬州鉴真半程马拉松",
+      "name_en": "Yangzhou Jianzhen Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "扬州",
+      "lat": 32.3942,
+      "lng": 119.4129,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 3,
+      "official_url": "https://www.yzmls.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.yzmls.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.yzmls.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-28",
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.yzmls.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "meishan-renshou-half",
+      "name_zh": "眉山仁寿半程马拉松",
+      "name_en": "Meishan Renshou Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "四川省",
+      "city_zh": "眉山",
+      "lat": 29.9956,
+      "lng": 104.1341,
+      "certifications": [
+        "WA_PLATINUM",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 2,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-02-23",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-02-22",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-02-28",
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "zhengkai-marathon",
+      "name_zh": "郑开马拉松",
+      "name_en": "Zheng-Kai International Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "河南省",
+      "city_zh": "郑州",
+      "lat": 34.7466,
+      "lng": 113.6253,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://www.zkmarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.zkmarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.zkmarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-28",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.zkmarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "qingdao-marathon",
+      "name_zh": "青岛马拉松",
+      "name_en": "Qingdao Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "青岛",
+      "lat": 36.0671,
+      "lng": 120.3826,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": "https://www.qd-mls.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.qd-mls.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.qd-mls.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-04-18",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.qd-mls.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "beijing-half-marathon",
+      "name_zh": "北京半程马拉松",
+      "name_en": "Beijing Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "北京市",
+      "city_zh": "北京",
+      "lat": 39.9042,
+      "lng": 116.4074,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 4,
+      "official_url": "https://www.beijing-halfmarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-20",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.beijing-halfmarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-19",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.beijing-halfmarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-04-18",
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.beijing-halfmarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-half-marathon",
+      "name_zh": "上海半程马拉松",
+      "name_en": "Shanghai Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海",
+      "lat": 31.2304,
+      "lng": 121.4737,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 4,
+      "official_url": "https://www.shang-ma.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-20",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-19",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-04-18",
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "ningbo-marathon",
+      "name_zh": "宁波马拉松",
+      "name_en": "Ningbo Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "宁波",
+      "lat": 29.8683,
+      "lng": 121.544,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-23",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-22",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-21",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "dalian-marathon",
+      "name_zh": "大连马拉松",
+      "name_en": "Dalian Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "辽宁省",
+      "city_zh": "大连",
+      "lat": 38.914,
+      "lng": 121.6147,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": "https://www.dlmls.org/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-11",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.dlmls.org/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-17",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.dlmls.org/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-05-16",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.dlmls.org/"
+        }
+      ]
+    },
+    {
+      "event_key": "lanzhou-marathon",
+      "name_zh": "兰州马拉松",
+      "name_en": "Lanzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "甘肃省",
+      "city_zh": "兰州",
+      "lat": 36.0611,
+      "lng": 103.8343,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": "https://www.lzmarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.lzmarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-24",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.lzmarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-05-23",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.lzmarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "changchun-marathon",
+      "name_zh": "长春马拉松",
+      "name_en": "Changchun Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "吉林省",
+      "city_zh": "长春",
+      "lat": 43.8171,
+      "lng": 125.3235,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-24",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-05-23",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yinchuan-marathon",
+      "name_zh": "银川马拉松",
+      "name_en": "Yinchuan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "宁夏回族自治区",
+      "city_zh": "银川",
+      "lat": 38.4872,
+      "lng": 106.2309,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-17",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-05-16",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "guiyang-marathon",
+      "name_zh": "贵阳马拉松",
+      "name_en": "Guiyang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "贵州省",
+      "city_zh": "贵阳",
+      "lat": 26.647,
+      "lng": 106.6302,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 6,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-06-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-06-14",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-06-13",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "harbin-marathon",
+      "name_zh": "哈尔滨马拉松",
+      "name_en": "Harbin Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "黑龙江省",
+      "city_zh": "哈尔滨",
+      "lat": 45.8038,
+      "lng": 126.535,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 8,
+      "official_url": "https://www.hrb-marathon.cn/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-08-31",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hrb-marathon.cn/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-08-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hrb-marathon.cn/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-08-29",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hrb-marathon.cn/"
+        }
+      ]
+    },
+    {
+      "event_key": "shenyang-marathon",
+      "name_zh": "沈阳马拉松",
+      "name_en": "Shenyang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "辽宁省",
+      "city_zh": "沈阳",
+      "lat": 41.8057,
+      "lng": 123.4315,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 9,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-14",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-13",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-09-12",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "taiyuan-marathon",
+      "name_zh": "太原马拉松",
+      "name_en": "Taiyuan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山西省",
+      "city_zh": "太原",
+      "lat": 37.8706,
+      "lng": 112.5489,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 9,
+      "official_url": "https://www.tymarathon.org/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.tymarathon.org/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.tymarathon.org/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-09-19",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.tymarathon.org/"
+        }
+      ]
+    },
+    {
+      "event_key": "hengshui-lake-marathon",
+      "name_zh": "衡水湖马拉松",
+      "name_en": "Hengshui Lake Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "河北省",
+      "city_zh": "衡水",
+      "lat": 37.7389,
+      "lng": 115.6702,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "5k"
+      ],
+      "typical_month": 9,
+      "official_url": "https://www.hengshuimarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.hengshuimarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.hengshuimarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-09-19",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.hengshuimarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "dongying-marathon",
+      "name_zh": "黄河口（东营）马拉松",
+      "name_en": "Yellow River Estuary (Dongying) Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "东营",
+      "lat": 37.4347,
+      "lng": 118.6747,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-17",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "tianjin-marathon",
+      "name_zh": "天津马拉松",
+      "name_en": "Tianjin Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "天津市",
+      "city_zh": "天津",
+      "lat": 39.0842,
+      "lng": 117.201,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-24",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "changsha-marathon",
+      "name_zh": "长沙马拉松",
+      "name_en": "Changsha Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖南省",
+      "city_zh": "长沙",
+      "lat": 28.2282,
+      "lng": 112.9388,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": "https://www.changsha-marathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.changsha-marathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.changsha-marathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-24",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.changsha-marathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "chengdu-marathon",
+      "name_zh": "成都马拉松",
+      "name_en": "Chengdu Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "四川省",
+      "city_zh": "成都",
+      "lat": 30.5728,
+      "lng": 104.0668,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half"
+      ],
+      "typical_month": 10,
+      "official_url": "https://www.chengdumarathon.cn/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": "https://www.chengdumarathon.cn/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": "https://www.chengdumarathon.cn/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-24",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": "https://www.chengdumarathon.cn/"
+        }
+      ]
+    },
+    {
+      "event_key": "xian-marathon",
+      "name_zh": "西安马拉松",
+      "name_en": "Xi'an Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "陕西省",
+      "city_zh": "西安",
+      "lat": 34.3416,
+      "lng": 108.9398,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": "https://www.xian42195.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.xian42195.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.xian42195.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-17",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.xian42195.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "jinan-marathon",
+      "name_zh": "济南马拉松",
+      "name_en": "Jinan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "济南",
+      "lat": 36.6512,
+      "lng": 117.1201,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-17",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "beijing-marathon",
+      "name_zh": "北京马拉松",
+      "name_en": "Beijing Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "北京市",
+      "city_zh": "北京",
+      "lat": 39.9042,
+      "lng": 116.4074,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [
+        "CMM"
+      ],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 11,
+      "official_url": "https://www.beijing-marathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.beijing-marathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.beijing-marathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.beijing-marathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "hangzhou-marathon",
+      "name_zh": "杭州马拉松",
+      "name_en": "Hangzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "杭州",
+      "lat": 30.2741,
+      "lng": 120.1551,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": "https://www.hzim.org/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hzim.org/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hzim.org/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hzim.org/"
+        }
+      ]
+    },
+    {
+      "event_key": "nanjing-marathon",
+      "name_zh": "南京马拉松",
+      "name_en": "Nanjing Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "南京",
+      "lat": 32.0603,
+      "lng": 118.7969,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": "https://www.nj-marathon.org/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.nj-marathon.org/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.nj-marathon.org/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "5k"
+          ],
+          "registration_url": "https://www.nj-marathon.org/"
+        }
+      ]
+    },
+    {
+      "event_key": "hefei-marathon",
+      "name_zh": "合肥马拉松",
+      "name_en": "Hefei Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "安徽省",
+      "city_zh": "合肥",
+      "lat": 31.8206,
+      "lng": 117.2272,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": "https://www.hefeimarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hefeimarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-08",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hefeimarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.hefeimarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "nanchang-marathon",
+      "name_zh": "南昌马拉松",
+      "name_en": "Nanchang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江西省",
+      "city_zh": "南昌",
+      "lat": 28.682,
+      "lng": 115.8579,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-08",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shaoxing-marathon",
+      "name_zh": "绍兴马拉松",
+      "name_en": "Shaoxing Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "绍兴",
+      "lat": 30.0024,
+      "lng": 120.5802,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-08",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "changzhou-west-taihu-half",
+      "name_zh": "常州西太湖半程马拉松",
+      "name_en": "Changzhou West Taihu Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "常州",
+      "lat": 31.6815,
+      "lng": 119.9325,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "guilin-marathon",
+      "name_zh": "桂林马拉松",
+      "name_en": "Guilin Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广西壮族自治区",
+      "city_zh": "桂林",
+      "lat": 25.2736,
+      "lng": 110.29,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "wenzhou-marathon",
+      "name_zh": "温州马拉松",
+      "name_en": "Wenzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "温州",
+      "lat": 27.9938,
+      "lng": 120.6994,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-marathon",
+      "name_zh": "上海马拉松",
+      "name_en": "Shanghai Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海",
+      "lat": 31.2304,
+      "lng": 121.4737,
+      "certifications": [
+        "WA_PLATINUM",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": "https://www.shang-ma.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-28",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "shenzhen-marathon",
+      "name_zh": "深圳马拉松",
+      "name_en": "Shenzhen Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "深圳",
+      "lat": 22.5431,
+      "lng": 114.0579,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 12,
+      "official_url": "https://shenzhenmarathon.org.cn/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://shenzhenmarathon.org.cn/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://shenzhenmarathon.org.cn/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-05",
+          "date_status": "tentative",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://shenzhenmarathon.org.cn/"
+        }
+      ]
+    },
+    {
+      "event_key": "guangzhou-marathon",
+      "name_zh": "广州马拉松",
+      "name_en": "Guangzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "广州",
+      "lat": 23.1291,
+      "lng": 113.2644,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [
+        "CMM"
+      ],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 12,
+      "official_url": "https://www.guangzhou-marathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.guangzhou-marathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-13",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.guangzhou-marathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-12",
+          "date_status": "tentative",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.guangzhou-marathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "fuzhou-marathon",
+      "name_zh": "福州马拉松",
+      "name_en": "Fuzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "福建省",
+      "city_zh": "福州",
+      "lat": 26.0745,
+      "lng": 119.2965,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-14",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-13",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-12",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xiamen-haicang-half",
+      "name_zh": "厦门海沧半程马拉松",
+      "name_en": "Xiamen Haicang Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "福建省",
+      "city_zh": "厦门",
+      "lat": 24.4846,
+      "lng": 118.0338,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-05",
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "kunming-marathon",
+      "name_zh": "上合昆明马拉松",
+      "name_en": "SCO Kunming Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "云南省",
+      "city_zh": "昆明",
+      "lat": 25.0389,
+      "lng": 102.7183,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-28",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-27",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-26",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "huangshan-marathon",
+      "name_zh": "黄山马拉松",
+      "name_en": "Huangshan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "安徽省",
+      "city_zh": "黄山",
+      "lat": 29.7147,
+      "lng": 118.3375,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-08",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-14",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "wuhu-marathon",
+      "name_zh": "芜湖马拉松",
+      "name_en": "Wuhu Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "安徽省",
+      "city_zh": "芜湖",
+      "lat": 31.3529,
+      "lng": 118.4331,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-28",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yichang-marathon",
+      "name_zh": "宜昌马拉松",
+      "name_en": "Yichang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "宜昌",
+      "lat": 30.6919,
+      "lng": 111.2865,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xiangyang-marathon",
+      "name_zh": "襄阳马拉松",
+      "name_en": "Xiangyang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "襄阳",
+      "lat": 32.009,
+      "lng": 112.1224,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-17",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "suzhou-taihu-marathon",
+      "name_zh": "苏州太湖马拉松",
+      "name_en": "Suzhou Taihu Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "苏州",
+      "lat": 31.327,
+      "lng": 120.427,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-11-07",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-10k-elite",
+      "name_zh": "上海静安半程/10公里精英赛",
+      "name_en": "Shanghai 10K Elite",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海",
+      "lat": 31.2274,
+      "lng": 121.448,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": "https://www.shang-ma.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-12",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-11",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-10-10",
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://www.shang-ma.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "haikou-marathon",
+      "name_zh": "海口马拉松",
+      "name_en": "Haikou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "海南省",
+      "city_zh": "海口",
+      "lat": 20.044,
+      "lng": 110.1999,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 1,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-01-12",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-01-11",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-01-10",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "sanya-marathon",
+      "name_zh": "海南（三亚）马拉松",
+      "name_en": "Hainan Sanya Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "海南省",
+      "city_zh": "三亚",
+      "lat": 18.2528,
+      "lng": 109.512,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-28",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-27",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-26",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "taipei-marathon",
+      "name_zh": "台北马拉松",
+      "name_en": "Taipei Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "台湾省",
+      "city_zh": "台北",
+      "lat": 25.033,
+      "lng": 121.5654,
+      "certifications": [
+        "WA_GOLD"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half"
+      ],
+      "typical_month": 12,
+      "official_url": "https://www.taipeicitymarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": "https://www.taipeicitymarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": "https://www.taipeicitymarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-19",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": "https://www.taipeicitymarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "macau-marathon",
+      "name_zh": "澳门国际马拉松",
+      "name_en": "Macao International Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "澳门特别行政区",
+      "city_zh": "澳门",
+      "lat": 22.1987,
+      "lng": 113.5439,
+      "certifications": [
+        "WA_LABEL"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": "https://www.macaomarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.macaomarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.macaomarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-05",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": "https://www.macaomarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "osaka-marathon",
+      "name_zh": "大阪马拉松",
+      "name_en": "Osaka Marathon",
+      "country_code": "JP",
+      "country_zh": "日本",
+      "province_zh": "大阪府",
+      "city_zh": "大阪",
+      "lat": 34.6937,
+      "lng": 135.5023,
+      "certifications": [
+        "WA_GOLD"
+      ],
+      "series": [],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 2,
+      "official_url": "https://www.osaka-marathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-02-24",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.osaka-marathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-02-22",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.osaka-marathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-02-28",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.osaka-marathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "seoul-marathon",
+      "name_zh": "首尔马拉松",
+      "name_en": "Seoul Marathon",
+      "country_code": "KR",
+      "country_zh": "韩国",
+      "province_zh": "首尔特别市",
+      "city_zh": "首尔",
+      "lat": 37.5665,
+      "lng": 126.978,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "10k"
+      ],
+      "typical_month": 3,
+      "official_url": "https://seoul-marathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-16",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k"
+          ],
+          "registration_url": "https://seoul-marathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "10k"
+          ],
+          "registration_url": "https://seoul-marathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-03-21",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "10k"
+          ],
+          "registration_url": "https://seoul-marathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "singapore-marathon",
+      "name_zh": "渣打新加坡马拉松",
+      "name_en": "Standard Chartered Singapore Marathon",
+      "country_code": "SG",
+      "country_zh": "新加坡",
+      "province_zh": "新加坡",
+      "city_zh": "新加坡",
+      "lat": 1.3521,
+      "lng": 103.8198,
+      "certifications": [
+        "WA_GOLD"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": "https://singaporemarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://singaporemarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://singaporemarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-05",
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": "https://singaporemarathon.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "valencia-marathon",
+      "name_zh": "瓦伦西亚马拉松",
+      "name_en": "Valencia Marathon Trinidad Alfonso",
+      "country_code": "ES",
+      "country_zh": "西班牙",
+      "province_zh": "瓦伦西亚自治区",
+      "city_zh": "瓦伦西亚",
+      "lat": 39.4699,
+      "lng": -0.3763,
+      "certifications": [
+        "WA_PLATINUM"
+      ],
+      "series": [],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 12,
+      "official_url": "https://www.valenciaciudaddelrunning.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.valenciaciudaddelrunning.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.valenciaciudaddelrunning.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-12-05",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.valenciaciudaddelrunning.com/"
+        }
+      ]
+    },
+    {
+      "event_key": "paris-marathon",
+      "name_zh": "巴黎马拉松",
+      "name_en": "Schneider Electric Marathon de Paris",
+      "country_code": "FR",
+      "country_zh": "法国",
+      "province_zh": "法兰西岛",
+      "city_zh": "巴黎",
+      "lat": 48.8566,
+      "lng": 2.3522,
+      "certifications": [
+        "WA_LABEL"
+      ],
+      "series": [],
+      "distances": [
+        "marathon"
+      ],
+      "typical_month": 4,
+      "official_url": "https://www.schneiderelectricparismarathon.com/",
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-13",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.schneiderelectricparismarathon.com/"
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-12",
+          "date_status": "completed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.schneiderelectricparismarathon.com/"
+        },
+        {
+          "year": 2027,
+          "race_date": "2027-04-11",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon"
+          ],
+          "registration_url": "https://www.schneiderelectricparismarathon.com/"
+        }
+      ]
+    }
+  ]
+}

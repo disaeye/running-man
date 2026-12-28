@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { Award, ChevronRight } from "lucide-react";
 import { useAgentAccess } from "@features/agent/useAgentAccess";
 import type { ProfileSectionId } from "@shared/config/canonical-routes";
 import { Card, HeroCard } from "@shared/ui/Card";
@@ -104,6 +104,20 @@ export function ProfileSidebarCard({
           </Badge>
         </div>
       </HeroCard>
+
+      <Card padding="sm">
+        <Link
+          href="/passport"
+          data-testid="me-passport-link"
+          className="focus-ring tactile flex min-h-11 items-center justify-between rounded-xl px-3 text-subheadline font-medium text-text-primary transition-colors hover:bg-surface-subtle lg:min-h-10"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Award className="size-4 text-accent-strong" aria-hidden="true" />
+            马拉松护照
+          </span>
+          <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
+        </Link>
+      </Card>
 
       <Card padding="sm" className="hidden lg:flex">
         <nav aria-label="设置分区" className="flex flex-col gap-1">

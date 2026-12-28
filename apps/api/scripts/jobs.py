@@ -77,6 +77,7 @@ async def main() -> int:
     initial_delay = float(os.environ.get("JOBS_INITIAL_DELAY_SECONDS", DEFAULT_INITIAL_DELAY))
     sync_interval = float(os.environ.get("SYNC_INTERVAL_SECONDS", "1800"))
     maintenance_interval = float(os.environ.get("MAINTENANCE_INTERVAL_SECONDS", "86400"))
+    marathon_sync_interval = float(os.environ.get("MARATHON_SYNC_INTERVAL_SECONDS", "604800"))
     await asyncio.gather(
         _loop(
             "sync",
@@ -96,6 +97,13 @@ async def main() -> int:
             "stale-audit",
             ["scripts/maintain_database.py", "stale-audit", "--json"],
             maintenance_interval,
+            initial_delay,
+            stop,
+        ),
+        _loop(
+            "marathon-catalog",
+            ["-m", "application.marathons.sync_service"],
+            marathon_sync_interval,
             initial_delay,
             stop,
         ),

@@ -32,6 +32,8 @@ class GoalCreate(BaseModel):
     target_date: date | None = None
     race_distance_m: float | None = Field(default=None, ge=1500, le=1_000_000)
     race_target_time_s: int | None = Field(default=None, ge=180, le=172_800)
+    marathon_event_key: str | None = None
+    marathon_edition_id: UUID | None = None
     status: GoalStatusKey | None = None
 
     @model_validator(mode="after")
@@ -70,6 +72,8 @@ class GoalUpdate(BaseModel):
     target_date: date | None = None
     race_distance_m: float | None = Field(default=None, ge=1500, le=1_000_000)
     race_target_time_s: int | None = Field(default=None, ge=180, le=172_800)
+    marathon_event_key: str | None = None
+    marathon_edition_id: UUID | None = None
     status: GoalStatusKey | None = None
 
     @model_validator(mode="after")
@@ -112,9 +116,16 @@ class GoalResponse(BaseModel):
     race_target_time_s: int | None = None
     race_actual_time_s: int | None = None
     race_activity_id: str | None = None
+    marathon_event_key: str | None = None
+    marathon_edition_id: str | None = None
     status: str
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("marathon_edition_id", mode="before")
+    @classmethod
+    def _optional_uuid_as_string(cls, value: object) -> str | None:
+        return str(value) if value is not None else None
 
     @field_validator("goal_id", "athlete_id", mode="before")
     @classmethod

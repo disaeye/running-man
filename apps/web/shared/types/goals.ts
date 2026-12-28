@@ -23,6 +23,10 @@ export interface Goal {
   race_actual_time_s: number | null;
   /** 比赛结案时关联的活动。 */
   race_activity_id: string | null;
+  /** 关联的马拉松赛事目录标识。 */
+  marathon_event_key?: string | null;
+  /** 关联的具体届次 ID。 */
+  marathon_edition_id?: string | null;
   status: GoalStatus;
   created_at: string;
   updated_at: string;

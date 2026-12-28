@@ -11,12 +11,18 @@ import {
 } from "@shared/ui/dialog";
 import { Button } from "@shared/ui/button";
 import { PlanGenerationSettings } from "@features/plan/components/PlanGenerationSettings";
-import { useGoals } from "@features/goals/hooks/useGoals";
+import { createGoal, useGoals } from "@features/goals/hooks/useGoals";
 import { useProfile } from "@shared/hooks/use-profile";
 import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import { useToast } from "@shared/ui/Toast";
+import { DISTANCE_CATEGORY_METERS } from "@shared/types/marathons";
 import { PlanPreview, type GeneratePreview } from "@features/plan/components/plan-preview";
 import { PlanGoalPicker, PlanStatusPanel } from "@features/plan/components/PlanStatusPanel";
+import {
+  marathonDraftTargetSeconds,
+  PlanMarathonQuickSetup,
+  type MarathonPlanDraft,
+} from "@features/plan/components/PlanMarathonQuickSetup";
 
 interface Props {
   open: boolean;
@@ -25,6 +31,8 @@ interface Props {
   trainingDays?: number;
   initialGoalId?: string | null;
 }
+
+type SourceMode = "existing" | "marathon";
 
 type ActionState =
   | { kind: "ready" }
@@ -36,6 +44,16 @@ type DialogState =
   | ActionState
   | { kind: "loading-goals" }
   | { kind: "goals-error"; message: string };
+
+const EMPTY_DRAFT: MarathonPlanDraft = {
+  event: null,
+  edition: null,
+  distance: "marathon",
+  raceDate: "",
+  hours: "",
+  mins: "",
+  secs: "",
+};
 
 export function PlanGenerateDialog({
   open,
@@ -55,7 +73,10 @@ export function PlanGenerateDialog({
       ),
     [goalsQuery.goals],
   );
+  const [modeOverride, setModeOverride] = useState<SourceMode | null>(null);
   const [selectedGoalOverride, setSelectedGoal] = useState<string>("");
+  const [marathonDraft, setMarathonDraft] = useState<MarathonPlanDraft>(EMPTY_DRAFT);
+  const [createdGoalId, setCreatedGoalId] = useState<string | null>(null);
   const [preview, setPreview] = useState<GeneratePreview | null>(null);
   const [restDays, setRestDays] = useState(() => Math.max(0, 7 - defaultTrainingDays));
   const [prevTrainingDays, setPrevTrainingDays] = useState(defaultTrainingDays);
@@ -72,9 +93,12 @@ export function PlanGenerateDialog({
     setWasOpen(open);
     if (!open) {
       setPreview(null);
+      setCreatedGoalId(null);
       setActionState({ kind: "ready" });
     }
   }
+
+  const mode: SourceMode = modeOverride ?? (goals.length === 0 ? "marathon" : "existing");
 
   const selectedGoal = useMemo(() => {
     if (selectedGoalOverride && goals.some((g) => g.goal_id === selectedGoalOverride)) {
@@ -100,8 +124,8 @@ export function PlanGenerateDialog({
     [goals, selectedGoal],
   );
 
-  const planRequest = () => ({
-    goal_id: selectedGoal,
+  const planRequest = (goalId: string) => ({
+    goal_id: goalId,
     rest_days: restDays,
     preferred_days_off: preferredDaysOff,
     long_run_day: longRunDay,
@@ -128,14 +152,50 @@ export function PlanGenerateDialog({
     }
     setPreview(null);
   };
+
+  const ensureGoalIdForPlan = async (): Promise<string | null> => {
+    if (mode === "existing") return selectedGoal || null;
+    if (createdGoalId) return createdGoalId;
+    if (!marathonDraft.event || !marathonDraft.raceDate) return null;
+    const title = marathonDraft.edition
+      ? `${marathonDraft.edition.year} ${marathonDraft.event.name_zh}`
+      : marathonDraft.event.name_zh;
+    const created = await createGoal({
+      type: "event",
+      title,
+      target_value: null,
+      current_value: 0,
+      unit: null,
+      start_date: null,
+      sport_key: "run",
+      is_primary: goals.length === 0,
+      baseline_value: null,
+      direction: "increase",
+      target_date: marathonDraft.raceDate,
+      race_distance_m: DISTANCE_CATEGORY_METERS[marathonDraft.distance],
+      race_target_time_s: marathonDraftTargetSeconds(marathonDraft),
+      marathon_event_key: marathonDraft.event.event_key,
+      marathon_edition_id: marathonDraft.edition?.edition_id ?? null,
+      status: "active",
+    });
+    setCreatedGoalId(created.goal_id);
+    setSelectedGoal(created.goal_id);
+    await goalsQuery.refresh();
+    return created.goal_id;
+  };
+
   const handlePreview = async () => {
-    if (!selectedGoal) return;
     setActionState({ kind: "previewing" });
     try {
+      const goalId = await ensureGoalIdForPlan();
+      if (!goalId) {
+        setActionState({ kind: "preview-error", message: "请先选择一场赛事并确认比赛日期" });
+        return;
+      }
       const result = await apiFetch<GeneratePreview>("/plan/generate", {
         method: "POST",
         params: { dry_run: "true" },
-        body: JSON.stringify(planRequest()),
+        body: JSON.stringify(planRequest(goalId)),
       });
       setPreview(result);
       setActionState({ kind: "ready" });
@@ -147,12 +207,13 @@ export function PlanGenerateDialog({
   };
 
   const handleGenerate = async () => {
-    if (!selectedGoal || !preview) return;
+    const goalId = mode === "marathon" ? createdGoalId : selectedGoal;
+    if (!goalId || !preview) return;
     setActionState({ kind: "generating" });
     try {
       const result = await apiFetch<GeneratePreview>("/plan/generate", {
         method: "POST",
-        body: JSON.stringify(planRequest()),
+        body: JSON.stringify(planRequest(goalId)),
       });
       await onGenerated();
       toast(`已生成 ${result.events_created} 个训练`, "success");
@@ -164,28 +225,67 @@ export function PlanGenerateDialog({
   };
 
   const busy = state.kind === "previewing" || state.kind === "generating";
+  const canPreview =
+    mode === "existing"
+      ? Boolean(selectedGoal)
+      : Boolean(marathonDraft.event && marathonDraft.raceDate);
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen && !busy) onClose(); }}>
       <DialogContent className={preview ? "sm:max-w-3xl" : "sm:max-w-lg"} mobileSheet>
         <DialogHeader>
-          <DialogTitle>从目标生成训练计划</DialogTitle>
+          <DialogTitle>初始化备赛训练计划</DialogTitle>
           <DialogDescription>
-            预览确认后再写入日程
+            选择已有目标或明确马拉松赛事，预览确认后写入日程
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border-default bg-surface-overlay/30 p-1">
+            {([
+              ["existing", "从已有目标"],
+              ["marathon", "选择马拉松赛事"],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={mode === key}
+                onClick={() => {
+                  setModeOverride(key);
+                  setPreview(null);
+                  setActionState({ kind: "ready" });
+                }}
+                className={`min-h-9 rounded-lg text-caption1 font-medium transition-colors ${
+                  mode === key
+                    ? "bg-surface-card text-text-primary shadow-sm"
+                    : "text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className={preview ? "grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:items-start" : "flex flex-col gap-5"}>
             <div className="flex flex-col gap-5">
-              {state.kind === "goals-error" ? (
+              {mode === "marathon" ? (
+                <PlanMarathonQuickSetup
+                  draft={marathonDraft}
+                  onChange={(next) => {
+                    setMarathonDraft(next);
+                    setCreatedGoalId(null);
+                    setPreview(null);
+                    setActionState({ kind: "ready" });
+                  }}
+                />
+              ) : state.kind === "goals-error" ? (
                 <PlanStatusPanel title="目标加载失败" body={state.message} tone="error" />
               ) : state.kind === "loading-goals" ? (
                 <PlanStatusPanel title="正在加载目标" body="读取日期与距离齐全的进行中比赛目标。" />
               ) : goals.length === 0 ? (
                 <PlanStatusPanel
                   title="没有资料完整的比赛目标"
-                  body="请为目标填写比赛日期和距离，再生成训练计划。"
+                  body="可切换到「选择马拉松赛事」直接选赛建计划，或先前往目标页创建。"
                   action={<Link href="/goals" className="font-medium text-accent-strong hover:underline">前往目标</Link>}
                 />
               ) : (
@@ -201,7 +301,7 @@ export function PlanGenerateDialog({
                 />
               )}
 
-              {goals.length > 0 && (
+              {(mode === "marathon" ? Boolean(marathonDraft.event) : goals.length > 0) && (
                 <PlanGenerationSettings
                   restDays={restDays}
                   preferredDaysOff={preferredDaysOff}
@@ -224,7 +324,7 @@ export function PlanGenerateDialog({
             <Button variant="ghost" onClick={onClose} disabled={busy}>取消</Button>
             <Button
               onClick={preview ? handleGenerate : handlePreview}
-              disabled={!selectedGoal || busy || state.kind === "loading-goals" || state.kind === "goals-error"}
+              disabled={!canPreview || busy || state.kind === "loading-goals" || state.kind === "goals-error"}
             >
               {state.kind === "previewing"
                 ? "正在预览…"

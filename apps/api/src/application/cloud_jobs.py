@@ -136,7 +136,10 @@ async def _execute_locked(
             max_jobs=MAX_RECOMPUTE_JOBS
         )
     if mode == "daily":
+        from application.marathons.sync_service import sync_if_stale  # noqa: PLC0415
+
         result["maintenance"] = await asyncio.to_thread(_run_maintenance)
+        result["marathon_catalog"] = await sync_if_stale()
     agent_tick = await _tick_agent()
     result["agent_tick"] = agent_tick
     result["status"] = "error" if agent_tick.get("status") == "error" else "ok"

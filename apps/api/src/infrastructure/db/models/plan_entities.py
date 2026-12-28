@@ -98,6 +98,8 @@ class Goal(Base):
     baseline_value = Column(Double, nullable=True)
     race_actual_time_s = Column(Integer, nullable=True)
     race_activity_id = Column(Text, nullable=True)
+    marathon_event_key = Column(Text, nullable=True)
+    marathon_edition_id = Column(UUID(as_uuid=True), nullable=True)
     status = Column(String, nullable=False, server_default="active")
     # terminated_at：目标不再有效（放弃、达成、删除），计划随之停止。
     # deleted_at：目标从列表移除，历史保留。两者可同时存在。

@@ -46,6 +46,7 @@ _GOAL_FIELDS = """
 goal_id, athlete_id, type::text AS type, title, target_value, current_value, unit::text AS unit,
 direction::text AS direction, start_date, sport_key, is_primary, baseline_value,
 target_date, race_distance_m, race_target_time_s, race_actual_time_s, race_activity_id,
+marathon_event_key, marathon_edition_id,
 status::text AS status, terminated_at, deleted_at, created_at, updated_at
 """
 _MILESTONE_FIELDS = """
@@ -82,10 +83,10 @@ class GoalsRepo:
         INSERT INTO goals
         (athlete_id, type, title, target_value, current_value, unit, direction, start_date,
          sport_key, is_primary, baseline_value, target_date,
-         race_distance_m, race_target_time_s, status)
+         race_distance_m, race_target_time_s, marathon_event_key, marathon_edition_id, status)
         VALUES (%s, %s, %s, %s, COALESCE(%s, 0), %s, %s::varchar,
                 COALESCE(%s::date, now()::date), COALESCE(%s::varchar, 'run'),
-                COALESCE(%s::boolean, false), %s, %s, %s, %s,
+                COALESCE(%s::boolean, false), %s, %s, %s, %s, %s, %s,
                 COALESCE(%s::varchar, 'active'))
         RETURNING {_GOAL_FIELDS}
         """
@@ -104,6 +105,8 @@ class GoalsRepo:
             data.get("target_date"),
             data.get("race_distance_m"),
             data.get("race_target_time_s"),
+            data.get("marathon_event_key"),
+            data.get("marathon_edition_id"),
             data.get("status"),
         )
         async with _connect() as conn:
@@ -150,6 +153,8 @@ class GoalsRepo:
         target_date = CASE WHEN %s::boolean THEN %s::date ELSE target_date END,
         race_distance_m = CASE WHEN %s::boolean THEN %s::double precision ELSE race_distance_m END,
         race_target_time_s = CASE WHEN %s::boolean THEN %s::integer ELSE race_target_time_s END,
+        marathon_event_key = CASE WHEN %s::boolean THEN %s::text ELSE marathon_event_key END,
+        marathon_edition_id = CASE WHEN %s::boolean THEN %s::uuid ELSE marathon_edition_id END,
         status = COALESCE(%s::varchar, status),
         -- terminated_at / deleted_at 只由终止用例写入（application.goals.termination）：
         -- 只有那里知道课表和待处理建议是否一并撤下或恢复。普通编辑不碰它们。
@@ -179,6 +184,10 @@ class GoalsRepo:
             or data.get("type") not in (None, "event")
             or ("race_distance_m" in data and data.get("race_distance_m") is None),
             data.get("race_target_time_s") if data.get("type") in (None, "event") else None,
+            "marathon_event_key" in data or data.get("type") not in (None, "event"),
+            data.get("marathon_event_key") if data.get("type") in (None, "event") else None,
+            "marathon_edition_id" in data or data.get("type") not in (None, "event"),
+            data.get("marathon_edition_id") if data.get("type") in (None, "event") else None,
             data.get("status"),
             athlete_id,
             goal_id,
