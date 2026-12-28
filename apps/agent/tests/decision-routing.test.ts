@@ -131,3 +131,31 @@ test("tryEmbedForChat cools down a failing embedding endpoint for 60s", async ()
   expect(second).toBeNull();
   expect(calls).toBe(1);
 });
+
+test("runAgentTurn does not discard a final answer on the last allowed turn", async () => {
+  const { runAgentTurn, ActiveRunRegistry } = await import("../src/runtime/agent-runner.js");
+  const { createFauxCore, fauxAssistantMessage, fauxToolCall } = await import("@earendil-works/pi-ai/providers/faux");
+  const faux = createFauxCore({ provider: "faux", api: "openai-completions" });
+  faux.setResponses([
+    fauxAssistantMessage(fauxToolCall("search_sports_kb", { query: "热身" }), { stopReason: "toolUse" }),
+    fauxAssistantMessage("建议先慢跑10分钟再加3组动态拉伸。"),
+  ]);
+  const route = {
+    routeKind: "chat_primary" as const,
+    binding: fakeBinding("faux-model"),
+    model: faux.getModel(),
+  };
+  const deltas: string[] = [];
+  const outcome = await runAgentTurn({
+    sessionId: crypto.randomUUID(), route, systemPrompt: "sys", historyMessages: [], userText: "怎么热身",
+    tools: [{ name: "search_sports_kb", label: "kb", description: "kb", parameters: { type: "object" }, execute: () => Promise.resolve({ content: [{ type: "text", text: "无结果" }], details: {} }) }],
+    initialSkillName: null, initialSkillVersion: null,
+    budgetLimits: { maxTurns: 2, maxToolCalls: 6, maxSeconds: 60, maxCostUsd: 1 },
+    callbacks: { onTextDelta: (d) => { deltas.push(d); }, onUiCard: () => undefined, onToolStatus: () => undefined },
+    streamFn: faux.streamSimple, modelOverride: faux.getModel(), fakeModel: false,
+    requireCitationGrounding: false,
+  }, new ActiveRunRegistry());
+  expect(outcome.status).toBe("completed");
+  expect(outcome.assistantText).toContain("动态拉伸");
+  expect(deltas.join("")).toContain("动态拉伸");
+});

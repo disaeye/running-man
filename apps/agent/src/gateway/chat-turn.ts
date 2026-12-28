@@ -125,6 +125,14 @@ async function finalizeAndEmitOutcome(
 function emitDoneAndErrors(writer: SseResponseWriter, ctx: TurnExecutionCtx, meta: TurnMeta, outcome: AgentRunOutcome, savedId: string | null): void {
   if (outcome.status === "failed") {
     writer.send({ event: "error", data: { message_id: meta.userMessage.id, code: "TRANSIENT", message: outcome.errorMessage ?? "模型调用失败，请稍后重试", request_id: ctx.requestId } });
+  } else if (outcome.status === "blocked") {
+    if (outcome.assistantText) {
+      writer.send({ event: "text_delta", data: { message_id: meta.assistantMessageId, delta: outcome.assistantText } });
+    }
+    writer.send({
+      event: "error",
+      data: { message_id: meta.userMessage.id, code: "BUDGET_EXCEEDED", message: outcome.errorMessage ?? "已达本轮预算上限，回答可能未完整", request_id: ctx.requestId },
+    });
   }
   writer.send({
     event: "done",

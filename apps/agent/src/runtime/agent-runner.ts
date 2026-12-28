@@ -66,7 +66,7 @@ function recordCompletedMessage(msg: AssistantMessage, req: AgentRunRequest, acc
 }
 
 function recordToolStart(event: Extract<AgentEvent, { type: "tool_execution_start" }>, req: AgentRunRequest, acc: RunAccumulator): void {
-  if (event.toolName === "search_sports_kb" && req.verifyCitationGrounding) acc.bufferingForGrounding = true;
+  if (event.toolName === "search_sports_kb" && req.requireCitationGrounding && req.verifyCitationGrounding) acc.bufferingForGrounding = true;
   req.callbacks.onToolStatus({ call_id: event.toolCallId, label: getToolDisplayLabel(event.toolName), status: "running" });
 }
 
@@ -191,7 +191,11 @@ function createTurnAgent(req: AgentRunRequest, acc: RunAccumulator, budget: RunB
       const v = budget.tryConsumeToolCall(toolCall.name);
       return Promise.resolve(v.allowed ? undefined : { block: true, reason: v.reason });
     },
-    finishTurn: () => {
+    finishTurn: (turn) => {
+      // A final text-only reply completes the turn naturally: never discard it
+      // just because this turn used the Nth (last allowed) model call.
+      const hasToolCalls = turn.message.content.some((block) => block.type === "toolCall");
+      if (!hasToolCalls) return undefined;
       const reason = budget.exceededReason();
       if (!reason) return undefined;
       acc.budgetBlockedReason = reason;

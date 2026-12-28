@@ -6,7 +6,7 @@ import type { ReplayLookupResult } from "../store/messages.js";
 import { listPlanDraftsByIds } from "../store/plan-drafts.js";
 import type { MessageRecord, PlanDraftRecord, RunRecord, UiCardSpec } from "../store/types.js";
 
-export type SseErrorCode = "MISSING" | "STALE" | "CONFLICT" | "FORBIDDEN" | "TRANSIENT";
+export type SseErrorCode = "MISSING" | "STALE" | "CONFLICT" | "FORBIDDEN" | "TRANSIENT" | "BUDGET_EXCEEDED";
 
 export interface SseUsagePayload {
   readonly input: number;
