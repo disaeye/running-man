@@ -87,6 +87,8 @@ function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={{
+        lazy: true,
+        freezeOnBlur: true,
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.textPrimary,
         headerShadowVisible: false,
@@ -185,6 +187,7 @@ export function RootNavigator() {
   return (
     <Stack.Navigator
       screenOptions={{
+        freezeOnBlur: true,
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.textPrimary,
         headerShadowVisible: false,

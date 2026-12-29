@@ -10,6 +10,11 @@ const KEYS = {
   userEmail: "rm_user_email",
 } as const;
 
+// In-memory cache avoids expensive Android Keystore AES decryption on every HTTP request.
+let cachedApiBaseUrl: string | undefined;
+let cachedAuthCookie: string | null | undefined;
+let cachedThemeMode: ThemeMode | undefined;
+
 export function getAppMeta(): {
   readonly version: string;
   readonly buildNumber: number;
@@ -37,29 +42,38 @@ export function getAppMeta(): {
 }
 
 export async function getApiBaseUrl(): Promise<string> {
+  if (cachedApiBaseUrl !== undefined) return cachedApiBaseUrl;
   const saved = await SecureStore.getItemAsync(KEYS.apiBaseUrl);
-  return (saved?.trim() || getAppMeta().defaultApiUrl).replace(/\/+$/, "");
+  cachedApiBaseUrl = (saved?.trim() || getAppMeta().defaultApiUrl).replace(/\/+$/, "");
+  return cachedApiBaseUrl;
 }
 
 export async function setApiBaseUrl(url: string): Promise<void> {
-  await SecureStore.setItemAsync(KEYS.apiBaseUrl, url.trim().replace(/\/+$/, ""));
+  const normalized = url.trim().replace(/\/+$/, "");
+  cachedApiBaseUrl = normalized;
+  await SecureStore.setItemAsync(KEYS.apiBaseUrl, normalized);
 }
 
 export async function getThemeMode(): Promise<ThemeMode> {
+  if (cachedThemeMode !== undefined) return cachedThemeMode;
   const saved = await SecureStore.getItemAsync(KEYS.themeMode);
-  if (saved === "dark" || saved === "light" || saved === "system") return saved;
-  return "dark";
+  cachedThemeMode = saved === "dark" || saved === "light" || saved === "system" ? saved : "dark";
+  return cachedThemeMode;
 }
 
 export async function setThemeMode(mode: ThemeMode): Promise<void> {
+  cachedThemeMode = mode;
   await SecureStore.setItemAsync(KEYS.themeMode, mode);
 }
 
 export async function getAuthCookie(): Promise<string | null> {
-  return SecureStore.getItemAsync(KEYS.authCookie);
+  if (cachedAuthCookie !== undefined) return cachedAuthCookie;
+  cachedAuthCookie = await SecureStore.getItemAsync(KEYS.authCookie);
+  return cachedAuthCookie;
 }
 
 export async function setAuthCookie(cookie: string | null): Promise<void> {
+  cachedAuthCookie = cookie;
   if (!cookie) {
     await SecureStore.deleteItemAsync(KEYS.authCookie);
   } else {

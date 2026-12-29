@@ -9,6 +9,22 @@ import {
 import { getApiBaseUrl, getAuthCookie, setAuthCookie, setSavedEmail } from "../storage/preferences";
 import type { PendingMutation } from "../core/types";
 
+const DEFAULT_TTL_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 12_000;
+
+interface MemCacheEntry {
+  readonly data: unknown;
+  readonly updatedAt: number;
+}
+
+const MEM_CACHE = new Map<string, MemCacheEntry>();
+const IN_FLIGHT = new Map<string, Promise<{ data: unknown; fromCache: boolean; updatedAt: number }>>();
+
+export function clearMemoryCache(): void {
+  MEM_CACHE.clear();
+  IN_FLIGHT.clear();
+}
+
 export class MobileApiError extends Error {
   constructor(
     readonly status: number,
@@ -44,8 +60,7 @@ export async function rawRequest(
   init: RequestInit = {},
   allowRefresh = true,
 ): Promise<Response> {
-  const baseUrl = await getApiBaseUrl();
-  const cookie = await getAuthCookie();
+  const [baseUrl, cookie] = await Promise.all([getApiBaseUrl(), getAuthCookie()]);
   const url = `${baseUrl}/api/v1${path.startsWith("/") ? path : `/${path}`}`;
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -56,11 +71,20 @@ export async function rawRequest(
     headers.Cookie = cookie;
   }
 
-  const response = await fetch(url, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  const controller = !init.signal && typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...init,
+      headers,
+      credentials: "include",
+      signal: init.signal ?? controller?.signal,
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 
   const nextCookie = extractCookies(response, cookie);
   if (nextCookie && nextCookie !== cookie) {
@@ -94,6 +118,7 @@ export async function apiJson<T>(path: string, init: RequestInit = {}): Promise<
 }
 
 export async function loginAccount(email: string, password: string): Promise<void> {
+  clearMemoryCache();
   await apiJson("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email: email.trim(), password }),
@@ -102,6 +127,7 @@ export async function loginAccount(email: string, password: string): Promise<voi
 }
 
 export async function logoutAccount(): Promise<void> {
+  clearMemoryCache();
   try {
     await rawRequest("/auth/logout", { method: "POST" }, false);
   } finally {
@@ -109,21 +135,55 @@ export async function logoutAccount(): Promise<void> {
   }
 }
 
+export interface FetchCacheOptions {
+  readonly forceNetwork?: boolean;
+  readonly ttlMs?: number;
+}
+
 export async function fetchWithCache<T>(
   cacheKey: string,
   path: string,
+  options: FetchCacheOptions = {},
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
-  try {
-    const fresh = await apiJson<T>(path);
-    await writeCache(cacheKey, fresh);
-    return { data: fresh, fromCache: false, updatedAt: Date.now() };
-  } catch (error) {
-    const cached = await readCache<T>(cacheKey);
-    if (cached) {
-      return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
+  const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
+  const now = Date.now();
+
+  if (!options.forceNetwork) {
+    const hit = MEM_CACHE.get(cacheKey);
+    if (hit && now - hit.updatedAt < ttlMs) {
+      return { data: hit.data as T, fromCache: false, updatedAt: hit.updatedAt };
     }
-    throw error;
+    const pending = IN_FLIGHT.get(cacheKey);
+    if (pending) {
+      return pending as Promise<{ data: T; fromCache: boolean; updatedAt: number }>;
+    }
   }
+
+  const req = (async () => {
+    try {
+      const fresh = await apiJson<T>(path);
+      const ts = Date.now();
+      MEM_CACHE.set(cacheKey, { data: fresh, updatedAt: ts });
+      void writeCache(cacheKey, fresh).catch(() => undefined);
+      return { data: fresh, fromCache: false, updatedAt: ts };
+    } catch (error) {
+      const mem = MEM_CACHE.get(cacheKey);
+      if (mem) {
+        return { data: mem.data as T, fromCache: true, updatedAt: mem.updatedAt };
+      }
+      const cached = await readCache<T>(cacheKey);
+      if (cached) {
+        MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+        return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
+      }
+      throw error;
+    } finally {
+      IN_FLIGHT.delete(cacheKey);
+    }
+  })();
+
+  IN_FLIGHT.set(cacheKey, req);
+  return req;
 }
 
 export async function mutateOrQueue(
@@ -148,6 +208,7 @@ export async function mutateOrQueue(
 
 export async function flushPendingMutations(): Promise<{ flushed: number; remaining: number }> {
   const pending = await listPendingMutations();
+  if (pending.length === 0) return { flushed: 0, remaining: 0 };
   let flushed = 0;
   for (const item of pending) {
     try {

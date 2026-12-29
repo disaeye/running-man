@@ -22,19 +22,17 @@ import type { RootStackParamList } from "../navigation/types";
 type SubTab = "calendar" | "month" | "plan" | "log";
 type SportFilter = "all" | "run" | "strength";
 
-function addDaysIso(baseIso: string, delta: number): string {
+const addDaysIso = (baseIso: string, delta: number) => {
   const d = new Date(`${baseIso}T00:00:00`);
   d.setDate(d.getDate() + delta);
   return d.toISOString().slice(0, 10);
-}
-
-function startOfWeekIso(baseIso: string): string {
+};
+const startOfWeekIso = (baseIso: string) => {
   const d = new Date(`${baseIso}T00:00:00`);
   const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
+  d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
   return d.toISOString().slice(0, 10);
-}
+};
 
 export function TrainingScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -51,6 +49,7 @@ export function TrainingScreen() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [sportFilter, setSportFilter] = useState<SportFilter>("all");
+  const [visibleLimit, setVisibleLimit] = useState(25);
   const [loading, setLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
@@ -271,12 +270,7 @@ export function TrainingScreen() {
             {dayActivities.map((act) => (
               <PressableScale
                 key={act.id}
-                onPress={() =>
-                  navigation.navigate("ActivityDetail", {
-                    activityId: act.id,
-                    title: act.name ?? "活动详情",
-                  })
-                }
+                onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
               >
                 <Card style={{ borderColor: colors.success }}>
                   <View style={styles.rowBetween}>
@@ -351,15 +345,10 @@ export function TrainingScreen() {
                 </Text>
               </Card>
             ) : (
-              filteredActivities.map((act) => (
+              filteredActivities.slice(0, visibleLimit).map((act) => (
                 <PressableScale
                   key={act.id}
-                  onPress={() =>
-                    navigation.navigate("ActivityDetail", {
-                      activityId: act.id,
-                      title: act.name ?? "活动详情",
-                    })
-                  }
+                  onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
                 >
                   <Card>
                     <View style={styles.rowBetween}>
@@ -377,6 +366,16 @@ export function TrainingScreen() {
                 </PressableScale>
               ))
             )}
+            {filteredActivities.length > visibleLimit ? (
+              <PressableScale
+                onPress={() => setVisibleLimit((n) => n + 25)}
+                style={[styles.genBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 13 }}>
+                  展开更多（还有 {filteredActivities.length - visibleLimit} 条）
+                </Text>
+              </PressableScale>
+            ) : null}
           </>
         ) : null}
       </ScrollView>
@@ -408,14 +407,7 @@ const styles = StyleSheet.create({
   weekTitle: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   todayChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   weekGrid: { flexDirection: "row", justifyContent: "space-between", marginTop: 12 },
-  dayCell: {
-    width: "13.5%",
-    alignItems: "center",
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
+  dayCell: { width: "13.5%", alignItems: "center", paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: "transparent" },
   dotRow: { flexDirection: "row", gap: 3, marginTop: 4, height: 6 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
   weekSummary: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, alignItems: "center" },

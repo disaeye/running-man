@@ -37,15 +37,16 @@ export function TodayScreen() {
   const { openCoach } = useCoach();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
-  const { summary, refreshing, fromCache, pendingCount, error, refresh } = useAppData();
+  const { summary, fromCache, pendingCount, error, refresh } = useAppData();
 
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const [quickRpe, setQuickRpe] = useState<number | null>(null);
   const [latestRecentAct, setLatestRecentAct] = useState<ActivitySummary | null>(null);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const [buttonSyncing, setButtonSyncing] = useState(false);
 
   const spinAnim = useRef(new Animated.Value(0)).current;
-  const barAnim = useRef(new Animated.Value(0)).current;
 
   const todayCtx = resolveTodayState(summary);
   const readiness = summary?.coach_context?.readiness;
@@ -84,20 +85,7 @@ export function TodayScreen() {
   }, [recentActivity, summary?.today]);
 
   useEffect(() => {
-    if (reducedMotion) {
-      barAnim.setValue(weeklyRatio);
-      return;
-    }
-    Animated.timing(barAnim, {
-      toValue: weeklyRatio,
-      duration: 420,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [weeklyRatio, barAnim, reducedMotion]);
-
-  useEffect(() => {
-    if (!refreshing || reducedMotion) {
+    if (!buttonSyncing || reducedMotion) {
       spinAnim.setValue(0);
       return;
     }
@@ -106,14 +94,30 @@ export function TodayScreen() {
     );
     loop.start();
     return () => loop.stop();
-  }, [refreshing, spinAnim, reducedMotion]);
+  }, [buttonSyncing, spinAnim, reducedMotion]);
 
   const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
 
-  const handleInPlaceSync = async () => {
-    if (refreshing) return;
-    await refresh();
-    showToast("数据已同步 ✓", "success");
+  const handlePullRefresh = async () => {
+    if (pullRefreshing || buttonSyncing) return;
+    setPullRefreshing(true);
+    try {
+      await refresh({ silent: true, force: true });
+      showToast("数据已同步 ✓", "success");
+    } finally {
+      setPullRefreshing(false);
+    }
+  };
+
+  const handleButtonSync = async () => {
+    if (buttonSyncing || pullRefreshing) return;
+    setButtonSyncing(true);
+    try {
+      await refresh({ silent: true, force: true });
+      showToast("数据已同步 ✓", "success");
+    } finally {
+      setButtonSyncing(false);
+    }
   };
 
   const handleQuickRpe = async (rpe: number) => {
@@ -160,7 +164,7 @@ export function TodayScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void handleInPlaceSync()} tintColor={colors.accent} />
+          <RefreshControl refreshing={pullRefreshing} onRefresh={() => void handlePullRefresh()} tintColor={colors.accent} />
         }
       >
         <View style={styles.header}>
@@ -172,10 +176,10 @@ export function TodayScreen() {
           </View>
           <View style={styles.headerRight}>
             <PressableScale
-              onPress={() => void handleInPlaceSync()}
+              onPress={() => void handleButtonSync()}
               style={[styles.headerAction, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
-              {refreshing ? (
+              {buttonSyncing ? (
                 <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
                   <RefreshCw size={14} color={colors.accent} />
                 </Animated.View>
@@ -185,7 +189,7 @@ export function TodayScreen() {
                 <CheckCircle2 size={14} color={colors.success} />
               )}
               <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>
-                {refreshing ? "同步中" : pendingCount > 0 ? `待传 ${pendingCount}` : fromCache ? "离线" : "同步"}
+                {buttonSyncing ? "同步中" : pendingCount > 0 ? `待传 ${pendingCount}` : fromCache ? "离线" : "同步"}
               </Text>
             </PressableScale>
 
@@ -299,13 +303,10 @@ export function TodayScreen() {
               </View>
             </View>
             <View style={[styles.progressTrack, { backgroundColor: colors.surfaceAlt }]}>
-              <Animated.View
+              <View
                 style={[
                   styles.progressFill,
-                  {
-                    backgroundColor: colors.accent,
-                    width: barAnim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-                  },
+                  { backgroundColor: colors.accent, width: `${Math.round(weeklyRatio * 100)}%` },
                 ]}
               />
             </View>

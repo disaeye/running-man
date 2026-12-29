@@ -13,7 +13,8 @@ type RangeKey = "14" | "28" | "90";
 
 export function AnalysisScreen() {
   const { colors } = useTheme();
-  const { summary, refreshing, refresh } = useAppData();
+  const { summary, refresh } = useAppData();
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [dimTab, setDimTab] = useState<DimensionTab>("performance");
   const [rangeKey, setRangeKey] = useState<RangeKey>("28");
   const [scrubbing, setScrubbing] = useState(false);
@@ -57,8 +58,11 @@ export function AnalysisScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void refresh()}
+            refreshing={pullRefreshing}
+            onRefresh={() => {
+              setPullRefreshing(true);
+              void refresh({ silent: true, force: true }).finally(() => setPullRefreshing(false));
+            }}
             tintColor={colors.accent}
           />
         }
