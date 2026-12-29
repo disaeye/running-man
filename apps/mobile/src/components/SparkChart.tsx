@@ -292,7 +292,7 @@ export function SparkChart({
             </SvgText>
           ) : null}
 
-          {primaryArea ? <Path d={primaryArea} fill={`url(#${gradId})`} /> : null}
+          {series.length === 1 && primaryArea ? <Path d={primaryArea} fill={`url(#${gradId})`} /> : null}
 
           <Line
             x1={activeX}

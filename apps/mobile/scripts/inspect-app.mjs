@@ -334,11 +334,11 @@ async function main() {
 
     await clickBottomTab(page, "分析");
     audits.push(await auditViewport(page, "07a-analysis-performance"));
-    await page.getByText("负荷恢复", { exact: true }).first().click();
+    await page.getByText("负荷", { exact: true }).first().click();
     audits.push(await auditViewport(page, "07b-analysis-load"));
-    await page.getByText("力量平衡", { exact: true }).first().click();
+    await page.getByText("力量", { exact: true }).last().click();
     audits.push(await auditViewport(page, "07c-analysis-strength"));
-    await page.getByText("身体基线", { exact: true }).first().click();
+    await page.getByText("身体", { exact: true }).first().click();
     audits.push(await auditViewport(page, "07d-analysis-body"));
 
     await clickBottomTab(page, "我的");
@@ -349,7 +349,7 @@ async function main() {
     await clickBottomTab(page, "今日");
     audits.push(await auditViewport(page, "09-narrow360-today"));
     await clickBottomTab(page, "分析");
-    await page.getByText("负荷恢复", { exact: true }).first().click();
+    await page.getByText("负荷", { exact: true }).first().click();
     audits.push(await auditViewport(page, "10-narrow360-load"));
 
     const report = { errors, audits };

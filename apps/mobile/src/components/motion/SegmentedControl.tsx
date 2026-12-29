@@ -20,11 +20,11 @@ export function SegmentedControl<T extends string>({
   onChange,
   compact = false,
 }: SegmentedControlProps<T>) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [containerWidth, setContainerWidth] = useState(0);
   const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
   const translateX = useRef(new Animated.Value(0)).current;
-  const padding = 4;
+  const padding = 3;
   const itemWidth = containerWidth > 0 ? (containerWidth - padding * 2) / options.length : 0;
 
   useEffect(() => {
@@ -43,8 +43,7 @@ export function SegmentedControl<T extends string>({
       style={[
         styles.track,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
+          backgroundColor: isDark ? "#131519" : "#E5E4DF",
           padding,
         },
       ]}
@@ -59,7 +58,7 @@ export function SegmentedControl<T extends string>({
               top: padding,
               bottom: padding,
               left: padding,
-              backgroundColor: colors.accent,
+              backgroundColor: isDark ? "#282C35" : "#FFFFFF",
               transform: [{ translateX }],
             },
           ]}
@@ -75,7 +74,7 @@ export function SegmentedControl<T extends string>({
           >
             <Text
               style={{
-                color: active ? colors.onAccent : colors.textSecondary,
+                color: active ? colors.textPrimary : colors.textMuted,
                 fontWeight: active ? "700" : "500",
                 fontSize: compact ? 12 : 14,
               }}
@@ -92,14 +91,14 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 11,
+    borderWidth: 0,
     position: "relative",
     overflow: "hidden",
   },
   thumb: {
     position: "absolute",
-    borderRadius: 9,
+    borderRadius: 8,
   },
   item: {
     flex: 1,

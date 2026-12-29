@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
-import { SegmentedControl } from "../components/motion/SegmentedControl";
+import { UnderlineTabs } from "../components/UiPrimitives";
 import { AnalysisPerformanceTab } from "../components/AnalysisPerformanceTab";
 import { AnalysisLoadTab } from "../components/AnalysisLoadTab";
 import { AnalysisStrengthTab } from "../components/AnalysisStrengthTab";
@@ -29,26 +29,15 @@ export function AnalysisScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={styles.controlsWrap}>
-        <SegmentedControl
-          compact
+      <View style={styles.tabsWrap}>
+        <UnderlineTabs
           value={dimTab}
           onChange={setDimTab}
           options={[
-            { value: "performance", label: "能力演进" },
-            { value: "load", label: "负荷恢复" },
-            { value: "strength", label: "力量平衡" },
-            { value: "body", label: "身体基线" },
-          ]}
-        />
-        <SegmentedControl
-          compact
-          value={rangeKey}
-          onChange={setRangeKey}
-          options={[
-            { value: "14", label: "近 14 天" },
-            { value: "28", label: "近 28 天" },
-            { value: "90", label: "近 90 天" },
+            { value: "performance", label: "能力" },
+            { value: "load", label: "负荷" },
+            { value: "strength", label: "力量" },
+            { value: "body", label: "身体" },
           ]}
         />
       </View>
@@ -67,7 +56,40 @@ export function AnalysisScreen() {
           />
         }
       >
-        {dimTab === "performance" ? <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} /> : null}
+        {dimTab !== "performance" ? (
+          <View style={styles.rangeRow}>
+            <Text style={[styles.rangeCaption, { color: colors.textMuted }]}>统计周期</Text>
+            <View style={styles.rangePills}>
+              {(["14", "28", "90"] as const).map((k) => {
+                const active = rangeKey === k;
+                return (
+                  <Pressable
+                    key={k}
+                    onPress={() => setRangeKey(k)}
+                    style={[
+                      styles.rangeChip,
+                      { backgroundColor: active ? colors.surfaceAlt : "transparent" },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: active ? "700" : "500",
+                        color: active ? colors.textPrimary : colors.textMuted,
+                      }}
+                    >
+                      {k}天
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        {dimTab === "performance" ? (
+          <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} />
+        ) : null}
         {dimTab === "load" ? (
           <AnalysisLoadTab
             summary={summary}
@@ -96,6 +118,10 @@ export function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  controlsWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 8 },
-  scroll: { padding: 16, paddingTop: 10, gap: 14, paddingBottom: 32 },
+  tabsWrap: { paddingHorizontal: 16, paddingTop: 2 },
+  scroll: { padding: 16, paddingTop: 12, gap: 14, paddingBottom: 32 },
+  rangeRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: -2 },
+  rangeCaption: { fontSize: 12, fontWeight: "600" },
+  rangePills: { flexDirection: "row", gap: 4 },
+  rangeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
 });

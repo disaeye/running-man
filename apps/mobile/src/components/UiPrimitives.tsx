@@ -170,7 +170,44 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+
+export function UnderlineTabs<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  readonly options: readonly { readonly value: T; readonly label: string }[];
+  readonly value: T;
+  readonly onChange: (next: T) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.tabStrip, { borderBottomColor: colors.border }]}>
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <Pressable key={opt.value} onPress={() => onChange(opt.value)} style={styles.tabItem}>
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: active ? colors.textPrimary : colors.textMuted, fontWeight: active ? "700" : "500" },
+              ]}
+            >
+              {opt.label}
+            </Text>
+            <View style={[styles.tabIndicator, { backgroundColor: active ? colors.accent : "transparent" }]} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  tabStrip: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth },
+  tabItem: { flex: 1, alignItems: "center", paddingTop: 6, paddingBottom: 10, position: "relative" },
+  tabLabel: { fontSize: 14, letterSpacing: -0.1 },
+  tabIndicator: { position: "absolute", bottom: 0, width: 28, height: 2.5, borderRadius: 2 },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

@@ -153,6 +153,7 @@ export function TodayScreen() {
       workout={todayWorkout}
       isEvening={todayCtx.mode === "evening"}
       primaryHint={todayCtx.primaryHint}
+      paceTargets={recommendation?.pace_targets}
       onOpenDetail={(event) => navigation.navigate("WorkoutDetail", { event })}
       onOpenAdjust={() => setAdjustOpen(true)}
       onOpenCalendar={() => navigation.navigate("Training")}
@@ -209,7 +210,7 @@ export function TodayScreen() {
         </View>
 
         {error ? (
-          <Card style={{ borderColor: colors.warning }}>
+          <Card variant="tinted" tone="warning">
             <Text style={[TYPO.body, { color: colors.warning }]}>{error}</Text>
           </Card>
         ) : null}
@@ -241,7 +242,7 @@ export function TodayScreen() {
 
         {pendingAdjustments.length > 0 ? (
           <PressableScale onPress={() => setDiffOpen(true)}>
-            <Card style={{ borderColor: colors.warning }}>
+            <Card variant="tinted" tone="warning">
               <View style={styles.rowBetween}>
                 <View style={styles.inlineIcon}>
                   <AlertTriangle size={16} color={colors.warning} />
@@ -270,26 +271,16 @@ export function TodayScreen() {
           </>
         )}
 
-        <Card>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-            {recommendation?.headline || todayCtx.badgeLabel}
-          </Text>
-          <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
-            {recommendation?.rationale || readiness?.summary || todayCtx.primaryHint}
-          </Text>
-          {recommendation?.pace_targets?.length ? (
-            <View style={styles.chipWrap}>
-              {recommendation.pace_targets.slice(0, 3).map((pt, idx) => (
-                <View key={idx} style={[styles.chip, { backgroundColor: colors.accentSoft }]}>
-                  <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "600" }]}>{pt}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {recommendation?.risks?.length ? (
-            <Text style={[TYPO.sm, { color: colors.warning, marginTop: 8 }]}>注意：{recommendation.risks[0]}</Text>
-          ) : null}
-        </Card>
+        {!todayWorkout && (recommendation?.rationale || readiness?.summary) ? (
+          <Card>
+            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
+              {recommendation?.headline || todayCtx.badgeLabel}
+            </Text>
+            <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
+              {recommendation?.rationale || readiness?.summary}
+            </Text>
+          </Card>
+        ) : null}
 
         <Card>
           <PressableScale onPress={() => navigation.navigate("Training")}>

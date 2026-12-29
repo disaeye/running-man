@@ -30,18 +30,18 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
 
   let bg = colors.surface;
   let borderColor = colors.border;
-  let borderWidth = 1;
-  let radius = 20;
+  let borderWidth = StyleSheet.hairlineWidth;
+  let radius = 18;
   let pad = 18;
 
   if (variant === "hero") {
     bg = colors.heroBg;
     borderColor = colors.heroBorder;
-    borderWidth = 1;
+    borderWidth = StyleSheet.hairlineWidth;
   } else if (variant === "tinted") {
     bg = toneBg[tone];
-    borderColor = toneBorder[tone];
-    borderWidth = 1;
+    borderColor = "transparent";
+    borderWidth = 0;
     pad = 16;
   } else if (variant === "inset") {
     bg = colors.surfaceAlt;

@@ -9,6 +9,7 @@ import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
+import { UnderlineTabs } from "../components/UiPrimitives";
 import { TrainingPlanTab } from "../components/TrainingPlanTab";
 import { TrainingCalendarTab } from "../components/TrainingCalendarTab";
 import { TrainingStatsStrip } from "../components/TrainingStatsStrip";
@@ -141,7 +142,7 @@ export function TrainingScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={styles.segmentWrap}>
-        <SegmentedControl
+        <UnderlineTabs
           value={subTab}
           onChange={setSubTab}
           options={[

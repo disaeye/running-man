@@ -81,6 +81,7 @@ interface WorkoutHeroCardProps {
   readonly workout: CalendarEvent | null;
   readonly isEvening: boolean;
   readonly primaryHint: string;
+  readonly paceTargets?: readonly string[];
   readonly onOpenDetail: (event: CalendarEvent) => void;
   readonly onOpenAdjust: () => void;
   readonly onOpenCalendar: () => void;
@@ -90,6 +91,7 @@ export function WorkoutHeroCard({
   workout,
   isEvening,
   primaryHint,
+  paceTargets,
   onOpenDetail,
   onOpenAdjust,
   onOpenCalendar,
@@ -162,6 +164,16 @@ export function WorkoutHeroCard({
         </View>
       ) : null}
 
+      {paceTargets && paceTargets.length > 0 ? (
+        <View style={styles.paceRow}>
+          {paceTargets.slice(0, 3).map((pt, idx) => (
+            <View key={idx} style={[styles.paceChip, { backgroundColor: colors.surfaceAlt }]}>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, fontWeight: "600" }]}>{pt}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <PressableScale
         onPress={() => onOpenDetail(workout)}
         style={[styles.primaryBtn, { backgroundColor: colors.accent, marginTop: 18 }]}
@@ -188,6 +200,8 @@ const styles = StyleSheet.create({
   metricCol: { flex: 1, alignItems: "center" },
   vDivider: { width: StyleSheet.hairlineWidth, height: 32 },
   stepsBox: { marginTop: 14, gap: 6 },
+  paceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12 },
+  paceChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   primaryBtn: { paddingVertical: 13, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   rpeStrip: { flexDirection: "row", gap: 6 },
   rpeMini: { flex: 1, paddingVertical: 8, borderRadius: 10, borderWidth: 1, alignItems: "center" },
