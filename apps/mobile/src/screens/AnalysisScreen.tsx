@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
 import { Card } from "../components/Card";
 import { SparkChart } from "../components/SparkChart";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
@@ -59,33 +60,35 @@ export function AnalysisScreen() {
         />
 
         <Card>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>运动能力</Text>
+          <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 14 }]}>运动能力</Text>
           <View style={styles.metricGrid}>
             <View style={styles.metricItem}>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>VDOT</Text>
-              <Text style={[styles.metricVal, { color: colors.textPrimary }]}>
+              <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
                 {ability?.vdot ? ability.vdot.toFixed(1) : "--"}
               </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>VDOT</Text>
             </View>
+            <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
             <View style={styles.metricItem}>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>阈值配速</Text>
-              <Text style={[styles.metricVal, { color: colors.textPrimary }]}>
+              <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
                 {formatPaceSeconds(ability?.threshold_pace_sec)}
               </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>阈值配速</Text>
             </View>
+            <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
             <View style={styles.metricItem}>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>VO₂max</Text>
-              <Text style={[styles.metricVal, { color: colors.textPrimary }]}>
+              <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
                 {ability?.vo2max ? ability.vo2max.toFixed(1) : "--"}
               </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>VO₂max</Text>
             </View>
           </View>
         </Card>
 
         <Card>
           <View style={styles.rowBetween}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>训练负荷 (PMC)</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练负荷 (PMC)</Text>
+            <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
               ACWR {latestPmc?.acwr ? latestPmc.acwr.toFixed(2) : "--"}
             </Text>
           </View>
@@ -101,7 +104,7 @@ export function AnalysisScreen() {
         </Card>
 
         <Card>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>身体恢复趋势</Text>
+          <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 4 }]}>身体恢复趋势</Text>
           <SparkChart
             onScrubChange={setScrubbing}
             labels={wellnessSlice.map((w) => w.day.slice(5))}
@@ -113,7 +116,7 @@ export function AnalysisScreen() {
         </Card>
 
         <Card>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>比赛成绩预测</Text>
+          <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>比赛成绩预测</Text>
           {predictions.length > 0 ? (
             <View style={styles.predList}>
               {predictions.map((p, idx) => (
@@ -127,15 +130,15 @@ export function AnalysisScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: colors.textSecondary, fontSize: 14 }}>{p.distance_label}</Text>
-                  <Text style={[styles.metricVal, { color: colors.textPrimary, fontSize: 16, marginTop: 0 }]}>
+                  <Text style={[TYPO.body, { color: colors.textSecondary }]}>{p.distance_label}</Text>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
                     {formatClockTime(p.predicted_time_s)}
                   </Text>
                 </View>
               ))}
             </View>
           ) : (
-            <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 8 }}>
+            <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 4 }]}>
               同步近期跑步数据后自动生成 5K / 10K / 半马 / 全马预测。
             </Text>
           )}
@@ -147,13 +150,12 @@ export function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, gap: 12, paddingBottom: 28 },
-  sectionTitle: { fontSize: 16, fontWeight: "700", marginBottom: 10 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  metricGrid: { flexDirection: "row", justifyContent: "space-around" },
-  metricItem: { alignItems: "center" },
-  metricLabel: { fontSize: 12 },
-  metricVal: { fontSize: 19, fontWeight: "700", marginTop: 4, fontVariant: ["tabular-nums"] },
-  predList: { gap: 4 },
-  predRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 9 },
+  scroll: { padding: 16, gap: 14, paddingBottom: 32 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  tabular: { fontVariant: ["tabular-nums"] },
+  metricGrid: { flexDirection: "row", alignItems: "center" },
+  metricItem: { flex: 1, alignItems: "center" },
+  vDivider: { width: StyleSheet.hairlineWidth, height: 34 },
+  predList: { gap: 2 },
+  predRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 11 },
 });

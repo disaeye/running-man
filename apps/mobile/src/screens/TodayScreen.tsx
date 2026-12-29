@@ -25,7 +25,9 @@ import {
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
+import { useReducedMotion } from "../components/motion/useReducedMotion";
 import { Card } from "../components/Card";
 import { ReadinessGauge } from "../components/ReadinessGauge";
 import { PressableScale } from "../components/motion/PressableScale";
@@ -47,6 +49,7 @@ export function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { openCoach } = useCoach();
   const { showToast } = useToast();
+  const reducedMotion = useReducedMotion();
   const { summary, refreshing, fromCache, pendingCount, error, refresh } = useAppData();
 
   const [adjustOpen, setAdjustOpen] = useState(false);
@@ -76,16 +79,20 @@ export function TodayScreen() {
   const weeklyRatio = weeklyTarget > 0 ? Math.min(1, weeklyDone / weeklyTarget) : 0;
 
   useEffect(() => {
+    if (reducedMotion) {
+      barAnim.setValue(weeklyRatio);
+      return;
+    }
     Animated.timing(barAnim, {
       toValue: weeklyRatio,
-      duration: 560,
+      duration: 420,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start();
-  }, [weeklyRatio, barAnim]);
+  }, [weeklyRatio, barAnim, reducedMotion]);
 
   useEffect(() => {
-    if (!refreshing) {
+    if (!refreshing || reducedMotion) {
       spinAnim.setValue(0);
       return;
     }
@@ -99,7 +106,7 @@ export function TodayScreen() {
     );
     loop.start();
     return () => loop.stop();
-  }, [refreshing, spinAnim]);
+  }, [refreshing, spinAnim, reducedMotion]);
 
   const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
 
@@ -149,7 +156,7 @@ export function TodayScreen() {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: Math.max(insets.top, 12) }]}>
+    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: Math.max(insets.top, 14) }]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -162,15 +169,15 @@ export function TodayScreen() {
       >
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.greeting, { color: colors.textPrimary }]}>{todayCtx.greeting}</Text>
-            <Text style={[styles.dateText, { color: colors.textMuted }]}>
+            <Text style={[TYPO.display, { color: colors.textPrimary }]}>{todayCtx.greeting}</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>
               {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
             </Text>
           </View>
           <View style={styles.headerRight}>
             <PressableScale
               onPress={() => void handleInPlaceSync()}
-              style={[styles.syncPill, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.headerAction, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
               {refreshing ? (
                 <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
@@ -181,7 +188,7 @@ export function TodayScreen() {
               ) : (
                 <CheckCircle2 size={14} color={colors.success} />
               )}
-              <Text style={[styles.syncText, { color: colors.textSecondary }]}>
+              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>
                 {refreshing ? "同步中" : pendingCount > 0 ? `待传 ${pendingCount}` : fromCache ? "离线" : "同步"}
               </Text>
             </PressableScale>
@@ -193,17 +200,17 @@ export function TodayScreen() {
                   initialPrompts: todayCtx.promptSuggestions,
                 })
               }
-              style={[styles.coachPill, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
+              style={[styles.headerAction, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
             >
               <Sparkles size={14} color={colors.accent} />
-              <Text style={[styles.syncText, { color: colors.accent }]}>问教练</Text>
+              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>问教练</Text>
             </PressableScale>
           </View>
         </View>
 
         {error ? (
           <Card style={{ borderColor: colors.warning }}>
-            <Text style={[styles.bodyText, { color: colors.warning }]}>{error}</Text>
+            <Text style={[TYPO.body, { color: colors.warning }]}>{error}</Text>
           </Card>
         ) : null}
 
@@ -212,19 +219,19 @@ export function TodayScreen() {
             <ReadinessGauge score={readiness?.score} label={readiness?.label} variant="compact" />
             <View style={{ flex: 1 }}>
               <View style={styles.rowBetween}>
-                <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
                   准备度 · {readiness?.label || "状态良好"}
                 </Text>
-                <ChevronRight size={15} color={colors.textMuted} />
+                <ChevronRight size={16} color={colors.textMuted} />
               </View>
               <View style={styles.compactMetrics}>
-                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                   睡眠 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}</Text>
                 </Text>
-                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                   HRV <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}</Text>
                 </Text>
-                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                   静息 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}</Text>
                 </Text>
               </View>
@@ -238,13 +245,13 @@ export function TodayScreen() {
               <View style={styles.rowBetween}>
                 <View style={styles.inlineIcon}>
                   <AlertTriangle size={16} color={colors.warning} />
-                  <Text style={[styles.cardTitle, { color: colors.warning }]}>
+                  <Text style={[TYPO.body, { color: colors.warning, fontWeight: "700" }]}>
                     {pendingAdjustments.length} 条训练调整待确认
                   </Text>
                 </View>
-                <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>立即查看 ›</Text>
+                <Text style={[TYPO.sm, { color: colors.warning, fontWeight: "700" }]}>立即查看 ›</Text>
               </View>
-              <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
+              <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
                 {pendingAdjustments[0]?.summary || pendingAdjustments[0]?.reason || "轻触查看前后对比并一键确认"}
               </Text>
             </Card>
@@ -264,11 +271,10 @@ export function TodayScreen() {
         )}
 
         <Card>
-          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>教练一句话建议</Text>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary, marginTop: 4 }]}>
+          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
             {recommendation?.headline || todayCtx.badgeLabel}
           </Text>
-          <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
+          <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
             {recommendation?.rationale || readiness?.summary || todayCtx.primaryHint}
           </Text>
         </Card>
@@ -276,12 +282,12 @@ export function TodayScreen() {
         <Card>
           <PressableScale onPress={() => navigation.navigate("Training")}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>本周跑量进度</Text>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700" }]}>本周跑量</Text>
               <View style={styles.linkRow}>
-                <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
+                <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                   {weeklyDone.toFixed(1)} / {weeklyTarget > 0 ? `${weeklyTarget.toFixed(0)} km` : "--"}
                 </Text>
-                <ChevronRight size={15} color={colors.textMuted} />
+                <ChevronRight size={16} color={colors.textMuted} />
               </View>
             </View>
             <View style={[styles.progressTrack, { backgroundColor: colors.surfaceAlt }]}>
@@ -301,17 +307,17 @@ export function TodayScreen() {
               onPress={() => navigation.navigate("Goals")}
               style={[
                 styles.rowBetween,
-                { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
               ]}
             >
               <View style={styles.inlineIcon}>
                 <CalendarClock size={15} color={colors.accent} />
-                <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
+                <Text style={[TYPO.body, styles.tabular, { color: colors.textSecondary }]}>
                   距离 {primaryGoal.name} 还有{" "}
                   <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{Math.max(0, raceCountdown)} 天</Text>
                 </Text>
               </View>
-              <ChevronRight size={15} color={colors.textMuted} />
+              <ChevronRight size={16} color={colors.textMuted} />
             </PressableScale>
           ) : null}
         </Card>
@@ -334,23 +340,16 @@ export function TodayScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, paddingBottom: 28, gap: 12 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2, gap: 8 },
+  scroll: { padding: 16, paddingBottom: 32, gap: 14 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4, gap: 8 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  greeting: { fontSize: 24, fontWeight: "800" },
-  dateText: { fontSize: 12, marginTop: 2 },
-  syncPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  coachPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  syncText: { fontSize: 12, fontWeight: "600" },
-  readinessStrip: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  compactMetrics: { flexDirection: "row", gap: 12, marginTop: 6, flexWrap: "wrap" },
-  sectionLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 0.3 },
+  headerAction: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
+  readinessStrip: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 },
+  compactMetrics: { flexDirection: "row", gap: 14, marginTop: 6, flexWrap: "wrap" },
+  tabular: { fontVariant: ["tabular-nums"] },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  cardTitle: { fontSize: 15, fontWeight: "700" },
-  bodyText: { fontSize: 13, lineHeight: 19 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  inlineIcon: { flexDirection: "row", alignItems: "center", gap: 6 },
-  metricValue: { fontSize: 14, fontWeight: "700" },
-  progressTrack: { height: 8, borderRadius: 999, overflow: "hidden", marginTop: 8 },
+  inlineIcon: { flexDirection: "row", alignItems: "center", gap: 7 },
+  progressTrack: { height: 7, borderRadius: 999, overflow: "hidden", marginTop: 10 },
   progressFill: { height: "100%", borderRadius: 999 },
 });

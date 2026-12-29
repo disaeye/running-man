@@ -4,6 +4,7 @@ import { useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import { Footprints, Sparkles } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useToast } from "../components/motion/ToastProvider";
@@ -85,40 +86,46 @@ export function ActivityDetailScreen() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView scrollEnabled={!scrubbing} contentContainerStyle={styles.scroll}>
         <Card>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
+          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
             {detail?.name || route.params.title || "活动详情"}
           </Text>
-          <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 2 }}>
+          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
             {detail?.start_time?.slice(0, 16).replace("T", " ") ?? ""}
           </Text>
-          <View style={styles.grid}>
+          <View style={[styles.grid, { borderTopColor: colors.border }]}>
             <View style={styles.cell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>距离</Text>
-              <Text style={[styles.val, { color: colors.textPrimary }]}>{formatDistanceKm(detail?.distance_m)}</Text>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                {formatDistanceKm(detail?.distance_m)}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>距离</Text>
             </View>
             <View style={styles.cell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>用时</Text>
-              <Text style={[styles.val, { color: colors.textPrimary }]}>{formatDuration(detail?.moving_time_s)}</Text>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                {formatDuration(detail?.moving_time_s)}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>用时</Text>
             </View>
             <View style={styles.cell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>平均配速</Text>
-              <Text style={[styles.val, { color: colors.textPrimary }]}>{formatPaceFromSpeed(detail?.average_speed)}</Text>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                {formatPaceFromSpeed(detail?.average_speed)}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均配速</Text>
             </View>
             <View style={styles.cell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>平均心率</Text>
-              <Text style={[styles.val, { color: colors.textPrimary }]}>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
                 {detail?.average_heartrate ? `${Math.round(detail.average_heartrate)} bpm` : "--"}
               </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均心率</Text>
             </View>
           </View>
         </Card>
 
         {cls ? (
-          <Card style={{ borderColor: colors.accent }}>
-            <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "700" }}>
-              训练识别与执行质量 · {cls.label || cls.primary_type || "已识别"}
+          <Card style={{ borderLeftWidth: 3, borderLeftColor: colors.accent }}>
+            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
+              {cls.label || cls.primary_type || "训练结构识别"}
             </Text>
-            <Text style={[styles.body, { color: colors.textPrimary, marginTop: 6 }]}>
+            <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 8 }]}>
               {cls.summary || cls.execution_quality || "已完成课表结构分析。"}
             </Text>
           </Card>
@@ -126,7 +133,7 @@ export function ActivityDetailScreen() {
 
         {laps.length > 1 ? (
           <Card>
-            <Text style={[styles.section, { color: colors.textPrimary }]}>分段心率曲线</Text>
+            <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 4 }]}>分段心率曲线</Text>
             <SparkChart
               onScrubChange={setScrubbing}
               labels={laps.map((l, i) => `L${l.lap_index ?? i + 1}`)}
@@ -138,10 +145,15 @@ export function ActivityDetailScreen() {
 
         <Card>
           <View style={styles.rowBetween}>
-            <Text style={[styles.section, { color: colors.textPrimary, marginBottom: 0 }]}>
+            <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
               主观感受 RPE {selectedRpe ? `(${selectedRpe}/10)` : ""}
             </Text>
-            <Text style={{ color: rpeStatus === "保存失败" ? colors.danger : colors.success, fontSize: 12, fontWeight: "600" }}>
+            <Text
+              style={[
+                TYPO.sm,
+                { color: rpeStatus === "保存失败" ? colors.danger : colors.success, fontWeight: "600" },
+              ]}
+            >
               {rpeStatus || "轻触即存"}
             </Text>
           </View>
@@ -151,7 +163,7 @@ export function ActivityDetailScreen() {
               return (
                 <PressableScale
                   key={val}
-                  scaleTo={0.92}
+                  scaleTo={0.93}
                   onPress={() => void handleSaveRpe(val)}
                   style={[
                     styles.rpeBtn,
@@ -161,7 +173,13 @@ export function ActivityDetailScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" }}>
+                  <Text
+                    style={[
+                      TYPO.body,
+                      styles.tabular,
+                      { color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" },
+                    ]}
+                  >
                     {val}
                   </Text>
                 </PressableScale>
@@ -173,8 +191,8 @@ export function ActivityDetailScreen() {
         {shoes.length > 0 ? (
           <Card>
             <View style={styles.inlineHeader}>
-              <Footprints size={15} color={colors.accent} />
-              <Text style={[styles.section, { color: colors.textPrimary, marginBottom: 0 }]}>本场跑鞋</Text>
+              <Footprints size={16} color={colors.accent} />
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>本场跑鞋</Text>
             </View>
             <View style={styles.shoeRow}>
               {shoes.map((shoe) => {
@@ -191,7 +209,7 @@ export function ActivityDetailScreen() {
                       },
                     ]}
                   >
-                    <Text style={{ color: active ? colors.accent : colors.textPrimary, fontSize: 12, fontWeight: "600" }}>
+                    <Text style={[TYPO.sm, { color: active ? colors.accent : colors.textPrimary, fontWeight: "600" }]}>
                       {shoe.name}
                     </Text>
                   </PressableScale>
@@ -203,8 +221,8 @@ export function ActivityDetailScreen() {
 
         {laps.length > 0 ? (
           <Card>
-            <Text style={[styles.section, { color: colors.textPrimary }]}>分公里 / 分段明细</Text>
-            <View style={{ gap: 8, marginTop: 4 }}>
+            <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>分公里 / 分段明细</Text>
+            <View style={{ gap: 4 }}>
               {laps.slice(0, 20).map((lap, idx) => (
                 <View
                   key={idx}
@@ -216,10 +234,16 @@ export function ActivityDetailScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: colors.textMuted, width: 44 }}>#{lap.lap_index ?? idx + 1}</Text>
-                  <Text style={{ color: colors.textPrimary, flex: 1 }}>{formatDistanceKm(lap.distance_m, 2)}</Text>
-                  <Text style={{ color: colors.textSecondary, width: 64 }}>{formatPaceFromSpeed(lap.average_speed)}</Text>
-                  <Text style={{ color: colors.textMuted, width: 64, textAlign: "right" }}>
+                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, width: 44 }]}>
+                    #{lap.lap_index ?? idx + 1}
+                  </Text>
+                  <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, flex: 1 }]}>
+                    {formatDistanceKm(lap.distance_m, 2)}
+                  </Text>
+                  <Text style={[TYPO.body, styles.tabular, { color: colors.textSecondary, width: 68 }]}>
+                    {formatPaceFromSpeed(lap.average_speed)}
+                  </Text>
+                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, width: 68, textAlign: "right" }]}>
                     {lap.average_heartrate ? `${Math.round(lap.average_heartrate)} bpm` : "--"}
                   </Text>
                 </View>
@@ -241,7 +265,7 @@ export function ActivityDetailScreen() {
           style={[styles.reviewBtn, { backgroundColor: colors.accent }]}
         >
           <Sparkles size={16} color={colors.onAccent} />
-          <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>
+          <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
             AI 深度复盘本次训练
           </Text>
         </PressableScale>
@@ -252,19 +276,16 @@ export function ActivityDetailScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, gap: 12, paddingBottom: 32 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  inlineHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
-  title: { fontSize: 20, fontWeight: "700" },
-  section: { fontSize: 15, fontWeight: "700", marginBottom: 8 },
-  body: { fontSize: 14, lineHeight: 20 },
-  grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, rowGap: 12 },
+  scroll: { padding: 16, gap: 14, paddingBottom: 32 },
+  tabular: { fontVariant: ["tabular-nums"] },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  inlineHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, rowGap: 14 },
   cell: { width: "50%" },
-  val: { fontSize: 17, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
-  rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   rpeBtn: { width: "18%", paddingVertical: 10, borderRadius: 10, borderWidth: 1, alignItems: "center" },
   shoeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  shoeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
-  lapRow: { flexDirection: "row", paddingVertical: 6 },
+  shoeChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1 },
+  lapRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
   reviewBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 12 },
 });

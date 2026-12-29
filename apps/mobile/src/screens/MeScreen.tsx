@@ -14,6 +14,7 @@ import {
 } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
@@ -73,28 +74,34 @@ export function MeScreen() {
               <User size={24} color={colors.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.name, { color: colors.textPrimary }]}>
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
                 {profile?.name || "跑者档案"}
               </Text>
-              <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>
                 累计 {formatDistanceKm(lifetime?.total_distance_m, 0)} · {lifetime?.total_activities ?? 0} 次训练
               </Text>
             </View>
           </View>
           <View style={[styles.physioRow, { borderTopColor: colors.border }]}>
             <View style={styles.physioCell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>最大心率</Text>
-              <Text style={[styles.physioVal, { color: colors.textPrimary }]}>{profile?.max_hr ?? "--"}</Text>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                {profile?.max_hr ?? "--"}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>最大心率</Text>
             </View>
+            <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
             <View style={styles.physioCell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>乳酸阈值</Text>
-              <Text style={[styles.physioVal, { color: colors.textPrimary }]}>{profile?.lthr ?? "--"}</Text>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                {profile?.lthr ?? "--"}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>乳酸阈值</Text>
             </View>
+            <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
             <View style={styles.physioCell}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>阈值配速</Text>
-              <Text style={[styles.physioVal, { color: colors.textPrimary }]}>
+              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
                 {formatPaceSeconds(profile?.threshold_pace_sec)}
               </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>阈值配速</Text>
             </View>
           </View>
         </Card>
@@ -107,10 +114,12 @@ export function MeScreen() {
           >
             <View style={styles.menuLeft}>
               <Flag size={18} color={colors.accent} />
-              <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>目标与赛事</Text>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>目标与赛事</Text>
             </View>
             <View style={styles.menuRight}>
-              <Text style={{ color: colors.textMuted, fontSize: 13 }}>{summary?.goals?.length ?? 0} 个</Text>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
+                {summary?.goals?.length ?? 0} 个
+              </Text>
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
           </PressableScale>
@@ -122,11 +131,13 @@ export function MeScreen() {
           >
             <View style={styles.menuLeft}>
               <Database size={18} color={colors.success} />
-              <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>数据源与诊断</Text>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>数据源与诊断</Text>
             </View>
             <View style={styles.menuRight}>
               {pendingCount > 0 ? (
-                <Text style={{ color: colors.warning, fontSize: 12 }}>待同步 {pendingCount}</Text>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.warning, fontWeight: "600" }]}>
+                  待同步 {pendingCount}
+                </Text>
               ) : null}
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
@@ -139,13 +150,11 @@ export function MeScreen() {
           >
             <View style={styles.menuLeft}>
               <Settings size={18} color={colors.textSecondary} />
-              <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>系统设置与版本更新</Text>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>系统设置与版本更新</Text>
             </View>
             <View style={styles.menuRight}>
               {updateInfo?.hasUpdate ? (
-                <View style={[styles.updateBadge, { backgroundColor: colors.danger }]}>
-                  <Text style={{ color: "#FFF", fontSize: 11, fontWeight: "700" }}>有新版本</Text>
-                </View>
+                <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>有新版本</Text>
               ) : null}
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
@@ -156,15 +165,24 @@ export function MeScreen() {
           <Card>
             <View style={styles.menuLeft}>
               <Trophy size={16} color={colors.warning} />
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>个人纪录</Text>
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>个人纪录</Text>
             </View>
-            <View style={{ marginTop: 10, gap: 8 }}>
+            <View style={{ marginTop: 10 }}>
               {records.map((r, idx) => (
-                <View key={idx} style={styles.rowBetween}>
-                  <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
+                <View
+                  key={idx}
+                  style={[
+                    styles.recordRow,
+                    {
+                      borderBottomColor: colors.border,
+                      borderBottomWidth: idx === records.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <Text style={[TYPO.body, { color: colors.textSecondary }]}>
                     {r.distance_label || formatDistanceKm(r.distance_m, 0)}
                   </Text>
-                  <Text style={[styles.physioVal, { color: colors.textPrimary }]}>
+                  <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                     {formatClockTime(r.best_time_s)}
                   </Text>
                 </View>
@@ -177,18 +195,15 @@ export function MeScreen() {
           <View style={styles.rowBetween}>
             <View style={styles.menuLeft}>
               <Footprints size={16} color={colors.accent} />
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>在役跑鞋</Text>
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>在役跑鞋</Text>
             </View>
-            <PressableScale
-              onPress={() => setShoeSheetOpen(true)}
-              style={[styles.addBtn, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
-            >
-              <Plus size={13} color={colors.accent} />
-              <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "700" }}>添新鞋</Text>
+            <PressableScale onPress={() => setShoeSheetOpen(true)} style={styles.inlineAdd}>
+              <Plus size={14} color={colors.accent} />
+              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>添新鞋</Text>
             </PressableScale>
           </View>
           {shoes.length > 0 ? (
-            <View style={{ marginTop: 12, gap: 10 }}>
+            <View style={{ marginTop: 14, gap: 14 }}>
               {shoes.map((shoe) => {
                 const km = (shoe.distance_m ?? 0) / 1000;
                 const maxKm = (shoe.max_distance_m ?? 800_000) / 1000;
@@ -196,10 +211,10 @@ export function MeScreen() {
                 return (
                   <View key={shoe.id}>
                     <View style={styles.rowBetween}>
-                      <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "600" }}>
+                      <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>
                         {shoe.name}
                       </Text>
-                      <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                      <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
                         {km.toFixed(0)} / {maxKm.toFixed(0)} km
                       </Text>
                     </View>
@@ -216,7 +231,7 @@ export function MeScreen() {
               })}
             </View>
           ) : (
-            <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 8 }}>
+            <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 8 }]}>
               暂无在役跑鞋，点右上角「添新鞋」开始记录跑鞋里程。
             </Text>
           )}
@@ -229,27 +244,27 @@ export function MeScreen() {
         title="添加在役跑鞋"
         subtitle="记录每双跑鞋的累计里程与轮换"
       >
-        <View style={{ gap: 10, paddingBottom: 8 }}>
+        <View style={{ gap: 12, paddingBottom: 8 }}>
           <TextInput
             value={shoeName}
             onChangeText={setShoeName}
             placeholder="跑鞋名称，例如：Nike Vaporfly 3"
             placeholderTextColor={colors.textMuted}
-            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
+            style={[styles.input, TYPO.body, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
           />
           <TextInput
             value={shoeBrand}
             onChangeText={setShoeBrand}
             placeholder="品牌（可选，例如 Nike / ASICS）"
             placeholderTextColor={colors.textMuted}
-            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
+            style={[styles.input, TYPO.body, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
           />
           <PressableScale
             disabled={savingShoe}
             onPress={() => void handleAddShoe()}
             style={[styles.saveBtn, { backgroundColor: colors.accent, opacity: savingShoe ? 0.6 : 1 }]}
           >
-            <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>
+            <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
               {savingShoe ? "保存中..." : "添加到装备库"}
             </Text>
           </PressableScale>
@@ -261,25 +276,23 @@ export function MeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, gap: 12, paddingBottom: 32 },
+  scroll: { padding: 16, gap: 14, paddingBottom: 32 },
+  tabular: { fontVariant: ["tabular-nums"] },
   profileRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  name: { fontSize: 18, fontWeight: "700" },
-  physioRow: { flexDirection: "row", justifyContent: "space-around", borderTopWidth: 1, paddingTop: 12, marginTop: 14 },
-  physioCell: { alignItems: "center" },
-  physioVal: { fontSize: 15, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
+  physioRow: { flexDirection: "row", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 14, marginTop: 14 },
+  physioCell: { flex: 1, alignItems: "center" },
+  vDivider: { width: StyleSheet.hairlineWidth, height: 30 },
   menuCard: { paddingVertical: 4 },
-  menuRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  menuRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth },
   menuRowLast: { borderBottomWidth: 0 },
   menuLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
   menuRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  menuTitle: { fontSize: 15, fontWeight: "600" },
-  sectionTitle: { fontSize: 15, fontWeight: "700" },
-  updateBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  recordRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  addBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
-  barTrack: { height: 6, borderRadius: 3, marginTop: 6, overflow: "hidden" },
+  inlineAdd: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4, paddingLeft: 8 },
+  barTrack: { height: 6, borderRadius: 3, marginTop: 8, overflow: "hidden" },
   barFill: { height: "100%", borderRadius: 3 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
   saveBtn: { marginTop: 4, paddingVertical: 13, borderRadius: 12, alignItems: "center" },
 });
