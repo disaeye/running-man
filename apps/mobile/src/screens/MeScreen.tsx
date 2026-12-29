@@ -9,6 +9,7 @@ import {
   Footprints,
   Plus,
   Settings,
+  Stamp,
   Trophy,
   User,
 } from "lucide-react-native";
@@ -120,6 +121,22 @@ export function MeScreen() {
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
                 {summary?.goals?.length ?? 0} 个
               </Text>
+              <ChevronRight size={16} color={colors.textMuted} />
+            </View>
+          </PressableScale>
+
+
+          <PressableScale
+            scaleTo={0.985}
+            style={[styles.menuRow, { borderBottomColor: colors.border }]}
+            onPress={() => navigation.navigate("Passport")}
+          >
+            <View style={styles.menuLeft}>
+              <Stamp size={18} color={colors.warning} />
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>马拉松赛事护照</Text>
+            </View>
+            <View style={styles.menuRight}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>完赛印章</Text>
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
           </PressableScale>

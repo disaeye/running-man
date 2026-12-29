@@ -1,0 +1,300 @@
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { Award, Calendar, ExternalLink, MapPin, Search } from "lucide-react-native";
+import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
+import { apiJson } from "../services/api-client";
+import {
+  DISTANCE_LABELS,
+  formatCertLabel,
+  formatDateStatus,
+  type MarathonEditionItem,
+  type MarathonEventItem,
+} from "../core/marathons";
+
+type FilterKey = "all" | "WMM" | "CMM" | "CAA_A1";
+
+const FILTERS: ReadonlyArray<{ key: FilterKey; label: string }> = [
+  { key: "all", label: "全部" },
+  { key: "WMM", label: "世界大满贯" },
+  { key: "CMM", label: "中国大满贯" },
+  { key: "CAA_A1", label: "中田协 A1" },
+];
+
+export interface MarathonSelection {
+  readonly event: MarathonEventItem;
+  readonly edition: MarathonEditionItem | null;
+}
+
+interface Props {
+  readonly selectedEventKey: string | null;
+  readonly selectedEditionId: string | null;
+  readonly onSelect: (selection: MarathonSelection) => void;
+  readonly upcomingOnly?: boolean;
+}
+
+export function MarathonPicker({
+  selectedEventKey,
+  selectedEditionId,
+  onSelect,
+  upcomingOnly = false,
+}: Props) {
+  const { colors } = useTheme();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [events, setEvents] = useState<MarathonEventItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadEvents = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      if (filter === "WMM" || filter === "CMM") params.set("series", filter);
+      if (filter === "CAA_A1") params.set("certification", "CAA_A1");
+      if (upcomingOnly) params.set("upcoming_only", "true");
+      const qs = params.toString();
+      const rows = await apiJson<MarathonEventItem[]>(`/marathons${qs ? `?${qs}` : ""}`);
+      setEvents(rows ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "加载赛事库失败");
+    } finally {
+      setLoading(false);
+    }
+  }, [query, filter, upcomingOnly]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadEvents();
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [loadEvents]);
+
+  const selectedEvent = events.find((e) => e.event_key === selectedEventKey) ?? null;
+
+  const pickEvent = (ev: MarathonEventItem) => {
+    const defaultEdition = ev.next_edition ?? ev.editions[0] ?? null;
+    onSelect({ event: ev, edition: defaultEdition });
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <View style={[styles.searchBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+        <Search size={15} color={colors.textMuted} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="搜索赛事名、城市或英文名（如 东京 / 上海 / 柏林）"
+          placeholderTextColor={colors.textMuted}
+          style={[styles.searchInput, { color: colors.textPrimary }]}
+        />
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+        {FILTERS.map((f) => {
+          const active = filter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              onPress={() => setFilter(f.key)}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: active ? colors.accentSoft : colors.surfaceAlt,
+                  borderColor: active ? colors.accent : colors.border,
+                },
+              ]}
+            >
+              <Text style={[TYPO.sm, { color: active ? colors.accent : colors.textSecondary, fontWeight: "600" }]}>
+                {f.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {loading ? (
+        <View style={styles.centerRow}>
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={[TYPO.sm, { color: colors.textMuted }]}>正在检索赛事库...</Text>
+        </View>
+      ) : error ? (
+        <Text style={[TYPO.sm, { color: colors.danger }]}>{error}</Text>
+      ) : events.length === 0 ? (
+        <Text style={[TYPO.sm, { color: colors.textMuted }]}>未找到匹配赛事，可更换关键词或切换自定义赛事。</Text>
+      ) : (
+        <View style={styles.list}>
+          {events.slice(0, 12).map((ev) => {
+            const active = ev.event_key === selectedEventKey;
+            const badges = [...ev.series, ...ev.certifications].slice(0, 3);
+            return (
+              <Pressable
+                key={ev.event_key}
+                onPress={() => pickEvent(ev)}
+                style={[
+                  styles.eventCard,
+                  {
+                    backgroundColor: active ? colors.accentSoft : colors.surfaceAlt,
+                    borderColor: active ? colors.accent : colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.rowBetween}>
+                  <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700", flex: 1 }]}>
+                    {ev.name_zh}
+                  </Text>
+                  {ev.typical_month ? (
+                    <Text style={[TYPO.sm, { color: colors.textMuted }]}>常年 {ev.typical_month} 月</Text>
+                  ) : null}
+                </View>
+
+                <View style={styles.metaRow}>
+                  <MapPin size={12} color={colors.textMuted} />
+                  <Text style={[TYPO.sm, { color: colors.textSecondary }]}>
+                    {ev.city_zh} · {ev.country_zh}
+                  </Text>
+                  {ev.distances.length > 0 ? (
+                    <Text style={[TYPO.sm, { color: colors.textMuted }]}>
+                      · {ev.distances.map((d) => DISTANCE_LABELS[d] ?? d).join("/")}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {badges.length > 0 ? (
+                  <View style={styles.badgeRow}>
+                    {badges.map((code) => (
+                      <View
+                        key={code}
+                        style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                      >
+                        <Award size={11} color={colors.warning} />
+                        <Text style={[styles.badgeText, { color: colors.textPrimary }]}>
+                          {formatCertLabel(code)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      {selectedEvent ? (
+        <View style={[styles.editionBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.accent }]}>
+          <View style={styles.rowBetween}>
+            <View style={styles.metaRow}>
+              <Calendar size={14} color={colors.accent} />
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700" }]}>
+                选择届数 / 年份（{selectedEvent.name_zh}）
+              </Text>
+            </View>
+            {selectedEvent.official_url ? (
+              <Pressable
+                onPress={() => void Linking.openURL(selectedEvent.official_url!)}
+                style={styles.linkBtn}
+              >
+                <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "600" }]}>官网</Text>
+                <ExternalLink size={12} color={colors.accent} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          {selectedEvent.editions.length > 0 ? (
+            <View style={styles.editionGrid}>
+              {selectedEvent.editions.map((ed) => {
+                const active = ed.edition_id === selectedEditionId;
+                return (
+                  <Pressable
+                    key={ed.edition_id}
+                    onPress={() => onSelect({ event: selectedEvent, edition: ed })}
+                    style={[
+                      styles.editionChip,
+                      {
+                        backgroundColor: active ? colors.accent : colors.surface,
+                        borderColor: active ? colors.accent : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        TYPO.sm,
+                        styles.tabular,
+                        { color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" },
+                      ]}
+                    >
+                      {ed.year} 届
+                    </Text>
+                    <Text
+                      style={[
+                        styles.editionDate,
+                        styles.tabular,
+                        { color: active ? colors.onAccent : colors.textSecondary },
+                      ]}
+                    >
+                      {ed.race_date ?? "待定"} · {formatDateStatus(ed.date_status)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : (
+            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 6 }]}>
+              该赛事暂未录入具体年份届次，可在下方手动填写日期。
+            </Text>
+          )}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: 10 },
+  tabular: { fontVariant: ["tabular-nums"] },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  searchInput: { flex: 1, fontSize: 13, paddingVertical: 2 },
+  filterRow: { gap: 8, paddingVertical: 2 },
+  filterChip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  centerRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 },
+  list: { gap: 8 },
+  eventCard: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 6 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap" },
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  badgeText: { fontSize: 11, fontWeight: "600" },
+  editionBox: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 8 },
+  editionGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  editionChip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, minWidth: "46%" },
+  editionDate: { fontSize: 11, marginTop: 2 },
+  linkBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+});

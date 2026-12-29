@@ -14,7 +14,8 @@ import { AddWorkoutSheet, PlanGenerateSheet } from "../components/TrainingAction
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
-import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { formatDistanceKm, formatDuration } from "../core/format";
+import { formatActivityCardMeta, getSportTag } from "../core/sport";
 import type { RootStackParamList } from "../navigation/types";
 
 type SubTab = "calendar" | "plan" | "log";
@@ -278,13 +279,12 @@ export function TrainingScreen() {
                 <Card style={{ borderColor: colors.success }}>
                   <View style={styles.rowBetween}>
                     <Text style={[styles.itemTitle, { color: colors.textPrimary }]}>
-                      [实跑] {act.name || act.sport_type || "运动记录"}
+                      [{getSportTag(act.sport_type)}] {act.name || act.sport_type || "运动记录"}
                     </Text>
                     <ChevronRight size={16} color={colors.textMuted} />
                   </View>
                   <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
-                    {formatDistanceKm(act.distance_m)} · {formatDuration(act.moving_time_s)} · 配速{" "}
-                    {formatPaceFromSpeed(act.average_speed)}
+                    {formatActivityCardMeta(act)}
                   </Text>
                 </Card>
               </PressableScale>
@@ -361,9 +361,7 @@ export function TrainingScreen() {
                       </Text>
                     </View>
                     <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
-                      {formatDistanceKm(act.distance_m)} · {formatDuration(act.moving_time_s)} ·{" "}
-                      {formatPaceFromSpeed(act.average_speed)}
-                      {act.average_heartrate ? ` · ${Math.round(act.average_heartrate)} bpm` : ""}
+                      {formatActivityCardMeta(act)}
                     </Text>
                   </Card>
                 </PressableScale>

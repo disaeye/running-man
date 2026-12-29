@@ -8,6 +8,9 @@ import {
   normalizeLap,
 } from "./api-normalize";
 import { parseAgentSseText } from "./agent-sse";
+import { computeSyncProgressPct, formatSyncSummaryLine, getSyncPhaseInfo, isSyncJobActive } from "./sync-progress";
+import { parseRaceTimeToSeconds } from "./marathons";
+import { formatActivityCardMeta, isStrengthSport } from "./sport";
 
 interface OpenApiSpec {
   paths: Record<
@@ -146,5 +149,87 @@ describe("API response normalizers & SSE parser", () => {
     expect(parsed.sessionId).toBe("sess_123");
     expect(parsed.reply).toBe("昨日恢复良好，可以按计划执行。");
     expect(parsed.draftId).toBe("draft_9");
+  });
+});
+
+describe("Integration sync telemetry endpoints & progress logic", () => {
+  it("verifies all sync progress/coverage/history endpoints exist in OpenAPI", () => {
+    const telemetryEndpoints: Array<[string, string]> = [
+      ["get", "/api/v1/integrations/{source}"],
+      ["get", "/api/v1/integrations/{source}/coverage"],
+      ["get", "/api/v1/integrations/{source}/jobs/current"],
+      ["get", "/api/v1/integrations/{source}/jobs/{job_id}"],
+      ["post", "/api/v1/integrations/{source}/jobs/{job_id}/cancel"],
+      ["post", "/api/v1/integrations/{source}/jobs/{job_id}/retry"],
+      ["get", "/api/v1/integrations/sync-runs"],
+    ];
+    for (const [method, endpoint] of telemetryEndpoints) {
+      expect(spec.paths[endpoint]?.[method], `Missing ${method.toUpperCase()} ${endpoint}`).toBeDefined();
+    }
+  });
+
+  it("computes real progress percentage and summary across sync phases", () => {
+    const runningJob = {
+      id: "j1",
+      source: "intervals_icu",
+      kind: "sync",
+      trigger: "manual",
+      phase: "activities",
+      status: "running",
+      created_at: "2026-12-29T08:00:00Z",
+      windows_done: 2,
+      windows_total: 4,
+      activities_seen: 12,
+      activities_upserted: 5,
+      streams_inserted: 3,
+      wellness_days: 7,
+    };
+    expect(isSyncJobActive(runningJob.status)).toBe(true);
+    expect(computeSyncProgressPct(runningJob)).toBe(30);
+    expect(getSyncPhaseInfo(runningJob.phase, runningJob.status).stageIndex).toBe(0);
+    expect(formatSyncSummaryLine(runningJob)).toContain("发现 12 / 入库 5");
+
+    const doneJob = { ...runningJob, phase: "done", status: "succeeded" };
+    expect(isSyncJobActive(doneJob.status)).toBe(false);
+    expect(computeSyncProgressPct(doneJob)).toBe(100);
+    expect(getSyncPhaseInfo(doneJob.phase, doneJob.status).stageIndex).toBe(3);
+  });
+});
+
+describe("Marathon catalog, passport, and strength session contracts", () => {
+  it("verifies marathon, passport, race-results, and strength session endpoints exist in OpenAPI", () => {
+    const endpoints: Array<[string, string]> = [
+      ["get", "/api/v1/marathons"],
+      ["get", "/api/v1/passport"],
+      ["get", "/api/v1/race-results"],
+      ["post", "/api/v1/race-results"],
+      ["delete", "/api/v1/race-results/{result_id}"],
+      ["get", "/api/v1/strength/workouts/{activity_id}/session"],
+    ];
+    for (const [method, endpoint] of endpoints) {
+      expect(spec.paths[endpoint]?.[method], `Missing ${method.toUpperCase()} ${endpoint}`).toBeDefined();
+    }
+  });
+
+  it("parses race times and differentiates strength vs running activity cards", () => {
+    expect(parseRaceTimeToSeconds("3:28:15")).toBe(3 * 3600 + 28 * 60 + 15);
+    expect(parseRaceTimeToSeconds("42:30")).toBe(42 * 60 + 30);
+    expect(parseRaceTimeToSeconds("invalid")).toBeNull();
+
+    expect(isStrengthSport("WeightTraining")).toBe(true);
+    expect(isStrengthSport("Run")).toBe(false);
+
+    const strengthMeta = formatActivityCardMeta({
+      id: "s1",
+      sport_type: "WeightTraining",
+      start_time: "2026-12-29T10:00:00Z",
+      distance_m: 0,
+      moving_time_s: 2700,
+      average_heartrate: 118,
+      tss: 42,
+    });
+    expect(strengthMeta).not.toContain("km");
+    expect(strengthMeta).toContain("118 bpm");
+    expect(strengthMeta).toContain("负荷 42");
   });
 });

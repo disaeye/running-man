@@ -11,8 +11,11 @@ import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { SparkChart } from "../components/SparkChart";
 import { PressableScale } from "../components/motion/PressableScale";
+import { ActivityMetricsCards } from "../components/ActivityMetricsCards";
+import { StrengthDetailView } from "../components/StrengthDetailView";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeLap } from "../core/api-normalize";
+import { isStrengthSport, type StrengthSessionDetail } from "../core/sport";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
@@ -28,26 +31,39 @@ export function ActivityDetailScreen() {
   const [detail, setDetail] = useState<ActivitySummary | null>(null);
   const [analysis, setAnalysis] = useState<ActivityAnalysis | null>(null);
   const [laps, setLaps] = useState<ActivityLap[]>([]);
+  const [strengthSession, setStrengthSession] = useState<StrengthSessionDetail | null>(null);
   const [selectedRpe, setSelectedRpe] = useState<number | null>(null);
   const [selectedShoeId, setSelectedShoeId] = useState<string | null>(null);
   const [rpeStatus, setRpeStatus] = useState<string | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
 
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
+  const isStrength = isStrengthSport(detail?.sport_type);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [dRes, aRes, lRes] = await Promise.all([
-          fetchWithCache<ActivitySummary>(`act_${activityId}`, `/activities/${activityId}`),
-          fetchWithCache<ActivityAnalysis>(`act_an_${activityId}`, `/activities/${activityId}/analysis`).catch(() => null),
-          fetchWithCache<ActivityLap[]>(`act_laps_${activityId}`, `/activities/${activityId}/laps`).catch(() => null),
-        ]);
+        const dRes = await fetchWithCache<ActivitySummary>(`act_${activityId}`, `/activities/${activityId}`);
         const normDetail = normalizeActivity(dRes.data);
         setDetail(normDetail);
         setSelectedRpe(normDetail.rpe ?? null);
+
+        if (isStrengthSport(normDetail.sport_type)) {
+          const sRes = await fetchWithCache<StrengthSessionDetail>(
+            `strength_sess_${activityId}`,
+            `/strength/workouts/${activityId}/session`,
+          ).catch(() => null);
+          if (sRes) setStrengthSession(sRes.data);
+          return;
+        }
+
+        const [aRes, lRes] = await Promise.all([
+          fetchWithCache<ActivityAnalysis>(`act_an_${activityId}`, `/activities/${activityId}/analysis`).catch(() => null),
+          fetchWithCache<ActivityLap[]>(`act_laps_${activityId}`, `/activities/${activityId}/laps`).catch(() => null),
+        ]);
         if (aRes) setAnalysis(aRes.data);
-        if (lRes) setLaps((lRes.data ?? []).map(normalizeLap));
+        const rawLaps = lRes?.data?.length ? lRes.data : (aRes?.data?.laps ?? []);
+        setLaps(rawLaps.map(normalizeLap));
       } catch {
         // Offline without cache.
       }
@@ -82,68 +98,135 @@ export function ActivityDetailScreen() {
     }
   };
 
-  const cls = analysis?.classification;
+  const fastestLapIdx = analysis?.fastest_lap_index ?? null;
+  const paceCurveValues = laps.map((l) => (l.average_speed && l.average_speed > 0 ? Math.round(1000 / l.average_speed) : null));
+  const hasHeartRateSeries = laps.some((l) => l.average_heartrate != null);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView scrollEnabled={!scrubbing} contentContainerStyle={styles.scroll}>
-        <Card>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-            {detail?.name || route.params.title || "活动详情"}
-          </Text>
-          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
-            {detail?.start_time?.slice(0, 16).replace("T", " ") ?? ""}
-          </Text>
-          <View style={[styles.grid, { borderTopColor: colors.border }]}>
-            <View style={styles.cell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {formatDistanceKm(detail?.distance_m)}
+        {isStrength ? (
+          <StrengthDetailView
+            detail={detail}
+            session={strengthSession}
+            fallbackTitle={route.params.title}
+          />
+        ) : (
+          <>
+            <Card>
+              <View style={styles.rowBetween}>
+                <Text style={[TYPO.heading, { color: colors.textPrimary, flex: 1 }]}>
+                  {detail?.name || route.params.title || "活动详情"}
+                </Text>
+                {detail?.is_race ? (
+                  <View style={[styles.raceBadge, { backgroundColor: colors.accentSoft }]}>
+                    <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>比赛</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
+                {detail?.start_time?.slice(0, 16).replace("T", " ") ?? ""}
               </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>距离</Text>
-            </View>
-            <View style={styles.cell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {formatDuration(detail?.moving_time_s)}
-              </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>用时</Text>
-            </View>
-            <View style={styles.cell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {formatPaceFromSpeed(detail?.average_speed)}
-              </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均配速</Text>
-            </View>
-            <View style={styles.cell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {detail?.average_heartrate ? `${Math.round(detail.average_heartrate)} bpm` : "--"}
-              </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均心率</Text>
-            </View>
-          </View>
-        </Card>
+              <View style={[styles.grid, { borderTopColor: colors.border }]}>
+                <View style={styles.cell}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                    {formatDistanceKm(detail?.distance_m)}
+                  </Text>
+                  <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>距离</Text>
+                </View>
+                <View style={styles.cell}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                    {formatDuration(detail?.moving_time_s)}
+                  </Text>
+                  <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>用时</Text>
+                </View>
+                <View style={styles.cell}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                    {formatPaceFromSpeed(detail?.average_speed)}
+                  </Text>
+                  <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均配速</Text>
+                </View>
+                <View style={styles.cell}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                    {detail?.average_heartrate ? `${Math.round(detail.average_heartrate)} bpm` : "--"}
+                  </Text>
+                  <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均心率</Text>
+                </View>
+                <View style={styles.cell}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                    {detail?.max_heartrate ? `${Math.round(detail.max_heartrate)} bpm` : "--"}
+                  </Text>
+                  <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>最高心率</Text>
+                </View>
+                <View style={styles.cell}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                    {detail?.total_elevation_gain != null ? `${Math.round(detail.total_elevation_gain)} m` : "--"}
+                  </Text>
+                  <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>累计爬升</Text>
+                </View>
+              </View>
+            </Card>
 
-        {cls ? (
-          <Card style={{ borderLeftWidth: 3, borderLeftColor: colors.accent }}>
-            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-              {cls.label || cls.primary_type || "训练结构识别"}
-            </Text>
-            <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 8 }]}>
-              {cls.summary || cls.execution_quality || "已完成课表结构分析。"}
-            </Text>
-          </Card>
-        ) : null}
+            <ActivityMetricsCards detail={detail} analysis={analysis} />
 
-        {laps.length > 1 ? (
-          <Card>
-            <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 4 }]}>分段心率曲线</Text>
-            <SparkChart
-              onScrubChange={setScrubbing}
-              labels={laps.map((l, i) => `L${l.lap_index ?? i + 1}`)}
-              series={[{ name: "心率", color: colors.danger, values: laps.map((l) => l.average_heartrate) }]}
-              unit=" bpm"
-            />
-          </Card>
-        ) : null}
+            {laps.length > 1 && hasHeartRateSeries ? (
+              <Card>
+                <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 4 }]}>分段心率与配速曲线</Text>
+                <SparkChart
+                  onScrubChange={setScrubbing}
+                  labels={laps.map((l, i) => `L${l.lap_index ?? i + 1}`)}
+                  series={[
+                    { name: "心率", color: colors.danger, values: laps.map((l) => l.average_heartrate) },
+                    { name: "配速(s/km)", color: colors.accent, values: paceCurveValues },
+                  ]}
+                  unit=""
+                />
+              </Card>
+            ) : null}
+
+            {laps.length > 0 ? (
+              <Card>
+                <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>
+                  分公里 / 分段明细（{laps.length} 段）
+                </Text>
+                <View style={{ gap: 4 }}>
+                  {laps.slice(0, 30).map((lap, idx) => {
+                    const lapNum = lap.lap_index ?? idx + 1;
+                    const isFastest = fastestLapIdx !== null && lapNum === fastestLapIdx;
+                    return (
+                      <View
+                        key={idx}
+                        style={[
+                          styles.lapRow,
+                          {
+                            borderBottomColor: colors.border,
+                            borderBottomWidth: idx === Math.min(laps.length, 30) - 1 ? 0 : StyleSheet.hairlineWidth,
+                            backgroundColor: isFastest ? colors.accentSoft : "transparent",
+                            borderRadius: isFastest ? 6 : 0,
+                            paddingHorizontal: isFastest ? 6 : 0,
+                          },
+                        ]}
+                      >
+                        <Text style={[TYPO.sm, styles.tabular, { color: isFastest ? colors.accent : colors.textMuted, width: 42, fontWeight: isFastest ? "700" : "400" }]}>
+                          #{lapNum}
+                        </Text>
+                        <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, flex: 1 }]}>
+                          {formatDistanceKm(lap.distance_m, 2)}
+                        </Text>
+                        <Text style={[TYPO.body, styles.tabular, { color: isFastest ? colors.accent : colors.textSecondary, width: 66, fontWeight: isFastest ? "700" : "400" }]}>
+                          {formatPaceFromSpeed(lap.average_speed)}
+                        </Text>
+                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, width: 64, textAlign: "right" }]}>
+                          {lap.average_heartrate ? `${Math.round(lap.average_heartrate)} bpm` : "--"}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Card>
+            ) : null}
+          </>
+        )}
 
         <Card>
           <View style={styles.rowBetween}>
@@ -190,7 +273,7 @@ export function ActivityDetailScreen() {
           </View>
         </Card>
 
-        {shoes.length > 0 ? (
+        {!isStrength && shoes.length > 0 ? (
           <Card>
             <View style={styles.inlineHeader}>
               <Footprints size={16} color={colors.accent} />
@@ -221,54 +304,26 @@ export function ActivityDetailScreen() {
           </Card>
         ) : null}
 
-        {laps.length > 0 ? (
-          <Card>
-            <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>分公里 / 分段明细</Text>
-            <View style={{ gap: 4 }}>
-              {laps.slice(0, 20).map((lap, idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.lapRow,
-                    {
-                      borderBottomColor: colors.border,
-                      borderBottomWidth: idx === Math.min(laps.length, 20) - 1 ? 0 : StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, width: 44 }]}>
-                    #{lap.lap_index ?? idx + 1}
-                  </Text>
-                  <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, flex: 1 }]}>
-                    {formatDistanceKm(lap.distance_m, 2)}
-                  </Text>
-                  <Text style={[TYPO.body, styles.tabular, { color: colors.textSecondary, width: 68 }]}>
-                    {formatPaceFromSpeed(lap.average_speed)}
-                  </Text>
-                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, width: 68, textAlign: "right" }]}>
-                    {lap.average_heartrate ? `${Math.round(lap.average_heartrate)} bpm` : "--"}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </Card>
-        ) : null}
-
         <PressableScale
           onPress={() =>
             openCoach({
-              contextLabel: `活动复盘: ${detail?.name || activityId}`,
-              initialPrompts: [
-                "分析这次训练的配速稳定性和心率漂移",
-                "结合这次负荷，明天是否需要调整恢复？",
-              ],
+              contextLabel: `${isStrength ? "力量复盘" : "跑步复盘"}: ${detail?.name || activityId}`,
+              initialPrompts: isStrength
+                ? [
+                    "评估这次力量训练的动作安排和负荷是否合理",
+                    "结合我接下来的跑步课表，下肢恢复需要注意什么？",
+                  ]
+                : [
+                    "分析这次训练的配速稳定性、心率区间分布和有氧解耦",
+                    "结合这次负荷，明天是否需要调整恢复？",
+                  ],
             })
           }
           style={[styles.reviewBtn, { backgroundColor: colors.accent }]}
         >
           <Sparkles size={16} color={colors.onAccent} />
           <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
-            AI 深度复盘本次训练
+            {isStrength ? "AI 复盘本次力量训练" : "AI 深度复盘本次跑步"}
           </Text>
         </PressableScale>
       </ScrollView>
@@ -280,10 +335,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { padding: 16, gap: 14, paddingBottom: 32 },
   tabular: { fontVariant: ["tabular-nums"] },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  raceBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   inlineHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, rowGap: 14 },
-  cell: { width: "50%" },
+  cell: { width: "33.3%" },
   rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   rpeBtn: { width: "18%", paddingVertical: 10, borderRadius: 10, borderWidth: 1, alignItems: "center" },
   shoeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

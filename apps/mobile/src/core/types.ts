@@ -11,6 +11,20 @@ export interface AthleteProfile {
   readonly height_cm?: number | null;
 }
 
+export interface ActivityWeather {
+  readonly avg_temp?: number | null;
+  readonly min_temp?: number | null;
+  readonly max_temp?: number | null;
+  readonly feels_like?: number | null;
+  readonly wind_speed?: number | null;
+  readonly wind_gust?: number | null;
+  readonly headwind_pct?: number | null;
+  readonly tailwind_pct?: number | null;
+  readonly clouds_pct?: number | null;
+  readonly max_rain?: number | null;
+  readonly max_snow?: number | null;
+}
+
 export interface ActivitySummary {
   readonly id: string;
   readonly name?: string | null;
@@ -24,8 +38,23 @@ export interface ActivitySummary {
   readonly average_speed?: number | null;
   readonly total_elevation_gain?: number | null;
   readonly tss?: number | null;
+  readonly intensity_factor?: number | null;
+  readonly np?: number | null;
+  readonly avg_power?: number | null;
+  readonly avg_cadence?: number | null;
+  readonly avg_stride_length_m?: number | null;
+  readonly avg_lr_balance_pct?: number | null;
+  readonly calories?: number | null;
+  readonly trimp?: number | null;
+  readonly aerobic_te?: number | null;
+  readonly anaerobic_te?: number | null;
+  readonly device_name?: string | null;
+  readonly source?: string | null;
+  readonly is_race?: boolean;
+  readonly is_bookmarked?: boolean;
   readonly rpe?: number | null;
   readonly workout_type?: string | null;
+  readonly weather?: ActivityWeather | null;
 }
 
 export interface ActivityLap {
@@ -36,9 +65,38 @@ export interface ActivityLap {
   readonly average_speed?: number | null;
   readonly average_heartrate?: number | null;
   readonly max_heartrate?: number | null;
+  readonly avg_power?: number | null;
+}
+
+export interface HrZoneResidence {
+  readonly zone: number;
+  readonly seconds: number;
+  readonly pct: number;
+  readonly min_bpm?: number | null;
+  readonly max_bpm?: number | null;
+}
+
+export interface ActivityBiomechanics {
+  readonly avg_cadence_spm?: number | null;
+  readonly avg_stride_length_m?: number | null;
+  readonly avg_vertical_oscillation_cm?: number | null;
+  readonly avg_ground_contact_time_ms?: number | null;
+  readonly avg_lr_balance_pct?: number | null;
 }
 
 export interface ActivityAnalysis {
+  readonly laps?: readonly ActivityLap[];
+  readonly summary?: {
+    readonly np?: number | null;
+    readonly if?: number | null;
+    readonly tss?: number | null;
+    readonly decoupling_pct?: number | null;
+  } | null;
+  readonly pace_variation_s?: number | null;
+  readonly fastest_lap_index?: number | null;
+  readonly zone_residence?: readonly HrZoneResidence[];
+  readonly dominant_zone?: number | null;
+  readonly biomechanics?: ActivityBiomechanics | null;
   readonly classification?: {
     readonly primary_type?: string | null;
     readonly label?: string | null;

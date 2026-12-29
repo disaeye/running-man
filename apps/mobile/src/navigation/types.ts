@@ -7,6 +7,7 @@ export type RootStackParamList = {
   PlanDetail: undefined;
   PlanAdjustments: undefined;
   Goals: undefined;
+  Passport: undefined;
   Coach: { contextLabel?: string; initialPrompts?: readonly string[] } | undefined;
   DataManagement: undefined;
   Settings: undefined;

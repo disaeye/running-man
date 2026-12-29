@@ -1,6 +1,7 @@
 import type {
   ActivityLap,
   ActivitySummary,
+  ActivityWeather,
   CalendarEvent,
   GoalItem,
   HomeSummary,
@@ -43,6 +44,7 @@ export function normalizeCalendarEvent(raw: unknown): CalendarEvent {
 
 export function normalizeActivity(raw: unknown): ActivitySummary {
   const o = asObj(raw);
+  const rawWeather = o.weather && typeof o.weather === "object" ? (o.weather as ActivityWeather) : null;
   return {
     id: asStr(o.id) ?? asStr(o.activity_id) ?? "",
     name: asStr(o.name),
@@ -56,14 +58,29 @@ export function normalizeActivity(raw: unknown): ActivitySummary {
     average_speed: asNum(o.average_speed) ?? asNum(o.avg_speed),
     total_elevation_gain: asNum(o.total_elevation_gain) ?? asNum(o.elevation_gain_m),
     tss: asNum(o.tss),
+    intensity_factor: asNum(o.intensity_factor),
+    np: asNum(o.np),
+    avg_power: asNum(o.avg_power),
+    avg_cadence: asNum(o.avg_cadence),
+    avg_stride_length_m: asNum(o.avg_stride_length_m),
+    avg_lr_balance_pct: asNum(o.avg_lr_balance_pct),
+    calories: asNum(o.calories),
+    trimp: asNum(o.trimp),
+    aerobic_te: asNum(o.aerobic_te),
+    anaerobic_te: asNum(o.anaerobic_te),
+    device_name: asStr(o.device_name),
+    source: asStr(o.source),
+    is_race: Boolean(o.is_race),
+    is_bookmarked: Boolean(o.is_bookmarked),
     rpe: asNum(o.rpe),
     workout_type: asStr(o.workout_type),
+    weather: rawWeather,
   };
 }
 
 export function normalizeLap(raw: unknown): ActivityLap {
   const o = asObj(raw);
-  const avgPaceSecPerKm = asNum(o.avg_pace);
+  const avgPaceSecPerKm = asNum(o.avg_pace) ?? asNum(o.pace_s_per_km);
   const derivedSpeed =
     asNum(o.average_speed) ??
     asNum(o.avg_speed) ??
@@ -76,6 +93,7 @@ export function normalizeLap(raw: unknown): ActivityLap {
     average_speed: derivedSpeed,
     average_heartrate: asNum(o.average_heartrate) ?? asNum(o.avg_hr),
     max_heartrate: asNum(o.max_heartrate) ?? asNum(o.max_hr),
+    avg_power: asNum(o.avg_power),
   };
 }
 
