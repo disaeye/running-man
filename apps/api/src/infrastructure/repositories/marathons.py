@@ -41,11 +41,13 @@ class MarathonCatalogRepo:
                     INSERT INTO marathon_events (
                         event_key, name_zh, name_en, country_code, country_zh,
                         province_zh, city_zh, lat, lng, certifications, series,
-                        distances, typical_month, official_url, source, synced_at, updated_at
+                        distances, typical_month, official_url,
+                        elevation_m, elevation_gain_m, course_profile, course_summary, cutoff_hours,
+                        source, synced_at, updated_at
                     )
                     VALUES (
                         %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                        %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, now(), now()
+                        %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, now(), now()
                     )
                     ON CONFLICT (event_key) DO UPDATE SET
                         name_zh = EXCLUDED.name_zh,
@@ -61,6 +63,11 @@ class MarathonCatalogRepo:
                         distances = EXCLUDED.distances,
                         typical_month = EXCLUDED.typical_month,
                         official_url = EXCLUDED.official_url,
+                        elevation_m = COALESCE(EXCLUDED.elevation_m, marathon_events.elevation_m),
+                        elevation_gain_m = COALESCE(EXCLUDED.elevation_gain_m, marathon_events.elevation_gain_m),
+                        course_profile = COALESCE(EXCLUDED.course_profile, marathon_events.course_profile),
+                        course_summary = COALESCE(EXCLUDED.course_summary, marathon_events.course_summary),
+                        cutoff_hours = COALESCE(EXCLUDED.cutoff_hours, marathon_events.cutoff_hours),
                         source = EXCLUDED.source,
                         synced_at = now(),
                         updated_at = now()
@@ -80,6 +87,11 @@ class MarathonCatalogRepo:
                         json.dumps(ev.get("distances", ["marathon"]), ensure_ascii=False),
                         ev.get("typical_month"),
                         ev.get("official_url"),
+                        ev.get("elevation_m"),
+                        ev.get("elevation_gain_m"),
+                        ev.get("course_profile"),
+                        ev.get("course_summary"),
+                        ev.get("cutoff_hours"),
                         source,
                     ),
                 )
@@ -180,7 +192,9 @@ class MarathonCatalogRepo:
                 f"""
                 SELECT e.event_key, e.name_zh, e.name_en, e.country_code, e.country_zh,
                        e.province_zh, e.city_zh, e.lat, e.lng, e.certifications, e.series,
-                       e.distances, e.typical_month, e.official_url, e.source, e.synced_at
+                       e.distances, e.typical_month, e.official_url,
+                       e.elevation_m, e.elevation_gain_m, e.course_profile, e.course_summary, e.cutoff_hours,
+                       e.source, e.synced_at
                 FROM marathon_events AS e
                 {where_sql}
                 ORDER BY

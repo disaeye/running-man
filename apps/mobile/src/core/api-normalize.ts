@@ -69,6 +69,7 @@ export function normalizeActivity(raw: unknown): ActivitySummary {
     aerobic_te: asNum(o.aerobic_te),
     anaerobic_te: asNum(o.anaerobic_te),
     device_name: asStr(o.device_name),
+    summary_polyline: asStr(o.summary_polyline),
     source: asStr(o.source),
     is_race: Boolean(o.is_race),
     is_bookmarked: Boolean(o.is_bookmarked),

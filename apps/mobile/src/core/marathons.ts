@@ -25,6 +25,11 @@ export interface MarathonEventItem {
   readonly distances: readonly string[];
   readonly typical_month?: number | null;
   readonly official_url?: string | null;
+  readonly elevation_m?: number | null;
+  readonly elevation_gain_m?: number | null;
+  readonly course_profile?: string | null;
+  readonly course_summary?: string | null;
+  readonly cutoff_hours?: number | null;
   readonly next_edition?: MarathonEditionItem | null;
   readonly editions: readonly MarathonEditionItem[];
 }
@@ -155,4 +160,19 @@ export function parseRaceTimeToSeconds(input: string): number | null {
     return total > 0 ? total : null;
   }
   return null;
+}
+
+export function formatCourseProfile(profile?: string | null): string | null {
+  switch (profile) {
+    case "fast_flat":
+      return "极速平路 PB 赛道";
+    case "flat":
+      return "平坦赛道";
+    case "rolling":
+      return "起伏赛道";
+    case "hilly":
+      return "爬升较多";
+    default:
+      return profile ?? null;
+  }
 }

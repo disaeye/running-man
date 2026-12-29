@@ -49,6 +49,7 @@ export interface ActivitySummary {
   readonly aerobic_te?: number | null;
   readonly anaerobic_te?: number | null;
   readonly device_name?: string | null;
+  readonly summary_polyline?: string | null;
   readonly source?: string | null;
   readonly is_race?: boolean;
   readonly is_bookmarked?: boolean;

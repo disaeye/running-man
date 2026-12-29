@@ -7898,6 +7898,39 @@
             "title": "Country Zh",
             "type": "string"
           },
+          "course_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Profile"
+          },
+          "course_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Summary"
+          },
+          "cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Hours"
+          },
           "distances": {
             "items": {
               "type": "string"
@@ -7911,6 +7944,28 @@
             },
             "title": "Editions",
             "type": "array"
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Gain M"
+          },
+          "elevation_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation M"
           },
           "event_key": {
             "title": "Event Key",

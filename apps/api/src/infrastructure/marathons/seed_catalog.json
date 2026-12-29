@@ -55,7 +55,12 @@
           ],
           "registration_url": "https://www.marathon.tokyo/en/"
         }
-      ]
+      ],
+      "elevation_m": 35,
+      "elevation_gain_m": 95,
+      "course_profile": "fast_flat",
+      "course_summary": "东京都厅起跑，途经浅草雷门、银座至东京站终点，前5km缓下坡后全程平坦极易PB。",
+      "cutoff_hours": 7.0
     },
     {
       "event_key": "boston-marathon",
@@ -110,7 +115,12 @@
           ],
           "registration_url": "https://www.baa.org/races/boston-marathon"
         }
-      ]
+      ],
+      "elevation_m": 150,
+      "elevation_gain_m": 248,
+      "course_profile": "rolling",
+      "course_summary": "霍普金顿点对点至博伊尔斯顿街，整体净下降但32km前后包含连续牛顿四坡（心碎坡）。",
+      "cutoff_hours": 6.0
     },
     {
       "event_key": "london-marathon",
@@ -161,7 +171,12 @@
           ],
           "registration_url": "https://www.tcslondonmarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 130,
+      "course_profile": "fast_flat",
+      "course_summary": "格林威治公园出发，跨伦敦塔桥经金丝雀码头至白金汉宫林荫道，起伏小观众极热情。",
+      "cutoff_hours": 8.0
     },
     {
       "event_key": "sydney-marathon",
@@ -220,7 +235,12 @@
           ],
           "registration_url": "https://sydneymarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 20,
+      "elevation_gain_m": 317,
+      "course_profile": "hilly",
+      "course_summary": "北悉尼起跑跨海港大桥至悉尼歌剧院，中后段多短陡坡与折返，对配速分配考验大。",
+      "cutoff_hours": 7.0
     },
     {
       "event_key": "berlin-marathon",
@@ -271,7 +291,12 @@
           ],
           "registration_url": "https://www.bmw-berlin-marathon.com/en/"
         }
-      ]
+      ],
+      "elevation_m": 35,
+      "elevation_gain_m": 73,
+      "course_profile": "fast_flat",
+      "course_summary": "六月十七日大街环线穿勃兰登堡门，全球最快世界纪录赛道，弯道少海拔起伏极低。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "chicago-marathon",
@@ -326,7 +351,12 @@
           ],
           "registration_url": "https://www.chicagomarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 180,
+      "elevation_gain_m": 74,
+      "course_profile": "fast_flat",
+      "course_summary": "格兰特公园起终环线，穿越29个芝加哥街区，除几座小桥外近乎全平，PB圣地。",
+      "cutoff_hours": 6.5
     },
     {
       "event_key": "new-york-city-marathon",
@@ -381,7 +411,12 @@
           ],
           "registration_url": "https://www.nyrr.org/tcsnycmarathon"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 255,
+      "course_profile": "hilly",
+      "course_summary": "斯塔滕岛跨五座大桥至中央公园，后半程昆斯博罗桥与第五大道缓长坡极具挑战。",
+      "cutoff_hours": 8.5
     },
     {
       "event_key": "xiamen-marathon",
@@ -433,7 +468,12 @@
           ],
           "registration_url": "https://www.xmim.org/"
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 120,
+      "course_profile": "flat",
+      "course_summary": "环岛路滨海往返赛道，海风影响明显，局部立交桥缓坡，开年白金标PB快道。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "hong-kong-marathon",
@@ -490,7 +530,12 @@
           ],
           "registration_url": "https://www.hkmarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 240,
+      "course_profile": "hilly",
+      "course_summary": "尖沙咀弥敦道起跑，经三桥三隧（昂船洲大桥、西区海底隧道）至维多利亚公园，桥隧起伏大。",
+      "cutoff_hours": 6.0
     },
     {
       "event_key": "chongqing-marathon",
@@ -546,7 +591,12 @@
           ],
           "registration_url": "https://www.cqmarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 210,
+      "elevation_gain_m": 95,
+      "course_profile": "fast_flat",
+      "course_summary": "南滨路与巴滨路沿长江往返，极少弯道且海拔变化小，国内春季经典PB赛道。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "wuxi-marathon",
@@ -604,7 +654,12 @@
           ],
           "registration_url": "https://wuximarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 85,
+      "course_profile": "fast_flat",
+      "course_summary": "太湖大道起跑经鼋头渚樱花道、江南大学至太湖国际博览中心，平坦宽阔极易出成绩。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "wuhan-marathon",
@@ -664,7 +719,12 @@
           ],
           "registration_url": "https://www.wuhanmarathon.org/"
         }
-      ]
+      ],
+      "elevation_m": 25,
+      "elevation_gain_m": 165,
+      "course_profile": "rolling",
+      "course_summary": "汉口江滩起跑跨武汉长江大桥、经黄鹤楼与东湖绿道至欢乐谷，跨江桥坡与东湖起伏兼具。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "suzhou-marathon",
@@ -721,7 +781,12 @@
           ],
           "registration_url": "https://www.suzhou-marathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 70,
+      "course_profile": "fast_flat",
+      "course_summary": "金鸡湖与古城护城河串联，赛道宽直平坦，桥坡极缓。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "nanjing-pukou-marathon",
@@ -778,7 +843,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 12,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "浦口滨江大道与老山外围平坦公路，视野开阔节奏稳定。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "yangzhou-half-marathon",
@@ -828,7 +898,12 @@
           ],
           "registration_url": "https://www.yzmls.com/"
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 45,
+      "course_profile": "fast_flat",
+      "course_summary": "瘦西湖与古运河畔半马赛道，全程平坦流畅，春季半马PB热门。",
+      "cutoff_hours": 3.2
     },
     {
       "event_key": "meishan-renshou-half",
@@ -882,7 +957,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 400,
+      "elevation_gain_m": 55,
+      "course_profile": "fast_flat",
+      "course_summary": "天府大道仁寿段宽直往返半马赛道，全国半马纪录诞生地，极速平路。",
+      "cutoff_hours": 3.0
     },
     {
       "event_key": "zhengkai-marathon",
@@ -939,7 +1019,12 @@
           ],
           "registration_url": "https://www.zkmarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 95,
+      "elevation_gain_m": 65,
+      "course_profile": "fast_flat",
+      "course_summary": "郑开大道点对点直道连接郑州与开封，几乎无弯道，风向影响明显。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "qingdao-marathon",
@@ -996,7 +1081,12 @@
           ],
           "registration_url": "https://www.qd-mls.com/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 260,
+      "course_profile": "hilly",
+      "course_summary": "五四广场出发沿最美海岸线经八大关与栈桥，滨海丘陵连续上下坡考验腿部力量。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "beijing-half-marathon",
@@ -1045,7 +1135,12 @@
           ],
           "registration_url": "https://www.beijing-halfmarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 45,
+      "elevation_gain_m": 40,
+      "course_profile": "fast_flat",
+      "course_summary": "天安门广场起跑至奥林匹克公园景观大道，长安街与二三环主路宽阔平坦。",
+      "cutoff_hours": 3.2
     },
     {
       "event_key": "shanghai-half-marathon",
@@ -1095,7 +1190,12 @@
           ],
           "registration_url": "https://www.shang-ma.com/"
         }
-      ]
+      ],
+      "elevation_m": 5,
+      "elevation_gain_m": 45,
+      "course_profile": "fast_flat",
+      "course_summary": "陆家嘴东方明珠起跑沿世博大道至东方体育中心，浦东滨江极平直道。",
+      "cutoff_hours": 3.2
     },
     {
       "event_key": "ningbo-marathon",
@@ -1152,7 +1252,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 6,
+      "elevation_gain_m": 80,
+      "course_profile": "flat",
+      "course_summary": "三江口与东钱湖外围公路，整体平缓，后程微有起伏。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "dalian-marathon",
@@ -1210,7 +1315,12 @@
           ],
           "registration_url": "https://www.dlmls.org/"
         }
-      ]
+      ],
+      "elevation_m": 20,
+      "elevation_gain_m": 210,
+      "course_profile": "rolling",
+      "course_summary": "东港商务区与滨海路路段结合，中段沿海坡度起伏明显。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "lanzhou-marathon",
@@ -1268,7 +1378,12 @@
           ],
           "registration_url": "https://www.lzmarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 1520,
+      "elevation_gain_m": 90,
+      "course_profile": "flat",
+      "course_summary": "黄河风情线南北滨河路往返，赛道平坦但高原海拔约1520米，注意配速保守。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "changchun-marathon",
@@ -1325,7 +1440,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 220,
+      "elevation_gain_m": 120,
+      "course_profile": "flat",
+      "course_summary": "人民大街与净月潭外围城市主干道，宽阔平缓偶有长缓坡。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "yinchuan-marathon",
@@ -1382,7 +1502,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 1110,
+      "elevation_gain_m": 65,
+      "course_profile": "flat",
+      "course_summary": "人民广场至花博园主干道，海拔约1110米干燥少坡，注意补水。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "guiyang-marathon",
@@ -1439,7 +1564,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 1080,
+      "elevation_gain_m": 320,
+      "course_profile": "hilly",
+      "course_summary": "观山湖区与林城大道起伏丘陵赛道，兼具中海拔与连续长坡，挑战性高。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "harbin-marathon",
@@ -1497,7 +1627,12 @@
           ],
           "registration_url": "https://www.hrb-marathon.cn/"
         }
-      ]
+      ],
+      "elevation_m": 130,
+      "elevation_gain_m": 85,
+      "course_profile": "flat",
+      "course_summary": "松花江两岸与太阳岛赛道，夏季凉爽平坦，江桥处有短缓坡。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "shenyang-marathon",
@@ -1554,7 +1689,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 45,
+      "elevation_gain_m": 75,
+      "course_profile": "fast_flat",
+      "course_summary": "浑河两岸东西向平直赛道，海拔落差小，秋季气候宜人。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "taiyuan-marathon",
@@ -1612,7 +1752,12 @@
           ],
           "registration_url": "https://www.tymarathon.org/"
         }
-      ]
+      ],
+      "elevation_m": 790,
+      "elevation_gain_m": 85,
+      "course_profile": "flat",
+      "course_summary": "汾河东西岸滨河路往返，宽直少坡，海拔约790米。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "hengshui-lake-marathon",
@@ -1666,7 +1811,12 @@
           ],
           "registration_url": "https://www.hengshuimarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 22,
+      "elevation_gain_m": 42,
+      "course_profile": "fast_flat",
+      "course_summary": "环衡水湖生态赛道，国内公认超平PB快道，全程几乎零爬升。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "dongying-marathon",
@@ -1724,7 +1874,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 48,
+      "course_profile": "fast_flat",
+      "course_summary": "黄河口新城区宽直主干道，折返少坡度极平，秋季PB圣地。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "tianjin-marathon",
@@ -1781,7 +1936,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 5,
+      "elevation_gain_m": 75,
+      "course_profile": "flat",
+      "course_summary": "五大道与海河沿岸串联，城市平路为主，跨海河桥略有起伏。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "changsha-marathon",
@@ -1839,7 +1999,12 @@
           ],
           "registration_url": "https://www.changsha-marathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 45,
+      "elevation_gain_m": 145,
+      "course_profile": "rolling",
+      "course_summary": "贺龙体育场起跑经橘子洲大桥、湘江中路与洋湖湿地，跨江桥坡较集中。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "chengdu-marathon",
@@ -1893,7 +2058,12 @@
           ],
           "registration_url": "https://www.chengdumarathon.cn/"
         }
-      ]
+      ],
+      "elevation_m": 500,
+      "elevation_gain_m": 90,
+      "course_profile": "flat",
+      "course_summary": "金沙遗址博物馆起跑穿天府广场、春熙路至新会展，整体平坦顺畅。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "xian-marathon",
@@ -1950,7 +2120,12 @@
           ],
           "registration_url": "https://www.xian42195.com/"
         }
-      ]
+      ],
+      "elevation_m": 405,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "永宁门起跑穿钟楼、大雁塔至奥体中心，古城大道平坦宽阔。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "jinan-marathon",
@@ -2007,7 +2182,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 40,
+      "elevation_gain_m": 140,
+      "course_profile": "rolling",
+      "course_summary": "大明湖起跑经经十路至奥体中心，中段存在缓长起伏坡。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "beijing-marathon",
@@ -2059,7 +2239,12 @@
           ],
           "registration_url": "https://www.beijing-marathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 45,
+      "elevation_gain_m": 110,
+      "course_profile": "fast_flat",
+      "course_summary": "天安门广场起跑经西长安街、昆玉河、学院路至奥林匹克公园鸟巢，经典平快赛道。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "hangzhou-marathon",
@@ -2117,7 +2302,12 @@
           ],
           "registration_url": "https://www.hzim.org/"
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 125,
+      "course_profile": "flat",
+      "course_summary": "黄龙体育中心起跑经西湖杨公堤、钱塘江大桥至大莲花，后程滨江平坦。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "nanjing-marathon",
@@ -2171,7 +2361,12 @@
           ],
           "registration_url": "https://www.nj-marathon.org/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 140,
+      "course_profile": "rolling",
+      "course_summary": "奥体中心起跑经夫子庙、玄武湖与中山陵外围，中段略带缓坡。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "hefei-marathon",
@@ -2229,7 +2424,12 @@
           ],
           "registration_url": "https://www.hefeimarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 30,
+      "elevation_gain_m": 115,
+      "course_profile": "flat",
+      "course_summary": "巢湖北岸环湖大道往返，视野开阔平缓，注意湖风。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "nanchang-marathon",
@@ -2286,7 +2486,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 25,
+      "elevation_gain_m": 105,
+      "course_profile": "flat",
+      "course_summary": "八一广场起跑跨八一大桥沿赣江两岸至融创，跨江桥坡后整体平坦。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "shaoxing-marathon",
@@ -2343,7 +2548,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 85,
+      "course_profile": "flat",
+      "course_summary": "迪荡湖与鲁迅故里水乡赛道，小桥流水起伏温和。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "changzhou-west-taihu-half",
@@ -2400,7 +2610,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 38,
+      "course_profile": "fast_flat",
+      "course_summary": "西太湖揽月湾环湖半马，平坦笔直，秋季半马高PB率赛道。",
+      "cutoff_hours": 3.2
     },
     {
       "event_key": "guilin-marathon",
@@ -2457,7 +2672,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 155,
+      "elevation_gain_m": 160,
+      "course_profile": "rolling",
+      "course_summary": "漓江两岸山水城市赛道，多座景观桥与温和起伏。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "wenzhou-marathon",
@@ -2514,7 +2734,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "世纪广场与瓯江路滨江大道，平坦少急弯。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "shanghai-marathon",
@@ -2572,7 +2797,12 @@
           ],
           "registration_url": "https://www.shang-ma.com/"
         }
-      ]
+      ],
+      "elevation_m": 5,
+      "elevation_gain_m": 80,
+      "course_profile": "fast_flat",
+      "course_summary": "外滩金牛广场起跑经静安寺、淮海路、徐汇滨江至徐家汇体育公园，国内顶级白金标PB快道。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "shenzhen-marathon",
@@ -2622,7 +2852,12 @@
           ],
           "registration_url": "https://shenzhenmarathon.org.cn/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 145,
+      "course_profile": "rolling",
+      "course_summary": "市民中心起跑沿深南大道经大沙河与前海至宝安，后段立交桥有连续起伏。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "guangzhou-marathon",
@@ -2674,7 +2909,12 @@
           ],
           "registration_url": "https://www.guangzhou-marathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 115,
+      "course_profile": "flat",
+      "course_summary": "天河体育中心起跑沿珠江两岸经猎德大桥与海心沙，跨江桥段略有爬升。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "fuzhou-marathon",
@@ -2731,7 +2971,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 110,
+      "course_profile": "flat",
+      "course_summary": "五一广场起跑沿闽江两岸至海峡奥体中心，整体平缓。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "xiamen-haicang-half",
@@ -2780,7 +3025,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 8,
+      "elevation_gain_m": 55,
+      "course_profile": "fast_flat",
+      "course_summary": "海沧大道滨海半马往返，路宽极平，冬季半马PB热门。",
+      "cutoff_hours": 3.2
     },
     {
       "event_key": "kunming-marathon",
@@ -2838,7 +3088,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 1890,
+      "elevation_gain_m": 140,
+      "course_profile": "rolling",
+      "course_summary": "海埂大坝与滇池畔赛道，高原海拔约1890米，需显著放慢目标配速。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "huangshan-marathon",
@@ -2895,7 +3150,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 180,
+      "elevation_gain_m": 290,
+      "course_profile": "hilly",
+      "course_summary": "太平湖与徽州山谷风光赛道，爬升显著需做好坡度训练。",
+      "cutoff_hours": 6.5
     },
     {
       "event_key": "wuhu-marathon",
@@ -2952,7 +3212,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 12,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "长江与青弋江滨江大道，平坦顺畅。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "yichang-marathon",
@@ -3013,7 +3278,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 60,
+      "elevation_gain_m": 155,
+      "course_profile": "rolling",
+      "course_summary": "沿江大道与至喜长江大桥，桥面爬升较明显。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "xiangyang-marathon",
@@ -3070,7 +3340,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 70,
+      "elevation_gain_m": 110,
+      "course_profile": "flat",
+      "course_summary": "襄阳古城与汉江两岸，宽平赛道为主。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "suzhou-taihu-marathon",
@@ -3127,7 +3402,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 110,
+      "course_profile": "flat",
+      "course_summary": "太湖大道至太湖湖滨，前平后略带微坡。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "shanghai-10k-elite",
@@ -3181,7 +3461,12 @@
           ],
           "registration_url": "https://www.shang-ma.com/"
         }
-      ]
+      ],
+      "elevation_m": 5,
+      "elevation_gain_m": 25,
+      "course_profile": "fast_flat",
+      "course_summary": "静安公园至大宁公园城市主干道，10K极速平路。",
+      "cutoff_hours": 1.7
     },
     {
       "event_key": "haikou-marathon",
@@ -3238,7 +3523,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 80,
+      "course_profile": "flat",
+      "course_summary": "滨海大道与海口湾海岸线，平坦但需防海风与高温湿度。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "sanya-marathon",
@@ -3295,7 +3585,12 @@
           ],
           "registration_url": null
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "三亚湾椰梦长廊至天涯海角，平缓海景但日晒温度较高。",
+      "cutoff_hours": 6.2
     },
     {
       "event_key": "taipei-marathon",
@@ -3348,7 +3643,12 @@
           ],
           "registration_url": "https://www.taipeicitymarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 12,
+      "elevation_gain_m": 115,
+      "course_profile": "flat",
+      "course_summary": "台北市政府起跑穿仁爱路、北门经基隆河滨公园至台北田径场，整体平快。",
+      "cutoff_hours": 5.5
     },
     {
       "event_key": "macau-marathon",
@@ -3405,7 +3705,12 @@
           ],
           "registration_url": "https://www.macaomarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 185,
+      "course_profile": "rolling",
+      "course_summary": "奥林匹克体育中心起终，两跨西湾大桥与嘉乐庇总督大桥，桥坡集中。",
+      "cutoff_hours": 6.0
     },
     {
       "event_key": "osaka-marathon",
@@ -3454,7 +3759,12 @@
           ],
           "registration_url": "https://www.osaka-marathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 110,
+      "course_profile": "flat",
+      "course_summary": "大阪府厅起跑经御堂筋、难波至大阪城公园，中段平快、32km处有短暂高架坡。",
+      "cutoff_hours": 7.0
     },
     {
       "event_key": "seoul-marathon",
@@ -3507,7 +3817,12 @@
           ],
           "registration_url": "https://seoul-marathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 35,
+      "elevation_gain_m": 95,
+      "course_profile": "fast_flat",
+      "course_summary": "光化门广场点对点至蚕室奥林匹克主体育场，亚洲历史最悠久平快赛道之一。",
+      "cutoff_hours": 5.0
     },
     {
       "event_key": "singapore-marathon",
@@ -3568,7 +3883,12 @@
           ],
           "registration_url": "https://singaporemarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 10,
+      "elevation_gain_m": 130,
+      "course_profile": "flat",
+      "course_summary": "F1维修大楼与滨海湾夜景赛道，爬升不大但高温高湿是最大挑战。",
+      "cutoff_hours": 7.5
     },
     {
       "event_key": "valencia-marathon",
@@ -3617,7 +3937,12 @@
           ],
           "registration_url": "https://www.valenciaciudaddelrunning.com/"
         }
-      ]
+      ],
+      "elevation_m": 15,
+      "elevation_gain_m": 68,
+      "course_profile": "fast_flat",
+      "course_summary": "艺术科学城水上蓝色地毯终点，全球公认最平最快的冬季PB赛道之一。",
+      "cutoff_hours": 5.5
     },
     {
       "event_key": "paris-marathon",
@@ -3666,7 +3991,12 @@
           ],
           "registration_url": "https://www.schneiderelectricparismarathon.com/"
         }
-      ]
+      ],
+      "elevation_m": 40,
+      "elevation_gain_m": 155,
+      "course_profile": "rolling",
+      "course_summary": "香榭丽舍大街起跑经巴士底、塞纳河畔、布洛涅森林至福煦大街，局部石板路与河岸隧道起伏。",
+      "cutoff_hours": 6.0
     }
   ]
 }

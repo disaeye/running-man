@@ -5,6 +5,8 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   ChevronRight,
   Database,
+  Dumbbell,
+  Edit3,
   Flag,
   Footprints,
   Plus,
@@ -20,6 +22,7 @@ import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { BottomSheet } from "../components/motion/BottomSheet";
+import { ProfileEditSheet } from "../components/ProfileEditSheet";
 import { apiJson } from "../services/api-client";
 import { formatClockTime, formatDistanceKm, formatPaceSeconds } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
@@ -31,6 +34,7 @@ export function MeScreen() {
   const { showToast } = useToast();
 
   const [shoeSheetOpen, setShoeSheetOpen] = useState(false);
+  const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [shoeName, setShoeName] = useState("");
   const [shoeBrand, setShoeBrand] = useState("");
   const [savingShoe, setSavingShoe] = useState(false);
@@ -82,6 +86,10 @@ export function MeScreen() {
                 累计 {formatDistanceKm(lifetime?.total_distance_m, 0)} · {lifetime?.total_activities ?? 0} 次训练
               </Text>
             </View>
+            <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAdd}>
+              <Edit3 size={14} color={colors.accent} />
+              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>阈值/体重</Text>
+            </PressableScale>
           </View>
           <View style={[styles.physioRow, { borderTopColor: colors.border }]}>
             <View style={styles.physioCell}>
@@ -137,6 +145,22 @@ export function MeScreen() {
             </View>
             <View style={styles.menuRight}>
               <Text style={[TYPO.sm, { color: colors.textMuted }]}>完赛印章</Text>
+              <ChevronRight size={16} color={colors.textMuted} />
+            </View>
+          </PressableScale>
+
+
+          <PressableScale
+            scaleTo={0.985}
+            style={[styles.menuRow, { borderBottomColor: colors.border }]}
+            onPress={() => navigation.navigate("StrengthLog")}
+          >
+            <View style={styles.menuLeft}>
+              <Dumbbell size={18} color={colors.accent} />
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>力量记课与动力链</Text>
+            </View>
+            <View style={styles.menuRight}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>模板 / 分析</Text>
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
           </PressableScale>
@@ -287,6 +311,14 @@ export function MeScreen() {
           </PressableScale>
         </View>
       </BottomSheet>
+
+      <ProfileEditSheet
+        visible={profileSheetOpen}
+        onClose={() => setProfileSheetOpen(false)}
+        profile={profile}
+        todayIso={summary?.today || new Date().toISOString().slice(0, 10)}
+        onSaved={() => void refresh()}
+      />
     </View>
   );
 }

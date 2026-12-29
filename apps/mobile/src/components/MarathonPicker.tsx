@@ -16,6 +16,7 @@ import { apiJson } from "../services/api-client";
 import {
   DISTANCE_LABELS,
   formatCertLabel,
+  formatCourseProfile,
   formatDateStatus,
   type MarathonEditionItem,
   type MarathonEventItem,
@@ -212,6 +213,31 @@ export function MarathonPicker({
             ) : null}
           </View>
 
+
+          {(selectedEvent.elevation_m != null ||
+            selectedEvent.elevation_gain_m != null ||
+            selectedEvent.course_profile ||
+            selectedEvent.cutoff_hours != null ||
+            selectedEvent.course_summary) ? (
+            <View style={[styles.courseBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
+                {[
+                  selectedEvent.course_profile ? formatCourseProfile(selectedEvent.course_profile) : null,
+                  selectedEvent.elevation_m != null ? `海拔 ${selectedEvent.elevation_m}m` : null,
+                  selectedEvent.elevation_gain_m != null ? `爬升 +${selectedEvent.elevation_gain_m}m` : null,
+                  selectedEvent.cutoff_hours != null ? `关门 ${selectedEvent.cutoff_hours}h` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+              {selectedEvent.course_summary ? (
+                <Text style={[styles.editionDate, { color: colors.textSecondary, lineHeight: 16 }]}>
+                  路线：{selectedEvent.course_summary}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
           {selectedEvent.editions.length > 0 ? (
             <View style={styles.editionGrid}>
               {selectedEvent.editions.map((ed) => {
@@ -297,4 +323,5 @@ const styles = StyleSheet.create({
   editionChip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, minWidth: "46%" },
   editionDate: { fontSize: 11, marginTop: 2 },
   linkBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  courseBox: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, padding: 8, gap: 4 },
 });

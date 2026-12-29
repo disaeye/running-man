@@ -11,6 +11,7 @@ import { parseAgentSseText } from "./agent-sse";
 import { computeSyncProgressPct, formatSyncSummaryLine, getSyncPhaseInfo, isSyncJobActive } from "./sync-progress";
 import { parseRaceTimeToSeconds } from "./marathons";
 import { formatActivityCardMeta, isStrengthSport } from "./sport";
+import { decodePolyline } from "./polyline";
 
 interface OpenApiSpec {
   paths: Record<
@@ -231,5 +232,36 @@ describe("Marathon catalog, passport, and strength session contracts", () => {
     expect(strengthMeta).not.toContain("km");
     expect(strengthMeta).toContain("118 bpm");
     expect(strengthMeta).toContain("负荷 42");
+  });
+});
+
+describe("Strength logging, streams, race flag, profile/weight, and marathon course metadata contracts", () => {
+  it("verifies all newly wired endpoints and MarathonEventItem course fields in OpenAPI", () => {
+    const endpoints: Array<[string, string]> = [
+      ["get", "/api/v1/strength/templates"],
+      ["post", "/api/v1/strength/sessions"],
+      ["get", "/api/v1/strength/analytics/kinetic-chains"],
+      ["get", "/api/v1/activities/{activity_id}/streams"],
+      ["patch", "/api/v1/activities/{activity_id}/race"],
+      ["put", "/api/v1/athletes/me"],
+      ["post", "/api/v1/weight"],
+    ];
+    for (const [method, endpoint] of endpoints) {
+      expect(spec.paths[endpoint]?.[method], `Missing ${method.toUpperCase()} ${endpoint}`).toBeDefined();
+    }
+
+    const marathonProps = spec.components.schemas.MarathonEventItem?.properties ?? {};
+    expect(marathonProps).toHaveProperty("elevation_m");
+    expect(marathonProps).toHaveProperty("elevation_gain_m");
+    expect(marathonProps).toHaveProperty("course_profile");
+    expect(marathonProps).toHaveProperty("course_summary");
+    expect(marathonProps).toHaveProperty("cutoff_hours");
+  });
+
+  it("decodes Google encoded polylines accurately", () => {
+    const pts = decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@");
+    expect(pts.length).toBe(3);
+    expect(pts[0][0]).toBeCloseTo(38.5, 2);
+    expect(pts[0][1]).toBeCloseTo(-120.2, 2);
   });
 });

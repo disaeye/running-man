@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
@@ -16,13 +16,22 @@ import {
 
 const DISTANCES: readonly DistanceCategory[] = ["marathon", "half", "10k", "5k"];
 
+export interface RaceResultInitialData {
+  readonly activityId?: string;
+  readonly eventName?: string;
+  readonly raceDate?: string;
+  readonly distance?: DistanceCategory;
+  readonly netTimeStr?: string;
+}
+
 interface Props {
   readonly visible: boolean;
   readonly onClose: () => void;
   readonly onSaved: () => void;
+  readonly initialData?: RaceResultInitialData;
 }
 
-export function LogRaceResultSheet({ visible, onClose, onSaved }: Props) {
+export function LogRaceResultSheet({ visible, onClose, onSaved, initialData }: Props) {
   const { colors } = useTheme();
   const { showToast } = useToast();
 
@@ -38,6 +47,14 @@ export function LogRaceResultSheet({ visible, onClose, onSaved }: Props) {
   const [notes, setNotes] = useState("");
   const [a1Certified, setA1Certified] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!visible || !initialData) return;
+    if (initialData.eventName) setEventName(initialData.eventName);
+    if (initialData.raceDate) setRaceDate(initialData.raceDate);
+    if (initialData.distance) setDistance(initialData.distance);
+    if (initialData.netTimeStr) setNetTimeStr(initialData.netTimeStr);
+  }, [visible, initialData]);
 
   const handleSelectMarathon = ({ event, edition }: MarathonSelection) => {
     setSelectedEventKey(event.event_key);
@@ -91,6 +108,7 @@ export function LogRaceResultSheet({ visible, onClose, onSaved }: Props) {
           time_s: timeS,
           race_date: raceDate.trim(),
           a1_certified: a1Certified,
+          activity_id: initialData?.activityId ?? null,
           marathon_event_key: mode === "catalog" ? selectedEventKey : null,
           marathon_edition_id: mode === "catalog" ? selectedEditionId : null,
           bib_number: bibNumber.trim() || null,

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
-import { Footprints, Sparkles } from "lucide-react-native";
+import { Flag, Footprints, Sparkles, Stamp } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { useAppData } from "../context/AppDataContext";
@@ -13,11 +13,14 @@ import { SparkChart } from "../components/SparkChart";
 import { PressableScale } from "../components/motion/PressableScale";
 import { ActivityMetricsCards } from "../components/ActivityMetricsCards";
 import { StrengthDetailView } from "../components/StrengthDetailView";
+import { RouteAndProfileCard } from "../components/RouteAndProfileCard";
+import { LogRaceResultSheet } from "../components/LogRaceResultSheet";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeLap } from "../core/api-normalize";
 import { isStrengthSport, type StrengthSessionDetail } from "../core/sport";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
-import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { formatClockTime, formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import type { DistanceCategory } from "../core/marathons";
 import type { RootStackParamList } from "../navigation/types";
 
 export function ActivityDetailScreen() {
@@ -36,6 +39,8 @@ export function ActivityDetailScreen() {
   const [selectedShoeId, setSelectedShoeId] = useState<string | null>(null);
   const [rpeStatus, setRpeStatus] = useState<string | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
+  const [isRace, setIsRace] = useState(false);
+  const [passportSheetOpen, setPassportSheetOpen] = useState(false);
 
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
   const isStrength = isStrengthSport(detail?.sport_type);
@@ -47,6 +52,7 @@ export function ActivityDetailScreen() {
         const normDetail = normalizeActivity(dRes.data);
         setDetail(normDetail);
         setSelectedRpe(normDetail.rpe ?? null);
+        setIsRace(Boolean(normDetail.is_race));
 
         if (isStrengthSport(normDetail.sport_type)) {
           const sRes = await fetchWithCache<StrengthSessionDetail>(
@@ -98,6 +104,31 @@ export function ActivityDetailScreen() {
     }
   };
 
+
+  const handleToggleRace = async () => {
+    const next = !isRace;
+    setIsRace(next);
+    try {
+      await apiJson(`/activities/${activityId}/race`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_race: next }),
+      });
+      showToast(next ? "已标记为正式比赛 ✓" : "已取消比赛标记", "success");
+      void refresh();
+    } catch (err) {
+      setIsRace(!next);
+      showToast(err instanceof Error ? err.message : "更新比赛标记失败", "error");
+    }
+  };
+
+  const inferredDistance = (): DistanceCategory => {
+    const m = detail?.distance_m ?? 0;
+    if (m >= 38000) return "marathon";
+    if (m >= 18000) return "half";
+    if (m >= 8000) return "10k";
+    return "5k";
+  };
+
   const fastestLapIdx = analysis?.fastest_lap_index ?? null;
   const paceCurveValues = laps.map((l) => (l.average_speed && l.average_speed > 0 ? Math.round(1000 / l.average_speed) : null));
   const hasHeartRateSeries = laps.some((l) => l.average_heartrate != null);
@@ -118,7 +149,7 @@ export function ActivityDetailScreen() {
                 <Text style={[TYPO.heading, { color: colors.textPrimary, flex: 1 }]}>
                   {detail?.name || route.params.title || "活动详情"}
                 </Text>
-                {detail?.is_race ? (
+                {isRace ? (
                   <View style={[styles.raceBadge, { backgroundColor: colors.accentSoft }]}>
                     <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>比赛</Text>
                   </View>
@@ -166,6 +197,37 @@ export function ActivityDetailScreen() {
                 </View>
               </View>
             </Card>
+
+            <View style={styles.raceActionRow}>
+              <PressableScale
+                onPress={() => void handleToggleRace()}
+                style={[
+                  styles.raceActionBtn,
+                  {
+                    backgroundColor: isRace ? colors.accentSoft : colors.surface,
+                    borderColor: isRace ? colors.accent : colors.border,
+                  },
+                ]}
+              >
+                <Flag size={14} color={isRace ? colors.accent : colors.textSecondary} />
+                <Text style={[TYPO.sm, { color: isRace ? colors.accent : colors.textPrimary, fontWeight: "700" }]}>
+                  {isRace ? "已标记为比赛" : "标记为比赛"}
+                </Text>
+              </PressableScale>
+              <PressableScale
+                onPress={() => setPassportSheetOpen(true)}
+                style={[styles.raceActionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              >
+                <Stamp size={14} color={colors.warning} />
+                <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "700" }]}>转存至赛事护照</Text>
+              </PressableScale>
+            </View>
+
+            <RouteAndProfileCard
+              activityId={activityId}
+              summaryPolyline={detail?.summary_polyline}
+              onScrubChange={setScrubbing}
+            />
 
             <ActivityMetricsCards detail={detail} analysis={analysis} />
 
@@ -233,12 +295,7 @@ export function ActivityDetailScreen() {
             <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
               主观感受 RPE {selectedRpe ? `(${selectedRpe}/10)` : ""}
             </Text>
-            <Text
-              style={[
-                TYPO.sm,
-                { color: rpeStatus === "保存失败" ? colors.danger : colors.success, fontWeight: "600" },
-              ]}
-            >
+            <Text style={[TYPO.sm, { color: rpeStatus === "保存失败" ? colors.danger : colors.success, fontWeight: "600" }]}>
               {rpeStatus || "轻触即存"}
             </Text>
           </View>
@@ -258,13 +315,7 @@ export function ActivityDetailScreen() {
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      TYPO.body,
-                      styles.tabular,
-                      { color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" },
-                    ]}
-                  >
+                  <Text style={[TYPO.body, styles.tabular, { color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" }]}>
                     {val}
                   </Text>
                 </PressableScale>
@@ -327,6 +378,19 @@ export function ActivityDetailScreen() {
           </Text>
         </PressableScale>
       </ScrollView>
+
+      <LogRaceResultSheet
+        visible={passportSheetOpen}
+        onClose={() => setPassportSheetOpen(false)}
+        onSaved={() => void refresh()}
+        initialData={{
+          activityId,
+          eventName: detail?.name || route.params.title || undefined,
+          raceDate: detail?.start_time?.slice(0, 10),
+          distance: inferredDistance(),
+          netTimeStr: detail?.moving_time_s ? formatClockTime(detail.moving_time_s) : undefined,
+        }}
+      />
     </View>
   );
 }
@@ -337,6 +401,8 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
   raceBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  raceActionRow: { flexDirection: "row", gap: 10 },
+  raceActionBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1 },
   inlineHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, rowGap: 14 },
   cell: { width: "33.3%" },

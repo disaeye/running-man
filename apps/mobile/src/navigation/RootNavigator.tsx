@@ -20,6 +20,7 @@ import { PlanDetailScreen } from "../screens/PlanDetailScreen";
 import { PlanAdjustmentsScreen } from "../screens/PlanAdjustmentsScreen";
 import { GoalsScreen } from "../screens/GoalsScreen";
 import { PassportScreen } from "../screens/PassportScreen";
+import { StrengthLogScreen } from "../screens/StrengthLogScreen";
 import { CoachScreen } from "../screens/CoachScreen";
 import { DataManagementScreen } from "../screens/DataManagementScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
@@ -201,6 +202,7 @@ export function RootNavigator() {
           <Stack.Screen name="PlanAdjustments" component={PlanAdjustmentsScreen} options={{ title: "训练调整建议" }} />
           <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: "目标与赛事" }} />
           <Stack.Screen name="Passport" component={PassportScreen} options={{ title: "马拉松赛事护照" }} />
+          <Stack.Screen name="StrengthLog" component={StrengthLogScreen} options={{ title: "力量训练与动力链" }} />
           <Stack.Screen name="Coach" component={CoachScreen} options={{ title: "AI 教练" }} />
           <Stack.Screen name="DataManagement" component={DataManagementScreen} options={{ title: "数据与诊断" }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "系统设置" }} />

@@ -47,6 +47,11 @@ class MarathonEventItem(BaseModel):
     distances: list[str] = Field(default_factory=list)
     typical_month: int | None = None
     official_url: str | None = None
+    elevation_m: int | None = None
+    elevation_gain_m: int | None = None
+    course_profile: str | None = None
+    course_summary: str | None = None
+    cutoff_hours: float | None = None
     source: str
     synced_at: datetime
     next_edition: MarathonEditionItem | None = None
