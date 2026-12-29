@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useRoute } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RouteProp } from "@react-navigation/native";
 import { Send } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
@@ -23,6 +24,8 @@ import type { RootStackParamList } from "../navigation/types";
 export function CoachScreen() {
   const route = useRoute<RouteProp<RootStackParamList, "Coach">>();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
   const contextLabel = route.params?.contextLabel;
   const initialPrompts = route.params?.initialPrompts ?? [
     "为什么今天建议这样训练？",
@@ -34,6 +37,12 @@ export function CoachScreen() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (messages.length > 0 || sending) {
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    }
+  }, [messages.length, sending]);
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -98,10 +107,14 @@ export function CoachScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.root, { backgroundColor: colors.bg }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={84}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 84 : 64}
     >
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
         {contextLabel ? (
           <View style={[styles.ctxPill, { backgroundColor: colors.accentSoft }]}>
             <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>
@@ -173,7 +186,16 @@ export function CoachScreen() {
         {sending ? <ActivityIndicator color={colors.accent} style={{ marginVertical: 12 }} /> : null}
       </ScrollView>
 
-      <View style={[styles.inputBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+      <View
+        style={[
+          styles.inputBar,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            paddingBottom: Math.max(10, insets.bottom),
+          },
+        ]}
+      >
         <TextInput
           value={input}
           onChangeText={setInput}
@@ -203,7 +225,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: "86%", padding: 12, borderRadius: 14 },
   draftRow: { flexDirection: "row", gap: 8, marginTop: 10 },
   draftBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: "center" },
-  inputBar: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderTopWidth: 1 },
+  inputBar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingTop: 10, borderTopWidth: 1 },
   input: { flex: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
   sendBtn: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 });

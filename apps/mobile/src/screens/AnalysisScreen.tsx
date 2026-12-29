@@ -1,19 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { Card } from "../components/Card";
 import { SparkChart } from "../components/SparkChart";
-import { CoachFab } from "../components/CoachFab";
 import { fetchWithCache } from "../services/api-client";
 import type { PmcPoint } from "../core/types";
 import { formatClockTime, formatPaceSeconds } from "../core/format";
-import type { RootStackParamList } from "../navigation/types";
 
 export function AnalysisScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useTheme();
   const { summary, refreshing, refresh } = useAppData();
   const [rangeDays, setRangeDays] = useState<14 | 28 | 90>(28);
@@ -127,10 +122,19 @@ export function AnalysisScreen() {
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>比赛成绩预测</Text>
           {predictions.length > 0 ? (
             <View style={styles.predList}>
-              {predictions.map((p) => (
-                <View key={p.distance_label} style={[styles.predRow, { borderBottomColor: colors.border }]}>
+              {predictions.map((p, idx) => (
+                <View
+                  key={p.distance_label}
+                  style={[
+                    styles.predRow,
+                    {
+                      borderBottomColor: colors.border,
+                      borderBottomWidth: idx === predictions.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
                   <Text style={{ color: colors.textSecondary, fontSize: 14 }}>{p.distance_label}</Text>
-                  <Text style={[styles.metricVal, { color: colors.textPrimary, fontSize: 16 }]}>
+                  <Text style={[styles.metricVal, { color: colors.textPrimary, fontSize: 16, marginTop: 0 }]}>
                     {formatClockTime(p.predicted_time_s)}
                   </Text>
                 </View>
@@ -143,26 +147,13 @@ export function AnalysisScreen() {
           )}
         </Card>
       </ScrollView>
-
-      <CoachFab
-        onPress={() =>
-          navigation.navigate("Coach", {
-            contextLabel: "训练负荷与能力分析",
-            initialPrompts: [
-              "为什么最近感觉越来越累？",
-              "我现在的体能和恢复趋势有什么变化？",
-              "按当前能力预测，距离目标比赛成绩还有多少差距？",
-            ],
-          })
-        }
-      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, gap: 12, paddingBottom: 88 },
+  scroll: { padding: 16, gap: 12, paddingBottom: 28 },
   rangeRow: { flexDirection: "row", gap: 8 },
   rangePill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   sectionTitle: { fontSize: 16, fontWeight: "700", marginBottom: 10 },
@@ -171,11 +162,11 @@ const styles = StyleSheet.create({
   metricItem: { alignItems: "center" },
   metricLabel: { fontSize: 12 },
   metricVal: { fontSize: 19, fontWeight: "700", marginTop: 4, fontVariant: ["tabular-nums"] },
-  predList: { gap: 8 },
+  predList: { gap: 4 },
   predRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    paddingVertical: 9,
   },
 });

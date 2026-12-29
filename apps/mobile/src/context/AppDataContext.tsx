@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { HomeSummary } from "../core/types";
-import { listPendingMutations, readCache } from "../storage/db";
+import { clearAllCache, listPendingMutations, readCache } from "../storage/db";
 import {
   fetchWithCache,
   flushPendingMutations,
+  logoutAccount,
   MobileApiError,
 } from "../services/api-client";
 import { checkForAppUpdate } from "../services/apk-updater";
@@ -22,6 +23,7 @@ interface AppDataContextValue {
   readonly refresh: () => Promise<void>;
   readonly checkUpdateSilent: () => Promise<void>;
   readonly setAuthRequired: (v: boolean) => void;
+  readonly signOut: () => Promise<void>;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
@@ -59,6 +61,17 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       setLoading(false);
       setRefreshing(false);
     }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await logoutAccount();
+    await clearAllCache().catch(() => undefined);
+    setSummary(null);
+    setFromCache(false);
+    setLastUpdatedAt(null);
+    setPendingCount(0);
+    setError(null);
+    setAuthRequired(true);
   }, []);
 
   const checkUpdateSilent = useCallback(async () => {
@@ -99,6 +112,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
         refresh,
         checkUpdateSilent,
         setAuthRequired,
+        signOut,
       }}
     >
       {children}

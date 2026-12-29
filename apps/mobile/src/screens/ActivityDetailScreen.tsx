@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { Sparkles } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { Card } from "../components/Card";
 import { SparkChart } from "../components/SparkChart";
-import { CoachFab } from "../components/CoachFab";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
@@ -24,6 +24,7 @@ export function ActivityDetailScreen() {
   const [analysis, setAnalysis] = useState<ActivityAnalysis | null>(null);
   const [laps, setLaps] = useState<ActivityLap[]>([]);
   const [selectedRpe, setSelectedRpe] = useState<number | null>(null);
+  const [rpeStatus, setRpeStatus] = useState<string | null>(null);
   const [savingRpe, setSavingRpe] = useState(false);
 
   useEffect(() => {
@@ -47,17 +48,13 @@ export function ActivityDetailScreen() {
   const handleSaveRpe = async (rpe: number) => {
     setSelectedRpe(rpe);
     setSavingRpe(true);
+    setRpeStatus("保存中...");
     try {
       const res = await mutateOrQueue("PATCH", `/activities/${activityId}/rpe`, { rpe });
-      Alert.alert(
-        res.queued ? "已离线保存" : "RPE 已更新",
-        res.queued
-          ? `主观感受 RPE ${rpe} 已写入本地队列，联网后将自动提交。`
-          : `主观感受 RPE ${rpe} 已记录。`,
-      );
+      setRpeStatus(res.queued ? "已离线暂存" : "已保存 ✓");
       void refresh();
     } catch (err) {
-      Alert.alert("保存失败", err instanceof Error ? err.message : "请稍后重试");
+      setRpeStatus(err instanceof Error ? err.message : "保存失败");
     } finally {
       setSavingRpe(false);
     }
@@ -128,9 +125,14 @@ export function ActivityDetailScreen() {
         ) : null}
 
         <Card>
-          <Text style={[styles.section, { color: colors.textPrimary }]}>
-            主观感受 RPE {selectedRpe ? `(${selectedRpe}/10)` : "(点击记录，支持离线)"}
-          </Text>
+          <View style={styles.rowBetween}>
+            <Text style={[styles.section, { color: colors.textPrimary, marginBottom: 0 }]}>
+              主观感受 RPE {selectedRpe ? `(${selectedRpe}/10)` : ""}
+            </Text>
+            <Text style={{ color: rpeStatus?.includes("失败") ? colors.danger : colors.success, fontSize: 12, fontWeight: "600" }}>
+              {rpeStatus || "轻触即存"}
+            </Text>
+          </View>
           <View style={styles.rpeRow}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((val) => {
               const active = selectedRpe === val;
@@ -159,9 +161,18 @@ export function ActivityDetailScreen() {
         {laps.length > 0 ? (
           <Card>
             <Text style={[styles.section, { color: colors.textPrimary }]}>分公里 / 分段明细</Text>
-            <View style={{ gap: 8, marginTop: 8 }}>
+            <View style={{ gap: 8, marginTop: 4 }}>
               {laps.slice(0, 20).map((lap, idx) => (
-                <View key={idx} style={[styles.lapRow, { borderBottomColor: colors.border }]}>
+                <View
+                  key={idx}
+                  style={[
+                    styles.lapRow,
+                    {
+                      borderBottomColor: colors.border,
+                      borderBottomWidth: idx === Math.min(laps.length, 20) - 1 ? 0 : StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
                   <Text style={{ color: colors.textMuted, width: 44 }}>#{lap.lap_index ?? idx + 1}</Text>
                   <Text style={{ color: colors.textPrimary, flex: 1 }}>
                     {formatDistanceKm(lap.distance_m, 2)}
@@ -177,34 +188,40 @@ export function ActivityDetailScreen() {
             </View>
           </Card>
         ) : null}
-      </ScrollView>
 
-      <CoachFab
-        label="AI 复盘"
-        onPress={() =>
-          navigation.navigate("Coach", {
-            contextLabel: `活动复盘: ${detail?.name || activityId}`,
-            initialPrompts: [
-              "分析这次训练的配速稳定性和心率漂移",
-              "结合这次负荷，明天是否需要调整恢复？",
-            ],
-          })
-        }
-      />
+        <Pressable
+          onPress={() =>
+            navigation.navigate("Coach", {
+              contextLabel: `活动复盘: ${detail?.name || activityId}`,
+              initialPrompts: [
+                "分析这次训练的配速稳定性和心率漂移",
+                "结合这次负荷，明天是否需要调整恢复？",
+              ],
+            })
+          }
+          style={[styles.reviewBtn, { backgroundColor: colors.accent }]}
+        >
+          <Sparkles size={16} color={colors.onAccent} />
+          <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>
+            AI 深度复盘本次训练
+          </Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, gap: 12, paddingBottom: 88 },
+  scroll: { padding: 16, gap: 12, paddingBottom: 32 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
   title: { fontSize: 20, fontWeight: "700" },
   section: { fontSize: 15, fontWeight: "700", marginBottom: 8 },
   body: { fontSize: 14, lineHeight: 20 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, rowGap: 12 },
   cell: { width: "50%" },
   val: { fontSize: 17, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
-  rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
+  rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   rpeBtn: {
     width: "18%",
     paddingVertical: 10,
@@ -215,6 +232,13 @@ const styles = StyleSheet.create({
   lapRow: {
     flexDirection: "row",
     paddingVertical: 6,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  reviewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
   },
 });

@@ -103,6 +103,30 @@ async function main() {
 
   const browser = await chromium.launch({ headless: true });
   try {
+    // 1. Verify cold-launch Auth Gate (unauthenticated 401 -> clean Login screen, no empty tabs).
+    const anonCtx = await browser.newContext({
+      viewport: { width: 393, height: 852 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const anonPage = await anonCtx.newPage();
+    await anonPage.route("**/api/v1/**", async (route) => {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Unauthorized" }),
+      });
+    });
+    await anonPage.route("https://api.github.com/**", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
+    await anonPage.goto(url, { waitUntil: "networkidle" });
+    await anonPage.waitForTimeout(600);
+    audits.push(await auditViewport(anonPage, "00-login-gate"));
+    await anonCtx.close();
+
+    // 2. Verify authenticated flows across all 4 tabs & secondary screens.
     const context = await browser.newContext({
       viewport: { width: 393, height: 852 },
       deviceScaleFactor: 2,
@@ -123,6 +147,7 @@ async function main() {
       else if (reqUrl.includes("/pmc")) payload = MOCK_HOME_SUMMARY.pmc_14d;
       else if (reqUrl.includes("/analysis")) payload = MOCK_ANALYSIS;
       else if (reqUrl.includes("/laps")) payload = MOCK_LAPS;
+      else if (reqUrl.includes("/rpe")) payload = { ok: true };
       else if (reqUrl.match(/\/activities\/[^/?]+$/)) payload = MOCK_ACTIVITIES[0];
       else if (reqUrl.includes("/activities")) payload = MOCK_ACTIVITIES;
       else if (reqUrl.includes("/agent/chat")) payload = { reply: "昨日恢复良好，建议按计划完成 3×10min 阈值跑。" };
@@ -138,12 +163,12 @@ async function main() {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          tag_name: "android-v1.0.1-b9",
-          body: "优化首页顶部安全区与训练页图表交互",
+          tag_name: "android-v1.0.2-b10",
+          body: "重构移动端交互闭环：登录门禁、全站顶栏 AI 教练、日历切周联动与无打断 RPE",
           published_at: "2026-12-29T03:00:00Z",
           assets: [
             {
-              name: "running-man-v1.0.1-b9.apk",
+              name: "running-man-v1.0.2-b10.apk",
               browser_download_url: "https://github.com/disaeye/running-man/releases/latest",
               size: 36_500_000,
             },
@@ -156,7 +181,8 @@ async function main() {
     await page.waitForTimeout(800);
     audits.push(await auditViewport(page, "01-today"));
 
-    await page.getByText("查看训练详情").click();
+    // Tap the entire workout card to verify direct navigation.
+    await page.getByText("乳酸阈值跑 3 × 10min").click();
     audits.push(await auditViewport(page, "02-workout-detail"));
     await goBack(page);
 
@@ -170,6 +196,8 @@ async function main() {
     audits.push(await auditViewport(page, "05-training-log"));
 
     await page.getByText("6 × 1000m 间歇跑").click();
+    await page.waitForTimeout(300);
+    await page.getByText("8", { exact: true }).click();
     audits.push(await auditViewport(page, "06-activity-detail"));
     await goBack(page);
 

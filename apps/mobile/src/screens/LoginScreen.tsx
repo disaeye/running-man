@@ -1,7 +1,19 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { ChevronDown, ChevronUp, Compass } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { Card } from "../components/Card";
@@ -12,9 +24,11 @@ import type { RootStackParamList } from "../navigation/types";
 export function LoginScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { refresh } = useAppData();
 
   const [apiUrl, setApiUrl] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -40,74 +54,134 @@ export function LoginScreen() {
       await refresh();
       if (navigation.canGoBack()) {
         navigation.goBack();
-      } else {
-        navigation.replace("MainTabs");
       }
     } catch (err) {
-      Alert.alert("登录失败", err instanceof Error ? err.message : "请检查邮箱、密码或后端地址");
+      Alert.alert("登录失败", err instanceof Error ? err.message : "请检查邮箱、密码或网络连接");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <ScrollView style={[styles.root, { backgroundColor: colors.bg }]} contentContainerStyle={styles.scroll}>
-      <Card>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>登录 Running Man</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 4, marginBottom: 16 }}>
-          登录后自动同步你的训练日历、体能负荷与 AI 教练，并在本地 SQLite 持久缓存。
-        </Text>
-
-        <Text style={[styles.label, { color: colors.textSecondary }]}>后端服务地址</Text>
-        <TextInput
-          value={apiUrl}
-          onChangeText={setApiUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-        />
-
-        <Text style={[styles.label, { color: colors.textSecondary }]}>邮箱</Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="you@example.com"
-          placeholderTextColor={colors.textMuted}
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-        />
-
-        <Text style={[styles.label, { color: colors.textSecondary }]}>密码</Text>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          placeholder="••••••••"
-          placeholderTextColor={colors.textMuted}
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-        />
-
-        <Pressable
-          disabled={submitting}
-          onPress={() => void handleLogin()}
-          style={[styles.btn, { backgroundColor: colors.accent, opacity: submitting ? 0.6 : 1 }]}
-        >
-          <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>
-            {submitting ? "登录中..." : "登录并同步"}
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: colors.bg }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingTop: Math.max(insets.top + 36, 56), paddingBottom: Math.max(insets.bottom + 24, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.brand}>
+          <View style={[styles.logoBox, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}>
+            <Compass size={28} color={colors.accent} />
+          </View>
+          <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>Running Man</Text>
+          <Text style={[styles.brandSub, { color: colors.textMuted }]}>
+            个人耐力训练助手 · 每日决策与周期管理
           </Text>
-        </Pressable>
-      </Card>
-    </ScrollView>
+        </View>
+
+        <Card>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>邮箱</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="you@example.com"
+            placeholderTextColor={colors.textMuted}
+            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
+          />
+
+          <Text style={[styles.label, { color: colors.textSecondary }]}>密码</Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="请输入密码"
+            placeholderTextColor={colors.textMuted}
+            onSubmitEditing={() => void handleLogin()}
+            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
+          />
+
+          <Pressable
+            disabled={submitting}
+            onPress={() => void handleLogin()}
+            style={[styles.btn, { backgroundColor: colors.accent, opacity: submitting ? 0.6 : 1 }]}
+          >
+            <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>
+              {submitting ? "登录并同步中..." : "登录并同步"}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setShowAdvanced((v) => !v)}
+            style={styles.advancedToggle}
+          >
+            <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+              高级设置：自定义后端服务地址
+            </Text>
+            {showAdvanced ? (
+              <ChevronUp size={14} color={colors.textMuted} />
+            ) : (
+              <ChevronDown size={14} color={colors.textMuted} />
+            )}
+          </Pressable>
+
+          {showAdvanced ? (
+            <View style={{ marginTop: 8 }}>
+              <TextInput
+                value={apiUrl}
+                onChangeText={setApiUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="https://..."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt, marginBottom: 0 }]}
+              />
+            </View>
+          ) : null}
+        </Card>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, paddingTop: 28 },
-  title: { fontSize: 22, fontWeight: "700" },
+  scroll: { paddingHorizontal: 20, flexGrow: 1, justifyContent: "center" },
+  brand: { alignItems: "center", marginBottom: 24 },
+  logoBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  brandTitle: { fontSize: 26, fontWeight: "800" },
+  brandSub: { fontSize: 13, marginTop: 4 },
   label: { fontSize: 13, fontWeight: "600", marginBottom: 6 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 12, fontSize: 14 },
-  btn: { marginTop: 8, paddingVertical: 13, borderRadius: 12, alignItems: "center" },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    marginBottom: 14,
+    fontSize: 14,
+  },
+  btn: { marginTop: 4, paddingVertical: 13, borderRadius: 12, alignItems: "center" },
+  advancedToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    marginTop: 16,
+    paddingVertical: 4,
+  },
 });

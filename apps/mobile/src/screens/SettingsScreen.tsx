@@ -13,7 +13,6 @@ import {
   setApiBaseUrl,
   type ThemeMode,
 } from "../storage/preferences";
-import { logoutAccount } from "../services/api-client";
 import { checkForAppUpdate, downloadAndInstallApk } from "../services/apk-updater";
 import type { UpdateCheckResult } from "../core/updater";
 import { formatFileSizeMb } from "../core/format";
@@ -22,7 +21,7 @@ import type { RootStackParamList } from "../navigation/types";
 export function SettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, mode, updateMode } = useTheme();
-  const { updateInfo, refresh, setAuthRequired } = useAppData();
+  const { updateInfo, refresh, signOut } = useAppData();
   const meta = getAppMeta();
 
   const [apiUrl, setApiUrl] = useState(meta.defaultApiUrl);
@@ -79,10 +78,17 @@ export function SettingsScreen() {
     }
   };
 
-  const handleLogout = async () => {
-    await logoutAccount();
-    setAuthRequired(true);
-    navigation.navigate("Login");
+  const handleLogout = () => {
+    Alert.alert("退出登录", "退出后将清除本机登录态与本地缓存，是否继续？", [
+      { text: "取消", style: "cancel" },
+      {
+        text: "退出",
+        style: "destructive",
+        onPress: () => {
+          void signOut();
+        },
+      },
+    ]);
   };
 
   return (
@@ -198,10 +204,10 @@ export function SettingsScreen() {
             onPress={() => navigation.navigate("Login")}
             style={[styles.btnOutline, { borderColor: colors.border }]}
           >
-            <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>切换 / 登录账号</Text>
+            <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>切换账号</Text>
           </Pressable>
           <Pressable
-            onPress={() => void handleLogout()}
+            onPress={handleLogout}
             style={[styles.btnOutline, { borderColor: colors.danger }]}
           >
             <Text style={{ color: colors.danger, fontWeight: "600", fontSize: 13 }}>退出登录</Text>

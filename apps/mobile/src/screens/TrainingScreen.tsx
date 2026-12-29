@@ -9,10 +9,11 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { Card } from "../components/Card";
+import { TrainingPlanTab } from "../components/TrainingPlanTab";
 import { fetchWithCache } from "../services/api-client";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
@@ -40,13 +41,12 @@ export function TrainingScreen() {
   const { colors } = useTheme();
   const { summary, refresh } = useAppData();
 
+  const todayIso = summary?.today || new Date().toISOString().slice(0, 10);
+  const currentWeekStart = startOfWeekIso(todayIso);
+
   const [subTab, setSubTab] = useState<SubTab>("calendar");
-  const [weekStart, setWeekStart] = useState(() =>
-    startOfWeekIso(summary?.today || new Date().toISOString().slice(0, 10)),
-  );
-  const [selectedDay, setSelectedDay] = useState(
-    () => summary?.today || new Date().toISOString().slice(0, 10),
-  );
+  const [weekStart, setWeekStart] = useState(() => currentWeekStart);
+  const [selectedDay, setSelectedDay] = useState(() => todayIso);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [sportFilter, setSportFilter] = useState<SportFilter>("all");
@@ -73,10 +73,29 @@ export function TrainingScreen() {
     void loadData();
   }, [loadData]);
 
+  const shiftWeek = (deltaDays: number) => {
+    const nextStart = addDaysIso(weekStart, deltaDays);
+    setWeekStart(nextStart);
+    setSelectedDay(nextStart === currentWeekStart ? todayIso : nextStart);
+  };
+
+  const jumpToToday = () => {
+    setWeekStart(currentWeekStart);
+    setSelectedDay(todayIso);
+  };
+
   const weekDays = Array.from({ length: 7 }, (_, i) => addDaysIso(weekStart, i));
+  const weekEnd = weekDays[6];
   const dayLabels = ["一", "二", "三", "四", "五", "六", "日"];
   const dayEvents = events.filter((e) => e.scheduled_date?.slice(0, 10) === selectedDay);
   const dayActivities = activities.filter((a) => a.start_time?.slice(0, 10) === selectedDay);
+
+  const weekActivities = activities.filter((a) => {
+    const day = a.start_time?.slice(0, 10) ?? "";
+    return day >= weekStart && day <= weekEnd;
+  });
+  const weekDistanceM = weekActivities.reduce((sum, a) => sum + (a.distance_m ?? 0), 0);
+  const weekDurationS = weekActivities.reduce((sum, a) => sum + (a.moving_time_s ?? 0), 0);
 
   const filteredActivities = activities.filter((a) => {
     const sport = (a.sport_type || "").toLowerCase();
@@ -84,8 +103,6 @@ export function TrainingScreen() {
     if (sportFilter === "strength") return sport.includes("strength") || sport.includes("weight");
     return true;
   });
-
-  const activePlan = summary?.active_plan;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -102,10 +119,7 @@ export function TrainingScreen() {
             <Pressable
               key={key}
               onPress={() => setSubTab(key)}
-              style={[
-                styles.segmentItem,
-                active ? { backgroundColor: colors.accent } : undefined,
-              ]}
+              style={[styles.segmentItem, active ? { backgroundColor: colors.accent } : undefined]}
             >
               <Text
                 style={{
@@ -135,13 +149,23 @@ export function TrainingScreen() {
           <>
             <Card>
               <View style={styles.rowBetween}>
-                <Pressable onPress={() => setWeekStart(addDaysIso(weekStart, -7))} style={styles.navBtn}>
+                <Pressable onPress={() => shiftWeek(-7)} style={styles.navBtn} accessibilityLabel="上一周">
                   <ChevronLeft size={18} color={colors.textSecondary} />
                 </Pressable>
-                <Text style={[styles.weekTitle, { color: colors.textPrimary }]}>
-                  {weekStart} ~ {addDaysIso(weekStart, 6)}
-                </Text>
-                <Pressable onPress={() => setWeekStart(addDaysIso(weekStart, 7))} style={styles.navBtn}>
+                <View style={styles.weekCenter}>
+                  <Text style={[styles.weekTitle, { color: colors.textPrimary }]}>
+                    {weekStart} ~ {weekEnd}
+                  </Text>
+                  {weekStart !== currentWeekStart ? (
+                    <Pressable
+                      onPress={jumpToToday}
+                      style={[styles.todayChip, { backgroundColor: colors.accentSoft }]}
+                    >
+                      <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "700" }}>回今天</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                <Pressable onPress={() => shiftWeek(7)} style={styles.navBtn} accessibilityLabel="下一周">
                   <ChevronRight size={18} color={colors.textSecondary} />
                 </Pressable>
               </View>
@@ -149,6 +173,7 @@ export function TrainingScreen() {
               <View style={styles.weekGrid}>
                 {weekDays.map((iso, idx) => {
                   const selected = iso === selectedDay;
+                  const isToday = iso === todayIso;
                   const hasEvent = events.some((e) => e.scheduled_date?.slice(0, 10) === iso);
                   const hasAct = activities.some((a) => a.start_time?.slice(0, 10) === iso);
                   return (
@@ -158,6 +183,7 @@ export function TrainingScreen() {
                       style={[
                         styles.dayCell,
                         selected && { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+                        !selected && isToday && { borderColor: colors.border },
                       ]}
                     >
                       <Text style={{ fontSize: 11, color: colors.textMuted }}>{dayLabels[idx]}</Text>
@@ -178,6 +204,13 @@ export function TrainingScreen() {
                     </Pressable>
                   );
                 })}
+              </View>
+
+              <View style={[styles.weekSummary, { borderTopColor: colors.border }]}>
+                <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                  本周实跑 {formatDistanceKm(weekDistanceM)} · {formatDuration(weekDurationS)} ·{" "}
+                  {weekActivities.length} 次记录 / {events.length} 节计划
+                </Text>
               </View>
             </Card>
 
@@ -236,40 +269,12 @@ export function TrainingScreen() {
         ) : null}
 
         {subTab === "plan" ? (
-          <>
-            <Card>
-              <Text style={[styles.subHeading, { color: colors.textMuted, marginBottom: 4 }]}>
-                当前训练周期
-              </Text>
-              <Text style={[styles.planTitle, { color: colors.textPrimary }]}>
-                {activePlan?.goal_name || "未激活赛季计划"}
-              </Text>
-              <Text style={[styles.itemMeta, { color: colors.textSecondary, marginTop: 6 }]}>
-                {activePlan?.current_phase
-                  ? `${activePlan.current_phase} · 第 ${activePlan.week_index ?? "-"} / ${activePlan.total_weeks ?? "-"} 周`
-                  : "前往目标管理创建比赛目标即可生成周期计划"}
-              </Text>
-              <View style={styles.actionRow}>
-                <Pressable
-                  onPress={() => navigation.navigate("PlanDetail")}
-                  style={[styles.btnOutline, { borderColor: colors.border }]}
-                >
-                  <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>
-                    查看完整周期
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => navigation.navigate("PlanAdjustments")}
-                  style={[styles.btnSolid, { backgroundColor: colors.accent }]}
-                >
-                  <SlidersHorizontal size={14} color={colors.onAccent} />
-                  <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 13 }}>
-                    动态调整
-                  </Text>
-                </Pressable>
-              </View>
-            </Card>
-          </>
+          <TrainingPlanTab
+            activePlan={summary?.active_plan}
+            onOpenPlanDetail={() => navigation.navigate("PlanDetail")}
+            onOpenAdjustments={() => navigation.navigate("PlanAdjustments")}
+            onCreateGoal={() => navigation.navigate("Goals")}
+          />
         ) : null}
 
         {subTab === "log" ? (
@@ -306,33 +311,41 @@ export function TrainingScreen() {
               ))}
             </View>
 
-            {filteredActivities.map((act) => (
-              <Pressable
-                key={act.id}
-                onPress={() =>
-                  navigation.navigate("ActivityDetail", {
-                    activityId: act.id,
-                    title: act.name ?? "活动详情",
-                  })
-                }
-              >
-                <Card>
-                  <View style={styles.rowBetween}>
-                    <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {act.name || act.sport_type || "训练记录"}
+            {filteredActivities.length === 0 ? (
+              <Card>
+                <Text style={{ color: colors.textMuted, fontSize: 14 }}>
+                  该分类下暂无训练记录，下拉可重新同步。
+                </Text>
+              </Card>
+            ) : (
+              filteredActivities.map((act) => (
+                <Pressable
+                  key={act.id}
+                  onPress={() =>
+                    navigation.navigate("ActivityDetail", {
+                      activityId: act.id,
+                      title: act.name ?? "活动详情",
+                    })
+                  }
+                >
+                  <Card>
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {act.name || act.sport_type || "训练记录"}
+                      </Text>
+                      <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                        {act.start_time.slice(0, 10)}
+                      </Text>
+                    </View>
+                    <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
+                      {formatDistanceKm(act.distance_m)} · {formatDuration(act.moving_time_s)} ·{" "}
+                      {formatPaceFromSpeed(act.average_speed)}
+                      {act.average_heartrate ? ` · ${Math.round(act.average_heartrate)} bpm` : ""}
                     </Text>
-                    <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                      {act.start_time.slice(0, 10)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
-                    {formatDistanceKm(act.distance_m)} · {formatDuration(act.moving_time_s)} ·{" "}
-                    {formatPaceFromSpeed(act.average_speed)}
-                    {act.average_heartrate ? ` · ${Math.round(act.average_heartrate)} bpm` : ""}
-                  </Text>
-                </Card>
-              </Pressable>
-            ))}
+                  </Card>
+                </Pressable>
+              ))
+            )}
           </>
         ) : null}
       </ScrollView>
@@ -345,7 +358,7 @@ const styles = StyleSheet.create({
   segmentBar: {
     flexDirection: "row",
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 8,
     borderRadius: 12,
     borderWidth: 1,
     padding: 4,
@@ -354,7 +367,9 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, gap: 12, paddingBottom: 32 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   navBtn: { padding: 6 },
+  weekCenter: { flexDirection: "row", alignItems: "center", gap: 8 },
   weekTitle: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  todayChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   weekGrid: { flexDirection: "row", justifyContent: "space-between", marginTop: 12 },
   dayCell: {
     width: "13.5%",
@@ -366,27 +381,15 @@ const styles = StyleSheet.create({
   },
   dotRow: { flexDirection: "row", gap: 3, marginTop: 4, height: 6 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
+  weekSummary: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+  },
   subHeading: { fontSize: 12, fontWeight: "600" },
   itemTitle: { fontSize: 15, fontWeight: "700", flex: 1, marginRight: 8 },
   itemMeta: { fontSize: 13, marginTop: 6, fontVariant: ["tabular-nums"] },
-  planTitle: { fontSize: 19, fontWeight: "700" },
-  actionRow: { flexDirection: "row", gap: 10, marginTop: 14 },
-  btnOutline: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-  },
-  btnSolid: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   filterRow: { flexDirection: "row", gap: 8 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
 });
