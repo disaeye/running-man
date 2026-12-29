@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   loadStrip: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginVertical: 8 },
-  loadCell: { flex: 1, alignItems: "center", gap: 2 },
+  loadCell: { flex: 1, alignItems: "center", gap: 2, minWidth: 0 },
   barTrack: { height: 7, borderRadius: 999, overflow: "hidden", marginTop: 5 },
   barFill: { height: "100%", borderRadius: 999 },
 });

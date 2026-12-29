@@ -138,8 +138,11 @@ export function WorkoutHeroCard({
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>公里</Text>
         </View>
         <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
-        <View style={styles.metricCol}>
-          <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
+        <View style={[styles.metricCol, { flex: 1.35 }]}>
+          <Text
+            style={[TYPO.heroMetric, { color: colors.textPrimary, fontSize: 19, lineHeight: 28 }]}
+            numberOfLines={1}
+          >
             {formatDuration(workout.target_duration_s)}
           </Text>
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>预计时长</Text>
@@ -197,7 +200,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  metricCol: { flex: 1, alignItems: "center" },
+  metricCol: { flex: 1, alignItems: "center", minWidth: 0, paddingHorizontal: 4 },
   vDivider: { width: StyleSheet.hairlineWidth, height: 32 },
   stepsBox: { marginTop: 14, gap: 6 },
   paceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 12 },

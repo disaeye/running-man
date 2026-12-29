@@ -62,7 +62,7 @@ export function daysUntil(targetDate?: string | null, fromDate?: string): number
 export function formatChineseDate(isoDate?: string | null): string {
   const d = isoDate ? new Date(`${isoDate.slice(0, 10)}T00:00:00`) : new Date();
   if (Number.isNaN(d.getTime())) return isoDate ?? "";
-  const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+  const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   return `${d.getMonth() + 1}月${d.getDate()}日 · ${weekdays[d.getDay()]}`;
 }
 

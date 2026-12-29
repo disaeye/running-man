@@ -30,7 +30,7 @@ function fmtSleepShort(sec: number | null | undefined): string {
   const mins = Math.round(sec / 60);
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return `${h}h${String(m).padStart(2, "0")}m`;
+  return `${h}小时${String(m).padStart(2, "0")}分`;
 }
 
 export function AnalysisBodyTab({
@@ -74,7 +74,7 @@ export function AnalysisBodyTab({
       <Card variant="hero">
         <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠深度分析</Text>
         <View style={[styles.kpiStrip, { backgroundColor: colors.surfaceAlt }]}>
-          <View style={styles.kpiCell}>
+          <View style={[styles.kpiCell, { flex: 1.35 }]}>
             <Text style={[TYPO.heading, styles.tabular, { color: colors.accent }]}>
               {fmtSleepShort(agg?.avg_total_sleep_7d)}
             </Text>
@@ -88,7 +88,7 @@ export function AnalysisBodyTab({
           </View>
           <View style={styles.kpiCell}>
             <Text style={[TYPO.heading, styles.tabular, { color: colors.warning }]}>
-              {agg?.sleep_debt_7d != null ? `${(agg.sleep_debt_7d / 3600).toFixed(1)}h` : "--"}
+              {agg?.sleep_debt_7d != null ? `${(agg.sleep_debt_7d / 3600).toFixed(1)}小时` : "--"}
             </Text>
             <Text style={[TYPO.sm, { color: colors.textMuted }]}>7日睡眠债</Text>
           </View>

@@ -51,7 +51,7 @@ const LABEL_ZH: Record<string, string> = {
   ctl: "体能",
   atl: "疲劳",
   tsb: "状态",
-  hrv: "心率变异性",
+  hrv: "心率变异",
   rhr: "静息心率",
   resting_hr: "静息心率",
   sleep: "睡眠时长",
@@ -99,10 +99,10 @@ export function PersonalCorridorCard({
         title="个人 90 天安全走廊"
         subtitle="近 90 天个人基线"
         right={
-          readiness?.local_readiness ? (
+          (readinessScore ?? readiness?.local_readiness?.score) != null ? (
             <StatusPill
-              label={`准备度 ${readiness.local_readiness.score}`}
-              tone={readiness.local_readiness.score >= 70 ? "success" : readiness.local_readiness.score >= 50 ? "warning" : "danger"}
+              label={`准备度 ${readinessScore ?? readiness?.local_readiness?.score}`}
+              tone={(readinessScore ?? readiness?.local_readiness?.score ?? 0) >= 70 ? "success" : (readinessScore ?? readiness?.local_readiness?.score ?? 0) >= 50 ? "warning" : "danger"}
             />
           ) : null
         }
@@ -117,10 +117,10 @@ export function PersonalCorridorCard({
             return (
               <View key={fig.key} style={[styles.cell, { backgroundColor: colors.surfaceAlt }]}>
                 <View style={styles.cellTop}>
-                  <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]} numberOfLines={1}>
+                  <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600", flexShrink: 1 }]} numberOfLines={1}>
                     {localizeLabel(fig.key, fig.label)}
                   </Text>
-                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "800" }]}>
+                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "800", flexShrink: 0 }]} numberOfLines={1}>
                     {fmtNum(fig.value, fig.unit)}
                   </Text>
                 </View>
@@ -129,9 +129,9 @@ export function PersonalCorridorCard({
                   <View style={[styles.dot, { left: `${pct}%`, backgroundColor: dotColor, borderColor: colors.surface }]} />
                 </View>
                 <View style={styles.bounds}>
-                  <Text style={[styles.boundText, { color: colors.textMuted }]}>{fmtNum(fig.minimum, "")}</Text>
-                  <Text style={[styles.boundText, { color: colors.textMuted }]}>中位 {fmtNum(fig.median, "")}</Text>
-                  <Text style={[styles.boundText, { color: colors.textMuted }]}>{fmtNum(fig.maximum, "")}</Text>
+                  <Text style={[styles.boundText, { color: colors.textMuted, flex: 1, textAlign: "left" }]} numberOfLines={1}>{fmtNum(fig.minimum, "")}</Text>
+                  <Text style={[styles.boundText, { color: colors.textMuted, flex: 1.4, textAlign: "center" }]} numberOfLines={1}>中位 {fmtNum(fig.median, "")}</Text>
+                  <Text style={[styles.boundText, { color: colors.textMuted, flex: 1, textAlign: "right" }]} numberOfLines={1}>{fmtNum(fig.maximum, "")}</Text>
                 </View>
               </View>
             );

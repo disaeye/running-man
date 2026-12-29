@@ -92,8 +92,8 @@ export function SparkChart({
   const [width, setWidth] = useState(310);
   const gradId = useRef(`rm_grad_${Math.random().toString(36).slice(2, 8)}`).current;
 
-  const padLeft = 40;
-  const padRight = 10;
+  const padLeft = 44;
+  const padRight = 12;
   const padTop = 14;
   const padBottom = 22;
   const plotW = Math.max(80, width - padLeft - padRight);
@@ -209,31 +209,28 @@ export function SparkChart({
 
   return (
     <View>
-      <View
-        style={[
-          styles.legendRow,
-          scrubbing ? { backgroundColor: colors.accentSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 } : null,
-        ]}
-      >
-        <View style={styles.dateBadge}>
+      <View style={[styles.legendBox, { backgroundColor: scrubbing ? colors.surfaceAlt : "transparent" }]}>
+        <View style={styles.legendMetaRow}>
           <Text style={[styles.dateText, { color: scrubbing ? colors.accent : colors.textMuted }]}>
             {labels[inspectIdx] ?? ""}
           </Text>
-          {!scrubbing && labels.length > 1 ? (
-            <Text style={{ color: colors.textMuted, fontSize: 10 }}>· 左右拖动</Text>
+          {labels.length > 1 ? (
+            <Text style={[styles.hintText, { color: colors.textMuted, opacity: scrubbing ? 0 : 1 }]}>
+              左右拖动查看
+            </Text>
           ) : null}
         </View>
-        <View style={styles.legendItems}>
+        <View style={styles.legendGrid}>
           {series.map((s) => {
             const val = s.values[inspectIdx];
             return (
-              <View key={s.name} style={styles.legendChip}>
+              <View key={s.name} style={[styles.legendCell, series.length > 1 ? { flex: 1 } : null]}>
                 <View style={[styles.dot, { backgroundColor: s.color }]} />
-                <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-                  {s.name}:{" "}
-                  <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>
-                    {typeof val === "number" && Number.isFinite(val) ? fmt(val) : "--"}
-                  </Text>
+                <Text style={[styles.legendName, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {s.name}
+                </Text>
+                <Text style={[styles.legendVal, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {typeof val === "number" && Number.isFinite(val) ? fmt(val) : "--"}
                 </Text>
               </View>
             );
@@ -287,7 +284,7 @@ export function SparkChart({
           ))}
 
           {referenceBand?.label ? (
-            <SvgText x={width - padRight - 4} y={bandY1 + 10} fontSize={9} fill={colors.textMuted} textAnchor="end">
+            <SvgText x={width - padRight - 4} y={Math.max(padTop + 10, bandY1 - 4)} fontSize={9} fill={colors.textMuted} textAnchor="end">
               {referenceBand.label}
             </SvgText>
           ) : null}
@@ -357,18 +354,33 @@ export function SparkChart({
 
 const styles = StyleSheet.create({
   empty: { borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  legendRow: {
+  legendBox: {
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    marginBottom: 6,
+    gap: 5,
+  },
+  legendMetaRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
-    flexWrap: "wrap",
-    gap: 6,
+    height: 16,
   },
-  dateBadge: { flexDirection: "row", alignItems: "center", gap: 4 },
   dateText: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  legendItems: { flexDirection: "row", gap: 10, flexWrap: "wrap" },
-  legendChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { fontSize: 12, fontVariant: ["tabular-nums"] },
+  hintText: { fontSize: 11 },
+  legendGrid: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  legendCell: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    minWidth: 0,
+  },
+  dot: { width: 7, height: 7, borderRadius: 3.5, flexShrink: 0 },
+  legendName: { fontSize: 12, flexShrink: 1 },
+  legendVal: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 0 },
 });

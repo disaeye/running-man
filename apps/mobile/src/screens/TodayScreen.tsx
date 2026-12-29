@@ -171,7 +171,7 @@ export function TodayScreen() {
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={[TYPO.display, { color: colors.textPrimary }]}>{todayCtx.greeting}</Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>
+            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
               {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
             </Text>
           </View>
@@ -226,15 +226,18 @@ export function TodayScreen() {
                 <ChevronRight size={16} color={colors.textMuted} />
               </View>
               <View style={styles.compactMetrics}>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                  睡眠 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}</Text>
-                </Text>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                  心率变异 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}</Text>
-                </Text>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                  静息 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}</Text>
-                </Text>
+                <View style={[styles.miniCol, { flex: 1.45 }]}>
+                  <Text style={[styles.miniVal, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>{formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}</Text>
+                  <Text style={[styles.miniLabel, { color: colors.textMuted }]} numberOfLines={1}>睡眠</Text>
+                </View>
+                <View style={styles.miniCol}>
+                  <Text style={[styles.miniVal, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}</Text>
+                  <Text style={[styles.miniLabel, { color: colors.textMuted }]} numberOfLines={1}>心率变异</Text>
+                </View>
+                <View style={styles.miniCol}>
+                  <Text style={[styles.miniVal, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>{recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}</Text>
+                  <Text style={[styles.miniLabel, { color: colors.textMuted }]} numberOfLines={1}>静息心率</Text>
+                </View>
               </View>
             </View>
           </Card>
@@ -377,7 +380,10 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerAction: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
   readinessStrip: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 },
-  compactMetrics: { flexDirection: "row", gap: 14, marginTop: 6, flexWrap: "wrap" },
+  compactMetrics: { flexDirection: "row", gap: 8, marginTop: 8 },
+  miniCol: { flex: 1, minWidth: 0 },
+  miniVal: { fontSize: 14, fontWeight: "700" },
+  miniLabel: { fontSize: 11, marginTop: 1 },
   tabular: { fontVariant: ["tabular-nums"] },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -387,6 +393,6 @@ const styles = StyleSheet.create({
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   chip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   loadStrip: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginTop: 12 },
-  loadCell: { flex: 1, alignItems: "center", gap: 2 },
+  loadCell: { flex: 1, alignItems: "center", gap: 2, minWidth: 0 },
   goalRow: { marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

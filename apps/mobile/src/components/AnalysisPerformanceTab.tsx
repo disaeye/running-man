@@ -123,7 +123,7 @@ export function AnalysisPerformanceTab({
                       {formatPaceSeconds(p.pace_s_per_km)}/公里
                     </Text>
                   ) : null}
-                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+                  <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary, minWidth: 74, textAlign: "right" }]}>
                     {formatClockTime(p.predicted_time_s)}
                   </Text>
                 </View>
