@@ -34,9 +34,11 @@ export function GoalsScreen() {
       await apiJson("/goals", {
         method: "POST",
         body: JSON.stringify({
-          name: name.trim(),
+          type: "event",
+          title: name.trim(),
           target_date: targetDate.trim(),
-          distance_m: Math.round((Number.parseFloat(distanceKm) || 21.0975) * 1000),
+          race_distance_m: Math.round((Number.parseFloat(distanceKm) || 21.0975) * 1000),
+          is_primary: goals.length === 0,
         }),
       });
       setName("");

@@ -18,6 +18,7 @@ import { Send } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { Card } from "../components/Card";
 import { apiJson } from "../services/api-client";
+import { sendAgentChatMessage } from "../services/agent-chat";
 import type { AgentMessage } from "../core/types";
 import type { RootStackParamList } from "../navigation/types";
 
@@ -57,31 +58,19 @@ export function CoachScreen() {
     setInput("");
     setSending(true);
     try {
-      const payload = {
+      const res = await sendAgentChatMessage({
         message: contextLabel ? `[页面上下文: ${contextLabel}] ${trimmed}` : trimmed,
-        session_id: sessionId ?? undefined,
-        stream: false,
-      };
-      const res = await apiJson<{
-        session_id?: string;
-        reply?: string;
-        content?: string;
-        message?: string;
-        draft_id?: string | null;
-      }>("/agent/chat", {
-        method: "POST",
-        body: JSON.stringify(payload),
+        sessionId,
       });
-      if (res.session_id) setSessionId(res.session_id);
-      const replyText = res.reply || res.content || res.message || "教练已完成分析。";
+      if (res.sessionId) setSessionId(res.sessionId);
       setMessages((prev) => [
         ...prev,
         {
           id: `a_${Date.now()}`,
           role: "assistant",
-          content: replyText,
+          content: res.reply,
           createdAt: new Date().toISOString(),
-          draftId: res.draft_id ?? null,
+          draftId: res.draftId,
         },
       ]);
     } catch (err) {

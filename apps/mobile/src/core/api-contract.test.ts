@@ -1,0 +1,150 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  normalizeActivity,
+  normalizeCalendarEvent,
+  normalizeHomeSummary,
+  normalizeLap,
+} from "./api-normalize";
+import { parseAgentSseText } from "./agent-sse";
+
+interface OpenApiSpec {
+  paths: Record<
+    string,
+    Record<
+      string,
+      {
+        parameters?: Array<{ name: string; in: string; required?: boolean }>;
+        requestBody?: {
+          content?: {
+            "application/json"?: { schema?: { $ref?: string } };
+          };
+        };
+      }
+    >
+  >;
+  components: {
+    schemas: Record<
+      string,
+      {
+        required?: string[];
+        properties?: Record<string, unknown>;
+      }
+    >;
+  };
+}
+
+const OPENAPI_PATH = path.resolve(__dirname, "../../../../contracts/v1/openapi.json");
+const spec = JSON.parse(fs.readFileSync(OPENAPI_PATH, "utf-8")) as OpenApiSpec;
+
+describe("mobile API contract alignment against contracts/v1/openapi.json", () => {
+  it("matches every mobile API route and HTTP method in OpenAPI", () => {
+    const mobileEndpoints: Array<[string, string]> = [
+      ["post", "/api/v1/auth/login"],
+      ["get", "/api/v1/home/summary"],
+      ["get", "/api/v1/calendar"],
+      ["post", "/api/v1/calendar"],
+      ["put", "/api/v1/calendar/{event_id}"],
+      ["delete", "/api/v1/calendar/{event_id}"],
+      ["get", "/api/v1/activities"],
+      ["get", "/api/v1/activities/{activity_id}"],
+      ["get", "/api/v1/activities/{activity_id}/analysis"],
+      ["get", "/api/v1/activities/{activity_id}/laps"],
+      ["patch", "/api/v1/activities/{activity_id}/rpe"],
+      ["get", "/api/v1/pmc"],
+      ["post", "/api/v1/goals"],
+      ["delete", "/api/v1/goals/{goal_id}"],
+      ["post", "/api/v1/plan/generate"],
+      ["post", "/api/v1/plan/adjustments/detect"],
+      ["post", "/api/v1/plan/adjustments/{adjustment_id}/accept"],
+      ["post", "/api/v1/plan/adjustments/{adjustment_id}/keep"],
+      ["post", "/api/v1/gear/shoes"],
+      ["post", "/api/v1/gear/shoes/{shoe_id}/assign"],
+      ["post", "/api/v1/integrations/{source}/sync"],
+    ];
+
+    for (const [method, route] of mobileEndpoints) {
+      expect(spec.paths[route]?.[method], `Missing ${method.toUpperCase()} ${route}`).toBeDefined();
+    }
+  });
+
+  it("ensures required query params (from/to) match calendar, activities, and pmc", () => {
+    for (const route of ["/api/v1/calendar", "/api/v1/activities", "/api/v1/pmc"]) {
+      const reqParams = (spec.paths[route]?.get?.parameters ?? [])
+        .filter((p) => p.in === "query" && p.required)
+        .map((p) => p.name);
+      expect(reqParams).toEqual(["from", "to"]);
+    }
+  });
+
+  it("ensures mobile write payloads satisfy OpenAPI required fields", () => {
+    const goalSchema = spec.components.schemas.GoalCreate!;
+    expect(goalSchema.required).toEqual(["type", "title"]);
+    expect(goalSchema.properties).toHaveProperty("race_distance_m");
+
+    const calCreate = spec.components.schemas.CalendarEventCreate!;
+    expect(calCreate.required).toEqual(["event_id", "start_time", "category"]);
+
+    const detectReq = spec.components.schemas.DetectionRequest!;
+    expect(detectReq.required).toEqual(["event_id"]);
+
+    const shoeCreate = spec.components.schemas.ShoeCreate!;
+    expect(shoeCreate.required).toEqual(["name"]);
+  });
+
+  it("uses intervals_icu source key in DataManagementScreen", () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../screens/DataManagementScreen.tsx"),
+      "utf-8",
+    );
+    expect(src).toContain("/integrations/intervals_icu/sync");
+    expect(src).not.toContain("/integrations/intervals/sync");
+  });
+});
+
+describe("API response normalizers & SSE parser", () => {
+  it("normalizes real OpenAPI HomeSummary, CalendarEvent, Activity, and Lap shapes", () => {
+    const summary = normalizeHomeSummary({
+      today: "2026-12-29",
+      profile: { name: "陈远", hr_max: 192, lthr: 172, threshold_pace: 258 },
+      lifetime: { total_distance_m: 3420000, activity_count: 318, total_duration_s: 900000 },
+      ability: { vdot: 54.2, threshold_pace_s_per_km: 258 },
+      latest_vo2max: { day: "2026-12-28", value: 56.4 },
+      shoes: [{ id: "s1", name: "Alphafly 3", current_mileage_m: 248000, retired_at: null }],
+      goals: [{ goal_id: "g1", title: "东京马拉松", race_distance_m: 42195, target_date: "2027-03-07" }],
+      today_events: [{ event_id: "e1", name: "阈值跑", start_time: "2026-12-29T07:00:00Z", predicted_distance_m: 12000, predicted_tss: 80 }],
+      today_activities: [{ activity_id: "a1", name: "间歇跑", sport: "Run", start_time: "2026-12-29T06:30:00Z", distance_m: 10000, duration_s: 2700, avg_hr: 162, avg_speed: 3.7 }],
+    });
+
+    expect(summary.profile?.max_hr).toBe(192);
+    expect(summary.profile?.threshold_pace_sec).toBe(258);
+    expect(summary.lifetime?.total_activities).toBe(318);
+    expect(summary.ability?.vo2max).toBe(56.4);
+    expect(summary.shoes?.[0]?.distance_m).toBe(248000);
+    expect(summary.goals?.[0]?.id).toBe("g1");
+    expect(summary.goals?.[0]?.name).toBe("东京马拉松");
+    expect(summary.today_events?.[0]?.id).toBe("e1");
+    expect(summary.today_events?.[0]?.scheduled_date).toBe("2026-12-29");
+    expect(summary.today_activities?.[0]?.id).toBe("a1");
+    expect(summary.today_activities?.[0]?.average_heartrate).toBe(162);
+
+    expect(normalizeCalendarEvent({ event_id: "e2", name: "长距离", start_time: "2026-12-30T07:00:00Z" }).title).toBe("长距离");
+    expect(normalizeActivity({ activity_id: "a2", duration_s: 3600, avg_hr: 150 }).moving_time_s).toBe(3600);
+    expect(normalizeLap({ lap_index: 1, duration_s: 250, avg_hr: 168, avg_pace: 250 }).average_speed).toBeCloseTo(4.0);
+  });
+
+  it("parses real /api/v1/agent/chat SSE frames", () => {
+    const sse = [
+      'event: session\ndata: {"session_id":"sess_123"}',
+      'event: text_delta\ndata: {"delta":"昨日恢复良好，"}',
+      'event: text_delta\ndata: {"delta":"可以按计划执行。"}',
+      'event: hitl_request\ndata: {"draft_id":"draft_9"}',
+      'event: done\ndata: {"message_ids":["u1","a1"]}',
+    ].join("\n\n");
+    const parsed = parseAgentSseText(sse);
+    expect(parsed.sessionId).toBe("sess_123");
+    expect(parsed.reply).toBe("昨日恢复良好，可以按计划执行。");
+    expect(parsed.draftId).toBe("draft_9");
+  });
+});

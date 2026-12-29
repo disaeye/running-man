@@ -12,6 +12,7 @@ import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { TrainingPlanTab } from "../components/TrainingPlanTab";
 import { AddWorkoutSheet, PlanGenerateSheet } from "../components/TrainingActionSheets";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
+import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
@@ -56,12 +57,13 @@ export function TrainingScreen() {
     setLoading(true);
     try {
       const end = addDaysIso(weekStart, 6);
+      const actFrom = addDaysIso(todayIso, -90);
       const [evRes, actRes] = await Promise.all([
-        fetchWithCache<CalendarEvent[]>(`calendar_${weekStart}`, `/calendar?start=${weekStart}&end=${end}`),
-        fetchWithCache<ActivitySummary[]>("activities_recent", "/activities?limit=40"),
+        fetchWithCache<CalendarEvent[]>(`calendar_${weekStart}`, `/calendar?from=${weekStart}&to=${end}`),
+        fetchWithCache<ActivitySummary[]>("activities_recent", `/activities?from=${actFrom}&to=${todayIso}`),
       ]);
-      setEvents(evRes.data ?? []);
-      setActivities(actRes.data ?? []);
+      setEvents((evRes.data ?? []).map(normalizeCalendarEvent));
+      setActivities((actRes.data ?? []).map(normalizeActivity));
     } catch {
       // Cached state or empty fallback already handled.
     } finally {
@@ -96,8 +98,16 @@ export function TrainingScreen() {
   };
 
   const handleDetectAdjustments = async () => {
+    const targetEventId = events[0]?.id ?? summary?.today_events?.[0]?.id;
+    if (!targetEventId) {
+      navigation.navigate("PlanAdjustments");
+      return;
+    }
     try {
-      await apiJson("/plan/adjustments/detect", { method: "POST", body: "{}" });
+      await apiJson("/plan/adjustments/detect", {
+        method: "POST",
+        body: JSON.stringify({ event_id: targetEventId }),
+      });
       await refresh();
       showToast("已完成负荷与恢复检测 ✓", "success");
       navigation.navigate("PlanAdjustments");

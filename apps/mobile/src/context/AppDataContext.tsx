@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { HomeSummary } from "../core/types";
+import { normalizeHomeSummary } from "../core/api-normalize";
 import { clearAllCache, listPendingMutations, readCache } from "../storage/db";
 import {
   fetchWithCache,
@@ -45,7 +46,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     try {
       await flushPendingMutations();
       const result = await fetchWithCache<HomeSummary>("home_summary", "/home/summary");
-      setSummary(result.data);
+      setSummary(normalizeHomeSummary(result.data));
       setFromCache(result.fromCache);
       setLastUpdatedAt(result.updatedAt);
       setAuthRequired(false);

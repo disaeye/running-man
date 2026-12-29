@@ -15,6 +15,7 @@ import { useAppData } from "../context/AppDataContext";
 import { useToast } from "./motion/ToastProvider";
 import { BottomSheet } from "./motion/BottomSheet";
 import { apiJson } from "../services/api-client";
+import { sendAgentChatMessage } from "../services/agent-chat";
 
 export function CoachDrawer() {
   const { colors } = useTheme();
@@ -54,28 +55,17 @@ export function CoachDrawer() {
     setInput("");
     setSending(true);
     try {
-      const payload = {
+      const res = await sendAgentChatMessage({
         message: contextLabel ? `[当前上下文: ${contextLabel}] ${trimmed}` : trimmed,
-        session_id: sessionId ?? undefined,
-        stream: false,
-      };
-      const res = await apiJson<{
-        session_id?: string;
-        reply?: string;
-        content?: string;
-        message?: string;
-        draft_id?: string | null;
-      }>("/agent/chat", {
-        method: "POST",
-        body: JSON.stringify(payload),
+        sessionId,
       });
-      if (res.session_id) setSessionId(res.session_id);
+      if (res.sessionId) setSessionId(res.sessionId);
       appendMessage({
         id: `a_${Date.now()}`,
         role: "assistant",
-        content: res.reply || res.content || res.message || "教练已完成分析。",
+        content: res.reply,
         createdAt: new Date().toISOString(),
-        draftId: res.draft_id ?? null,
+        draftId: res.draftId,
       });
     } catch (err) {
       appendMessage({

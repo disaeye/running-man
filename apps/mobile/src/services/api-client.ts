@@ -39,7 +39,7 @@ function extractCookies(response: Response, existing: string | null): string | n
     .join("; ");
 }
 
-async function rawRequest(
+export async function rawRequest(
   path: string,
   init: RequestInit = {},
   allowRefresh = true,

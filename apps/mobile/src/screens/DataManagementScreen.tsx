@@ -27,7 +27,7 @@ export function DataManagementScreen() {
   const handleSyncIntervals = async () => {
     setSyncing(true);
     try {
-      await apiJson("/integrations/intervals/sync", { method: "POST", body: "{}" });
+      await apiJson("/integrations/intervals_icu/sync", { method: "POST", body: "{}" });
       await flushPendingMutations();
       await refresh();
       await loadStats();

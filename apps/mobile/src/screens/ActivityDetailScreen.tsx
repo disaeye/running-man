@@ -12,6 +12,7 @@ import { Card } from "../components/Card";
 import { SparkChart } from "../components/SparkChart";
 import { PressableScale } from "../components/motion/PressableScale";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
+import { normalizeActivity, normalizeLap } from "../core/api-normalize";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
@@ -42,10 +43,11 @@ export function ActivityDetailScreen() {
           fetchWithCache<ActivityAnalysis>(`act_an_${activityId}`, `/activities/${activityId}/analysis`).catch(() => null),
           fetchWithCache<ActivityLap[]>(`act_laps_${activityId}`, `/activities/${activityId}/laps`).catch(() => null),
         ]);
-        setDetail(dRes.data);
-        setSelectedRpe(dRes.data.rpe ?? null);
+        const normDetail = normalizeActivity(dRes.data);
+        setDetail(normDetail);
+        setSelectedRpe(normDetail.rpe ?? null);
         if (aRes) setAnalysis(aRes.data);
-        if (lRes) setLaps(lRes.data ?? []);
+        if (lRes) setLaps((lRes.data ?? []).map(normalizeLap));
       } catch {
         // Offline without cache.
       }

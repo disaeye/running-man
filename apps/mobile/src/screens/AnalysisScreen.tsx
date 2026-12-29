@@ -22,7 +22,11 @@ export function AnalysisScreen() {
   const rangeDays = Number(rangeKey) as 14 | 28 | 90;
 
   useEffect(() => {
-    void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}`, `/pmc?days=${rangeDays}`)
+    const toIso = summary?.today ?? new Date().toISOString().slice(0, 10);
+    const fromDate = new Date(`${toIso}T00:00:00`);
+    fromDate.setDate(fromDate.getDate() - rangeDays);
+    const fromIso = fromDate.toISOString().slice(0, 10);
+    void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}`, `/pmc?from=${fromIso}&to=${toIso}`)
       .then((res) => setPmcPoints(res.data ?? []))
       .catch(() => {
         if (summary?.pmc_14d) setPmcPoints([...summary.pmc_14d]);
