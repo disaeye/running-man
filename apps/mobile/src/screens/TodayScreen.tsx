@@ -65,6 +65,7 @@ export function TodayScreen() {
   const latestWellness = summary?.wellness_90d?.[summary.wellness_90d.length - 1];
   const recommendation = summary?.coach_context?.recommendation;
   const recentLoad = summary?.coach_context?.recent_load;
+  const latestPmc = summary?.pmc_14d?.[summary.pmc_14d.length - 1];
   const todayWorkout = summary?.today_events?.[0] ?? null;
   const recentActivity = summary?.today_activities?.[0] ?? null;
   const primaryGoal = summary?.goals?.find((g) => g.status !== "completed" && g.target_date);
@@ -74,9 +75,12 @@ export function TodayScreen() {
       (a) => !a.status || a.status === "pending",
     );
 
-  const weeklyDone = recentLoad?.weekly_distance_km ?? 0;
+  const weeklyDone = recentLoad?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0;
   const weeklyTarget = recentLoad?.weekly_target_km ?? summary?.active_plan?.target_distance_km ?? 0;
   const weeklyRatio = weeklyTarget > 0 ? Math.min(1, weeklyDone / weeklyTarget) : 0;
+  const ctlVal = recentLoad?.ctl ?? latestPmc?.ctl;
+  const atlVal = recentLoad?.atl ?? latestPmc?.atl;
+  const tsbVal = recentLoad?.tsb ?? latestPmc?.tsb;
 
   useEffect(() => {
     if (reducedMotion) {
@@ -220,7 +224,7 @@ export function TodayScreen() {
             <View style={{ flex: 1 }}>
               <View style={styles.rowBetween}>
                 <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-                  准备度 · {readiness?.label || "状态良好"}
+                  准备度 · {readiness?.label || "待同步"}
                 </Text>
                 <ChevronRight size={16} color={colors.textMuted} />
               </View>
@@ -277,12 +281,26 @@ export function TodayScreen() {
           <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
             {recommendation?.rationale || readiness?.summary || todayCtx.primaryHint}
           </Text>
+          {recommendation?.pace_targets?.length ? (
+            <View style={styles.chipWrap}>
+              {recommendation.pace_targets.slice(0, 3).map((pt, idx) => (
+                <View key={idx} style={[styles.chip, { backgroundColor: colors.accentSoft }]}>
+                  <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "600" }]}>{pt}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {recommendation?.risks?.length ? (
+            <Text style={[TYPO.sm, { color: colors.warning, marginTop: 8 }]}>
+              注意：{recommendation.risks[0]}
+            </Text>
+          ) : null}
         </Card>
 
         <Card>
           <PressableScale onPress={() => navigation.navigate("Training")}>
             <View style={styles.rowBetween}>
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700" }]}>本周跑量</Text>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700" }]}>本周跑量与负荷</Text>
               <View style={styles.linkRow}>
                 <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                   {weeklyDone.toFixed(1)} / {weeklyTarget > 0 ? `${weeklyTarget.toFixed(0)} km` : "--"}
@@ -302,12 +320,40 @@ export function TodayScreen() {
               />
             </View>
           </PressableScale>
+
+          <View style={[styles.loadStrip, { backgroundColor: colors.surfaceAlt }]}>
+            <View style={styles.loadCell}>
+              <Text style={[TYPO.body, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
+                {ctlVal !== null && ctlVal !== undefined ? ctlVal.toFixed(1) : "--"}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>CTL 体能</Text>
+            </View>
+            <View style={styles.loadCell}>
+              <Text style={[TYPO.body, styles.tabular, { color: colors.warning, fontWeight: "700" }]}>
+                {atlVal !== null && atlVal !== undefined ? atlVal.toFixed(1) : "--"}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>ATL 疲劳</Text>
+            </View>
+            <View style={styles.loadCell}>
+              <Text style={[TYPO.body, styles.tabular, { color: colors.success, fontWeight: "700" }]}>
+                {tsbVal !== null && tsbVal !== undefined ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>TSB 状态</Text>
+            </View>
+            <View style={styles.loadCell}>
+              <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+                {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
+              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>7天 TSS</Text>
+            </View>
+          </View>
+
           {primaryGoal && raceCountdown !== null ? (
             <PressableScale
               onPress={() => navigation.navigate("Goals")}
               style={[
                 styles.rowBetween,
-                { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                { marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
               ]}
             >
               <View style={styles.inlineIcon}>
@@ -352,4 +398,8 @@ const styles = StyleSheet.create({
   inlineIcon: { flexDirection: "row", alignItems: "center", gap: 7 },
   progressTrack: { height: 7, borderRadius: 999, overflow: "hidden", marginTop: 10 },
   progressFill: { height: "100%", borderRadius: 999 },
+  chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  chip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  loadStrip: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginTop: 12 },
+  loadCell: { flex: 1, alignItems: "center", gap: 2 },
 });

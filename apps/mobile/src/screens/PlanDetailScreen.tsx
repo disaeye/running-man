@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { Card } from "../components/Card";
+import { formatPaceSeconds } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
 
 export function PlanDetailScreen() {
@@ -22,21 +23,32 @@ export function PlanDetailScreen() {
         </Text>
         <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 6 }}>
           当前阶段：{plan?.current_phase || "--"} · 第 {plan?.week_index ?? "-"} / {plan?.total_weeks ?? "-"} 周
+          {plan?.plan_progress_pct ? ` · 总进度 ${Math.round(plan.plan_progress_pct)}%` : ""}
         </Text>
         <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 4 }}>
-          本周目标：{plan?.target_distance_km ?? "--"} km · {plan?.target_runs ?? "--"} 次跑步 ·{" "}
-          {plan?.target_strength ?? "--"} 次力量
+          本周跑量：{plan?.week_actual_distance_km?.toFixed(1) ?? "0.0"} / {plan?.target_distance_km ?? "--"} km
+          {" · "}TSS {plan?.week_actual_tss ? Math.round(plan.week_actual_tss) : 0} /{" "}
+          {plan?.week_planned_tss ? Math.round(plan.week_planned_tss) : "--"}
         </Text>
       </Card>
 
       <Card>
         <Text style={[styles.section, { color: colors.textPrimary }]}>周期阶段</Text>
         {plan?.phases?.length ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 6 }}>
             {plan.phases.map((p, idx) => (
               <View key={idx} style={[styles.phaseRow, { borderBottomColor: colors.border }]}>
-                <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 15 }}>{p.name}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+                <View>
+                  <Text style={{ color: p.is_current ? colors.accent : colors.textPrimary, fontWeight: "600", fontSize: 15 }}>
+                    {p.name}
+                  </Text>
+                  {p.target_weekly_distance_km ? (
+                    <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+                      目标周跑量 ~{p.target_weekly_distance_km} km
+                    </Text>
+                  ) : null}
+                </View>
+                <Text style={{ color: p.is_current ? colors.accent : colors.textMuted, fontSize: 13 }}>
                   {p.status || (p.weeks ? `${p.weeks} 周` : "待开始")}
                 </Text>
               </View>
@@ -48,6 +60,26 @@ export function PlanDetailScreen() {
           </Text>
         )}
       </Card>
+
+      {plan?.training_paces?.length ? (
+        <Card>
+          <Text style={[styles.section, { color: colors.textPrimary }]}>训练配速区间</Text>
+          <View style={{ gap: 6 }}>
+            {plan.training_paces.map((tp) => (
+              <View key={tp.key || tp.label} style={[styles.phaseRow, { borderBottomColor: colors.border }]}>
+                <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 14 }}>{tp.label}</Text>
+                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 14 }}>
+                  {formatPaceSeconds(tp.min_s_per_km)}
+                  {tp.max_s_per_km && tp.max_s_per_km !== tp.min_s_per_km
+                    ? ` – ${formatPaceSeconds(tp.max_s_per_km)}`
+                    : ""}{" "}
+                  /km
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <Pressable
         onPress={() => navigation.navigate("PlanAdjustments")}
@@ -69,6 +101,7 @@ const styles = StyleSheet.create({
   phaseRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },

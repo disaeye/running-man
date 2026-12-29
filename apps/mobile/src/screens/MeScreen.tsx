@@ -41,8 +41,9 @@ export function MeScreen() {
 
   const profile = summary?.profile;
   const lifetime = summary?.lifetime;
+  const grade = summary?.grade;
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
-  const records = (summary?.records ?? []).slice(0, 4);
+  const records = (summary?.records ?? []).slice(0, 6);
 
   const handleAddShoe = async () => {
     if (!shoeName.trim()) {
@@ -79,11 +80,19 @@ export function MeScreen() {
               <User size={24} color={colors.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-                {profile?.name || "跑者档案"}
-              </Text>
+              <View style={styles.nameRow}>
+                <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
+                  {profile?.name || "跑者档案"}
+                </Text>
+                {grade?.grade ? (
+                  <View style={[styles.gradeBadge, { backgroundColor: colors.accentSoft }]}>
+                    <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>{grade.grade}</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>
                 累计 {formatDistanceKm(lifetime?.total_distance_m, 0)} · {lifetime?.total_activities ?? 0} 次训练
+                {profile?.weight_kg ? ` · ${profile.weight_kg.toFixed(1)} kg` : ""}
               </Text>
             </View>
             <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAdd}>
@@ -133,7 +142,6 @@ export function MeScreen() {
             </View>
           </PressableScale>
 
-
           <PressableScale
             scaleTo={0.985}
             style={[styles.menuRow, { borderBottomColor: colors.border }]}
@@ -149,7 +157,6 @@ export function MeScreen() {
             </View>
           </PressableScale>
 
-
           <PressableScale
             scaleTo={0.985}
             style={[styles.menuRow, { borderBottomColor: colors.border }]}
@@ -160,7 +167,11 @@ export function MeScreen() {
               <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>力量记课与动力链</Text>
             </View>
             <View style={styles.menuRight}>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>模板 / 分析</Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>
+                {summary?.kinetic_chains_14d?.total_hard_sets
+                  ? `14天 ${summary.kinetic_chains_14d.total_hard_sets} 有效组`
+                  : "模板 / 分析"}
+              </Text>
               <ChevronRight size={16} color={colors.textMuted} />
             </View>
           </PressableScale>
@@ -220,11 +231,18 @@ export function MeScreen() {
                     },
                   ]}
                 >
-                  <Text style={[TYPO.body, { color: colors.textSecondary }]}>
-                    {r.distance_label || formatDistanceKm(r.distance_m, 0)}
-                  </Text>
+                  <View>
+                    <Text style={[TYPO.body, { color: colors.textSecondary, fontWeight: "600" }]}>
+                      {r.distance_label || formatDistanceKm(r.distance_m, 0)}
+                    </Text>
+                    {r.achieved_at ? (
+                      <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 1 }]}>
+                        {r.achieved_at.slice(0, 10)}
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-                    {formatClockTime(r.best_time_s)}
+                    {r.value_formatted || formatClockTime(r.best_time_s)}
                   </Text>
                 </View>
               ))}
@@ -328,6 +346,8 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, gap: 14, paddingBottom: 32 },
   tabular: { fontVariant: ["tabular-nums"] },
   profileRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  gradeBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   physioRow: { flexDirection: "row", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 14, marginTop: 14 },
   physioCell: { flex: 1, alignItems: "center" },

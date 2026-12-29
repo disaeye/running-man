@@ -139,6 +139,9 @@ export interface WellnessEntry {
   readonly resting_hr?: number | null;
   readonly weight_kg?: number | null;
   readonly readiness_score?: number | null;
+  readonly sleep_score?: number | null;
+  readonly steps?: number | null;
+  readonly vo2max?: number | null;
 }
 
 export interface PmcPoint {
@@ -182,9 +185,36 @@ export interface PlanAdjustment {
   }[];
 }
 
+export interface PlanPaceTarget {
+  readonly key: string;
+  readonly label: string;
+  readonly min_s_per_km?: number | null;
+  readonly max_s_per_km?: number | null;
+}
+
+export interface AthleteGradeInfo {
+  readonly grade?: string | null;
+  readonly age_graded_pct?: number | null;
+  readonly configured?: boolean;
+  readonly reason?: string | null;
+}
+
+export interface PlanQuality28d {
+  readonly grade?: string | null;
+  readonly score?: number | null;
+  readonly weekly_tss?: number | null;
+  readonly target_tss?: number | null;
+  readonly key_sessions_completed?: number | null;
+  readonly key_sessions_total?: number | null;
+  readonly message?: string | null;
+  readonly strengths?: readonly string[];
+  readonly risks?: readonly string[];
+}
+
 export interface HomeSummary {
   readonly today: string;
   readonly profile?: AthleteProfile;
+  readonly grade?: AthleteGradeInfo | null;
   readonly lifetime?: {
     readonly total_distance_m?: number | null;
     readonly total_activities?: number | null;
@@ -203,20 +233,30 @@ export interface HomeSummary {
   readonly records?: readonly {
     readonly distance_label?: string;
     readonly distance_m?: number;
-    readonly best_time_s?: number;
+    readonly best_time_s?: number | null;
+    readonly value_formatted?: string | null;
     readonly achieved_at?: string | null;
+    readonly sport?: string | null;
   }[];
   readonly coach_context?: {
     readonly readiness?: {
       readonly score?: number | null;
       readonly band?: string | null;
+      readonly level?: string | null;
       readonly label?: string | null;
       readonly summary?: string | null;
+      readonly max_intensity?: string | null;
+      readonly factors?: readonly string[];
     };
     readonly recommendation?: {
       readonly action?: string | null;
+      readonly workout_type?: string | null;
+      readonly duration_min?: number | null;
+      readonly target_tss?: number | null;
       readonly headline?: string | null;
       readonly rationale?: string | null;
+      readonly pace_targets?: readonly string[];
+      readonly risks?: readonly string[];
     };
     readonly recent_load?: {
       readonly weekly_distance_km?: number | null;
@@ -226,11 +266,23 @@ export interface HomeSummary {
       readonly atl?: number | null;
       readonly tsb?: number | null;
       readonly acwr?: number | null;
+      readonly d7_tss?: number | null;
+      readonly d28_tss?: number | null;
+      readonly d90_tss?: number | null;
     };
     readonly recovery_signals?: {
       readonly sleep_hours?: number | null;
+      readonly sleep_avg_7d?: number | null;
       readonly hrv?: number | null;
       readonly resting_hr?: number | null;
+      readonly hrv_trend_direction?: string | null;
+      readonly rhr_trend_direction?: string | null;
+      readonly tsb_recovery_days?: number | null;
+    };
+    readonly plan_adherence?: {
+      readonly adherence_pct?: number | null;
+      readonly completed_tss_7d?: number | null;
+      readonly planned_tss_7d?: number | null;
     };
   };
   readonly wellness_90d?: readonly WellnessEntry[];
@@ -239,8 +291,15 @@ export interface HomeSummary {
   readonly today_events?: readonly CalendarEvent[];
   readonly intensity_28d?: readonly {
     readonly bucket: string;
+    readonly distribution_type?: string | null;
     readonly zone_seconds: readonly number[];
   }[];
+  readonly plan_quality_28d?: PlanQuality28d | null;
+  readonly kinetic_chains_14d?: {
+    readonly total_hard_sets?: number | null;
+    readonly total_volume_kg?: number | null;
+    readonly window_days?: number | null;
+  } | null;
   readonly goals?: readonly GoalItem[];
   readonly active_plan?: {
     readonly goal_name?: string | null;
@@ -248,18 +307,30 @@ export interface HomeSummary {
     readonly week_index?: number | null;
     readonly total_weeks?: number | null;
     readonly target_distance_km?: number | null;
+    readonly week_actual_distance_km?: number | null;
+    readonly week_actual_tss?: number | null;
+    readonly week_planned_tss?: number | null;
+    readonly plan_progress_pct?: number | null;
     readonly target_runs?: number | null;
     readonly target_strength?: number | null;
+    readonly training_paces?: readonly PlanPaceTarget[];
     readonly phases?: readonly {
       readonly name: string;
       readonly status?: string;
       readonly weeks?: number;
+      readonly is_current?: boolean;
+      readonly target_weekly_distance_km?: number | null;
     }[];
   } | null;
   readonly prediction?: {
+    readonly basis?: string | null;
+    readonly confidence?: string | null;
     readonly predictions?: readonly {
       readonly distance_label: string;
+      readonly distance_m?: number | null;
       readonly predicted_time_s: number;
+      readonly pace_s_per_km?: number | null;
+      readonly method?: string | null;
     }[];
   } | null;
   readonly shoes?: readonly ShoeItem[];

@@ -7,20 +7,18 @@ import type {
   HomeSummary,
   ShoeItem,
 } from "./types";
+import {
+  asNum,
+  asObj,
+  asStr,
+  mapDistanceLabel,
+  normalizeActivePlan,
+  normalizeAdjustment,
+  normalizeCoachContext,
+  normalizeWellnessEntry,
+} from "./home-normalize";
 
-type RawObj = Record<string, unknown>;
-
-function asObj(v: unknown): RawObj {
-  return v && typeof v === "object" ? (v as RawObj) : {};
-}
-
-function asStr(v: unknown): string | null {
-  return typeof v === "string" && v.length > 0 ? v : null;
-}
-
-function asNum(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
-}
+export { normalizeWellnessEntry };
 
 export function normalizeCalendarEvent(raw: unknown): CalendarEvent {
   const o = asObj(raw);
@@ -129,12 +127,54 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
   const lt = asObj(o.lifetime);
   const ab = asObj(o.ability);
   const latestVo2 = asObj(o.latest_vo2max);
-  const ap = o.active_plan ? asObj(o.active_plan) : null;
+  const wellness90d = Array.isArray(o.wellness_90d) ? o.wellness_90d.map(normalizeWellnessEntry) : [];
+  const latestWellness = wellness90d.length > 0 ? wellness90d[wellness90d.length - 1] : undefined;
+  const latestWeight =
+    [...wellness90d].reverse().find((w) => w.weight_kg !== null && w.weight_kg !== undefined)?.weight_kg ?? null;
+  const activePlan = normalizeActivePlan(o.active_plan);
 
-  const weekPlannedDistM = ap ? asNum(ap.week_planned_distance_m) : null;
-  const targetDistanceKm = ap
-    ? asNum(ap.target_distance_km) ?? (weekPlannedDistM !== null ? Math.round((weekPlannedDistM / 1000) * 10) / 10 : null)
-    : null;
+  const rawPred = o.prediction && typeof o.prediction === "object" ? asObj(o.prediction) : null;
+  const predList =
+    rawPred && Array.isArray(rawPred.predictions)
+      ? rawPred.predictions
+          .map((item) => {
+            const pr = asObj(item);
+            const timeS = asNum(pr.predicted_time_s) ?? asNum(pr.time_s);
+            if (timeS === null) return null;
+            return {
+              distance_label: mapDistanceLabel(asStr(pr.distance_label) ?? asStr(pr.label)),
+              distance_m: asNum(pr.distance_m),
+              predicted_time_s: timeS,
+              pace_s_per_km: asNum(pr.pace_s_per_km),
+              method: asStr(pr.method),
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+      : [];
+
+  const records = Array.isArray(o.records)
+    ? o.records.map((item) => {
+        const r = asObj(item);
+        return {
+          distance_label: mapDistanceLabel(asStr(r.distance_label) ?? asStr(r.label)),
+          distance_m: asNum(r.distance_m) ?? undefined,
+          best_time_s: asNum(r.best_time_s) ?? asNum(r.value_seconds),
+          value_formatted: asStr(r.value_formatted),
+          achieved_at: asStr(r.achieved_at) ?? asStr(r.date),
+          sport: asStr(r.sport),
+        };
+      })
+    : [];
+
+  const rawAdj = o.adjustments && typeof o.adjustments === "object" ? asObj(o.adjustments) : null;
+  const rawAdjList = rawAdj
+    ? Array.isArray(rawAdj.items)
+      ? rawAdj.items
+      : Array.isArray(rawAdj.adjustments)
+        ? rawAdj.adjustments
+        : []
+    : [];
+  const normAdj = rawAdjList.map(normalizeAdjustment);
 
   return {
     ...(o as unknown as HomeSummary),
@@ -149,7 +189,7 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
           resting_hr: asNum(p.resting_hr),
           lthr: asNum(p.lthr),
           threshold_pace_sec: asNum(p.threshold_pace_sec) ?? asNum(p.threshold_pace),
-          weight_kg: asNum(p.weight_kg),
+          weight_kg: asNum(p.weight_kg) ?? latestWeight,
           height_cm: asNum(p.height_cm),
         }
       : undefined,
@@ -160,38 +200,25 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
           total_moving_time_s: asNum(lt.total_moving_time_s) ?? asNum(lt.total_duration_s),
         }
       : undefined,
-    ability: o.ability || o.latest_vo2max
-      ? {
-          vdot: asNum(ab.vdot),
-          threshold_pace_sec: asNum(ab.threshold_pace_sec) ?? asNum(ab.threshold_pace_s_per_km),
-          vo2max: asNum(ab.vo2max) ?? asNum(latestVo2.value),
-        }
-      : undefined,
-    today_activities: Array.isArray(o.today_activities)
-      ? o.today_activities.map(normalizeActivity)
-      : [],
-    today_events: Array.isArray(o.today_events)
-      ? o.today_events.map(normalizeCalendarEvent)
-      : [],
+    ability:
+      o.ability || o.latest_vo2max
+        ? {
+            vdot: asNum(ab.vdot),
+            threshold_pace_sec: asNum(ab.threshold_pace_sec) ?? asNum(ab.threshold_pace_s_per_km),
+            vo2max: asNum(ab.vo2max) ?? asNum(latestVo2.value),
+          }
+        : undefined,
+    wellness_90d: wellness90d,
+    coach_context: normalizeCoachContext(o.coach_context, activePlan, latestWellness),
+    prediction: rawPred
+      ? { basis: asStr(rawPred.basis), confidence: asStr(rawPred.confidence), predictions: predList }
+      : null,
+    records,
+    today_activities: Array.isArray(o.today_activities) ? o.today_activities.map(normalizeActivity) : [],
+    today_events: Array.isArray(o.today_events) ? o.today_events.map(normalizeCalendarEvent) : [],
     goals: Array.isArray(o.goals) ? o.goals.map(normalizeGoal) : [],
     shoes: Array.isArray(o.shoes) ? o.shoes.map(normalizeShoe) : [],
-    active_plan: ap
-      ? {
-          goal_name: asStr(ap.goal_name) ?? asStr(ap.goal_title),
-          current_phase: asStr(ap.current_phase),
-          week_index: asNum(ap.week_index) ?? asNum(ap.phase_week_number),
-          total_weeks: asNum(ap.total_weeks) ?? asNum(ap.phase_total_weeks),
-          target_distance_km: targetDistanceKm,
-          target_runs: asNum(ap.target_runs),
-          target_strength: asNum(ap.target_strength),
-          phases: Array.isArray(ap.phases)
-            ? (ap.phases as HomeSummary["active_plan"] extends infer T
-                ? T extends { phases?: infer P }
-                  ? P
-                  : never
-                : never)
-            : undefined,
-        }
-      : null,
+    active_plan: activePlan,
+    adjustments: rawAdj ? { items: normAdj, adjustments: normAdj } : null,
   };
 }

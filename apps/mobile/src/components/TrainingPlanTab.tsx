@@ -5,6 +5,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { PressableScale } from "./motion/PressableScale";
+import { formatPaceSeconds } from "../core/format";
 import type { HomeSummary } from "../core/types";
 
 interface TrainingPlanTabProps {
@@ -43,7 +44,8 @@ export function TrainingPlanTab({
   }
 
   const phases = activePlan.phases ?? [];
-  const currentIdx = phases.findIndex((p) => p.name === activePlan.current_phase);
+  const currentIdx = phases.findIndex((p) => p.is_current || p.name === activePlan.current_phase);
+  const paces = activePlan.training_paces ?? [];
 
   return (
     <Card>
@@ -60,18 +62,50 @@ export function TrainingPlanTab({
         {activePlan.current_phase
           ? `${activePlan.current_phase} · 第 ${activePlan.week_index ?? "-"} / ${activePlan.total_weeks ?? "-"} 周`
           : "周期进行中"}
+        {activePlan.plan_progress_pct !== null && activePlan.plan_progress_pct !== undefined
+          ? ` · 总进度 ${Math.round(activePlan.plan_progress_pct)}%`
+          : ""}
       </Text>
-      <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
-        本周目标：{activePlan.target_distance_km ?? "--"} km · {activePlan.target_runs ?? "--"} 次跑步 ·{" "}
-        {activePlan.target_strength ?? "--"} 次力量
-      </Text>
+
+      <View style={[styles.weekBox, { backgroundColor: colors.surfaceAlt }]}>
+        <View style={styles.weekCell}>
+          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+            {activePlan.week_actual_distance_km !== null && activePlan.week_actual_distance_km !== undefined
+              ? `${activePlan.week_actual_distance_km.toFixed(1)}`
+              : "0.0"}
+            {" / "}
+            {activePlan.target_distance_km !== null && activePlan.target_distance_km !== undefined
+              ? `${activePlan.target_distance_km.toFixed(0)} km`
+              : "--"}
+          </Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周跑量</Text>
+        </View>
+        <View style={styles.weekCell}>
+          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+            {activePlan.week_actual_tss !== null && activePlan.week_actual_tss !== undefined
+              ? `${Math.round(activePlan.week_actual_tss)}`
+              : "0"}
+            {" / "}
+            {activePlan.week_planned_tss !== null && activePlan.week_planned_tss !== undefined
+              ? `${Math.round(activePlan.week_planned_tss)}`
+              : "--"}
+          </Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周 TSS</Text>
+        </View>
+        <View style={styles.weekCell}>
+          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+            {activePlan.target_runs ?? "--"} 跑 / {activePlan.target_strength ?? "--"} 力
+          </Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>周课次安排</Text>
+        </View>
+      </View>
 
       {phases.length > 0 ? (
         <View style={styles.railWrap}>
           <View style={[styles.railLine, { backgroundColor: colors.border }]} />
           <View style={styles.railNodes}>
             {phases.map((p, idx) => {
-              const isCurrent = p.name === activePlan.current_phase;
+              const isCurrent = p.is_current || p.name === activePlan.current_phase;
               const isDone = currentIdx >= 0 && idx < currentIdx;
               const dotColor = isCurrent ? colors.accent : isDone ? colors.success : colors.surfaceAlt;
               return (
@@ -104,6 +138,20 @@ export function TrainingPlanTab({
         </View>
       ) : null}
 
+      {paces.length > 0 ? (
+        <View style={styles.paceWrap}>
+          {paces.slice(0, 5).map((tp) => (
+            <View key={tp.key || tp.label} style={[styles.paceChip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>{tp.label}</Text>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
+                {formatPaceSeconds(tp.min_s_per_km)}
+                {tp.max_s_per_km && tp.max_s_per_km !== tp.min_s_per_km ? `–${formatPaceSeconds(tp.max_s_per_km)}` : ""}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <PressableScale
         onPress={onOpenAdjustments}
         style={[styles.btnSolid, { backgroundColor: colors.accent, marginTop: 18 }]}
@@ -118,11 +166,15 @@ export function TrainingPlanTab({
 const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
+  weekBox: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginTop: 12 },
+  weekCell: { flex: 1, alignItems: "center" },
   railWrap: { marginTop: 18, position: "relative" },
   railLine: { position: "absolute", left: 16, right: 16, top: 6, height: 2 },
   railNodes: { flexDirection: "row", justifyContent: "space-between" },
   railStep: { alignItems: "center", flex: 1 },
   railDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
+  paceWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 },
+  paceChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
   btnSolid: {
     flexDirection: "row",
     gap: 8,

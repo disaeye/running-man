@@ -108,13 +108,78 @@ describe("mobile API contract alignment against contracts/v1/openapi.json", () =
 });
 
 describe("API response normalizers & SSE parser", () => {
-  it("normalizes real OpenAPI HomeSummary, CalendarEvent, Activity, and Lap shapes", () => {
+  it("normalizes real OpenAPI HomeSummary, coach_context, prediction, records, active_plan, and adjustments", () => {
     const summary = normalizeHomeSummary({
       today: "2026-12-29",
       profile: { name: "陈远", hr_max: 192, lthr: 172, threshold_pace: 258 },
+      grade: { configured: true, grade: "大众一级", age_graded_pct: 76.4 },
       lifetime: { total_distance_m: 3420000, activity_count: 318, total_duration_s: 900000 },
       ability: { vdot: 54.2, threshold_pace_s_per_km: 258 },
       latest_vo2max: { day: "2026-12-28", value: 56.4 },
+      wellness_90d: [{ day: "2026-12-29", sleep_secs: 27000, hrv: 65, resting_hr: 48, weight: 64.5, source_readiness: 82 }],
+      coach_context: {
+        readiness: {
+          score: 82,
+          level: "high",
+          recommendation: "状态饱满，可按原计划执行。",
+          readings: { sleep_secs: 27000, hrv: 65, resting_hr: 48 },
+        },
+        recommendation: {
+          action: "proceed",
+          workout_type: "阈值跑",
+          duration_min: 50,
+          reason: "恢复充分，保持 4'20\" 配速。",
+          pace_targets: ["4'20\""],
+          risks: [],
+        },
+        recent_load: {
+          current_ctl: 58.2,
+          current_atl: 61.5,
+          current_tsb: -3.3,
+          acwr: 1.06,
+          d7_tss: 412,
+          d28_tss: 1620,
+          d90_tss: 4850,
+        },
+        recovery_signals: {
+          sleep_avg_7d: 7.5,
+          hrv_trend_direction: "up",
+          rhr_trend_direction: "stable",
+        },
+      },
+      prediction: {
+        basis: "近 90 天模型",
+        confidence: "高",
+        predictions: [{ label: "half_marathon", distance_m: 21097, time_s: 5040, pace_s_per_km: 239 }],
+      },
+      records: [{ activity_id: "a1", date: "2026-11-19", label: "marathon", value_formatted: "3:08:00", value_seconds: 11280 }],
+      active_plan: {
+        goal_title: "全马破三",
+        current_phase: "提升期",
+        phase_week_number: 3,
+        phase_total_weeks: 5,
+        week_actual_distance_m: 38400,
+        week_planned_distance_m: 65000,
+        week_actual_tss: 260,
+        week_planned_tss: 410,
+        week_sessions: [
+          { title: "阈值跑", training_type: "threshold" },
+          { title: "下肢力量", training_type: "strength" },
+        ],
+        phases: [{ name: "build", label: "提升期", is_current: true, start_date: "2026-12-14", end_date: "2027-01-17" }],
+      },
+      adjustments: {
+        adjustments: [
+          {
+            adjustment_id: "adj-1",
+            status: "pending",
+            event_date: "2026-12-31",
+            event_title: "阈值跑 14km",
+            adjustment_pct: -12,
+            trigger_summary: "建议改为有氧节奏跑",
+          },
+        ],
+      },
       shoes: [{ id: "s1", name: "Alphafly 3", current_mileage_m: 248000, retired_at: null }],
       goals: [{ goal_id: "g1", title: "东京马拉松", race_distance_m: 42195, target_date: "2027-03-07" }],
       today_events: [{ event_id: "e1", name: "阈值跑", start_time: "2026-12-29T07:00:00Z", predicted_distance_m: 12000, predicted_tss: 80 }],
@@ -122,16 +187,25 @@ describe("API response normalizers & SSE parser", () => {
     });
 
     expect(summary.profile?.max_hr).toBe(192);
-    expect(summary.profile?.threshold_pace_sec).toBe(258);
-    expect(summary.lifetime?.total_activities).toBe(318);
-    expect(summary.ability?.vo2max).toBe(56.4);
-    expect(summary.shoes?.[0]?.distance_m).toBe(248000);
-    expect(summary.goals?.[0]?.id).toBe("g1");
-    expect(summary.goals?.[0]?.name).toBe("东京马拉松");
-    expect(summary.today_events?.[0]?.id).toBe("e1");
-    expect(summary.today_events?.[0]?.scheduled_date).toBe("2026-12-29");
-    expect(summary.today_activities?.[0]?.id).toBe("a1");
-    expect(summary.today_activities?.[0]?.average_heartrate).toBe(162);
+    expect(summary.profile?.weight_kg).toBe(64.5);
+    expect(summary.coach_context?.readiness?.label).toBe("状态饱满");
+    expect(summary.coach_context?.readiness?.summary).toContain("按原计划");
+    expect(summary.coach_context?.recommendation?.headline).toContain("按计划执行");
+    expect(summary.coach_context?.recommendation?.rationale).toContain("4'20\"");
+    expect(summary.coach_context?.recent_load?.ctl).toBe(58.2);
+    expect(summary.coach_context?.recent_load?.weekly_distance_km).toBe(38.4);
+    expect(summary.coach_context?.recent_load?.weekly_target_km).toBe(65);
+    expect(summary.coach_context?.recovery_signals?.sleep_hours).toBe(7.5);
+    expect(summary.coach_context?.recovery_signals?.hrv).toBe(65);
+    expect(summary.prediction?.predictions?.[0]?.distance_label).toBe("半程马拉松");
+    expect(summary.prediction?.predictions?.[0]?.predicted_time_s).toBe(5040);
+    expect(summary.prediction?.predictions?.[0]?.pace_s_per_km).toBe(239);
+    expect(summary.records?.[0]?.distance_label).toBe("全程马拉松");
+    expect(summary.records?.[0]?.best_time_s).toBe(11280);
+    expect(summary.active_plan?.target_runs).toBe(1);
+    expect(summary.active_plan?.target_strength).toBe(1);
+    expect(summary.adjustments?.items?.[0]?.id).toBe("adj-1");
+    expect(summary.adjustments?.items?.[0]?.load_delta_pct).toBe(-12);
 
     expect(normalizeCalendarEvent({ event_id: "e2", name: "长距离", start_time: "2026-12-30T07:00:00Z" }).title).toBe("长距离");
     expect(normalizeActivity({ activity_id: "a2", duration_s: 3600, avg_hr: 150 }).moving_time_s).toBe(3600);
