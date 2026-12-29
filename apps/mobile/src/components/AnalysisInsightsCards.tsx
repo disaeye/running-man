@@ -15,10 +15,10 @@ const ZONE_META = [
 
 function formatHoursShort(sec: number): string {
   const mins = Math.round(sec / 60);
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return `${mins}分`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m > 0 ? `${h}h${m}m` : `${h}h`;
+  return m > 0 ? `${h}小时${m}分` : `${h}小时`;
 }
 
 export function PlanQualityCard({ quality }: { readonly quality: PlanQuality28d | null | undefined }) {

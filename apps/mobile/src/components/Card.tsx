@@ -20,35 +20,28 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
     danger: colors.dangerSoft,
     info: colors.infoSoft,
   };
-  const toneBorder: Record<CardTone, string> = {
-    accent: colors.heroBorder,
-    success: `${colors.success}44`,
-    warning: `${colors.warning}44`,
-    danger: `${colors.danger}44`,
-    info: `${colors.info}44`,
-  };
 
   let bg = colors.surface;
-  let borderColor = colors.border;
-  let borderWidth = StyleSheet.hairlineWidth;
-  let radius = 18;
-  let pad = 18;
+  let borderColor = isDark ? "transparent" : colors.border;
+  let borderWidth = isDark ? 0 : StyleSheet.hairlineWidth;
+  let radius = 14;
+  let pad = 16;
 
   if (variant === "hero") {
     bg = colors.heroBg;
-    borderColor = colors.heroBorder;
-    borderWidth = StyleSheet.hairlineWidth;
+    borderColor = isDark ? "transparent" : colors.heroBorder;
+    borderWidth = isDark ? 0 : StyleSheet.hairlineWidth;
   } else if (variant === "tinted") {
     bg = toneBg[tone];
     borderColor = "transparent";
     borderWidth = 0;
-    pad = 16;
+    pad = 14;
   } else if (variant === "inset") {
     bg = colors.surfaceAlt;
     borderColor = "transparent";
     borderWidth = 0;
-    radius = 14;
-    pad = 14;
+    radius = 12;
+    pad = 12;
   }
 
   const shadowStyle =
@@ -56,12 +49,12 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
       ? Platform.select({
           ios: {
             shadowColor: "#111214",
-            shadowOpacity: 0.05,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.04,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 2 },
           },
-          android: { elevation: 1.5 },
-          default: { boxShadow: "0 2px 10px rgba(17, 18, 20, 0.05)" } as unknown as object,
+          android: { elevation: 1 },
+          default: { boxShadow: "0 2px 8px rgba(17, 18, 20, 0.04)" } as unknown as object,
         })
       : undefined;
 

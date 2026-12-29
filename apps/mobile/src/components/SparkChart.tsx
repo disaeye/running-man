@@ -1,12 +1,14 @@
 import React, { useMemo, useRef, useState } from "react";
 import { PanResponder, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useTheme } from "../theme/ThemeProvider";
 
 export interface ChartSeries {
   readonly name: string;
   readonly color: string;
   readonly values: readonly (number | null | undefined)[];
+  readonly dashed?: boolean;
+  readonly scatterOnly?: boolean;
 }
 
 export interface ChartReferenceBand {
@@ -23,6 +25,8 @@ interface SparkChartProps {
   readonly unit?: string;
   readonly smooth?: boolean;
   readonly invertY?: boolean;
+  readonly minSpan?: number;
+  readonly showPoints?: boolean;
   readonly formatValue?: (val: number) => string;
   readonly referenceBand?: ChartReferenceBand;
   readonly onScrubChange?: (scrubbing: boolean) => void;
@@ -33,22 +37,43 @@ interface Pt {
   readonly y: number;
 }
 
-function buildSmoothSegments(pts: readonly Pt[], smooth: boolean): string {
+function computeNiceBounds(rawMin: number, rawMax: number, minSpan?: number): { min: number; mid: number; max: number } {
+  let lo = rawMin;
+  let hi = rawMax;
+  if (minSpan && hi - lo < minSpan) {
+    const center = (lo + hi) / 2;
+    lo = center - minSpan / 2;
+    hi = center + minSpan / 2;
+  }
+  const rawRange = hi - lo || 1;
+  const roughStep = rawRange / 2;
+  const mag = Math.pow(10, Math.floor(Math.log10(roughStep)));
+  const norm = roughStep / mag;
+  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  const step = niceNorm * mag;
+  const niceMin = Math.floor(lo / step) * step;
+  const niceMax = Math.ceil(hi / step) * step;
+  const finalMax = niceMax <= niceMin ? niceMin + step * 2 : niceMax;
+  return { min: niceMin, mid: (niceMin + finalMax) / 2, max: finalMax };
+}
+
+function buildLinePath(pts: readonly Pt[], smooth: boolean): string {
   if (pts.length === 0) return "";
   if (pts.length === 1) return `M${pts[0]!.x.toFixed(1)},${pts[0]!.y.toFixed(1)}`;
-  if (!smooth || pts.length === 2) {
+  if (!smooth || pts.length <= 2) {
     return pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   }
+  // Gentle tension (1/10 instead of 1/6) avoids rubbery sine-wave overshoot
   let d = `M${pts[0]!.x.toFixed(1)},${pts[0]!.y.toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[Math.max(0, i - 1)]!;
     const p1 = pts[i]!;
     const p2 = pts[i + 1]!;
     const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    const cp1x = p1.x + (p2.x - p0.x) / 10;
+    const cp1y = p1.y + (p2.y - p0.y) / 10;
+    const cp2x = p2.x - (p3.x - p1.x) / 10;
+    const cp2y = p2.y - (p3.y - p1.y) / 10;
     d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
   }
   return d;
@@ -59,7 +84,7 @@ function buildSegmentedPath(
   xAt: (idx: number) => number,
   yAt: (val: number) => number,
   smooth: boolean,
-): { strokePath: string; firstPts: Pt[] } {
+): { strokePath: string; pts: Pt[] } {
   const runs: Pt[][] = [];
   let cur: Pt[] = [];
   values.forEach((v, idx) => {
@@ -71,17 +96,18 @@ function buildSegmentedPath(
     }
   });
   if (cur.length > 0) runs.push(cur);
-  const strokePath = runs.map((r) => buildSmoothSegments(r, smooth)).join(" ");
-  return { strokePath, firstPts: runs.flat() };
+  return { strokePath: runs.map((r) => buildLinePath(r, smooth)).join(" "), pts: runs.flat() };
 }
 
 export function SparkChart({
   labels,
   series,
-  height = 180,
+  height = 160,
   unit = "",
-  smooth = true,
+  smooth = false,
   invertY = false,
+  minSpan,
+  showPoints = false,
   formatValue,
   referenceBand,
   onScrubChange,
@@ -90,12 +116,11 @@ export function SparkChart({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
   const [width, setWidth] = useState(310);
-  const gradId = useRef(`rm_grad_${Math.random().toString(36).slice(2, 8)}`).current;
 
-  const padLeft = 44;
-  const padRight = 12;
-  const padTop = 14;
-  const padBottom = 22;
+  const padLeft = 40;
+  const padRight = 10;
+  const padTop = 10;
+  const padBottom = 20;
   const plotW = Math.max(80, width - padLeft - padRight);
   const plotH = Math.max(60, height - padTop - padBottom);
 
@@ -149,16 +174,15 @@ export function SparkChart({
 
   const rawMin = Math.min(...allValues, ...(referenceBand ? [referenceBand.min] : []));
   const rawMax = Math.max(...allValues, ...(referenceBand ? [referenceBand.max] : []));
-  const padSpan = (rawMax - rawMin || 1) * 0.08;
-  const minVal = rawMin - padSpan;
-  const maxVal = rawMax + padSpan;
+  const { min: minVal, mid: midVal, max: maxVal } = computeNiceBounds(rawMin, rawMax, minSpan);
   const span = maxVal - minVal || 1;
-  const midVal = (minVal + maxVal) / 2;
 
-  const fmt = (val: number) =>
-    formatValue ? formatValue(val) : `${Math.round(val * 10) / 10}${unit}`;
-  const fmtTick = (val: number) =>
-    formatValue ? formatValue(val) : `${Math.abs(val) >= 100 ? Math.round(val) : Math.round(val * 10) / 10}`;
+  const fmt = (val: number) => (formatValue ? formatValue(val) : `${Math.round(val * 10) / 10}${unit}`);
+  const fmtTick = (val: number) => {
+    if (formatValue) return formatValue(val);
+    if (Math.abs(val - Math.round(val)) < 0.05) return `${Math.round(val)}`;
+    return `${Math.round(val * 10) / 10}`;
+  };
 
   const xAt = (idx: number) =>
     labels.length <= 1 ? padLeft + plotW / 2 : padLeft + (idx / (labels.length - 1)) * plotW;
@@ -169,30 +193,11 @@ export function SparkChart({
 
   const inspectIdx = activeIndex ?? labels.length - 1;
   const activeX = xAt(inspectIdx);
-  const primarySeries = series[0];
   const bottomY = padTop + plotH;
 
-  let primaryArea = "";
-  if (primarySeries) {
-    const { strokePath, firstPts } = buildSegmentedPath(primarySeries.values, xAt, yAt, smooth);
-    if (firstPts.length >= 2 && strokePath) {
-      const first = firstPts[0]!;
-      const last = firstPts[firstPts.length - 1]!;
-      primaryArea = `${strokePath} L${last.x.toFixed(1)},${bottomY.toFixed(1)} L${first.x.toFixed(1)},${bottomY.toFixed(1)} Z`;
-    }
-  }
-
   const yTicks = invertY
-    ? [
-        { val: minVal, y: padTop },
-        { val: midVal, y: padTop + plotH / 2 },
-        { val: maxVal, y: bottomY },
-      ]
-    : [
-        { val: maxVal, y: padTop },
-        { val: midVal, y: padTop + plotH / 2 },
-        { val: minVal, y: bottomY },
-      ];
+    ? [{ val: minVal, y: padTop }, { val: midVal, y: padTop + plotH / 2 }, { val: maxVal, y: bottomY }]
+    : [{ val: maxVal, y: padTop }, { val: midVal, y: padTop + plotH / 2 }, { val: minVal, y: bottomY }];
 
   const midIdx = Math.floor((labels.length - 1) / 2);
   const xTickLabels =
@@ -209,24 +214,14 @@ export function SparkChart({
 
   return (
     <View>
-      <View style={[styles.legendBox, { backgroundColor: scrubbing ? colors.surfaceAlt : "transparent" }]}>
-        <View style={styles.legendMetaRow}>
-          <Text style={[styles.dateText, { color: scrubbing ? colors.accent : colors.textMuted }]}>
-            {labels[inspectIdx] ?? ""}
-          </Text>
-          {labels.length > 1 ? (
-            <Text style={[styles.hintText, { color: colors.textMuted, opacity: scrubbing ? 0 : 1 }]}>
-              左右拖动查看
-            </Text>
-          ) : null}
-        </View>
+      <View style={styles.legendBox}>
         <View style={styles.legendGrid}>
-          {series.map((s) => {
+          {series.filter((s) => !s.scatterOnly).map((s) => {
             const val = s.values[inspectIdx];
             return (
               <View key={s.name} style={[styles.legendCell, series.length > 1 ? { flex: 1 } : null]}>
                 <View style={[styles.dot, { backgroundColor: s.color }]} />
-                <Text style={[styles.legendName, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text style={[styles.legendName, { color: colors.textMuted }]} numberOfLines={1}>
                   {s.name}
                 </Text>
                 <Text style={[styles.legendVal, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -235,20 +230,14 @@ export function SparkChart({
               </View>
             );
           })}
+          <Text style={[styles.dateText, { color: scrubbing ? colors.accent : colors.textMuted }]}>
+            {labels[inspectIdx] ?? ""}
+          </Text>
         </View>
       </View>
 
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...panResponder.panHandlers}>
         <Svg width={width} height={height}>
-          {primarySeries ? (
-            <Defs>
-              <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor={primarySeries.color} stopOpacity="0.22" />
-                <Stop offset="100%" stopColor={primarySeries.color} stopOpacity="0.0" />
-              </LinearGradient>
-            </Defs>
-          ) : null}
-
           {referenceBand ? (
             <Rect
               x={padLeft}
@@ -256,7 +245,7 @@ export function SparkChart({
               width={plotW}
               height={Math.max(2, bandY2 - bandY1)}
               fill={referenceBand.color ?? colors.successSoft}
-              rx={3}
+              rx={2}
             />
           ) : null}
 
@@ -268,28 +257,19 @@ export function SparkChart({
                 x2={width - padRight}
                 y2={t.y}
                 stroke={colors.border}
-                strokeDasharray={idx === 2 ? undefined : "3 4"}
-                strokeWidth={idx === 2 ? 1 : 0.8}
+                strokeWidth={0.8}
               />
-              <SvgText
-                x={padLeft - 6}
-                y={t.y + 3.5}
-                fontSize={10}
-                fill={colors.textMuted}
-                textAnchor="end"
-              >
+              <SvgText x={padLeft - 6} y={t.y + 3.5} fontSize={10} fill={colors.textMuted} textAnchor="end">
                 {fmtTick(t.val)}
               </SvgText>
             </React.Fragment>
           ))}
 
           {referenceBand?.label ? (
-            <SvgText x={width - padRight - 4} y={Math.max(padTop + 10, bandY1 - 4)} fontSize={9} fill={colors.textMuted} textAnchor="end">
+            <SvgText x={width - padRight - 2} y={Math.max(padTop + 9, bandY1 - 4)} fontSize={9} fill={colors.textMuted} textAnchor="end">
               {referenceBand.label}
             </SvgText>
           ) : null}
-
-          {series.length === 1 && primaryArea ? <Path d={primaryArea} fill={`url(#${gradId})`} /> : null}
 
           <Line
             x1={activeX}
@@ -297,12 +277,23 @@ export function SparkChart({
             x2={activeX}
             y2={bottomY}
             stroke={scrubbing ? colors.accent : colors.borderStrong}
-            strokeDasharray={scrubbing ? undefined : "3 3"}
-            strokeWidth={scrubbing ? 1.5 : 1}
+            strokeDasharray={scrubbing ? undefined : "2 3"}
+            strokeWidth={scrubbing ? 1.2 : 0.9}
           />
 
           {series.map((s) => {
-            const { strokePath } = buildSegmentedPath(s.values, xAt, yAt, smooth);
+            if (s.scatterOnly) {
+              return (
+                <React.Fragment key={s.name}>
+                  {s.values.map((v, idx) =>
+                    typeof v === "number" && Number.isFinite(v) ? (
+                      <Circle key={`${s.name}-${idx}`} cx={xAt(idx)} cy={yAt(v)} r={2.6} fill={s.color} opacity={0.82} />
+                    ) : null,
+                  )}
+                </React.Fragment>
+              );
+            }
+            const { strokePath, pts } = buildSegmentedPath(s.values, xAt, yAt, smooth);
             if (!strokePath) return null;
             const activeVal = s.values[inspectIdx];
             return (
@@ -310,40 +301,41 @@ export function SparkChart({
                 <Path
                   d={strokePath}
                   stroke={s.color}
-                  strokeWidth={2.4}
+                  strokeWidth={1.8}
+                  strokeDasharray={s.dashed ? "4 3" : undefined}
                   fill="none"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
+                {showPoints
+                  ? pts.map((pt, i) => (
+                      <Circle key={`${s.name}-p-${i}`} cx={pt.x} cy={pt.y} r={2.4} fill={colors.surface} stroke={s.color} strokeWidth={1.5} />
+                    ))
+                  : null}
                 {typeof activeVal === "number" && Number.isFinite(activeVal) ? (
-                  <>
-                    {scrubbing ? (
-                      <Circle cx={activeX} cy={yAt(activeVal)} r={9} fill={s.color} opacity={0.2} />
-                    ) : null}
-                    <Circle
-                      cx={activeX}
-                      cy={yAt(activeVal)}
-                      r={scrubbing ? 4.8 : 3.8}
-                      fill={s.color}
-                      stroke={colors.surface}
-                      strokeWidth={1.6}
-                    />
-                  </>
+                  <Circle
+                    cx={activeX}
+                    cy={yAt(activeVal)}
+                    r={scrubbing ? 4.5 : 3.5}
+                    fill={s.color}
+                    stroke={colors.bg}
+                    strokeWidth={1.5}
+                  />
                 ) : null}
               </React.Fragment>
             );
           })}
 
-          {xTickLabels.map((xt) => (
+          {xTickLabels.map((t) => (
             <SvgText
-              key={`xt-${xt.idx}`}
-              x={xAt(xt.idx)}
+              key={`xt-${t.idx}`}
+              x={xAt(t.idx)}
               y={height - 4}
               fontSize={10}
               fill={colors.textMuted}
-              textAnchor={xt.anchor}
+              textAnchor={t.anchor}
             >
-              {xt.text}
+              {t.text}
             </SvgText>
           ))}
         </Svg>
@@ -354,33 +346,11 @@ export function SparkChart({
 
 const styles = StyleSheet.create({
   empty: { borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  legendBox: {
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-    marginBottom: 6,
-    gap: 5,
-  },
-  legendMetaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    height: 16,
-  },
-  dateText: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  hintText: { fontSize: 11 },
-  legendGrid: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  legendCell: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    minWidth: 0,
-  },
-  dot: { width: 7, height: 7, borderRadius: 3.5, flexShrink: 0 },
-  legendName: { fontSize: 12, flexShrink: 1 },
-  legendVal: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"], flexShrink: 0 },
+  legendBox: { marginBottom: 6 },
+  legendGrid: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  legendCell: { flexDirection: "row", alignItems: "center", gap: 5, minWidth: 0 },
+  dot: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
+  legendName: { fontSize: 12, fontWeight: "500" },
+  legendVal: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  dateText: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
 });

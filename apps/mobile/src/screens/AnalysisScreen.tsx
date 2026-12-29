@@ -8,7 +8,7 @@ import { AnalysisLoadTab } from "../components/AnalysisLoadTab";
 import { AnalysisStrengthTab } from "../components/AnalysisStrengthTab";
 import { AnalysisBodyTab } from "../components/AnalysisBodyTab";
 
-type DimensionTab = "performance" | "load" | "strength" | "body";
+type DimensionTab = "load" | "performance" | "body" | "strength";
 type RangeKey = "14" | "28" | "90";
 
 export function AnalysisScreen() {
@@ -29,17 +29,37 @@ export function AnalysisScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={styles.tabsWrap}>
-        <UnderlineTabs
-          value={dimTab}
-          onChange={setDimTab}
-          options={[
-            { value: "performance", label: "能力" },
-            { value: "load", label: "负荷" },
-            { value: "strength", label: "力量" },
-            { value: "body", label: "身体" },
-          ]}
-        />
+      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
+        <View style={{ flex: 1 }}>
+          <UnderlineTabs
+            value={dimTab}
+            onChange={setDimTab}
+            options={[
+              { value: "performance", label: "能力" },
+              { value: "load", label: "负荷" },
+              { value: "body", label: "身体" },
+              { value: "strength", label: "力量" },
+            ]}
+          />
+        </View>
+        {dimTab !== "performance" ? (
+          <View style={[styles.rangeSeg, { backgroundColor: colors.surface }]}>
+            {(["14", "28", "90"] as const).map((k) => {
+              const active = rangeKey === k;
+              return (
+                <Pressable
+                  key={k}
+                  onPress={() => setRangeKey(k)}
+                  style={[styles.rangeBtn, active ? { backgroundColor: colors.surfaceAlt } : null]}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: active ? "700" : "500", color: active ? colors.textPrimary : colors.textMuted }}>
+                    {k}天
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
 
       <ScrollView
@@ -56,60 +76,17 @@ export function AnalysisScreen() {
           />
         }
       >
-        {dimTab !== "performance" ? (
-          <View style={styles.rangeRow}>
-            <Text style={[styles.rangeCaption, { color: colors.textMuted }]}>统计周期</Text>
-            <View style={styles.rangePills}>
-              {(["14", "28", "90"] as const).map((k) => {
-                const active = rangeKey === k;
-                return (
-                  <Pressable
-                    key={k}
-                    onPress={() => setRangeKey(k)}
-                    style={[
-                      styles.rangeChip,
-                      { backgroundColor: active ? colors.surfaceAlt : "transparent" },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: active ? "700" : "500",
-                        color: active ? colors.textPrimary : colors.textMuted,
-                      }}
-                    >
-                      {k}天
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        ) : null}
-
         {dimTab === "performance" ? (
           <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} />
         ) : null}
         {dimTab === "load" ? (
-          <AnalysisLoadTab
-            summary={summary}
-            rangeDays={rangeDays}
-            fromIso={fromIso}
-            toIso={toIso}
-            onScrubChange={setScrubbing}
-          />
+          <AnalysisLoadTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
+        ) : null}
+        {dimTab === "body" ? (
+          <AnalysisBodyTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
         ) : null}
         {dimTab === "strength" ? (
           <AnalysisStrengthTab fromIso={fromIso} toIso={toIso} rangeDays={rangeDays} />
-        ) : null}
-        {dimTab === "body" ? (
-          <AnalysisBodyTab
-            summary={summary}
-            rangeDays={rangeDays}
-            fromIso={fromIso}
-            toIso={toIso}
-            onScrubChange={setScrubbing}
-          />
         ) : null}
       </ScrollView>
     </View>
@@ -118,10 +95,8 @@ export function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  tabsWrap: { paddingHorizontal: 16, paddingTop: 2 },
-  scroll: { padding: 16, paddingTop: 12, gap: 14, paddingBottom: 32 },
-  rangeRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: -2 },
-  rangeCaption: { fontSize: 12, fontWeight: "600" },
-  rangePills: { flexDirection: "row", gap: 4 },
-  rangeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  topBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  rangeSeg: { flexDirection: "row", padding: 2, borderRadius: 8, gap: 1, marginBottom: 4 },
+  rangeBtn: { paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6 },
+  scroll: { padding: 16, paddingTop: 14, gap: 14, paddingBottom: 32 },
 });

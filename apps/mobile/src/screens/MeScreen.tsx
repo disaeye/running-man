@@ -2,19 +2,7 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import {
-  ChevronRight,
-  Database,
-  Dumbbell,
-  Edit3,
-  Flag,
-  Footprints,
-  Plus,
-  Settings,
-  Stamp,
-  Trophy,
-  User,
-} from "lucide-react-native";
+import { ChevronRight, Edit3, Plus } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
@@ -23,6 +11,7 @@ import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { BottomSheet } from "../components/motion/BottomSheet";
 import { ProfileEditSheet } from "../components/ProfileEditSheet";
+import { TaperReadinessCard } from "../components/TaperReadinessCard";
 import { apiJson } from "../services/api-client";
 import { formatClockTime, formatDistanceKm, formatPaceSeconds } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
@@ -42,8 +31,22 @@ export function MeScreen() {
   const profile = summary?.profile;
   const lifetime = summary?.lifetime;
   const grade = summary?.grade;
+  const goals = summary?.goals ?? [];
+  const primaryGoal = goals.find((g) => g.status !== "completed" && g.target_date) ?? goals[0];
+  const secondaryGoals = goals.filter((g) => g.id !== primaryGoal?.id).slice(0, 2);
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
   const records = (summary?.records ?? []).slice(0, 6);
+
+  const raceCountdown = primaryGoal?.target_date
+    ? Math.ceil((new Date(`${primaryGoal.target_date}T00:00:00`).getTime() - Date.now()) / 86_400_000)
+    : null;
+  const goalPred = summary?.prediction?.predictions?.find(
+    (p) => primaryGoal?.distance_m != null && Math.abs((p.distance_m ?? 0) - primaryGoal.distance_m) < 1500,
+  );
+  const topShoe = shoes[0];
+  const topShoePct = topShoe
+    ? Math.min(100, Math.round(((topShoe.distance_m ?? 0) / (topShoe.max_distance_m ?? 800_000)) * 100))
+    : 0;
 
   const handleAddShoe = async () => {
     if (!shoeName.trim()) {
@@ -54,10 +57,7 @@ export function MeScreen() {
     try {
       await apiJson("/gear/shoes", {
         method: "POST",
-        body: JSON.stringify({
-          name: shoeName.trim(),
-          brand: shoeBrand.trim() || undefined,
-        }),
+        body: JSON.stringify({ name: shoeName.trim(), brand: shoeBrand.trim() || undefined }),
       });
       setShoeName("");
       setShoeBrand("");
@@ -74,269 +74,224 @@ export function MeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Card>
-          <View style={styles.profileRow}>
-            <View style={[styles.avatar, { backgroundColor: colors.accentSoft }]}>
-              <User size={24} color={colors.accent} />
+        {/* Clean Pure-Black Runner Header (no orphan middle dot!) */}
+        <View style={styles.profileHead}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.nameRow}>
+              <Text style={[TYPO.display, { color: colors.textPrimary }]}>{profile?.name || "跑者档案"}</Text>
+              {grade?.grade ? <Text style={[styles.gradeText, { color: colors.accent }]}>{grade.grade}</Text> : null}
             </View>
-            <View style={{ flex: 1 }}>
-              <View style={styles.nameRow}>
-                <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-                  {profile?.name || "跑者档案"}
-                </Text>
-                {grade?.grade ? (
-                  <View style={[styles.gradeBadge, { backgroundColor: colors.accentSoft }]}>
-                    <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>{grade.grade}</Text>
+            <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 3 }]} numberOfLines={1}>
+              累计 {formatDistanceKm(lifetime?.total_distance_m, 0)} · {lifetime?.total_activities ?? 0} 次训练
+              {profile?.weight_kg ? ` · ${profile.weight_kg.toFixed(1)}公斤` : ""}
+            </Text>
+          </View>
+          <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAction}>
+            <Edit3 size={14} color={colors.accent} />
+            <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "600" }]}>阈值</Text>
+          </PressableScale>
+        </View>
+
+        {/* Borderless 3-Column Physiological Thresholds */}
+        <View style={[styles.physioStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+          <View style={styles.physioCol}>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>
+              {profile?.max_hr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text>
+            </Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>最大心率</Text>
+          </View>
+          <View style={styles.physioCol}>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>
+              {profile?.lthr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text>
+            </Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>乳酸阈值</Text>
+          </View>
+          <View style={[styles.physioCol, { alignItems: "flex-end" }]}>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{formatPaceSeconds(profile?.threshold_pace_sec)}</Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>阈值配速</Text>
+          </View>
+        </View>
+
+        {/* Primary Goal Race + Taper Readiness united */}
+        <PressableScale onPress={() => navigation.navigate("Goals")}>
+          <Card variant="hero">
+            <View style={styles.rowBetween}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>
+                {primaryGoal ? "主目标赛事" : "目标与赛事"}
+              </Text>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "600" }]}>
+                {raceCountdown != null ? `剩 ${Math.max(0, raceCountdown)} 天` : "添加目标 ›"}
+              </Text>
+            </View>
+            {primaryGoal ? (
+              <>
+                <Text style={[styles.raceTitle, { color: colors.textPrimary }]}>{primaryGoal.name}</Text>
+                <View style={[styles.raceMetaRow, { borderTopColor: colors.border }]}>
+                  <View>
+                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>目标成绩</Text>
+                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>
+                      {primaryGoal.target_time_s ? formatClockTime(primaryGoal.target_time_s) : "--"}
+                    </Text>
+                  </View>
+                  <View>
+                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>当前预测</Text>
+                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>
+                      {goalPred?.predicted_time_s ? formatClockTime(goalPred.predicted_time_s) : "--"}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>比赛日期</Text>
+                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>{primaryGoal.target_date || "--"}</Text>
+                  </View>
+                </View>
+                {secondaryGoals.length > 0 ? (
+                  <View style={[styles.subGoals, { borderTopColor: colors.border }]}>
+                    {secondaryGoals.map((g) => (
+                      <Text key={g.id} style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
+                        备选赛 · {g.name} ({g.target_date || "--"})
+                      </Text>
+                    ))}
                   </View>
                 ) : null}
+              </>
+            ) : (
+              <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>设定下一场马拉松目标，联动赛前减量追踪</Text>
+            )}
+          </Card>
+        </PressableScale>
+
+        {primaryGoal ? <TaperReadinessCard raceDate={primaryGoal.target_date} goalName={primaryGoal.name} /> : null}
+
+        {/* 2x2 Runner Asset Bento */}
+        <View style={styles.bentoGrid}>
+          <PressableScale style={styles.bentoHalf} onPress={() => navigation.navigate("Passport")}>
+            <Card style={styles.bentoTile}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>马拉松护照</Text>
+              <Text style={[styles.bentoVal, { color: colors.textPrimary }]}>完赛印章</Text>
+              <Text style={[styles.bentoSub, { color: colors.textMuted }]}>城市足迹与成绩</Text>
+            </Card>
+          </PressableScale>
+
+          <PressableScale style={styles.bentoHalf} onPress={() => setShoeSheetOpen(true)}>
+            <Card style={styles.bentoTile}>
+              <View style={styles.rowBetween}>
+                <Text style={[TYPO.sm, { color: colors.textMuted }]}>跑鞋轮换</Text>
+                <Plus size={13} color={colors.accent} />
               </View>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>
-                累计 {formatDistanceKm(lifetime?.total_distance_m, 0)} · {lifetime?.total_activities ?? 0} 次训练
-                {profile?.weight_kg ? ` · ${profile.weight_kg.toFixed(1)} 公斤` : ""}
+              <Text style={[styles.bentoVal, { color: colors.textPrimary }]}>
+                {shoes.length}<Text style={[styles.unit, { color: colors.textMuted }]}> 双在役</Text>
               </Text>
-            </View>
-            <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAdd}>
-              <Edit3 size={14} color={colors.accent} />
-              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>阈值/体重</Text>
-            </PressableScale>
-          </View>
-          <View style={[styles.physioRow, { borderTopColor: colors.border }]}>
-            <View style={styles.physioCell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {profile?.max_hr ?? "--"}
+              <Text style={[styles.bentoSub, { color: topShoePct > 85 ? colors.warning : colors.textMuted }]} numberOfLines={1}>
+                {topShoe ? `${topShoe.name} · ${topShoePct}%` : "点击添新鞋"}
               </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>最大心率</Text>
-            </View>
-            <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
-            <View style={styles.physioCell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {profile?.lthr ?? "--"}
-              </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>乳酸阈值</Text>
-            </View>
-            <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
-            <View style={styles.physioCell}>
-              <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                {formatPaceSeconds(profile?.threshold_pace_sec)}
-              </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>阈值配速</Text>
-            </View>
-          </View>
-        </Card>
-
-        <Card style={styles.menuCard}>
-          <PressableScale
-            scaleTo={0.985}
-            style={[styles.menuRow, { borderBottomColor: colors.border }]}
-            onPress={() => navigation.navigate("Goals")}
-          >
-            <View style={styles.menuLeft}>
-              <Flag size={18} color={colors.accent} />
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>目标与赛事</Text>
-            </View>
-            <View style={styles.menuRight}>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-                {summary?.goals?.length ?? 0} 个
-              </Text>
-              <ChevronRight size={16} color={colors.textMuted} />
-            </View>
-          </PressableScale>
-
-          <PressableScale
-            scaleTo={0.985}
-            style={[styles.menuRow, { borderBottomColor: colors.border }]}
-            onPress={() => navigation.navigate("Passport")}
-          >
-            <View style={styles.menuLeft}>
-              <Stamp size={18} color={colors.warning} />
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>马拉松赛事护照</Text>
-            </View>
-            <View style={styles.menuRight}>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>完赛印章</Text>
-              <ChevronRight size={16} color={colors.textMuted} />
-            </View>
-          </PressableScale>
-
-          <PressableScale
-            scaleTo={0.985}
-            style={[styles.menuRow, { borderBottomColor: colors.border }]}
-            onPress={() => navigation.navigate("StrengthLog")}
-          >
-            <View style={styles.menuLeft}>
-              <Dumbbell size={18} color={colors.accent} />
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>力量记课与动力链</Text>
-            </View>
-            <View style={styles.menuRight}>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>
-                {summary?.kinetic_chains_14d?.total_hard_sets
-                  ? `14天 ${summary.kinetic_chains_14d.total_hard_sets} 有效组`
-                  : "模板 / 分析"}
-              </Text>
-              <ChevronRight size={16} color={colors.textMuted} />
-            </View>
-          </PressableScale>
-
-          <PressableScale
-            scaleTo={0.985}
-            style={[styles.menuRow, { borderBottomColor: colors.border }]}
-            onPress={() => navigation.navigate("DataManagement")}
-          >
-            <View style={styles.menuLeft}>
-              <Database size={18} color={colors.success} />
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>数据源与诊断</Text>
-            </View>
-            <View style={styles.menuRight}>
-              {pendingCount > 0 ? (
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.warning, fontWeight: "600" }]}>
-                  待同步 {pendingCount}
-                </Text>
+              {topShoe ? (
+                <View style={[styles.shoeLineTrack, { backgroundColor: colors.surfaceAlt }]}>
+                  <View style={[styles.shoeLineFill, { width: `${topShoePct}%`, backgroundColor: topShoePct > 85 ? colors.warning : colors.accent }]} />
+                </View>
               ) : null}
-              <ChevronRight size={16} color={colors.textMuted} />
-            </View>
+            </Card>
           </PressableScale>
 
-          <PressableScale
-            scaleTo={0.985}
-            style={[styles.menuRow, styles.menuRowLast]}
-            onPress={() => navigation.navigate("Settings")}
-          >
-            <View style={styles.menuLeft}>
-              <Settings size={18} color={colors.textSecondary} />
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>系统设置与版本更新</Text>
-            </View>
-            <View style={styles.menuRight}>
-              {updateInfo?.hasUpdate ? (
-                <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>有新版本</Text>
-              ) : null}
-              <ChevronRight size={16} color={colors.textMuted} />
-            </View>
+          <PressableScale style={styles.bentoHalf} onPress={() => navigation.navigate("DataManagement")}>
+            <Card style={styles.bentoTile}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>数据源与诊断</Text>
+              <Text style={[styles.bentoVal, { color: pendingCount > 0 ? colors.warning : colors.textPrimary }]}>
+                {pendingCount > 0 ? `待传 ${pendingCount}` : "运行正常"}
+              </Text>
+              <Text style={[styles.bentoSub, { color: colors.textMuted }]}>同步质量检查</Text>
+            </Card>
           </PressableScale>
-        </Card>
 
+          <PressableScale style={styles.bentoHalf} onPress={() => navigation.navigate("Settings")}>
+            <Card style={styles.bentoTile}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>系统与更新</Text>
+              <Text style={[styles.bentoVal, { color: updateInfo?.hasUpdate ? colors.accent : colors.textPrimary }]}>
+                {updateInfo?.hasUpdate ? "有新版本" : "已是最新"}
+              </Text>
+              <Text style={[styles.bentoSub, { color: colors.textMuted }]}>主题、账号与版本</Text>
+            </Card>
+          </PressableScale>
+        </View>
+
+        {/* Clean Borderless Personal Records */}
         {records.length > 0 ? (
-          <Card>
-            <View style={styles.menuLeft}>
-              <Trophy size={16} color={colors.warning} />
-              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>个人纪录</Text>
-            </View>
-            <View style={{ marginTop: 10 }}>
-              {records.map((r, idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.recordRow,
-                    {
-                      borderBottomColor: colors.border,
-                      borderBottomWidth: idx === records.length - 1 ? 0 : StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <View>
-                    <Text style={[TYPO.body, { color: colors.textSecondary, fontWeight: "600" }]}>
-                      {r.distance_label || formatDistanceKm(r.distance_m, 0)}
-                    </Text>
-                    {r.achieved_at ? (
-                      <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 1 }]}>
-                        {r.achieved_at.slice(0, 10)}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+          <View>
+            <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600", marginBottom: 4 }]}>个人最佳纪录</Text>
+            {records.map((r, idx) => (
+              <View
+                key={idx}
+                style={[
+                  styles.recordRow,
+                  { borderBottomColor: colors.border, borderBottomWidth: idx === records.length - 1 ? 0 : StyleSheet.hairlineWidth },
+                ]}
+              >
+                <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "500" }]}>
+                  {r.distance_label || formatDistanceKm(r.distance_m, 0)}
+                </Text>
+                <View style={styles.recRight}>
+                  {r.achieved_at ? <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>{r.achieved_at.slice(0, 10)}</Text> : null}
+                  <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700", minWidth: 68, textAlign: "right" }]}>
                     {r.value_formatted || formatClockTime(r.best_time_s)}
                   </Text>
                 </View>
-              ))}
-            </View>
-          </Card>
+              </View>
+            ))}
+          </View>
         ) : null}
 
-        <Card>
-          <View style={styles.rowBetween}>
-            <View style={styles.menuLeft}>
-              <Footprints size={16} color={colors.accent} />
-              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>在役跑鞋</Text>
+        {shoes.length > 0 ? (
+          <View style={{ marginTop: 4 }}>
+            <View style={styles.rowBetween}>
+              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>在役跑鞋明细</Text>
+              <PressableScale onPress={() => setShoeSheetOpen(true)} style={styles.inlineAction}>
+                <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "600" }]}>+ 添新鞋</Text>
+              </PressableScale>
             </View>
-            <PressableScale onPress={() => setShoeSheetOpen(true)} style={styles.inlineAdd}>
-              <Plus size={14} color={colors.accent} />
-              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>添新鞋</Text>
-            </PressableScale>
-          </View>
-          {shoes.length > 0 ? (
-            <View style={{ marginTop: 14, gap: 14 }}>
-              {shoes.map((shoe) => {
-                const km = (shoe.distance_m ?? 0) / 1000;
-                const maxKm = (shoe.max_distance_m ?? 800_000) / 1000;
-                const pct = Math.min(100, Math.round((km / maxKm) * 100));
-                return (
-                  <View key={shoe.id}>
-                    <View style={styles.rowBetween}>
-                      <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>
-                        {shoe.name}
-                      </Text>
-                      <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-                        {km.toFixed(0)} / {maxKm.toFixed(0)} km
-                      </Text>
-                    </View>
-                    <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          { backgroundColor: pct > 85 ? colors.warning : colors.accent, width: `${pct}%` },
-                        ]}
-                      />
-                    </View>
+            {shoes.map((shoe) => {
+              const km = (shoe.distance_m ?? 0) / 1000;
+              const maxKm = (shoe.max_distance_m ?? 800_000) / 1000;
+              const pct = Math.min(100, Math.round((km / maxKm) * 100));
+              return (
+                <View key={shoe.id} style={[styles.shoeItem, { borderBottomColor: colors.border }]}>
+                  <View style={styles.rowBetween}>
+                    <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "500" }]}>{shoe.name}</Text>
+                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
+                      {km.toFixed(0)} / {maxKm.toFixed(0)} 公里
+                    </Text>
                   </View>
-                );
-              })}
-            </View>
-          ) : (
-            <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 8 }]}>
-              暂无在役跑鞋
-            </Text>
-          )}
-        </Card>
+                  <View style={[styles.shoeLineTrack, { backgroundColor: colors.surfaceAlt, marginTop: 7 }]}>
+                    <View style={[styles.shoeLineFill, { width: `${pct}%`, backgroundColor: pct > 85 ? colors.warning : colors.accent }]} />
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
       </ScrollView>
 
-      <BottomSheet
-        visible={shoeSheetOpen}
-        onClose={() => setShoeSheetOpen(false)}
-        title="添加在役跑鞋"
-        subtitle="记录每双跑鞋的累计里程与轮换"
-      >
+      <BottomSheet visible={shoeSheetOpen} onClose={() => setShoeSheetOpen(false)} title="添加在役跑鞋" subtitle="记录每双跑鞋的累计里程与轮换">
         <View style={{ gap: 12, paddingBottom: 8 }}>
           <TextInput
             value={shoeName}
             onChangeText={setShoeName}
-            placeholder="跑鞋名称，例如：Nike Vaporfly 3"
+            placeholder="跑鞋名称，例如：飞影 PB 4"
             placeholderTextColor={colors.textMuted}
             style={[styles.input, TYPO.body, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
           />
           <TextInput
             value={shoeBrand}
             onChangeText={setShoeBrand}
-            placeholder="品牌（可选，例如 Nike / ASICS）"
+            placeholder="品牌（可选）"
             placeholderTextColor={colors.textMuted}
             style={[styles.input, TYPO.body, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
           />
-          <PressableScale
-            disabled={savingShoe}
-            onPress={() => void handleAddShoe()}
-            style={[styles.saveBtn, { backgroundColor: colors.accent, opacity: savingShoe ? 0.6 : 1 }]}
-          >
-            <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
-              {savingShoe ? "保存中..." : "添加到装备库"}
-            </Text>
+          <PressableScale disabled={savingShoe} onPress={() => void handleAddShoe()} style={[styles.saveBtn, { backgroundColor: colors.accent, opacity: savingShoe ? 0.6 : 1 }]}>
+            <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>{savingShoe ? "保存中..." : "添加到装备库"}</Text>
           </PressableScale>
         </View>
       </BottomSheet>
 
-      <ProfileEditSheet
-        visible={profileSheetOpen}
-        onClose={() => setProfileSheetOpen(false)}
-        profile={profile}
-        todayIso={summary?.today || new Date().toISOString().slice(0, 10)}
-        onSaved={() => void refresh()}
-      />
+      <ProfileEditSheet visible={profileSheetOpen} onClose={() => setProfileSheetOpen(false)} profile={profile} todayIso={summary?.today || new Date().toISOString().slice(0, 10)} onSaved={() => void refresh()} />
     </View>
   );
 }
@@ -345,23 +300,31 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { padding: 16, gap: 14, paddingBottom: 32 },
   tabular: { fontVariant: ["tabular-nums"] },
-  profileRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  gradeBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  physioRow: { flexDirection: "row", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 14, marginTop: 14 },
-  physioCell: { flex: 1, alignItems: "center" },
-  vDivider: { width: StyleSheet.hairlineWidth, height: 30 },
-  menuCard: { paddingVertical: 4 },
-  menuRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth },
-  menuRowLast: { borderBottomWidth: 0 },
-  menuLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
-  menuRight: { flexDirection: "row", alignItems: "center", gap: 6 },
-  recordRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  inlineAdd: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4, paddingLeft: 8 },
-  barTrack: { height: 6, borderRadius: 3, marginTop: 8, overflow: "hidden" },
-  barFill: { height: "100%", borderRadius: 3 },
+  profileHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  nameRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  gradeText: { fontSize: 13, fontWeight: "600" },
+  inlineAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
+  physioStrip: { flexDirection: "row", paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+  physioCol: { flex: 1, minWidth: 0 },
+  physioNum: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  physioLbl: { fontSize: 11, marginTop: 3 },
+  unit: { fontSize: 11, fontWeight: "400" },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  raceTitle: { fontSize: 18, fontWeight: "700", marginTop: 6 },
+  raceMetaRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  miniLbl: { fontSize: 11 },
+  miniVal: { fontSize: 14, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
+  subGoals: { marginTop: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 4 },
+  bentoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  bentoHalf: { width: "48%", flexGrow: 1 },
+  bentoTile: { padding: 14, minHeight: 96, justifyContent: "space-between" },
+  bentoVal: { fontSize: 17, fontWeight: "700", marginTop: 6, fontVariant: ["tabular-nums"] },
+  bentoSub: { fontSize: 11, marginTop: 3 },
+  shoeLineTrack: { height: 3, borderRadius: 2, overflow: "hidden", marginTop: 6 },
+  shoeLineFill: { height: "100%", borderRadius: 2 },
+  recordRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 11 },
+  recRight: { flexDirection: "row", alignItems: "center", gap: 12 },
+  shoeItem: { paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  saveBtn: { marginTop: 4, paddingVertical: 13, borderRadius: 12, alignItems: "center" },
+  saveBtn: { marginTop: 4, paddingVertical: 13, borderRadius: 10, alignItems: "center" },
 });

@@ -1,13 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
-import { StatusPill } from "./UiPrimitives";
-import { SparkChart } from "./SparkChart";
-import { PlanQualityCard } from "./AnalysisInsightsCards";
-import { PersonalCorridorCard } from "./PersonalCorridorCard";
+import { DualPmcChart, type PmcPoint as DualPmcPoint } from "./DualPmcChart";
+import { Intensity28dCard, PlanQualityCard } from "./AnalysisInsightsCards";
 import { fetchWithCache } from "../services/api-client";
 import { formatPaceSeconds } from "../core/format";
 import type { HomeSummary, PmcPoint } from "../core/types";
@@ -16,10 +14,6 @@ interface WeeklyProgressItem {
   readonly week: string;
   readonly actual_distance_m?: number | null;
   readonly planned_distance_m?: number | null;
-  readonly actual_tss?: number | null;
-  readonly planned_tss?: number | null;
-  readonly actual_sessions?: number | null;
-  readonly completion_pct?: number | null;
   readonly avg_pace_s_per_km?: number | null;
 }
 
@@ -52,14 +46,45 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
   }, [rangeDays, fromIso, toIso, summary?.pmc_14d, revision]);
 
   const pmcData = pmcPoints.length > 0 ? pmcPoints : summary?.pmc_14d ?? [];
-  const wellnessSlice = (summary?.wellness_90d ?? []).slice(-rangeDays);
   const recentLoad = summary?.coach_context?.recent_load;
-  const latestPmc = pmcData[pmcData.length - 1];
 
-  const ctlVal = latestPmc?.ctl ?? recentLoad?.ctl;
-  const atlVal = latestPmc?.atl ?? recentLoad?.atl;
-  const tsbVal = latestPmc?.tsb ?? recentLoad?.tsb;
-  const acwrVal = latestPmc?.acwr ?? recentLoad?.acwr;
+  // Build synchronized Dual-PMC points + 7-day forward projection from scheduled workouts
+  const dualPoints = useMemo<DualPmcPoint[]>(() => {
+    const base: DualPmcPoint[] = pmcData
+      .filter((p) => p.ctl != null && p.atl != null && p.tsb != null)
+      .map((p) => ({ date: p.day, ctl: p.ctl!, atl: p.atl!, tsb: p.tsb!, projected: false }));
+    if (base.length === 0) return [];
+    const last = base[base.length - 1]!;
+    const upcomingByDate = new Map<string, number>();
+    for (const ev of summary?.today_events ?? []) {
+      const d = (ev.scheduled_date ?? "").slice(0, 10);
+      if (!d) continue;
+      const load = ev.target_tss ?? (ev.target_duration_s ? Math.round((ev.target_duration_s / 60) * 1.1) : 55);
+      upcomingByDate.set(d, (upcomingByDate.get(d) ?? 0) + load);
+    }
+    const projected: DualPmcPoint[] = [];
+    let ctl = last.ctl;
+    let atl = last.atl;
+    const baseDate = new Date(`${last.date}T00:00:00`);
+    for (let i = 1; i <= 7; i++) {
+      const nextDate = new Date(baseDate);
+      nextDate.setDate(baseDate.getDate() + i);
+      const iso = nextDate.toISOString().slice(0, 10);
+      const plannedLoad = upcomingByDate.get(iso) ?? (i % 3 === 0 ? 0 : 48);
+      ctl = ctl + (plannedLoad - ctl) / 42;
+      atl = atl + (plannedLoad - atl) / 7;
+      projected.push({ date: iso, ctl, atl, tsb: ctl - atl, projected: true });
+    }
+    return [...base, ...projected];
+  }, [pmcData, summary?.today_events]);
+
+  const weeklyCtlRamp = useMemo(() => {
+    if (pmcData.length < 8) return null;
+    const latest = pmcData[pmcData.length - 1]?.ctl;
+    const prev = pmcData[pmcData.length - 8]?.ctl;
+    if (latest == null || prev == null) return null;
+    return latest - prev;
+  }, [pmcData]);
 
   const recentWeeks = weekly.slice(-6);
   const maxWeekKm = Math.max(
@@ -70,64 +95,52 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
   return (
     <View style={styles.stack}>
       <Card variant="hero">
-        <View style={styles.rowBetween}>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练负荷</Text>
-          <StatusPill
-            label={`负荷比 ${acwrVal ? acwrVal.toFixed(2) : "--"}`}
-            tone={acwrVal && acwrVal > 1.3 ? "warning" : acwrVal && acwrVal >= 0.8 ? "success" : "neutral"}
-          />
-        </View>
-        <View style={[styles.loadStrip, { backgroundColor: colors.surfaceAlt }]}>
-          <View style={styles.loadCell}>
-            <Text style={[TYPO.body, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
-              {ctlVal !== null && ctlVal !== undefined ? ctlVal.toFixed(1) : "--"}
-            </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能</Text>
-          </View>
-          <View style={styles.loadCell}>
-            <Text style={[TYPO.body, styles.tabular, { color: colors.warning, fontWeight: "700" }]}>
-              {atlVal !== null && atlVal !== undefined ? atlVal.toFixed(1) : "--"}
-            </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>疲劳</Text>
-          </View>
-          <View style={styles.loadCell}>
-            <Text style={[TYPO.body, styles.tabular, { color: colors.success, fontWeight: "700" }]}>
-              {tsbVal !== null && tsbVal !== undefined ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
-            </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>状态</Text>
-          </View>
-          <View style={styles.loadCell}>
-            <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-              {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
-            </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>7天负荷</Text>
-          </View>
-        </View>
-        <SparkChart
-          onScrubChange={onScrubChange}
-          formatValue={(v) => v.toFixed(1)}
-          referenceBand={{ min: -10, max: 5, label: "理想状态区" }}
-          labels={pmcData.map((p) => p.day.slice(5))}
-          series={[
-            { name: "体能", color: colors.accent, values: pmcData.map((p) => p.ctl) },
-            { name: "疲劳", color: colors.warning, values: pmcData.map((p) => p.atl) },
-            { name: "状态", color: colors.success, values: pmcData.map((p) => p.tsb) },
-          ]}
-        />
-        {(recentLoad?.d28_tss || recentLoad?.d90_tss) ? (
-          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 8, textAlign: "right" }]}>
-            累计负荷：28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 90天{" "}
-            {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
-          </Text>
-        ) : null}
+        <DualPmcChart points={dualPoints} acwr={recentLoad?.acwr} onScrubChange={onScrubChange} />
       </Card>
 
-      <PersonalCorridorCard todayIso={toIso} readinessScore={summary?.coach_context?.readiness?.score} />
+      <View style={styles.bentoRow}>
+        <Card style={styles.bentoTile}>
+          <Text style={[TYPO.sm, { color: colors.textMuted }]}>7日累计负荷</Text>
+          <Text style={[styles.bentoNum, { color: colors.textPrimary }]}>
+            {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
+          </Text>
+          <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
+            28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 90天{" "}
+            {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
+          </Text>
+        </Card>
+        <Card style={styles.bentoTile}>
+          <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能周增幅</Text>
+          <Text
+            style={[
+              styles.bentoNum,
+              {
+                color:
+                  weeklyCtlRamp == null
+                    ? colors.textPrimary
+                    : weeklyCtlRamp > 6
+                      ? colors.warning
+                      : weeklyCtlRamp >= 0
+                        ? colors.success
+                        : colors.textPrimary,
+              },
+            ]}
+          >
+            {weeklyCtlRamp != null ? `${weeklyCtlRamp > 0 ? "+" : ""}${weeklyCtlRamp.toFixed(1)}` : "--"}
+            <Text style={[styles.unitInline, { color: colors.textMuted }]}> /周</Text>
+          </Text>
+          <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
+            安全增速 +2 ~ +5
+          </Text>
+        </Card>
+      </View>
+
+      <Intensity28dCard points={summary?.intensity_28d} />
 
       {recentWeeks.length > 0 ? (
         <Card>
-          <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 10 }]}>每周跑量与完成度</Text>
-          <View style={{ gap: 10 }}>
+          <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 12 }]}>每周跑量与完成度</Text>
+          <View style={{ gap: 11 }}>
             {recentWeeks.map((w) => {
               const actualKm = (w.actual_distance_m ?? 0) / 1000;
               const plannedKm = (w.planned_distance_m ?? 0) / 1000;
@@ -135,13 +148,13 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
               return (
                 <View key={w.week}>
                   <View style={styles.rowBetween}>
-                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, fontWeight: "600" }]}>
-                      {w.week}
-                    </Text>
-                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>{w.week}</Text>
+                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
                       {actualKm.toFixed(1)}
-                      {plannedKm > 0 ? ` / ${plannedKm.toFixed(0)} 公里` : " 公里"}
-                      {w.avg_pace_s_per_km ? ` · ${formatPaceSeconds(w.avg_pace_s_per_km)}` : ""}
+                      <Text style={{ color: colors.textMuted, fontWeight: "400" }}>
+                        {plannedKm > 0 ? ` / ${plannedKm.toFixed(0)} 公里` : " 公里"}
+                        {w.avg_pace_s_per_km ? ` · ${formatPaceSeconds(w.avg_pace_s_per_km)}` : ""}
+                      </Text>
                     </Text>
                   </View>
                   <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
@@ -155,28 +168,19 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
       ) : null}
 
       <PlanQualityCard quality={summary?.plan_quality_28d} />
-
-      <Card>
-        <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 4 }]}>身体恢复趋势</Text>
-        <SparkChart
-          onScrubChange={onScrubChange}
-          labels={wellnessSlice.map((w) => w.day.slice(5))}
-          series={[
-            { name: "心率变异性", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
-            { name: "静息心率", color: colors.danger, values: wellnessSlice.map((w) => w.resting_hr) },
-          ]}
-        />
-      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 14 },
+  stack: { gap: 12 },
+  bentoRow: { flexDirection: "row", gap: 10 },
+  bentoTile: { flex: 1, padding: 14, minWidth: 0 },
+  bentoNum: { fontSize: 24, fontWeight: "700", letterSpacing: -0.5, marginVertical: 4, fontVariant: ["tabular-nums"] },
+  unitInline: { fontSize: 12, fontWeight: "400" },
+  bentoSub: { fontSize: 11, fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  loadStrip: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginVertical: 8 },
-  loadCell: { flex: 1, alignItems: "center", gap: 2, minWidth: 0 },
-  barTrack: { height: 7, borderRadius: 999, overflow: "hidden", marginTop: 5 },
-  barFill: { height: "100%", borderRadius: 999 },
+  barTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginTop: 6 },
+  barFill: { height: "100%", borderRadius: 3 },
 });

@@ -321,7 +321,7 @@ async function main() {
     audits.push(await auditViewport(page, "01-today"));
 
     await clickBottomTab(page, "训练");
-    await page.getByText("月历", { exact: true }).first().click();
+    await page.getByText("月", { exact: true }).first().click();
     await page.waitForTimeout(400);
     audits.push(await auditViewport(page, "05-training-month"));
     await page.getByText("记录", { exact: true }).first().click();
