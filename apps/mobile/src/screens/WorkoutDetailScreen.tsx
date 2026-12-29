@@ -23,15 +23,21 @@ export function WorkoutDetailScreen() {
           {event.title || "训练处方"}
         </Text>
         <View style={styles.metaRow}>
-          <Text style={[styles.pill, { backgroundColor: colors.surfaceAlt, color: colors.textPrimary }]}>
-            目标距离 {formatDistanceKm(event.target_distance_m)}
-          </Text>
-          <Text style={[styles.pill, { backgroundColor: colors.surfaceAlt, color: colors.textPrimary }]}>
-            目标时长 {formatDuration(event.target_duration_s)}
-          </Text>
-          <Text style={[styles.pill, { backgroundColor: colors.surfaceAlt, color: colors.textPrimary }]}>
-            {event.target_tss ? `${Math.round(event.target_tss)} TSS` : "-- TSS"}
-          </Text>
+          <View style={[styles.pillBox, { backgroundColor: colors.surfaceAlt }]}>
+            <Text style={[styles.pillText, { color: colors.textPrimary }]}>
+              目标距离 {formatDistanceKm(event.target_distance_m)}
+            </Text>
+          </View>
+          <View style={[styles.pillBox, { backgroundColor: colors.surfaceAlt }]}>
+            <Text style={[styles.pillText, { color: colors.textPrimary }]}>
+              目标时长 {formatDuration(event.target_duration_s)}
+            </Text>
+          </View>
+          <View style={[styles.pillBox, { backgroundColor: colors.surfaceAlt }]}>
+            <Text style={[styles.pillText, { color: colors.textPrimary }]}>
+              {event.target_tss ? `${Math.round(event.target_tss)} TSS` : "-- TSS"}
+            </Text>
+          </View>
         </View>
       </Card>
 
@@ -71,7 +77,8 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, gap: 12 },
   title: { fontSize: 22, fontWeight: "700", marginTop: 4 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  pill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, fontSize: 13, fontWeight: "600" },
+  pillBox: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, justifyContent: "center" },
+  pillText: { fontSize: 13, lineHeight: 18, fontWeight: "600" },
   section: { fontSize: 16, fontWeight: "700", marginBottom: 10 },
   stepCard: { padding: 12, borderRadius: 12 },
 });

@@ -89,7 +89,7 @@ export function MeScreen() {
           </View>
         </Pressable>
 
-        <Pressable style={styles.menuRow} onPress={() => navigation.navigate("Settings")}>
+        <Pressable style={[styles.menuRow, styles.menuRowLast]} onPress={() => navigation.navigate("Settings")}>
           <View style={styles.menuLeft}>
             <Settings size={18} color={colors.textSecondary} />
             <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>系统设置与版本更新</Text>
@@ -186,6 +186,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  menuRowLast: {
+    borderBottomWidth: 0,
   },
   menuLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
   menuRight: { flexDirection: "row", alignItems: "center", gap: 6 },

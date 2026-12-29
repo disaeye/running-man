@@ -1,0 +1,17 @@
+appId: com.disaeye.runningman
+---
+- launchApp
+- assertVisible: "今日"
+- takeScreenshot: "01-today"
+- tapOn: "训练"
+- assertVisible: "日历"
+- takeScreenshot: "02-training"
+- tapOn: "分析"
+- assertVisible: "运动能力"
+- takeScreenshot: "03-analysis"
+- tapOn: "我的"
+- assertVisible: "系统设置与版本更新"
+- takeScreenshot: "04-me"
+- tapOn: "系统设置与版本更新"
+- assertVisible: "版本与自动更新"
+- takeScreenshot: "05-settings"

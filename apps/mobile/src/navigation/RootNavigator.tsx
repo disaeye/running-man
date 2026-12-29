@@ -2,6 +2,7 @@ import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { BarChart3, Calendar, Compass, User } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import { TodayScreen } from "../screens/TodayScreen";
 import { TrainingScreen } from "../screens/TrainingScreen";
@@ -23,6 +24,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function MainTabs() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -32,9 +34,18 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.border,
-          height: 60,
-          paddingBottom: 6,
-          paddingTop: 6,
+          height: 68 + insets.bottom,
+          paddingBottom: Math.max(6, insets.bottom),
+          paddingTop: 4,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 2,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          lineHeight: 14,
+          fontWeight: "600",
+          marginBottom: 2,
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
@@ -46,7 +57,7 @@ function MainTabs() {
         options={{
           title: "今日",
           headerShown: false,
-          tabBarIcon: ({ color, size }) => <Compass size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Compass size={22} color={color} />,
         }}
       />
       <Tab.Screen
@@ -54,7 +65,7 @@ function MainTabs() {
         component={TrainingScreen}
         options={{
           title: "训练",
-          tabBarIcon: ({ color, size }) => <Calendar size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Calendar size={22} color={color} />,
         }}
       />
       <Tab.Screen
@@ -62,7 +73,7 @@ function MainTabs() {
         component={AnalysisScreen}
         options={{
           title: "分析",
-          tabBarIcon: ({ color, size }) => <BarChart3 size={size} color={color} />,
+          tabBarIcon: ({ color }) => <BarChart3 size={22} color={color} />,
         }}
       />
       <Tab.Screen
@@ -70,7 +81,7 @@ function MainTabs() {
         component={MeScreen}
         options={{
           title: "我的",
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
+          tabBarIcon: ({ color }) => <User size={22} color={color} />,
         }}
       />
     </Tab.Navigator>

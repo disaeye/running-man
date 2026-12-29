@@ -5,3 +5,5 @@ ios/
 dist/
 *.apk
 *.keystore
+.inspect-dist/
+.inspect-out/
