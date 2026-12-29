@@ -3997,6 +3997,3938 @@
       "course_profile": "rolling",
       "course_summary": "香榭丽舍大街起跑经巴士底、塞纳河畔、布洛涅森林至福煦大街，局部石板路与河岸隧道起伏。",
       "cutoff_hours": 6.0
+    },
+    {
+      "event_key": "xuzhou-marathon",
+      "name_zh": "徐州马拉松",
+      "name_en": "Xuzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "徐州市",
+      "lat": 34.2058,
+      "lng": 117.2841,
+      "certifications": [
+        "WA_ELITE",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 35,
+      "elevation_gain_m": 110,
+      "course_profile": "fast_flat",
+      "course_summary": "云龙湖畔起跑，环绕湖山与汉文化景区，宽阔平直赛道素有江苏秋季 PB 赛道之称。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-09",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-08",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "jilin-marathon",
+      "name_zh": "吉林市马拉松",
+      "name_en": "Jilin City Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "吉林省",
+      "city_zh": "吉林市",
+      "lat": 43.8378,
+      "lng": 126.5496,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 196,
+      "elevation_gain_m": 130,
+      "course_profile": "flat",
+      "course_summary": "沿松花江两岸展开，江风凉爽、路面宽敞平坦，东北春季高人气金标赛事。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-17",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xichang-qionghai-marathon",
+      "name_zh": "西昌邛海湿地马拉松",
+      "name_en": "Xichang Qionghai Wetland Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "四川省",
+      "city_zh": "西昌市",
+      "lat": 27.8816,
+      "lng": 102.2673,
+      "certifications": [
+        "WA_GOLD",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 1520,
+      "elevation_gain_m": 145,
+      "course_profile": "rolling",
+      "course_summary": "环绕邛海国家湿地公园，海拔约 1520m 阳光温暖，兼具亚高原耐力挑战与绝美湖景。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "liupanshui-marathon",
+      "name_zh": "六盘水马拉松",
+      "name_en": "Liupanshui Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "贵州省",
+      "city_zh": "六盘水市",
+      "lat": 26.5927,
+      "lng": 104.8304,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 7,
+      "official_url": null,
+      "elevation_m": 1810,
+      "elevation_gain_m": 260,
+      "course_profile": "hilly",
+      "course_summary": "中国凉都夏季 19℃ 避暑马拉松，高海拔叠加连续缓坡，适合夏季拉练。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-07-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-07-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "nanning-marathon",
+      "name_zh": "南宁马拉松",
+      "name_en": "Nanning Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广西壮族自治区",
+      "city_zh": "南宁市",
+      "lat": 22.817,
+      "lng": 108.3665,
+      "certifications": [
+        "WA_LABEL",
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 78,
+      "elevation_gain_m": 165,
+      "course_profile": "rolling",
+      "course_summary": "贯穿民族大道与邕江两岸绿道，冬季气候温和湿润，含多座跨江大桥起伏。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shijiazhuang-marathon",
+      "name_zh": "石家庄马拉松",
+      "name_en": "Shijiazhuang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "河北省",
+      "city_zh": "石家庄市",
+      "lat": 38.0428,
+      "lng": 114.5149,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 82,
+      "elevation_gain_m": 85,
+      "course_profile": "fast_flat",
+      "course_summary": "沿裕华路与滹沱河生态走廊折返，全程极少陡坡，华北春季热门 PB 赛道。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xiongan-marathon",
+      "name_zh": "雄安马拉松",
+      "name_en": "Xiongan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "河北省",
+      "city_zh": "雄安新区",
+      "lat": 39.0517,
+      "lng": 115.9822,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 10,
+      "elevation_gain_m": 45,
+      "course_profile": "fast_flat",
+      "course_summary": "穿行雄安启动区与白洋淀周边大道，道路宽阔笔直、爬升极低。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "qinhuangdao-marathon",
+      "name_zh": "秦皇岛马拉松",
+      "name_en": "Qinhuangdao Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "河北省",
+      "city_zh": "秦皇岛市",
+      "lat": 39.9354,
+      "lng": 119.6005,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 12,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "沿北戴河滨海大道一路看海，5 月海风凉爽，经典滨海平坦赛道。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-11",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-10",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "zhengzhou-marathon",
+      "name_zh": "郑州马拉松",
+      "name_en": "Zhengzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "河南省",
+      "city_zh": "郑州市",
+      "lat": 34.7466,
+      "lng": 113.6253,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 108,
+      "elevation_gain_m": 90,
+      "course_profile": "flat",
+      "course_summary": "贯穿郑东新区 CBD 与如意湖，城市主干道宽阔平顺，姓氏文化特色鲜明。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yantai-marathon",
+      "name_zh": "烟台马拉松",
+      "name_en": "Yantai Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "烟台市",
+      "lat": 37.4638,
+      "lng": 121.4479,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 15,
+      "elevation_gain_m": 180,
+      "course_profile": "rolling",
+      "course_summary": "沿滨海路串联月亮湾与养马岛，海景开阔但海风与缓坡带来一定节奏考验。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "rizhao-marathon",
+      "name_zh": "日照马拉松",
+      "name_en": "Rizhao Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "日照市",
+      "lat": 35.4164,
+      "lng": 119.5269,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 14,
+      "elevation_gain_m": 115,
+      "course_profile": "flat",
+      "course_summary": "阳光海岸绿道与万平口景区沿线，海滨空气清新、路线平缓友好。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "linyi-marathon",
+      "name_zh": "临沂马拉松",
+      "name_en": "Linyi Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "临沂市",
+      "lat": 35.1047,
+      "lng": 118.3564,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 68,
+      "elevation_gain_m": 70,
+      "course_profile": "fast_flat",
+      "course_summary": "沿沂河两岸滨河大道展开，折返少且路面平整，北方秋季高口碑 PB 赛道。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yancheng-marathon",
+      "name_zh": "盐城马拉松",
+      "name_en": "Yancheng Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "盐城市",
+      "lat": 33.3474,
+      "lng": 120.1636,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 4,
+      "elevation_gain_m": 40,
+      "course_profile": "fast_flat",
+      "course_summary": "里下河平原超低海拔极平赛道，穿行串场河与大洋湾景区，适合春季刷 PB。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "nantong-marathon",
+      "name_zh": "南通马拉松",
+      "name_en": "Nantong Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "南通市",
+      "lat": 31.9802,
+      "lng": 120.8943,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 5,
+      "elevation_gain_m": 50,
+      "course_profile": "fast_flat",
+      "course_summary": "江海平原平坦大道串联濠河与紫琅湖，转弯少、补给密集。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-23",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-22",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "jiaxing-marathon",
+      "name_zh": "嘉兴马拉松",
+      "name_en": "Jiaxing Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "嘉兴市",
+      "lat": 30.7468,
+      "lng": 120.7555,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 6,
+      "elevation_gain_m": 55,
+      "course_profile": "fast_flat",
+      "course_summary": "南湖红船与江南水乡绿道相连，地势平坦、春季气温适宜。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "taizhou-zj-marathon",
+      "name_zh": "台州马拉松",
+      "name_en": "Taizhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "台州市",
+      "lat": 28.6564,
+      "lng": 121.4208,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 10,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "山海之城冬季暖阳赛道，沿椒江与中央公园大道铺展，坡度平缓。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-07",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-06",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "hengdian-marathon",
+      "name_zh": "横店马拉松",
+      "name_en": "Hengdian Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "金华市",
+      "lat": 29.1526,
+      "lng": 120.3055,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 92,
+      "elevation_gain_m": 155,
+      "course_profile": "rolling",
+      "course_summary": "穿越秦王宫、清明上河图等影视基地，趣味 COS 氛围浓厚，略带丘陵起伏。",
+      "cutoff_hours": 6.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "quanzhou-marathon",
+      "name_zh": "泉州马拉松",
+      "name_en": "Quanzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "福建省",
+      "city_zh": "泉州市",
+      "lat": 24.8741,
+      "lng": 118.6757,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 18,
+      "elevation_gain_m": 130,
+      "course_profile": "flat",
+      "course_summary": "世遗古城与晋江出海口滨海路线结合，冬季海风舒爽。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-14",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-13",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "zhuhai-marathon",
+      "name_zh": "珠海马拉松",
+      "name_en": "Zhuhai Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "珠海市",
+      "lat": 22.271,
+      "lng": 113.5767,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 8,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "情侣路超长海岸线直面港珠澳大桥与日月贝，风景极佳且路线平直。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "dongguan-marathon",
+      "name_zh": "东莞马拉松",
+      "name_en": "Dongguan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "东莞市",
+      "lat": 23.0207,
+      "lng": 113.7518,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 22,
+      "elevation_gain_m": 140,
+      "course_profile": "rolling",
+      "course_summary": "串联中心广场与松山湖科技生态赛道，后半程林荫道略有起伏。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-20",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "qingyuan-marathon",
+      "name_zh": "清远马拉松",
+      "name_en": "Qingyuan Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "清远市",
+      "lat": 23.6818,
+      "lng": 113.056,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 30,
+      "elevation_gain_m": 125,
+      "course_profile": "flat",
+      "course_summary": "沿北江两岸展开，华南春季代表性全马，高校联赛氛围热烈。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-16",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-15",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "dali-marathon",
+      "name_zh": "大理苍山洱海马拉松",
+      "name_en": "Dali Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "云南省",
+      "city_zh": "大理市",
+      "lat": 25.6065,
+      "lng": 100.2676,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 1980,
+      "elevation_gain_m": 185,
+      "course_profile": "rolling",
+      "course_summary": "洱海生态廊道全程零机动车干扰，高海拔 1980m 伴苍山雪景。",
+      "cutoff_hours": 6.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-17",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "lijiang-marathon",
+      "name_zh": "丽江马拉松",
+      "name_en": "Lijiang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "云南省",
+      "city_zh": "丽江市",
+      "lat": 26.855,
+      "lng": 100.2278,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 2400,
+      "elevation_gain_m": 240,
+      "course_profile": "hilly",
+      "course_summary": "玉龙雪山脚下高海拔 2400m 赛道，空气稀薄且起伏明显，对配速策略要求极高。",
+      "cutoff_hours": 6.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "hohhot-marathon",
+      "name_zh": "呼和浩特马拉松",
+      "name_en": "Hohhot Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "内蒙古自治区",
+      "city_zh": "呼和浩特市",
+      "lat": 40.8426,
+      "lng": 111.7492,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 9,
+      "official_url": null,
+      "elevation_m": 1060,
+      "elevation_gain_m": 110,
+      "course_profile": "flat",
+      "course_summary": "高原青城秋季凉爽赛道，串联敕勒川草原景观大道，平坦宽敞。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-21",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-20",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "urumqi-marathon",
+      "name_zh": "乌鲁木齐马拉松",
+      "name_en": "Urumqi Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "新疆维吾尔自治区",
+      "city_zh": "乌鲁木齐市",
+      "lat": 43.8256,
+      "lng": 87.6168,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 8,
+      "official_url": null,
+      "elevation_m": 860,
+      "elevation_gain_m": 195,
+      "course_profile": "rolling",
+      "course_summary": "天山脚下亚高原赛道，8 月早晚温差大、空气干爽。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-08-31",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-08-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "baoji-marathon",
+      "name_zh": "宝鸡马拉松",
+      "name_en": "Baoji Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "陕西省",
+      "city_zh": "宝鸡市",
+      "lat": 34.3619,
+      "lng": 107.2373,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 580,
+      "elevation_gain_m": 105,
+      "course_profile": "flat",
+      "course_summary": "沿渭河十里画廊平坦推进，西北秋季高好评全马。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "jingzhou-marathon",
+      "name_zh": "荆州马拉松",
+      "name_en": "Jingzhou Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "荆州市",
+      "lat": 30.3352,
+      "lng": 112.2397,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 34,
+      "elevation_gain_m": 65,
+      "course_profile": "fast_flat",
+      "course_summary": "环绕荆州古城墙与荆江大堤，江汉平原赛道笔直平坦。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yueyang-marathon",
+      "name_zh": "岳阳马拉松",
+      "name_en": "Yueyang Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖南省",
+      "city_zh": "岳阳市",
+      "lat": 29.3571,
+      "lng": 113.1289,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 42,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "洞庭湖畔与岳阳楼景区串联，春季湖风舒适、爬升温和。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-06",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-12",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "huangshi-cahu-half",
+      "name_zh": "黄石磁湖半程马拉松",
+      "name_en": "Huangshi Cihu Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "黄石市",
+      "lat": 30.2,
+      "lng": 115.0389,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 26,
+      "elevation_gain_m": 85,
+      "course_profile": "rolling",
+      "course_summary": "环磁湖风景线经典半马，冬季温度适宜、弯道与缓坡节奏分明。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-14",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-13",
+          "date_status": "confirmed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "suzhou-jinjihu-half",
+      "name_zh": "苏州环金鸡湖半程马拉松",
+      "name_en": "Suzhou Jinji Lake Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "苏州市",
+      "lat": 31.3114,
+      "lng": 120.7105,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 6,
+      "elevation_gain_m": 42,
+      "course_profile": "fast_flat",
+      "course_summary": "环绕金鸡湖与东方之门核心地标，路面极平、人气极高的长三角春季标杆半马。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-16",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-15",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shenzhen-nanshan-half",
+      "name_zh": "深圳南山半程马拉松",
+      "name_en": "Shenzhen Nanshan Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "深圳市",
+      "lat": 22.5333,
+      "lng": 113.9304,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 12,
+      "elevation_gain_m": 75,
+      "course_profile": "flat",
+      "course_summary": "深圳湾人才公园与深南大道科技走廊，华南冬季顶流纯半马，组织专业、气氛拉满。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-14",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-13",
+          "date_status": "confirmed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "hangzhou-dreamtown-half",
+      "name_zh": "杭州梦想小镇半程马拉松",
+      "name_en": "Hangzhou Dream Town Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "杭州市",
+      "lat": 30.2875,
+      "lng": 120.002,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 14,
+      "elevation_gain_m": 58,
+      "course_profile": "fast_flat",
+      "course_summary": "穿行未来科技城与梦想小镇，赛道宽平顺畅，杭州春季热门半马 PB 赛。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "hangzhou-xianghu-half",
+      "name_zh": "杭州湘湖半程马拉松",
+      "name_en": "Hangzhou Xianghu Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "杭州市",
+      "lat": 30.1328,
+      "lng": 120.2194,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 16,
+      "elevation_gain_m": 110,
+      "course_profile": "rolling",
+      "course_summary": "环绕湘湖景区湖光山色，小桥缓坡交替，适合秋季半马节奏拉练。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-19",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-18",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-suzhoucreek-half",
+      "name_zh": "上海苏州河半程马拉松",
+      "name_en": "Shanghai Suzhou Creek Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海市",
+      "lat": 31.2422,
+      "lng": 121.4041,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 5,
+      "elevation_gain_m": 35,
+      "course_profile": "fast_flat",
+      "course_summary": "沿普陀段苏州河滨水步道展开，上马系列赛之一，平坦顺畅、完赛体验极佳。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-23",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-22",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "beijing-tongzhou-half",
+      "name_zh": "北京通州运河半程马拉松",
+      "name_en": "Beijing Tongzhou Canal Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "北京市",
+      "city_zh": "北京市",
+      "lat": 39.9097,
+      "lng": 116.6564,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 24,
+      "elevation_gain_m": 48,
+      "course_profile": "fast_flat",
+      "course_summary": "大运河森林公园与副中心滨水绿道，秋叶满径、坡度平缓，北京秋季主力半马。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-09",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-08",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "beijing-yizhuang-half",
+      "name_zh": "北京亦庄半程马拉松",
+      "name_en": "Beijing Yizhuang Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "北京市",
+      "city_zh": "北京市",
+      "lat": 39.795,
+      "lng": 116.506,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 30,
+      "elevation_gain_m": 38,
+      "course_profile": "fast_flat",
+      "course_summary": "南海子公园与经开区宽阔直道，折返少、坡度近乎为零，北京极速半马赛道。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "nanjing-xianlin-half",
+      "name_zh": "南京仙林半程马拉松",
+      "name_en": "Nanjing Xianlin Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "南京市",
+      "lat": 32.1045,
+      "lng": 118.9261,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 38,
+      "elevation_gain_m": 125,
+      "course_profile": "rolling",
+      "course_summary": "穿越仙林大学城林荫大道与羊山公园，青春氛围浓厚、略带起伏坡道。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-13",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-12",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xiamen-huandong-half",
+      "name_zh": "厦门环东半程马拉松",
+      "name_en": "Xiamen Huandong Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "福建省",
+      "city_zh": "厦门市",
+      "lat": 24.648,
+      "lng": 118.1725,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 6,
+      "elevation_gain_m": 30,
+      "course_profile": "fast_flat",
+      "course_summary": "同安湾彩虹跑道全封闭滨海直道，零红绿灯零急弯，国内公认超快半马 PB 圣地。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-21",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-20",
+          "date_status": "confirmed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "chengdu-shuangyi-half",
+      "name_zh": "成都双遗半程马拉松",
+      "name_en": "Chengdu Dujiangyan Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "四川省",
+      "city_zh": "成都市",
+      "lat": 31.0011,
+      "lng": 103.6194,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 3,
+      "official_url": null,
+      "elevation_m": 720,
+      "elevation_gain_m": 115,
+      "course_profile": "flat",
+      "course_summary": "串联青城山与都江堰两大世界遗产，春季油菜花海相伴，四川高人气口碑赛。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-03-30",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-03-29",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "wuhan-optics-valley-half",
+      "name_zh": "武汉光谷半程马拉松",
+      "name_en": "Wuhan Optics Valley Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "武汉市",
+      "lat": 30.505,
+      "lng": 114.4126,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 32,
+      "elevation_gain_m": 95,
+      "course_profile": "flat",
+      "course_summary": "沿高新大道贯穿光谷科技走廊，路面宽阔、科技感与高校跑团氛围十足。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "chongqing-changjiahui-half",
+      "name_zh": "重庆长嘉汇半程马拉松",
+      "name_en": "Chongqing Changjiahui Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "重庆市",
+      "city_zh": "重庆市",
+      "lat": 29.5865,
+      "lng": 106.588,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 185,
+      "elevation_gain_m": 88,
+      "course_profile": "flat",
+      "course_summary": "沿南滨路江岸线折返，平缓无爬坡且正对渝中半岛江景，重庆最易 PB 的半马。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-02",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-01",
+          "date_status": "completed",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "changsha-xiangjiang-half",
+      "name_zh": "长沙湘江半程马拉松",
+      "name_en": "Changsha Xiangjiang Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖南省",
+      "city_zh": "长沙市",
+      "lat": 28.145,
+      "lng": 112.9502,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 48,
+      "elevation_gain_m": 68,
+      "course_profile": "flat",
+      "course_summary": "沿湘江风光带洋湖湿地段奔跑，路线平顺、春风拂面。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-20",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-19",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "ningbo-dongqianhu-half",
+      "name_zh": "宁波东钱湖半程马拉松",
+      "name_en": "Ningbo Dongqian Lake Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "宁波市",
+      "lat": 29.782,
+      "lng": 121.6625,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 18,
+      "elevation_gain_m": 92,
+      "course_profile": "rolling",
+      "course_summary": "环绕浙江第一大天然淡水湖东钱湖，湖景秀美、偶有亲水缓坡。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-23",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-22",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "qingdao-westcoast-half",
+      "name_zh": "青岛西海岸半程马拉松",
+      "name_en": "Qingdao West Coast Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "青岛市",
+      "lat": 35.959,
+      "lng": 120.1972,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 15,
+      "elevation_gain_m": 110,
+      "course_profile": "rolling",
+      "course_summary": "金沙滩啤酒城起跑沿海岸绿道展开，海风清凉、坡度起伏适中。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-13",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-12",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xian-citywall-half",
+      "name_zh": "西安城墙国际半程马拉松",
+      "name_en": "Xi'an City Wall Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "陕西省",
+      "city_zh": "西安市",
+      "lat": 34.2512,
+      "lng": 108.947,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "10k",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 405,
+      "elevation_gain_m": 45,
+      "course_profile": "flat",
+      "course_summary": "全程在明代古城墙顶部青砖赛道奔跑，历史沉浸感独一无二，石板路面需注意脚感。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-19",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-18",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "yiwu-half-marathon",
+      "name_zh": "义乌半程马拉松",
+      "name_en": "Yiwu Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "金华市",
+      "lat": 29.3069,
+      "lng": 120.075,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 78,
+      "elevation_gain_m": 75,
+      "course_profile": "flat",
+      "course_summary": "义乌江滨水大道与国际商贸城串联，组织规范、奖牌与补给口碑出众。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "guangzhou-huangpu-half",
+      "name_zh": "广州黄埔马拉松",
+      "name_en": "Guangzhou Huangpu Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "广州市",
+      "lat": 23.1815,
+      "lng": 113.4806,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half",
+        "5k"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 42,
+      "elevation_gain_m": 165,
+      "course_profile": "rolling",
+      "course_summary": "科学城与知识城科技赛道，冬日绿树成荫、丘陵起伏考验节奏控制。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-28",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-27",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shenzhen-baoan-marathon",
+      "name_zh": "深圳宝安马拉松",
+      "name_en": "Shenzhen Bao'an Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "深圳市",
+      "lat": 22.5533,
+      "lng": 113.8831,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "marathon",
+        "half"
+      ],
+      "typical_month": 12,
+      "official_url": null,
+      "elevation_m": 10,
+      "elevation_gain_m": 90,
+      "course_profile": "flat",
+      "course_summary": "宝安大道与欢乐港湾摩天轮滨海线，赛道宽阔平坦，适合华南年底冲成绩。",
+      "cutoff_hours": 6.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-12-28",
+          "date_status": "completed",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-12-27",
+          "date_status": "confirmed",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "marathon",
+            "half"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xining-half-marathon",
+      "name_zh": "西宁半程马拉松",
+      "name_en": "Xining Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "青海省",
+      "city_zh": "西宁市",
+      "lat": 36.6171,
+      "lng": 101.7782,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 6,
+      "official_url": null,
+      "elevation_m": 2260,
+      "elevation_gain_m": 120,
+      "course_profile": "rolling",
+      "course_summary": "青藏高原门户 2260m 高海拔避暑半马，夏季凉爽但配速需留出高原余量。",
+      "cutoff_hours": 3.25,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-06-29",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-06-28",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "nanjing-jiangbei-half",
+      "name_zh": "南京江北新区半程马拉松",
+      "name_en": "Nanjing Jiangbei Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "南京市",
+      "lat": 32.1552,
+      "lng": 118.7165,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 14,
+      "elevation_gain_m": 52,
+      "course_profile": "fast_flat",
+      "course_summary": "沿滨江大道与青奥体育公园平直展开，视野开阔、节奏流畅。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-26",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-25",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-chongming-half",
+      "name_zh": "上海崇明东滩半程马拉松",
+      "name_en": "Shanghai Chongming Half Marathon",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海市",
+      "lat": 31.6229,
+      "lng": 121.3975,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "half",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 4,
+      "elevation_gain_m": 22,
+      "course_profile": "fast_flat",
+      "course_summary": "生态岛环岛林荫大道几乎零爬升，秋季空气清冽、跑者密度适中。",
+      "cutoff_hours": 3.0,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-16",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-15",
+          "date_status": "completed",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "half",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "beijing-aosen-10k",
+      "name_zh": "北京奥森 10 公里精英赛",
+      "name_en": "Beijing Olympic Forest Park 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "北京市",
+      "city_zh": "北京市",
+      "lat": 40.0155,
+      "lng": 116.3926,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 48,
+      "elevation_gain_m": 38,
+      "course_profile": "flat",
+      "course_summary": "奥林匹克森林公园南北园塑胶跑道经典 10K 环线，跑者圣地、树荫覆盖率高。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-18",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-17",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-huangpu-10k",
+      "name_zh": "上海黄浦滨江 10 公里精英赛",
+      "name_en": "Shanghai Huangpu Riverside 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海市",
+      "lat": 31.1986,
+      "lng": 121.491,
+      "certifications": [
+        "CAA_A1"
+      ],
+      "series": [],
+      "distances": [
+        "10k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 4,
+      "elevation_gain_m": 18,
+      "course_profile": "fast_flat",
+      "course_summary": "黄浦江苗江路与滨江专业跑道，全程平坦无爬升，极适合测试 10K 阈值成绩。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-12",
+          "date_status": "completed",
+          "distances": [
+            "10k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-11",
+          "date_status": "completed",
+          "distances": [
+            "10k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shenzhen-bay-10k",
+      "name_zh": "深圳湾 10 公里滨海精英赛",
+      "name_en": "Shenzhen Bay 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "深圳市",
+      "lat": 22.515,
+      "lng": 113.946,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 6,
+      "elevation_gain_m": 22,
+      "course_profile": "fast_flat",
+      "course_summary": "深圳湾公园亲海绿道折返，海风轻拂、几乎零爬升，华南人气 10K 测验赛。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-22",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-21",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "guangzhou-zhujiang-10k",
+      "name_zh": "广州珠江新城 10 公里路跑赛",
+      "name_en": "Guangzhou Pearl River 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "广东省",
+      "city_zh": "广州市",
+      "lat": 23.119,
+      "lng": 113.3212,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 12,
+      "elevation_gain_m": 30,
+      "course_profile": "flat",
+      "course_summary": "临江大道与海心沙亲水跑道，清晨城市天际线相伴，路线笔直平顺。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-11",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-10",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "hangzhou-westlake-10k",
+      "name_zh": "杭州西湖 10 公里春季赛",
+      "name_en": "Hangzhou West Lake 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "浙江省",
+      "city_zh": "杭州市",
+      "lat": 30.259,
+      "lng": 120.148,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 15,
+      "elevation_gain_m": 45,
+      "course_profile": "flat",
+      "course_summary": "沿苏堤北山街与白堤串联西湖春色，风景绝佳且距离亲民。",
+      "cutoff_hours": 1.75,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-13",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-12",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "nanjing-xuanwuhu-10k",
+      "name_zh": "南京玄武湖 10 公里环湖赛",
+      "name_en": "Nanjing Xuanwu Lake 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "南京市",
+      "lat": 32.0722,
+      "lng": 118.7985,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "10k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 18,
+      "elevation_gain_m": 28,
+      "course_profile": "fast_flat",
+      "course_summary": "经典玄武湖一圈约 9.8km 微调标准 10K，平直林荫道适合速度测试。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-18",
+          "date_status": "completed",
+          "distances": [
+            "10k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-17",
+          "date_status": "completed",
+          "distances": [
+            "10k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "wuhan-eastlake-10k",
+      "name_zh": "武汉东湖绿道 10 公里路跑赛",
+      "name_en": "Wuhan East Lake Greenway 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "湖北省",
+      "city_zh": "武汉市",
+      "lat": 30.5535,
+      "lng": 114.405,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 4,
+      "official_url": null,
+      "elevation_m": 24,
+      "elevation_gain_m": 35,
+      "course_profile": "flat",
+      "course_summary": "东湖湖中道全封闭绿道，春樱与湖风相伴，路线平缓流畅。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-04-19",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-04-18",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xiamen-huandaolu-10k",
+      "name_zh": "厦门环岛路 10 公里滨海赛",
+      "name_en": "Xiamen Huandao Road 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "福建省",
+      "city_zh": "厦门市",
+      "lat": 24.4388,
+      "lng": 118.1462,
+      "certifications": [
+        "CAA_A2"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 11,
+      "official_url": null,
+      "elevation_m": 8,
+      "elevation_gain_m": 40,
+      "course_profile": "flat",
+      "course_summary": "截取厦马最美环岛路精华段，椰风海韵、路面开阔。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-11-15",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-11-14",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "chengdu-jincheng-10k",
+      "name_zh": "成都锦城湖 10 公里公园路跑赛",
+      "name_en": "Chengdu Jincheng Lake 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "四川省",
+      "city_zh": "成都市",
+      "lat": 30.5692,
+      "lng": 104.051,
+      "certifications": [
+        "CAA_C"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 495,
+      "elevation_gain_m": 25,
+      "course_profile": "flat",
+      "course_summary": "天府绿道锦城湖环线大众路跑赛，门槛友好、适合进阶跑者检验速度。",
+      "cutoff_hours": 1.75,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-24",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-23",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "suzhou-dushuhu-10k",
+      "name_zh": "苏州独墅湖 10 公里夜跑赛",
+      "name_en": "Suzhou Dushu Lake 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "江苏省",
+      "city_zh": "苏州市",
+      "lat": 31.2685,
+      "lng": 120.731,
+      "certifications": [
+        "CAA_C"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 9,
+      "official_url": null,
+      "elevation_m": 6,
+      "elevation_gain_m": 20,
+      "course_profile": "fast_flat",
+      "course_summary": "独墅湖白鹭园与高教区滨水夜跑路线，初秋晚风凉爽、平坦顺畅。",
+      "cutoff_hours": 1.75,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-20",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-19",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "qingdao-olympic-10k",
+      "name_zh": "青岛奥帆中心 10 公里滨海赛",
+      "name_en": "Qingdao Olympic Sailing 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "山东省",
+      "city_zh": "青岛市",
+      "lat": 36.057,
+      "lng": 120.391,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 6,
+      "official_url": null,
+      "elevation_m": 10,
+      "elevation_gain_m": 52,
+      "course_profile": "rolling",
+      "course_summary": "奥帆中心至小麦岛海岸线，初夏凉爽海风与滨海微坡交错。",
+      "cutoff_hours": 1.75,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-06-14",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-06-13",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "chongqing-nanbin-10k",
+      "name_zh": "重庆南滨路 10 公里江景赛",
+      "name_en": "Chongqing Nanbin Road 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "重庆市",
+      "city_zh": "重庆市",
+      "lat": 29.555,
+      "lng": 106.592,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 182,
+      "elevation_gain_m": 42,
+      "course_profile": "flat",
+      "course_summary": "南滨路平缓江岸直道，夜景与秋风俱佳，山城少有的平路竞速 10K。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-25",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-24",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "xian-daminggong-10k",
+      "name_zh": "西安大明宫 10 公里路跑赛",
+      "name_en": "Xi'an Daming Palace 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "陕西省",
+      "city_zh": "西安市",
+      "lat": 34.2896,
+      "lng": 108.9614,
+      "certifications": [
+        "CAA_C"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 5,
+      "official_url": null,
+      "elevation_m": 402,
+      "elevation_gain_m": 22,
+      "course_profile": "fast_flat",
+      "course_summary": "大明宫国家遗址公园平坦环形大道，视野开阔、适合 10K 节奏跑。",
+      "cutoff_hours": 1.75,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-05-10",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-05-09",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "shanghai-zhangjiang-10k",
+      "name_zh": "上海张江科学城 10 公里路跑赛",
+      "name_en": "Shanghai Zhangjiang 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "上海市",
+      "city_zh": "上海市",
+      "lat": 31.2045,
+      "lng": 121.592,
+      "certifications": [
+        "CAA_B"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 10,
+      "official_url": null,
+      "elevation_m": 5,
+      "elevation_gain_m": 24,
+      "course_profile": "fast_flat",
+      "course_summary": "浦东张江环线平坦直道，科技园区秋季大众竞速 10K 赛事。",
+      "cutoff_hours": 1.5,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-10-18",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-10-17",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
+    },
+    {
+      "event_key": "beijing-chaoyangpark-10k",
+      "name_zh": "北京朝阳公园 10 公里路跑赛",
+      "name_en": "Beijing Chaoyang Park 10K",
+      "country_code": "CN",
+      "country_zh": "中国",
+      "province_zh": "北京市",
+      "city_zh": "北京市",
+      "lat": 39.9445,
+      "lng": 116.482,
+      "certifications": [
+        "CAA_C"
+      ],
+      "series": [],
+      "distances": [
+        "10k",
+        "5k"
+      ],
+      "typical_month": 9,
+      "official_url": null,
+      "elevation_m": 38,
+      "elevation_gain_m": 26,
+      "course_profile": "flat",
+      "course_summary": "朝阳公园成熟 5km 健步道双圈，树荫密布、补给便捷，北京跑友秋季测速常客。",
+      "cutoff_hours": 1.75,
+      "editions": [
+        {
+          "year": 2025,
+          "race_date": "2025-09-13",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2026,
+          "race_date": "2026-09-12",
+          "date_status": "completed",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        },
+        {
+          "year": 2027,
+          "race_date": null,
+          "date_status": "tentative",
+          "distances": [
+            "10k",
+            "5k"
+          ],
+          "registration_url": null
+        }
+      ]
     }
   ]
 }

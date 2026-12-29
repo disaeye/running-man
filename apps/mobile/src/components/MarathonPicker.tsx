@@ -15,22 +15,17 @@ import { TYPO } from "../theme/tokens";
 import { useToast } from "./motion/ToastProvider";
 import { apiJson } from "../services/api-client";
 import {
+  DISTANCE_FILTERS,
   DISTANCE_LABELS,
+  TIER_FILTERS,
   formatCertLabel,
   formatCourseProfile,
   formatDateStatus,
+  type DistanceFilterKey,
   type MarathonEditionItem,
   type MarathonEventItem,
+  type TierFilterKey,
 } from "../core/marathons";
-
-type FilterKey = "all" | "WMM" | "CMM" | "CAA_A1";
-
-const FILTERS: ReadonlyArray<{ key: FilterKey; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "WMM", label: "世界大满贯" },
-  { key: "CMM", label: "中国大满贯" },
-  { key: "CAA_A1", label: "中田协 A1" },
-];
 
 export interface MarathonSelection {
   readonly event: MarathonEventItem;
@@ -55,7 +50,8 @@ export function MarathonPicker({
   const [syncingAll, setSyncingAll] = useState(false);
   const [refreshingLive, setRefreshingLive] = useState(false);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filter, setFilter] = useState<TierFilterKey>("all");
+  const [distFilter, setDistFilter] = useState<DistanceFilterKey>("all");
   const [events, setEvents] = useState<MarathonEventItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +63,8 @@ export function MarathonPicker({
       const params = new URLSearchParams();
       if (query.trim()) params.set("q", query.trim());
       if (filter === "WMM" || filter === "CMM") params.set("series", filter);
-      if (filter === "CAA_A1") params.set("certification", "CAA_A1");
+      else if (filter !== "all") params.set("certification", filter);
+      if (distFilter !== "all") params.set("distance", distFilter);
       if (upcomingOnly) params.set("upcoming_only", "true");
       const qs = params.toString();
       const rows = await apiJson<MarathonEventItem[]>(`/marathons${qs ? `?${qs}` : ""}`);
@@ -77,7 +74,7 @@ export function MarathonPicker({
     } finally {
       setLoading(false);
     }
-  }, [query, filter, upcomingOnly]);
+  }, [query, filter, distFilter, upcomingOnly]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -152,7 +149,27 @@ export function MarathonPicker({
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-        {FILTERS.map((f) => {
+        {DISTANCE_FILTERS.map((d) => {
+          const active = distFilter === d.key;
+          return (
+            <Pressable
+              key={d.key}
+              onPress={() => setDistFilter(d.key)}
+              style={[
+                styles.filterChip,
+                { backgroundColor: active ? colors.accent : colors.surfaceAlt, borderColor: active ? colors.accent : colors.border },
+              ]}
+            >
+              <Text style={[TYPO.sm, { color: active ? colors.onAccent : colors.textSecondary, fontWeight: "600" }]}>
+                {d.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+        {TIER_FILTERS.map((f) => {
           const active = filter === f.key;
           return (
             <Pressable
@@ -185,7 +202,7 @@ export function MarathonPicker({
         <Text style={[TYPO.sm, { color: colors.textMuted }]}>未找到匹配赛事，可更换关键词或切换自定义赛事。</Text>
       ) : (
         <View style={styles.list}>
-          {events.slice(0, 12).map((ev) => {
+          {events.slice(0, 24).map((ev) => {
             const active = ev.event_key === selectedEventKey;
             const badges = [...ev.series, ...ev.certifications].slice(0, 3);
             return (

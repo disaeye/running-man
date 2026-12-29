@@ -115,6 +115,8 @@ export const CERTIFICATION_LABELS: Record<string, string> = {
   WA_LABEL: "世界田联标牌",
   CAA_A1: "中田协 A1",
   CAA_A2: "中田协 A2",
+  CAA_B: "中田协 B 类",
+  CAA_C: "中田协 C 类",
   AIMS: "AIMS 认证",
 };
 
@@ -176,3 +178,36 @@ export function formatCourseProfile(profile?: string | null): string | null {
       return profile ?? null;
   }
 }
+
+export type TierFilterKey =
+  | "all"
+  | "WMM"
+  | "CMM"
+  | "WA_PLATINUM"
+  | "WA_GOLD"
+  | "CAA_A1"
+  | "CAA_A2"
+  | "CAA_B"
+  | "CAA_C";
+
+export const TIER_FILTERS: ReadonlyArray<{ readonly key: TierFilterKey; readonly label: string }> = [
+  { key: "all", label: "全部级别" },
+  { key: "WMM", label: "世界大满贯" },
+  { key: "CMM", label: "中国大满贯" },
+  { key: "WA_PLATINUM", label: "WA白金" },
+  { key: "WA_GOLD", label: "WA金标" },
+  { key: "CAA_A1", label: "田协A1" },
+  { key: "CAA_A2", label: "田协A2" },
+  { key: "CAA_B", label: "田协B类" },
+  { key: "CAA_C", label: "田协C类" },
+];
+
+export type DistanceFilterKey = "all" | "marathon" | "half" | "10k" | "5k";
+
+export const DISTANCE_FILTERS: ReadonlyArray<{ readonly key: DistanceFilterKey; readonly label: string }> = [
+  { key: "all", label: "全部项目" },
+  { key: "marathon", label: "全马" },
+  { key: "half", label: "半马" },
+  { key: "10k", label: "10公里" },
+  { key: "5k", label: "5公里" },
+];

@@ -90,9 +90,10 @@ async def ensure_catalog_seeded(repo: MarathonCatalogRepo | None = None) -> None
     catalog_repo = repo or MarathonCatalogRepo()
     if _boot_seeded:
         return
-    needs_seed = await catalog_repo.count_events() == 0 or await catalog_repo.has_missing_course_metadata()
+    events = load_builtin_seed()
+    existing_count = await catalog_repo.count_events()
+    needs_seed = existing_count < len(events) or await catalog_repo.has_missing_course_metadata()
     if needs_seed:
-        events = load_builtin_seed()
         _ = await catalog_repo.upsert_catalog(events, source="builtin_seed")
     _boot_seeded = True
 

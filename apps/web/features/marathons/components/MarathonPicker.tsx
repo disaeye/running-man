@@ -26,14 +26,48 @@ interface Props {
   compact?: boolean;
 }
 
-type FilterChip = "all" | "WMM" | "CMM" | "CAA_A1";
+type FilterChip =
+  | "all"
+  | "WMM"
+  | "CMM"
+  | "WA_PLATINUM"
+  | "WA_GOLD"
+  | "CAA_A1"
+  | "CAA_A2"
+  | "CAA_B"
+  | "CAA_C";
+type DistanceChip = "all" | "marathon" | "half" | "10k" | "5k";
 
-const FILTER_CHIPS: readonly SegmentedOption<FilterChip>[] = [
-  { value: "all", label: "全部" },
+const DISTANCE_CHIPS: readonly SegmentedOption<DistanceChip>[] = [
+  { value: "all", label: "全部项目" },
+  { value: "marathon", label: "全马" },
+  { value: "half", label: "半马" },
+  { value: "10k", label: "10公里" },
+  { value: "5k", label: "5公里" },
+];
+
+const TIER_CHIPS: readonly { value: FilterChip; label: string }[] = [
+  { value: "all", label: "全部级别" },
   { value: "WMM", label: "世界大满贯" },
   { value: "CMM", label: "中国大满贯" },
-  { value: "CAA_A1", label: "国内 A1" },
+  { value: "WA_PLATINUM", label: "WA白金" },
+  { value: "WA_GOLD", label: "WA金标" },
+  { value: "CAA_A1", label: "田协A1" },
+  { value: "CAA_A2", label: "田协A2" },
+  { value: "CAA_B", label: "田协B类" },
+  { value: "CAA_C", label: "田协C类" },
 ];
+
+const CERT_BADGE_LABELS: Record<string, string> = {
+  WA_PLATINUM: "WA白金",
+  WA_GOLD: "WA金标",
+  WA_ELITE: "WA精英",
+  WA_LABEL: "WA标牌",
+  CAA_A1: "A1",
+  CAA_A2: "A2",
+  CAA_B: "B类",
+  CAA_C: "C类",
+};
 
 const COURSE_PROFILE_LABELS: Record<string, string> = {
   flat: "平坦快速",
@@ -70,12 +104,14 @@ export function MarathonPicker({
 }: Props) {
   const [search, setSearch] = useState("");
   const [chip, setChip] = useState<FilterChip>("all");
+  const [distanceChip, setDistanceChip] = useState<DistanceChip>("all");
   const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const { events, loading, refresh } = useMarathons({
     q: search || undefined,
     series: chip === "WMM" || chip === "CMM" ? chip : undefined,
-    certification: chip === "CAA_A1" ? "CAA_A1" : undefined,
+    certification: chip !== "all" && chip !== "WMM" && chip !== "CMM" ? chip : undefined,
+    distance: distanceChip !== "all" ? distanceChip : undefined,
     upcoming_only: upcomingOnly,
   });
 
@@ -177,12 +213,32 @@ export function MarathonPicker({
       </div>
 
       <SegmentedTabs
-        value={chip}
-        options={FILTER_CHIPS}
-        onChange={setChip}
-        ariaLabel="筛选马拉松赛事类别"
+        value={distanceChip}
+        options={DISTANCE_CHIPS}
+        onChange={setDistanceChip}
+        ariaLabel="筛选赛事距离类型"
         fullWidth
       />
+
+      <div className="flex flex-wrap gap-1.5">
+        {TIER_CHIPS.map((t) => {
+          const active = chip === t.value;
+          return (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => setChip(t.value)}
+              className={`rounded-full px-2.5 py-1 text-caption1 font-medium transition-colors ${
+                active
+                  ? "bg-accent text-on-accent"
+                  : "bg-surface-card text-text-secondary hover:bg-surface-raised"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
 
       <div className={`flex flex-col gap-1 overflow-y-auto ${compact ? "max-h-48" : "max-h-64"}`}>
         {loading ? (
@@ -223,11 +279,15 @@ export function MarathonPicker({
                       <span className="shrink-0 rounded-full bg-accent/20 px-1.5 py-0.5 text-caption1 text-accent-strong">
                         WMM
                       </span>
-                    ) : ev.certifications.includes("CAA_A1") ? (
-                      <span className="shrink-0 rounded-full bg-surface-overlay px-1.5 py-0.5 text-caption1 text-text-secondary">
-                        A1
-                      </span>
                     ) : null}
+                    {ev.certifications.slice(0, 2).map((c) => (
+                      <span
+                        key={c}
+                        className="shrink-0 rounded-full bg-surface-overlay px-1.5 py-0.5 text-caption1 text-text-secondary"
+                      >
+                        {CERT_BADGE_LABELS[c] ?? c}
+                      </span>
+                    ))}
                     {edition && isTentative ? (
                       <span className="shrink-0 rounded-full bg-surface-overlay px-1.5 py-0.5 text-caption1 text-text-muted">
                         {edition.year} 待定
