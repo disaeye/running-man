@@ -1,27 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { CompositeNavigationProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import {
-  AlertTriangle,
-  CalendarClock,
-  CheckCircle2,
-  ChevronRight,
-  CloudOff,
-  RefreshCw,
-  Sparkles,
-} from "lucide-react-native";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudOff, RefreshCw, Sparkles } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
@@ -33,9 +17,12 @@ import { ReadinessGauge } from "../components/ReadinessGauge";
 import { PressableScale } from "../components/motion/PressableScale";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
 import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
+import { TodayAbilitySnapshotCard, TodayLatestActivityCard, TodayShoeAlertCard } from "../components/TodayInsightCards";
 import { resolveTodayState } from "../core/today-state";
-import { mutateOrQueue } from "../services/api-client";
+import { normalizeActivity } from "../core/api-normalize";
+import { fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { daysUntil, formatChineseDate, formatSleepHours } from "../core/format";
+import type { ActivitySummary } from "../core/types";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
 type TodayNav = CompositeNavigationProp<
@@ -55,6 +42,7 @@ export function TodayScreen() {
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const [quickRpe, setQuickRpe] = useState<number | null>(null);
+  const [latestRecentAct, setLatestRecentAct] = useState<ActivitySummary | null>(null);
 
   const spinAnim = useRef(new Animated.Value(0)).current;
   const barAnim = useRef(new Animated.Value(0)).current;
@@ -70,10 +58,9 @@ export function TodayScreen() {
   const recentActivity = summary?.today_activities?.[0] ?? null;
   const primaryGoal = summary?.goals?.find((g) => g.status !== "completed" && g.target_date);
   const raceCountdown = primaryGoal ? daysUntil(primaryGoal.target_date, summary?.today) : null;
-  const pendingAdjustments =
-    (summary?.adjustments?.items ?? summary?.adjustments?.adjustments ?? []).filter(
-      (a) => !a.status || a.status === "pending",
-    );
+  const pendingAdjustments = (summary?.adjustments?.items ?? summary?.adjustments?.adjustments ?? []).filter(
+    (a) => !a.status || a.status === "pending",
+  );
 
   const weeklyDone = recentLoad?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0;
   const weeklyTarget = recentLoad?.weekly_target_km ?? summary?.active_plan?.target_distance_km ?? 0;
@@ -81,6 +68,20 @@ export function TodayScreen() {
   const ctlVal = recentLoad?.ctl ?? latestPmc?.ctl;
   const atlVal = recentLoad?.atl ?? latestPmc?.atl;
   const tsbVal = recentLoad?.tsb ?? latestPmc?.tsb;
+
+  useEffect(() => {
+    if (recentActivity) return;
+    const toIso = summary?.today ?? new Date().toISOString().slice(0, 10);
+    const d = new Date(`${toIso}T00:00:00`);
+    d.setDate(d.getDate() - 14);
+    const fromIso = d.toISOString().slice(0, 10);
+    void fetchWithCache<ActivitySummary[]>("today_latest_act", `/activities?from=${fromIso}&to=${toIso}`)
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data.map(normalizeActivity) : [];
+        if (list.length > 0) setLatestRecentAct(list[0]!);
+      })
+      .catch(() => null);
+  }, [recentActivity, summary?.today]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -101,12 +102,7 @@ export function TodayScreen() {
       return;
     }
     const loop = Animated.loop(
-      Animated.timing(spinAnim, {
-        toValue: 1,
-        duration: 850,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
+      Animated.timing(spinAnim, { toValue: 1, duration: 850, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
@@ -164,11 +160,7 @@ export function TodayScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void handleInPlaceSync()}
-            tintColor={colors.accent}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void handleInPlaceSync()} tintColor={colors.accent} />
         }
       >
         <View style={styles.header}>
@@ -291,9 +283,7 @@ export function TodayScreen() {
             </View>
           ) : null}
           {recommendation?.risks?.length ? (
-            <Text style={[TYPO.sm, { color: colors.warning, marginTop: 8 }]}>
-              注意：{recommendation.risks[0]}
-            </Text>
+            <Text style={[TYPO.sm, { color: colors.warning, marginTop: 8 }]}>注意：{recommendation.risks[0]}</Text>
           ) : null}
         </Card>
 
@@ -324,19 +314,19 @@ export function TodayScreen() {
           <View style={[styles.loadStrip, { backgroundColor: colors.surfaceAlt }]}>
             <View style={styles.loadCell}>
               <Text style={[TYPO.body, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
-                {ctlVal !== null && ctlVal !== undefined ? ctlVal.toFixed(1) : "--"}
+                {ctlVal != null ? ctlVal.toFixed(1) : "--"}
               </Text>
               <Text style={[TYPO.sm, { color: colors.textMuted }]}>CTL 体能</Text>
             </View>
             <View style={styles.loadCell}>
               <Text style={[TYPO.body, styles.tabular, { color: colors.warning, fontWeight: "700" }]}>
-                {atlVal !== null && atlVal !== undefined ? atlVal.toFixed(1) : "--"}
+                {atlVal != null ? atlVal.toFixed(1) : "--"}
               </Text>
               <Text style={[TYPO.sm, { color: colors.textMuted }]}>ATL 疲劳</Text>
             </View>
             <View style={styles.loadCell}>
               <Text style={[TYPO.body, styles.tabular, { color: colors.success, fontWeight: "700" }]}>
-                {tsbVal !== null && tsbVal !== undefined ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
+                {tsbVal != null ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
               </Text>
               <Text style={[TYPO.sm, { color: colors.textMuted }]}>TSB 状态</Text>
             </View>
@@ -351,10 +341,7 @@ export function TodayScreen() {
           {primaryGoal && raceCountdown !== null ? (
             <PressableScale
               onPress={() => navigation.navigate("Goals")}
-              style={[
-                styles.rowBetween,
-                { marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-              ]}
+              style={[styles.rowBetween, styles.goalRow, { borderTopColor: colors.border }]}
             >
               <View style={styles.inlineIcon}>
                 <CalendarClock size={15} color={colors.accent} />
@@ -367,6 +354,17 @@ export function TodayScreen() {
             </PressableScale>
           ) : null}
         </Card>
+
+        <TodayAbilitySnapshotCard summary={summary} onPress={() => navigation.navigate("Analysis")} />
+
+        {!recentActivity ? (
+          <TodayLatestActivityCard
+            activity={latestRecentAct}
+            onPress={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "训练详情" })}
+          />
+        ) : null}
+
+        <TodayShoeAlertCard summary={summary} onPress={() => navigation.navigate("Me")} />
       </ScrollView>
 
       <AdjustTodaySheet
@@ -375,11 +373,7 @@ export function TodayScreen() {
         workout={todayWorkout}
         todayIso={summary?.today || new Date().toISOString().slice(0, 10)}
       />
-      <AdjustmentsSheet
-        visible={diffOpen}
-        onClose={() => setDiffOpen(false)}
-        items={pendingAdjustments}
-      />
+      <AdjustmentsSheet visible={diffOpen} onClose={() => setDiffOpen(false)} items={pendingAdjustments} />
     </View>
   );
 }
@@ -402,4 +396,5 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   loadStrip: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginTop: 12 },
   loadCell: { flex: 1, alignItems: "center", gap: 2 },
+  goalRow: { marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

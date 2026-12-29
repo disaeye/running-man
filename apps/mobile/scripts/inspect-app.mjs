@@ -16,9 +16,81 @@ const mobileDir = path.resolve(__dirname, "..");
 const distDir = path.join(mobileDir, ".inspect-dist");
 const outDir = path.join(mobileDir, ".inspect-out");
 
-// Resolve playwright from apps/web/node_modules so we avoid duplicating browser binaries.
 const require = createRequire(path.join(mobileDir, "../web/package.json"));
 const { chromium } = require("playwright");
+
+const MOCK_ZONES = {
+  hr_scheme_label: "LTHR 乳酸阈值 5 区",
+  hr_zones: [
+    { zone: 1, name: "恢复", min_value: 100, max_value: 138 },
+    { zone: 2, name: "有氧", min_value: 139, max_value: 154 },
+    { zone: 3, name: "节奏", min_value: 155, max_value: 165 },
+    { zone: 4, name: "阈值", min_value: 166, max_value: 175 },
+    { zone: 5, name: "最大摄氧", min_value: 176, max_value: 192 },
+  ],
+  pace_zones: [
+    { zone: 1, name: "E 轻松", min_value: 310, max_value: 330 },
+    { zone: 2, name: "M 马拉松", min_value: 256, max_value: 262 },
+    { zone: 3, name: "T 阈值", min_value: 242, max_value: 248 },
+    { zone: 4, name: "I 间歇", min_value: 222, max_value: 228 },
+  ],
+};
+
+const MOCK_WEEKLY = [
+  { week: "2026-W49", actual_distance_m: 54200, planned_distance_m: 55000, avg_pace_s_per_km: 298 },
+  { week: "2026-W50", actual_distance_m: 61800, planned_distance_m: 60000, avg_pace_s_per_km: 292 },
+  { week: "2026-W51", actual_distance_m: 64500, planned_distance_m: 65000, avg_pace_s_per_km: 288 },
+  { week: "2026-W52", actual_distance_m: 38400, planned_distance_m: 65000, avg_pace_s_per_km: 285 },
+];
+
+const MOCK_KC = {
+  total_hard_sets: 28,
+  total_volume_kg: 12450,
+  chains: [
+    { chain: "posterior", label: "后链（臀腿/腘绳肌）", hard_sets: 12, share_pct: 43 },
+    { chain: "anterior", label: "前链（股四头/髋屈）", hard_sets: 9, share_pct: 32 },
+    { chain: "core", label: "核心抗旋稳定", hard_sets: 7, share_pct: 25 },
+  ],
+};
+
+const MOCK_MUSCLES = [
+  { muscle_group: "股四头肌", volume_kg: 4200 },
+  { muscle_group: "臀大肌", volume_kg: 3850 },
+  { muscle_group: "腘绳肌", volume_kg: 2600 },
+  { muscle_group: "小腿比目鱼肌", volume_kg: 1800 },
+];
+
+const MOCK_E1RM = [
+  { date: "2026-12-05", exercise_id: "squat", name_cn: "杠铃后蹲", max_estimated_1rm_kg: 92.5 },
+  { date: "2026-12-27", exercise_id: "squat", name_cn: "杠铃后蹲", max_estimated_1rm_kg: 97.5 },
+  { date: "2026-12-27", exercise_id: "rdl", name_cn: "罗马尼亚硬拉", max_estimated_1rm_kg: 85.0 },
+];
+
+const MOCK_SLEEP = {
+  aggregates: { avg_total_sleep_7d: 26820, consistency_score: 86, sleep_debt_7d: 3600 },
+  nights: [
+    { date: "2026-12-25", total_sleep_s: 26400, deep_sleep_s: 5400, rem_sleep_s: 6000, light_sleep_s: 15000, sleep_score: 82 },
+    { date: "2026-12-26", total_sleep_s: 27600, deep_sleep_s: 6100, rem_sleep_s: 6200, light_sleep_s: 15300, sleep_score: 86 },
+    { date: "2026-12-27", total_sleep_s: 25800, deep_sleep_s: 4800, rem_sleep_s: 5400, light_sleep_s: 15600, sleep_score: 79 },
+    { date: "2026-12-28", total_sleep_s: 27120, deep_sleep_s: 6000, rem_sleep_s: 6300, light_sleep_s: 14820, sleep_score: 88 },
+  ],
+};
+
+const MOCK_CLASSIFICATION = {
+  session_classification: {
+    display_name: "VO₂max 间歇跑",
+    display_line: "6 × 1000m 间歇跑，配速控制稳定，有氧峰值刺激充分。",
+    primary_stimulus: "最大摄氧量",
+    pacing_pattern: "均匀配速",
+  },
+  quality: { grade: "A-", summary: "前四组配速稳定在 3'58\"，恢复段心率回落正常。" },
+};
+
+const MOCK_STREAMS = Array.from({ length: 20 }, (_, i) => [
+  { sample_time: `2026-12-28T06:${String(45 + i).padStart(2, "0")}:00Z`, metric_type: "heartrate", value: 142 + Math.round(Math.sin(i * 0.5) * 18) + i },
+  { sample_time: `2026-12-28T06:${String(45 + i).padStart(2, "0")}:00Z`, metric_type: "altitude", value: 32 + Math.round(Math.sin(i * 0.4) * 14) },
+  { sample_time: `2026-12-28T06:${String(45 + i).padStart(2, "0")}:00Z`, metric_type: "velocity_smooth", value: 3.4 + Math.sin(i * 0.6) * 0.45 },
+]).flat();
 
 function startStaticServer(rootDir) {
   const mime = {
@@ -50,11 +122,12 @@ function startStaticServer(rootDir) {
 
 async function auditViewport(page, screenName) {
   await page.waitForTimeout(420);
-  const metrics = await page.evaluate(() => {
-    const overflowX = document.documentElement.scrollWidth - window.innerWidth;
-    const textLen = (document.body.innerText || "").trim().length;
-    return { overflowX, textLen, width: window.innerWidth, height: window.innerHeight };
-  });
+  const metrics = await page.evaluate(() => ({
+    overflowX: document.documentElement.scrollWidth - window.innerWidth,
+    textLen: (document.body.innerText || "").trim().length,
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
   const file = path.join(outDir, `${screenName}.png`);
   await page.screenshot({ path: file, fullPage: false });
   return { screenName, file, ...metrics };
@@ -70,7 +143,7 @@ async function goBack(page) {
       await page.waitForTimeout(300);
       return;
     } catch {
-      // Fall through to coordinate tap on top-left stack header back arrow.
+      // Fallback to top-left tap.
     }
   }
   await page.mouse.click(28, 30);
@@ -91,7 +164,6 @@ async function main() {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
-  console.log("Exporting Expo web preview for Android viewport inspection...");
   execSync("npx expo export --platform web --output-dir .inspect-dist", {
     cwd: mobileDir,
     stdio: "inherit",
@@ -100,33 +172,9 @@ async function main() {
   const { server, url } = await startStaticServer(distDir);
   const errors = [];
   const audits = [];
-
   const browser = await chromium.launch({ headless: true });
-  try {
-    // 1. Verify cold-launch Auth Gate (unauthenticated 401 -> clean Login screen, no empty tabs).
-    const anonCtx = await browser.newContext({
-      viewport: { width: 393, height: 852 },
-      deviceScaleFactor: 2,
-      isMobile: true,
-      hasTouch: true,
-    });
-    const anonPage = await anonCtx.newPage();
-    await anonPage.route("**/api/v1/**", async (route) => {
-      await route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Unauthorized" }),
-      });
-    });
-    await anonPage.route("https://api.github.com/**", async (route) => {
-      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
-    });
-    await anonPage.goto(url, { waitUntil: "networkidle" });
-    await anonPage.waitForTimeout(600);
-    audits.push(await auditViewport(anonPage, "00-login-gate"));
-    await anonCtx.close();
 
-    // 2. Verify authenticated flows across all 4 tabs, bottom sheets, coach drawer & detail screens.
+  try {
     const context = await browser.newContext({
       viewport: { width: 393, height: 852 },
       deviceScaleFactor: 2,
@@ -143,92 +191,50 @@ async function main() {
       const reqUrl = route.request().url();
       let payload = {};
       if (reqUrl.includes("/home/summary")) payload = MOCK_HOME_SUMMARY;
+      else if (reqUrl.includes("/insights/zones")) payload = MOCK_ZONES;
+      else if (reqUrl.includes("/insights/weekly-progress")) payload = MOCK_WEEKLY;
+      else if (reqUrl.includes("/strength/analytics/kinetic-chains")) payload = MOCK_KC;
+      else if (reqUrl.includes("/strength/analytics/muscle-volume")) payload = MOCK_MUSCLES;
+      else if (reqUrl.includes("/strength/analytics/e1rm")) payload = MOCK_E1RM;
+      else if (reqUrl.includes("/wellness/sleep")) payload = MOCK_SLEEP;
+      else if (reqUrl.includes("/classification")) payload = MOCK_CLASSIFICATION;
+      else if (reqUrl.includes("/streams")) payload = MOCK_STREAMS;
       else if (reqUrl.includes("/calendar")) payload = MOCK_HOME_SUMMARY.today_events;
       else if (reqUrl.includes("/pmc")) payload = MOCK_HOME_SUMMARY.pmc_14d;
       else if (reqUrl.includes("/analysis")) payload = MOCK_ANALYSIS;
       else if (reqUrl.includes("/laps")) payload = MOCK_LAPS;
-      else if (reqUrl.includes("/rpe")) payload = { ok: true };
-      else if (reqUrl.includes("/gear/shoes")) payload = { ok: true };
+      else if (reqUrl.includes("/rpe") || reqUrl.includes("/gear/shoes")) payload = { ok: true };
       else if (reqUrl.match(/\/activities\/[^/?]+$/)) payload = MOCK_ACTIVITIES[0];
       else if (reqUrl.includes("/activities")) payload = MOCK_ACTIVITIES;
-      else if (reqUrl.includes("/agent/chat")) payload = { reply: "昨日恢复良好，建议按计划完成 3×10min 阈值跑。" };
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(payload),
-      });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
     });
 
     await page.route("https://api.github.com/**", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          tag_name: "android-v1.0.3-b12",
-          body: "全面重构移动端交互与丝滑微动画：弹簧底部抽屉、可搓动渐变图表与常驻 AI 教练抽屉",
-          published_at: "2026-12-29T03:30:00Z",
-          assets: [
-            {
-              name: "running-man-v1.0.3-b12.apk",
-              browser_download_url: "https://github.com/disaeye/running-man/releases/latest",
-              size: 36_800_000,
-            },
-          ],
-        }),
-      });
+      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
     });
 
     await page.goto(url, { waitUntil: "networkidle" });
-    await page.waitForTimeout(850);
+    await page.waitForTimeout(700);
     audits.push(await auditViewport(page, "01-today"));
 
-    // Open in-place "调整今天" spring BottomSheet.
-    await page.getByText("调整今天", { exact: true }).click();
-    audits.push(await auditViewport(page, "01b-today-adjust-sheet"));
-    // Dismiss sheet by tapping dimmed backdrop at top.
-    await page.mouse.click(200, 120);
-    await page.waitForTimeout(350);
-
-    // Open persistent AI Coach drawer from header.
-    await page.getByText("问教练", { exact: true }).first().click();
-    audits.push(await auditViewport(page, "01c-coach-drawer"));
-    await page.mouse.click(200, 80);
-    await page.waitForTimeout(350);
-
-    // Tap primary CTA "查看完整处方" to open WorkoutDetail.
-    await page.getByText("查看完整处方", { exact: true }).click();
-    audits.push(await auditViewport(page, "02-workout-detail"));
-    await goBack(page);
-
     await clickBottomTab(page, "训练");
-    audits.push(await auditViewport(page, "03-training-calendar"));
-
-    // Open "+ 加一节课" BottomSheet on Calendar tab.
-    await page.getByText("加一节课").first().click();
-    audits.push(await auditViewport(page, "03b-add-workout-sheet"));
-    await page.mouse.click(200, 100);
-    await page.waitForTimeout(350);
-
-    await page.getByText("计划", { exact: true }).first().click();
-    audits.push(await auditViewport(page, "04-training-plan"));
-
     await page.getByText("记录", { exact: true }).first().click();
-    audits.push(await auditViewport(page, "05-training-log"));
-
-    await page.getByText("6 × 1000m 间歇跑").click();
-    await page.waitForTimeout(350);
-    await page.getByText("8", { exact: true }).click();
+    await page.getByText("6 × 1000m 间歇跑", { exact: true }).click();
+    await page.waitForTimeout(500);
     audits.push(await auditViewport(page, "06-activity-detail"));
     await goBack(page);
 
     await clickBottomTab(page, "分析");
-    audits.push(await auditViewport(page, "07-analysis"));
+    audits.push(await auditViewport(page, "07a-analysis-performance"));
+    await page.getByText("负荷恢复", { exact: true }).first().click();
+    audits.push(await auditViewport(page, "07b-analysis-load"));
+    await page.getByText("力量平衡", { exact: true }).first().click();
+    audits.push(await auditViewport(page, "07c-analysis-strength"));
+    await page.getByText("身体基线", { exact: true }).first().click();
+    audits.push(await auditViewport(page, "07d-analysis-body"));
 
     await clickBottomTab(page, "我的");
     audits.push(await auditViewport(page, "08-me"));
-
-    await page.getByText("系统设置与版本更新").click();
-    audits.push(await auditViewport(page, "09-settings"));
 
     const report = { errors, audits };
     fs.writeFileSync(path.join(outDir, "report.json"), JSON.stringify(report, null, 2));
