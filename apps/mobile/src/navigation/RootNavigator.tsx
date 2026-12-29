@@ -8,6 +8,8 @@ import { BarChart3, Calendar, Compass, Settings, Sparkles, User } from "lucide-r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
+import { useCoach } from "../context/CoachContext";
+import { PressableScale } from "../components/motion/PressableScale";
 import { TodayScreen } from "../screens/TodayScreen";
 import { TrainingScreen } from "../screens/TrainingScreen";
 import { AnalysisScreen } from "../screens/AnalysisScreen";
@@ -35,21 +37,20 @@ function HeaderCoachButton({
   readonly prompts: string[];
   readonly noRightMargin?: boolean;
 }) {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useTheme();
+  const { openCoach } = useCoach();
   return (
-    <Pressable
-      onPress={() =>
-        navigation.navigate("Coach", {
-          contextLabel,
-          initialPrompts: prompts,
-        })
-      }
-      style={[styles.headerCoachBtn, noRightMargin ? { marginRight: 0 } : null, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
+    <PressableScale
+      onPress={() => openCoach({ contextLabel, initialPrompts: prompts })}
+      style={[
+        styles.headerCoachBtn,
+        noRightMargin ? { marginRight: 0 } : null,
+        { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+      ]}
     >
       <Sparkles size={14} color={colors.accent} />
       <Text style={[styles.headerCoachText, { color: colors.accent }]}>问教练</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -199,7 +200,7 @@ export function RootNavigator() {
           <Stack.Screen name="PlanAdjustments" component={PlanAdjustmentsScreen} options={{ title: "训练调整建议" }} />
           <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: "目标与赛事" }} />
           <Stack.Screen name="Coach" component={CoachScreen} options={{ title: "AI 教练" }} />
-          <Stack.Screen name="DataManagement" component={DataManagementScreen} options={{ title: "数据管理" }} />
+          <Stack.Screen name="DataManagement" component={DataManagementScreen} options={{ title: "数据与诊断" }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "系统设置" }} />
           <Stack.Screen name="Login" component={LoginScreen} options={{ title: "切换账号" }} />
         </>

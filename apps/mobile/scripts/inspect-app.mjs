@@ -49,7 +49,7 @@ function startStaticServer(rootDir) {
 }
 
 async function auditViewport(page, screenName) {
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(420);
   const metrics = await page.evaluate(() => {
     const overflowX = document.documentElement.scrollWidth - window.innerWidth;
     const textLen = (document.body.innerText || "").trim().length;
@@ -126,7 +126,7 @@ async function main() {
     audits.push(await auditViewport(anonPage, "00-login-gate"));
     await anonCtx.close();
 
-    // 2. Verify authenticated flows across all 4 tabs & secondary screens.
+    // 2. Verify authenticated flows across all 4 tabs, bottom sheets, coach drawer & detail screens.
     const context = await browser.newContext({
       viewport: { width: 393, height: 852 },
       deviceScaleFactor: 2,
@@ -148,6 +148,7 @@ async function main() {
       else if (reqUrl.includes("/analysis")) payload = MOCK_ANALYSIS;
       else if (reqUrl.includes("/laps")) payload = MOCK_LAPS;
       else if (reqUrl.includes("/rpe")) payload = { ok: true };
+      else if (reqUrl.includes("/gear/shoes")) payload = { ok: true };
       else if (reqUrl.match(/\/activities\/[^/?]+$/)) payload = MOCK_ACTIVITIES[0];
       else if (reqUrl.includes("/activities")) payload = MOCK_ACTIVITIES;
       else if (reqUrl.includes("/agent/chat")) payload = { reply: "昨日恢复良好，建议按计划完成 3×10min 阈值跑。" };
@@ -163,14 +164,14 @@ async function main() {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          tag_name: "android-v1.0.2-b10",
-          body: "重构移动端交互闭环：登录门禁、全站顶栏 AI 教练、日历切周联动与无打断 RPE",
-          published_at: "2026-12-29T03:00:00Z",
+          tag_name: "android-v1.0.3-b12",
+          body: "全面重构移动端交互与丝滑微动画：弹簧底部抽屉、可搓动渐变图表与常驻 AI 教练抽屉",
+          published_at: "2026-12-29T03:30:00Z",
           assets: [
             {
-              name: "running-man-v1.0.2-b10.apk",
+              name: "running-man-v1.0.3-b12.apk",
               browser_download_url: "https://github.com/disaeye/running-man/releases/latest",
-              size: 36_500_000,
+              size: 36_800_000,
             },
           ],
         }),
@@ -178,16 +179,35 @@ async function main() {
     });
 
     await page.goto(url, { waitUntil: "networkidle" });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(850);
     audits.push(await auditViewport(page, "01-today"));
 
-    // Tap the entire workout card to verify direct navigation.
-    await page.getByText("乳酸阈值跑 3 × 10min").click();
+    // Open in-place "调整今天" spring BottomSheet.
+    await page.getByText("调整今天", { exact: true }).click();
+    audits.push(await auditViewport(page, "01b-today-adjust-sheet"));
+    // Dismiss sheet by tapping dimmed backdrop at top.
+    await page.mouse.click(200, 120);
+    await page.waitForTimeout(350);
+
+    // Open persistent AI Coach drawer from header.
+    await page.getByText("问教练", { exact: true }).first().click();
+    audits.push(await auditViewport(page, "01c-coach-drawer"));
+    await page.mouse.click(200, 80);
+    await page.waitForTimeout(350);
+
+    // Tap primary CTA "查看完整处方" to open WorkoutDetail.
+    await page.getByText("查看完整处方", { exact: true }).click();
     audits.push(await auditViewport(page, "02-workout-detail"));
     await goBack(page);
 
     await clickBottomTab(page, "训练");
     audits.push(await auditViewport(page, "03-training-calendar"));
+
+    // Open "+ 加一节课" BottomSheet on Calendar tab.
+    await page.getByText("加一节课").first().click();
+    audits.push(await auditViewport(page, "03b-add-workout-sheet"));
+    await page.mouse.click(200, 100);
+    await page.waitForTimeout(350);
 
     await page.getByText("计划", { exact: true }).first().click();
     audits.push(await auditViewport(page, "04-training-plan"));
@@ -196,7 +216,7 @@ async function main() {
     audits.push(await auditViewport(page, "05-training-log"));
 
     await page.getByText("6 × 1000m 间歇跑").click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(350);
     await page.getByText("8", { exact: true }).click();
     audits.push(await auditViewport(page, "06-activity-detail"));
     await goBack(page);

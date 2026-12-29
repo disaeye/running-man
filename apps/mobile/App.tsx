@@ -4,6 +4,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
 import { AppDataProvider } from "./src/context/AppDataContext";
+import { CoachProvider } from "./src/context/CoachContext";
+import { ToastProvider } from "./src/components/motion/ToastProvider";
+import { CoachDrawer } from "./src/components/CoachDrawer";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { registerBackgroundSync } from "./src/services/background-sync";
 
@@ -32,6 +35,7 @@ function AppShell() {
       <NavigationContainer theme={navTheme}>
         <RootNavigator />
       </NavigationContainer>
+      <CoachDrawer />
     </>
   );
 }
@@ -40,9 +44,13 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppDataProvider>
-          <AppShell />
-        </AppDataProvider>
+        <ToastProvider>
+          <AppDataProvider>
+            <CoachProvider>
+              <AppShell />
+            </CoachProvider>
+          </AppDataProvider>
+        </ToastProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

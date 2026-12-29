@@ -1,18 +1,24 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { Card } from "../components/Card";
 import { SparkChart } from "../components/SparkChart";
+import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { fetchWithCache } from "../services/api-client";
 import type { PmcPoint } from "../core/types";
 import { formatClockTime, formatPaceSeconds } from "../core/format";
 
+type RangeKey = "14" | "28" | "90";
+
 export function AnalysisScreen() {
   const { colors } = useTheme();
   const { summary, refreshing, refresh } = useAppData();
-  const [rangeDays, setRangeDays] = useState<14 | 28 | 90>(28);
+  const [rangeKey, setRangeKey] = useState<RangeKey>("28");
   const [pmcPoints, setPmcPoints] = useState<PmcPoint[]>([]);
+  const [scrubbing, setScrubbing] = useState(false);
+
+  const rangeDays = Number(rangeKey) as 14 | 28 | 90;
 
   useEffect(() => {
     void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}`, `/pmc?days=${rangeDays}`)
@@ -31,6 +37,7 @@ export function AnalysisScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
+        scrollEnabled={!scrubbing}
         contentContainerStyle={styles.scroll}
         refreshControl={
           <RefreshControl
@@ -40,31 +47,16 @@ export function AnalysisScreen() {
           />
         }
       >
-        <View style={styles.rangeRow}>
-          {([14, 28, 90] as const).map((days) => (
-            <Pressable
-              key={days}
-              onPress={() => setRangeDays(days)}
-              style={[
-                styles.rangePill,
-                {
-                  backgroundColor: rangeDays === days ? colors.accentSoft : colors.surface,
-                  borderColor: rangeDays === days ? colors.accent : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: rangeDays === days ? colors.accent : colors.textSecondary,
-                  fontWeight: "600",
-                  fontSize: 13,
-                }}
-              >
-                近 {days} 天
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SegmentedControl
+          compact
+          value={rangeKey}
+          onChange={setRangeKey}
+          options={[
+            { value: "14", label: "近 14 天" },
+            { value: "28", label: "近 28 天" },
+            { value: "90", label: "近 90 天" },
+          ]}
+        />
 
         <Card>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>运动能力</Text>
@@ -98,6 +90,7 @@ export function AnalysisScreen() {
             </Text>
           </View>
           <SparkChart
+            onScrubChange={setScrubbing}
             labels={pmcData.map((p) => p.day.slice(5))}
             series={[
               { name: "CTL", color: colors.accent, values: pmcData.map((p) => p.ctl) },
@@ -110,6 +103,7 @@ export function AnalysisScreen() {
         <Card>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>身体恢复趋势</Text>
           <SparkChart
+            onScrubChange={setScrubbing}
             labels={wellnessSlice.map((w) => w.day.slice(5))}
             series={[
               { name: "HRV", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
@@ -154,8 +148,6 @@ export function AnalysisScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { padding: 16, gap: 12, paddingBottom: 28 },
-  rangeRow: { flexDirection: "row", gap: 8 },
-  rangePill: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   sectionTitle: { fontSize: 16, fontWeight: "700", marginBottom: 10 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   metricGrid: { flexDirection: "row", justifyContent: "space-around" },
@@ -163,10 +155,5 @@ const styles = StyleSheet.create({
   metricLabel: { fontSize: 12 },
   metricVal: { fontSize: 19, fontWeight: "700", marginTop: 4, fontVariant: ["tabular-nums"] },
   predList: { gap: 4 },
-  predRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 9,
-  },
+  predRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 9 },
 });

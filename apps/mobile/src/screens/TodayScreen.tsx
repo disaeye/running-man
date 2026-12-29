@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  Pressable,
+  Animated,
+  Easing,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -22,18 +23,17 @@ import {
   Sparkles,
 } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
+import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
+import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { ReadinessGauge } from "../components/ReadinessGauge";
+import { PressableScale } from "../components/motion/PressableScale";
+import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
+import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { resolveTodayState } from "../core/today-state";
-import {
-  daysUntil,
-  formatChineseDate,
-  formatDistanceKm,
-  formatDuration,
-  formatPaceFromSpeed,
-  formatSleepHours,
-} from "../core/format";
+import { mutateOrQueue } from "../services/api-client";
+import { daysUntil, formatChineseDate, formatSleepHours } from "../core/format";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
 type TodayNav = CompositeNavigationProp<
@@ -45,15 +45,16 @@ export function TodayScreen() {
   const navigation = useNavigation<TodayNav>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const {
-    summary,
-    refreshing,
-    fromCache,
-    pendingCount,
-    authRequired,
-    error,
-    refresh,
-  } = useAppData();
+  const { openCoach } = useCoach();
+  const { showToast } = useToast();
+  const { summary, refreshing, fromCache, pendingCount, error, refresh } = useAppData();
+
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [quickRpe, setQuickRpe] = useState<number | null>(null);
+
+  const spinAnim = useRef(new Animated.Value(0)).current;
+  const barAnim = useRef(new Animated.Value(0)).current;
 
   const todayCtx = resolveTodayState(summary);
   const readiness = summary?.coach_context?.readiness;
@@ -74,6 +75,79 @@ export function TodayScreen() {
   const weeklyTarget = recentLoad?.weekly_target_km ?? summary?.active_plan?.target_distance_km ?? 0;
   const weeklyRatio = weeklyTarget > 0 ? Math.min(1, weeklyDone / weeklyTarget) : 0;
 
+  useEffect(() => {
+    Animated.timing(barAnim, {
+      toValue: weeklyRatio,
+      duration: 560,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [weeklyRatio, barAnim]);
+
+  useEffect(() => {
+    if (!refreshing) {
+      spinAnim.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(spinAnim, {
+        toValue: 1,
+        duration: 850,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [refreshing, spinAnim]);
+
+  const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+
+  const handleInPlaceSync = async () => {
+    if (refreshing) return;
+    await refresh();
+    showToast("数据已同步 ✓", "success");
+  };
+
+  const handleQuickRpe = async (rpe: number) => {
+    if (!recentActivity) return;
+    setQuickRpe(rpe);
+    try {
+      const res = await mutateOrQueue("PATCH", `/activities/${recentActivity.id}/rpe`, { rpe });
+      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存 ✓`, "success");
+      void refresh();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "保存失败", "error");
+    }
+  };
+
+  const activeRpe = quickRpe ?? recentActivity?.rpe ?? null;
+
+  const postWorkoutNode = recentActivity ? (
+    <PostWorkoutHeroCard
+      activity={recentActivity}
+      activeRpe={activeRpe}
+      onSelectRpe={(v) => void handleQuickRpe(v)}
+      onOpenDetail={() =>
+        navigation.navigate("ActivityDetail", {
+          activityId: recentActivity.id,
+          title: recentActivity.name ?? "今日活动",
+        })
+      }
+    />
+  ) : null;
+
+  const workoutNode = (
+    <WorkoutHeroCard
+      workout={todayWorkout}
+      isEvening={todayCtx.mode === "evening"}
+      primaryHint={todayCtx.primaryHint}
+      onOpenDetail={(event) => navigation.navigate("WorkoutDetail", { event })}
+      onOpenAdjust={() => setAdjustOpen(true)}
+      onOpenCalendar={() => navigation.navigate("Training")}
+    />
+  );
+
   return (
     <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: Math.max(insets.top, 12) }]}>
       <ScrollView
@@ -81,46 +155,41 @@ export function TodayScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void refresh()}
+            onRefresh={() => void handleInPlaceSync()}
             tintColor={colors.accent}
           />
         }
       >
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.greeting, { color: colors.textPrimary }]}>
-              {todayCtx.greeting}
-            </Text>
+            <Text style={[styles.greeting, { color: colors.textPrimary }]}>{todayCtx.greeting}</Text>
             <Text style={[styles.dateText, { color: colors.textMuted }]}>
               {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
             </Text>
           </View>
           <View style={styles.headerRight}>
-            <Pressable
-              onPress={() => navigation.navigate(authRequired ? "Login" : "DataManagement")}
+            <PressableScale
+              onPress={() => void handleInPlaceSync()}
               style={[styles.syncPill, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
-              {fromCache ? (
+              {refreshing ? (
+                <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
+                  <RefreshCw size={14} color={colors.accent} />
+                </Animated.View>
+              ) : fromCache ? (
                 <CloudOff size={14} color={colors.warning} />
-              ) : refreshing ? (
-                <RefreshCw size={14} color={colors.accent} />
               ) : (
                 <CheckCircle2 size={14} color={colors.success} />
               )}
               <Text style={[styles.syncText, { color: colors.textSecondary }]}>
-                {authRequired
-                  ? "去登录"
-                  : pendingCount > 0
-                    ? `待上传 ${pendingCount}`
-                    : fromCache
-                      ? "离线"
-                      : "已同步"}
+                {refreshing ? "同步中" : pendingCount > 0 ? `待传 ${pendingCount}` : fromCache ? "离线" : "同步"}
               </Text>
-            </Pressable>
-            <Pressable
+            </PressableScale>
+
+            <PressableScale
               onPress={() =>
-                navigation.navigate("Coach", {
-                  contextLabel: `今日 (${todayCtx.badgeLabel})`,
+                openCoach({
+                  contextLabel: `今日 (${todayCtx.badgeLabel}${todayWorkout?.title ? ` · ${todayWorkout.title}` : ""})`,
                   initialPrompts: todayCtx.promptSuggestions,
                 })
               }
@@ -128,209 +197,137 @@ export function TodayScreen() {
             >
               <Sparkles size={14} color={colors.accent} />
               <Text style={[styles.syncText, { color: colors.accent }]}>问教练</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
 
-        {error && !authRequired ? (
-          <Card style={[styles.banner, { borderColor: colors.warning }]}>
+        {error ? (
+          <Card style={{ borderColor: colors.warning }}>
             <Text style={[styles.bodyText, { color: colors.warning }]}>{error}</Text>
           </Card>
         ) : null}
 
-        <Pressable onPress={() => navigation.navigate("Analysis")}>
-          <Card>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>今日训练准备度</Text>
-              <View style={styles.linkRow}>
-                <Text style={{ color: colors.textMuted, fontSize: 12 }}>恢复趋势</Text>
-                <ChevronRight size={14} color={colors.textMuted} />
-              </View>
-            </View>
-            <ReadinessGauge score={readiness?.score} label={readiness?.label} />
-            <View style={[styles.metricsRow, { borderTopColor: colors.border }]}>
-              <View style={styles.metricCell}>
-                <Text style={[styles.metricLabel, { color: colors.textMuted }]}>睡眠</Text>
-                <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
-                  {formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}
+        <PressableScale onPress={() => navigation.navigate("Analysis")}>
+          <Card style={styles.readinessStrip}>
+            <ReadinessGauge score={readiness?.score} label={readiness?.label} variant="compact" />
+            <View style={{ flex: 1 }}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                  准备度 · {readiness?.label || "状态良好"}
                 </Text>
+                <ChevronRight size={15} color={colors.textMuted} />
               </View>
-              <View style={styles.metricCell}>
-                <Text style={[styles.metricLabel, { color: colors.textMuted }]}>HRV</Text>
-                <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
-                  {recovery?.hrv ?? latestWellness?.hrv ?? "--"}
+              <View style={styles.compactMetrics}>
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                  睡眠 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}</Text>
                 </Text>
-              </View>
-              <View style={styles.metricCell}>
-                <Text style={[styles.metricLabel, { color: colors.textMuted }]}>静息心率</Text>
-                <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
-                  {recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                  HRV <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}</Text>
+                </Text>
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                  静息 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}</Text>
                 </Text>
               </View>
             </View>
           </Card>
-        </Pressable>
+        </PressableScale>
 
         {pendingAdjustments.length > 0 ? (
-          <Pressable onPress={() => navigation.navigate("PlanAdjustments")}>
+          <PressableScale onPress={() => setDiffOpen(true)}>
             <Card style={{ borderColor: colors.warning }}>
               <View style={styles.rowBetween}>
                 <View style={styles.inlineIcon}>
                   <AlertTriangle size={16} color={colors.warning} />
                   <Text style={[styles.cardTitle, { color: colors.warning }]}>
-                    有 {pendingAdjustments.length} 条训练调整建议待确认
+                    {pendingAdjustments.length} 条训练调整待确认
                   </Text>
                 </View>
-                <ChevronRight size={18} color={colors.textMuted} />
+                <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>立即查看 ›</Text>
               </View>
-              <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 6 }]}>
-                {pendingAdjustments[0]?.summary || pendingAdjustments[0]?.reason || "点击查看调整前后对比"}
+              <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
+                {pendingAdjustments[0]?.summary || pendingAdjustments[0]?.reason || "轻触查看前后对比并一键确认"}
               </Text>
             </Card>
-          </Pressable>
+          </PressableScale>
         ) : null}
 
-        <Pressable
-          onPress={() => {
-            if (todayWorkout) {
-              navigation.navigate("WorkoutDetail", { event: todayWorkout });
-            } else {
-              navigation.navigate("Training");
-            }
-          }}
-        >
-          <Card>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>今日训练</Text>
-              <View style={styles.linkRow}>
-                <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600" }}>
-                  {todayWorkout ? "查看训练详情" : "查看训练日历"}
-                </Text>
-                <ChevronRight size={15} color={colors.accent} />
-              </View>
-            </View>
-
-            {todayWorkout ? (
-              <>
-                <Text style={[styles.workoutTitle, { color: colors.textPrimary }]}>
-                  {todayWorkout.title || todayWorkout.workout_type || "计划训练"}
-                </Text>
-                <View style={styles.pillRow}>
-                  <View style={[styles.statPillBox, { backgroundColor: colors.surfaceAlt }]}>
-                    <Text style={[styles.statPillText, { color: colors.textPrimary }]}>
-                      {formatDistanceKm(todayWorkout.target_distance_m)}
-                    </Text>
-                  </View>
-                  <View style={[styles.statPillBox, { backgroundColor: colors.surfaceAlt }]}>
-                    <Text style={[styles.statPillText, { color: colors.textPrimary }]}>
-                      {formatDuration(todayWorkout.target_duration_s)}
-                    </Text>
-                  </View>
-                  <View style={[styles.statPillBox, { backgroundColor: colors.surfaceAlt }]}>
-                    <Text style={[styles.statPillText, { color: colors.textPrimary }]}>
-                      {todayWorkout.target_tss ? `${Math.round(todayWorkout.target_tss)} TSS` : "-- TSS"}
-                    </Text>
-                  </View>
-                </View>
-                {todayWorkout.prescription?.steps?.length ? (
-                  <View style={styles.stepsBox}>
-                    {todayWorkout.prescription.steps.slice(0, 3).map((step, idx) => (
-                      <Text key={idx} style={[styles.stepLine, { color: colors.textSecondary }]}>
-                        • {step.label || step.phase}{" "}
-                        {step.duration_min ? `${step.duration_min} min` : ""}{" "}
-                        {step.target_pace ? `@ ${step.target_pace}` : ""}
-                      </Text>
-                    ))}
-                  </View>
-                ) : todayWorkout.description ? (
-                  <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 8 }]}>
-                    {todayWorkout.description}
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 6 }]}>
-                {todayCtx.primaryHint}
-              </Text>
-            )}
-          </Card>
-        </Pressable>
+        {todayCtx.mode === "post_workout" ? (
+          <>
+            {postWorkoutNode}
+            {todayWorkout ? workoutNode : null}
+          </>
+        ) : (
+          <>
+            {workoutNode}
+            {postWorkoutNode}
+          </>
+        )}
 
         <Card>
-          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>教练建议</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>教练一句话建议</Text>
           <Text style={[styles.cardTitle, { color: colors.textPrimary, marginTop: 4 }]}>
             {recommendation?.headline || todayCtx.badgeLabel}
           </Text>
-          <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 6 }]}>
+          <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
             {recommendation?.rationale || readiness?.summary || todayCtx.primaryHint}
           </Text>
         </Card>
 
         <Card>
-          <Pressable onPress={() => navigation.navigate("Training")}>
+          <PressableScale onPress={() => navigation.navigate("Training")}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>本周训练进度</Text>
+              <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>本周跑量进度</Text>
               <View style={styles.linkRow}>
-                <Text style={[styles.metricValue, { color: colors.textPrimary, marginTop: 0 }]}>
+                <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
                   {weeklyDone.toFixed(1)} / {weeklyTarget > 0 ? `${weeklyTarget.toFixed(0)} km` : "--"}
                 </Text>
                 <ChevronRight size={15} color={colors.textMuted} />
               </View>
             </View>
             <View style={[styles.progressTrack, { backgroundColor: colors.surfaceAlt }]}>
-              <View
+              <Animated.View
                 style={[
                   styles.progressFill,
-                  { backgroundColor: colors.accent, width: `${Math.round(weeklyRatio * 100)}%` },
+                  {
+                    backgroundColor: colors.accent,
+                    width: barAnim.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
+                  },
                 ]}
               />
             </View>
-          </Pressable>
+          </PressableScale>
           {primaryGoal && raceCountdown !== null ? (
-            <Pressable
+            <PressableScale
               onPress={() => navigation.navigate("Goals")}
-              style={[styles.rowBetween, { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+              style={[
+                styles.rowBetween,
+                { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+              ]}
             >
               <View style={styles.inlineIcon}>
                 <CalendarClock size={15} color={colors.accent} />
                 <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
                   距离 {primaryGoal.name} 还有{" "}
-                  <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>
-                    {Math.max(0, raceCountdown)} 天
-                  </Text>
+                  <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{Math.max(0, raceCountdown)} 天</Text>
                 </Text>
               </View>
-              <ChevronRight size={16} color={colors.textMuted} />
-            </Pressable>
+              <ChevronRight size={15} color={colors.textMuted} />
+            </PressableScale>
           ) : null}
         </Card>
-
-        {recentActivity ? (
-          <Pressable
-            onPress={() =>
-              navigation.navigate("ActivityDetail", {
-                activityId: recentActivity.id,
-                title: recentActivity.name ?? "今日活动",
-              })
-            }
-          >
-            <Card>
-              <View style={styles.rowBetween}>
-                <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>最近训练反馈</Text>
-                <ChevronRight size={16} color={colors.textMuted} />
-              </View>
-              <Text style={[styles.cardTitle, { color: colors.textPrimary, marginTop: 4 }]}>
-                {recentActivity.name || recentActivity.sport_type || "跑步训练"}
-              </Text>
-              <Text style={[styles.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
-                {formatDistanceKm(recentActivity.distance_m)} · {formatDuration(recentActivity.moving_time_s)} ·
-                配速 {formatPaceFromSpeed(recentActivity.average_speed)}
-                {recentActivity.rpe ? ` · RPE ${recentActivity.rpe}` : " · 点击补填 RPE"}
-              </Text>
-            </Card>
-          </Pressable>
-        ) : null}
       </ScrollView>
+
+      <AdjustTodaySheet
+        visible={adjustOpen}
+        onClose={() => setAdjustOpen(false)}
+        workout={todayWorkout}
+        todayIso={summary?.today || new Date().toISOString().slice(0, 10)}
+      />
+      <AdjustmentsSheet
+        visible={diffOpen}
+        onClose={() => setDiffOpen(false)}
+        items={pendingAdjustments}
+      />
     </View>
   );
 }
@@ -338,62 +335,22 @@ export function TodayScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { padding: 16, paddingBottom: 28, gap: 12 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4, gap: 8 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2, gap: 8 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  greeting: { fontSize: 25, fontWeight: "700" },
-  dateText: { fontSize: 13, marginTop: 2 },
-  syncPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  coachPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
+  greeting: { fontSize: 24, fontWeight: "800" },
+  dateText: { fontSize: 12, marginTop: 2 },
+  syncPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
+  coachPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   syncText: { fontSize: 12, fontWeight: "600" },
-  banner: { gap: 8 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", letterSpacing: 0.4 },
+  readinessStrip: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  compactMetrics: { flexDirection: "row", gap: 12, marginTop: 6, flexWrap: "wrap" },
+  sectionLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 0.3 },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  cardTitle: { fontSize: 16, fontWeight: "700" },
-  bodyText: { fontSize: 14, lineHeight: 20 },
-  metricsRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    borderTopWidth: 1,
-    paddingTop: 12,
-    marginTop: 8,
-  },
-  metricCell: { alignItems: "center" },
-  metricLabel: { fontSize: 12 },
-  metricValue: { fontSize: 15, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
+  cardTitle: { fontSize: 15, fontWeight: "700" },
+  bodyText: { fontSize: 13, lineHeight: 19 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  inlineIcon: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
-  workoutTitle: { fontSize: 20, fontWeight: "700", marginTop: 6 },
-  pillRow: { flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap" },
-  statPillBox: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    justifyContent: "center",
-  },
-  statPillText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-  },
-  stepsBox: { marginTop: 10, gap: 4 },
-  stepLine: { fontSize: 13, lineHeight: 19 },
-  progressTrack: { height: 8, borderRadius: 4, marginTop: 10, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 4 },
+  inlineIcon: { flexDirection: "row", alignItems: "center", gap: 6 },
+  metricValue: { fontSize: 14, fontWeight: "700" },
+  progressTrack: { height: 8, borderRadius: 999, overflow: "hidden", marginTop: 8 },
+  progressFill: { height: "100%", borderRadius: 999 },
 });
