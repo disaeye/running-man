@@ -6,6 +6,7 @@ import { Card } from "./Card";
 import { StatusPill } from "./UiPrimitives";
 import { SparkChart } from "./SparkChart";
 import { PlanQualityCard } from "./AnalysisInsightsCards";
+import { PersonalCorridorCard } from "./PersonalCorridorCard";
 import { fetchWithCache } from "../services/api-client";
 import { formatPaceSeconds } from "../core/format";
 import type { HomeSummary, PmcPoint } from "../core/types";
@@ -117,6 +118,8 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
           </Text>
         ) : null}
       </Card>
+
+      <PersonalCorridorCard todayIso={toIso} />
 
       {recentWeeks.length > 0 ? (
         <Card>

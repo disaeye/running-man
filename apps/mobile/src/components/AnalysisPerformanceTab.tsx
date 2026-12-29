@@ -4,6 +4,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { Intensity28dCard } from "./AnalysisInsightsCards";
+import { AbilityTrendCard } from "./AbilityTrendCard";
 import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
 import { formatClockTime, formatPaceSeconds } from "../core/format";
@@ -29,7 +30,13 @@ interface ZonesResponse {
 
 const ZONE_COLORS = ["#64748B", "#22C55E", "#3B82F6", "#F59E0B", "#EF4444"];
 
-export function AnalysisPerformanceTab({ summary }: { readonly summary: HomeSummary | null }) {
+export function AnalysisPerformanceTab({
+  summary,
+  onScrubChange,
+}: {
+  readonly summary: HomeSummary | null;
+  readonly onScrubChange?: (s: boolean) => void;
+}) {
   const { colors } = useTheme();
   const [zones, setZones] = useState<ZonesResponse | null>(null);
 
@@ -82,6 +89,8 @@ export function AnalysisPerformanceTab({ summary }: { readonly summary: HomeSumm
           </View>
         </View>
       </Card>
+
+      <AbilityTrendCard onScrubChange={onScrubChange} />
 
       <Card>
         <View style={styles.rowBetween}>
@@ -173,6 +182,7 @@ export function AnalysisPerformanceTab({ summary }: { readonly summary: HomeSumm
       ) : null}
 
       <Intensity28dCard points={summary?.intensity_28d} />
+      <ThresholdHistoryCard />
     </View>
   );
 }

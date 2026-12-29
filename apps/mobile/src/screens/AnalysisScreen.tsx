@@ -67,7 +67,7 @@ export function AnalysisScreen() {
           />
         }
       >
-        {dimTab === "performance" ? <AnalysisPerformanceTab summary={summary} /> : null}
+        {dimTab === "performance" ? <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} /> : null}
         {dimTab === "load" ? (
           <AnalysisLoadTab
             summary={summary}

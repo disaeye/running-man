@@ -9,6 +9,7 @@ import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { GoalMilestonesCard } from "../components/GoalMilestonesCard";
+import { TaperReadinessCard } from "../components/TaperReadinessCard";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { MarathonPicker, type MarathonSelection } from "../components/MarathonPicker";
@@ -40,6 +41,7 @@ export function GoalsScreen() {
   const [creating, setCreating] = useState(false);
 
   const goals = summary?.goals ?? [];
+  const upcomingGoal = goals.find((g) => { const d = daysUntil(g.target_date, summary?.today); return d !== null && d >= 0; });
 
   const handleSelectMarathon = ({ event, edition }: MarathonSelection) => {
     setSelectedEventKey(event.event_key);
@@ -134,6 +136,8 @@ export function GoalsScreen() {
           </View>
         </Card>
       </PressableScale>
+
+      <TaperReadinessCard raceDate={upcomingGoal?.target_date} goalName={upcomingGoal?.name} />
 
       {goals.map((g, idx) => {
         const left = daysUntil(g.target_date, summary?.today);

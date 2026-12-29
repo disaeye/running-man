@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
+import { StrengthDistributionCard } from "./StrengthDistributionCard";
 import { fetchWithCache } from "../services/api-client";
 
 interface ChainBucket {
@@ -140,6 +141,8 @@ export function AnalysisStrengthTab({
           </Text>
         )}
       </Card>
+
+      <StrengthDistributionCard fromIso={fromIso} toIso={toIso} />
 
       <Card>
         <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 10 }]}>肌群训练容量排行</Text>

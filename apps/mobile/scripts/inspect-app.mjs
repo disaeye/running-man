@@ -113,6 +113,64 @@ const MOCK_DATA_QUALITY = {
   issues: [{ key: "missing_rpe", label: "近 14 天有 2 次跑步未填主观 RPE", severity: "warning", count: 2 }],
 };
 
+
+const MOCK_ABILITY = [
+  { date: "2026-10-15", vo2max: 53.2, avgPace: 306, ftp: 265 },
+  { date: "2026-11-01", vo2max: 54.0, avgPace: 301, ftp: 270 },
+  { date: "2026-11-15", vo2max: 54.6, avgPace: 296, ftp: 274 },
+  { date: "2026-12-01", vo2max: 55.4, avgPace: 292, ftp: 278 },
+  { date: "2026-12-15", vo2max: 56.1, avgPace: 288, ftp: 282 },
+  { date: "2026-12-28", vo2max: 56.8, avgPace: 284, ftp: 286 },
+];
+
+const MOCK_PERSONAL_RANGE = {
+  window_days: 90,
+  figures: [
+    { key: "ctl", label: "体能 CTL", unit: "", value: 58.4, minimum: 42, median: 54, maximum: 63, percent: 78, insufficient: false },
+    { key: "hrv", label: "HRV", unit: "ms", value: 64, minimum: 48, median: 61, maximum: 76, percent: 57, insufficient: false },
+    { key: "rhr", label: "静息心率", unit: "bpm", value: 48, minimum: 45, median: 50, maximum: 56, percent: 27, insufficient: false },
+    { key: "sleep", label: "睡眠时长", unit: "h", value: 7.5, minimum: 6.1, median: 7.3, maximum: 8.4, percent: 61, insufficient: false },
+  ],
+};
+
+const MOCK_READINESS = {
+  local_readiness: {
+    score: 82,
+    level: "ready",
+    recommendation: "恢复状态良好，可按计划执行质量课。",
+    factors: [
+      { name: "HRV 稳定", impact: "positive", detail: "+4.9%" },
+      { name: "睡眠达标", impact: "positive", detail: "7.5h" },
+      { name: "ACWR 适中", impact: "neutral", detail: "1.08" },
+    ],
+  },
+};
+
+const MOCK_TAPER = {
+  days_to_race: 18,
+  is_tapering: true,
+  freshness_ok: true,
+  recommended_reduction_pct: 25,
+};
+
+const MOCK_ACTIVITY_STATS = {
+  activity_count: 19,
+  total_distance_m: 186400,
+  total_duration_s: 61200,
+  total_tss: 1140,
+  avg_tss: 60,
+  by_sport: [
+    { sport: "Run", activity_count: 14, total_distance_m: 186400, total_duration_s: 51600, total_tss: 980 },
+    { sport: "WeightTraining", activity_count: 5, total_distance_m: 0, total_duration_s: 9600, total_tss: 160 },
+  ],
+};
+
+const MOCK_STRENGTH_DIST = [
+  { category: "lower", set_count: 14, volume_kg: 7250 },
+  { category: "core", set_count: 8, volume_kg: 1800 },
+  { category: "upper", set_count: 6, volume_kg: 3400 },
+];
+
 function startStaticServer(rootDir) {
   const mime = {
     ".html": "text/html; charset=utf-8",
@@ -213,6 +271,12 @@ async function main() {
       let payload = {};
       if (reqUrl.includes("/home/summary")) payload = MOCK_HOME_SUMMARY;
       else if (reqUrl.includes("/insights/zones")) payload = MOCK_ZONES;
+      else if (reqUrl.includes("/insights/ability")) payload = MOCK_ABILITY;
+      else if (reqUrl.includes("/insights/personal-range")) payload = MOCK_PERSONAL_RANGE;
+      else if (reqUrl.includes("/insights/readiness")) payload = MOCK_READINESS;
+      else if (reqUrl.includes("/insights/taper")) payload = MOCK_TAPER;
+      else if (reqUrl.includes("/activities/stats")) payload = MOCK_ACTIVITY_STATS;
+      else if (reqUrl.includes("/strength/analytics/distribution")) payload = MOCK_STRENGTH_DIST;
       else if (reqUrl.includes("/insights/weekly-progress")) payload = MOCK_WEEKLY;
       else if (reqUrl.includes("/strength/analytics/kinetic-chains")) payload = MOCK_KC;
       else if (reqUrl.includes("/strength/analytics/muscle-volume")) payload = MOCK_MUSCLES;
@@ -247,6 +311,8 @@ async function main() {
     await page.waitForTimeout(400);
     audits.push(await auditViewport(page, "05-training-month"));
     await page.getByText("记录", { exact: true }).first().click();
+    await page.waitForTimeout(400);
+    audits.push(await auditViewport(page, "05b-training-log"));
     await page.getByText("6 × 1000m 间歇跑", { exact: true }).click();
     await page.waitForTimeout(500);
     audits.push(await auditViewport(page, "06-activity-detail"));

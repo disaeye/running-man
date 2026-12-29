@@ -11,6 +11,7 @@ import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { TrainingPlanTab } from "../components/TrainingPlanTab";
 import { TrainingCalendarTab } from "../components/TrainingCalendarTab";
+import { TrainingStatsStrip } from "../components/TrainingStatsStrip";
 import { AddWorkoutSheet, PlanGenerateSheet } from "../components/TrainingActionSheets";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
@@ -327,6 +328,7 @@ export function TrainingScreen() {
 
         {subTab === "log" ? (
           <>
+            <TrainingStatsStrip todayIso={todayIso} />
             <SegmentedControl
               compact
               value={sportFilter}
