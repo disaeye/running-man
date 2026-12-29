@@ -34,6 +34,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
   },
   plugins: [
+    "expo-asset",
     "expo-sqlite",
     "expo-secure-store",
   ],
