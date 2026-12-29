@@ -44,6 +44,34 @@ export function isNewerVersion(
   return remote.build > current.build;
 }
 
+const BOILERPLATE_PATTERNS = [
+  /自动构建包/i,
+  /github\s*releases/i,
+  /我的\s*[→>-]+\s*系统设置/i,
+  /fast-repack|full-gradle|arm64-v8a/i,
+  /^commit\s+[0-9a-f]{7,}/i,
+];
+
+export function formatReleaseNotes(rawBody?: string | null): readonly string[] {
+  if (!rawBody?.trim()) return ["包含最新功能优化与稳定性修复"];
+  const items: string[] = [];
+  for (const rawLine of rawBody.split(/\r?\n/)) {
+    let line = rawLine
+      .trim()
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/^[-*•]\s*/, "")
+      .replace(/[`*_]/g, "")
+      .trim();
+    if (!line) continue;
+    if (BOILERPLATE_PATTERNS.some((re) => re.test(line))) continue;
+    line = line.replace(/^(feat|fix|refactor|perf)(\([^)]*\))?:\s*/i, "").trim();
+    if (!line) continue;
+    if (!items.includes(line)) items.push(line);
+    if (items.length >= 5) break;
+  }
+  return items.length > 0 ? items : ["包含最新功能优化与稳定性修复"];
+}
+
 export function extractApkRelease(payload: GithubReleasePayload): UpdateRelease | null {
   const tagName = payload.tag_name?.trim();
   if (!tagName) return null;
@@ -57,7 +85,7 @@ export function extractApkRelease(payload: GithubReleasePayload): UpdateRelease 
     tagName,
     version: `${parsed.major}.${parsed.minor}.${parsed.patch}`,
     buildNumber: parsed.build,
-    releaseNotes: payload.body?.trim() || "包含最新功能优化与问题修复。",
+    releaseNotes: formatReleaseNotes(payload.body).join("\n"),
     publishedAt: payload.published_at ?? "",
     apkUrl: apk.browser_download_url,
     apkName: apk.name,

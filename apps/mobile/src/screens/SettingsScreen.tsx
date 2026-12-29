@@ -105,11 +105,16 @@ export function SettingsScreen() {
         {latestUpdate?.hasUpdate && latestUpdate.release ? (
           <View style={[styles.releaseBox, { backgroundColor: colors.surfaceAlt }]}>
             <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 14 }}>
-              发现新版本 {latestUpdate.release.tagName} ({formatFileSizeMb(latestUpdate.release.apkSizeBytes)})
+              新版本 v{latestUpdate.release.version} (Build {latestUpdate.release.buildNumber}) ·{" "}
+              {formatFileSizeMb(latestUpdate.release.apkSizeBytes)}
             </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }} numberOfLines={4}>
-              {latestUpdate.release.releaseNotes}
-            </Text>
+            <View style={{ marginTop: 6, gap: 4 }}>
+              {latestUpdate.release.releaseNotes.split("\n").filter(Boolean).map((line, idx) => (
+                <Text key={idx} style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19 }}>
+                  · {line}
+                </Text>
+              ))}
+            </View>
           </View>
         ) : null}
 

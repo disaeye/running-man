@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractApkRelease, isNewerVersion, parseVersionTag } from "./updater";
+import { extractApkRelease, formatReleaseNotes, isNewerVersion, parseVersionTag } from "./updater";
 
 describe("updater version comparison", () => {
   it("parses android release tags with build number", () => {
@@ -36,5 +36,20 @@ describe("updater version comparison", () => {
     expect(release?.apkName).toBe("running-man-v1.0.1-b12.apk");
     expect(release?.buildNumber).toBe(12);
     expect(release?.version).toBe("1.0.1");
+  });
+
+  it("strips noisy CI boilerplate and keeps concise changelog lines", () => {
+    const noisy = [
+      "Running Man Android 自动构建包（Commit `abc1234`，模式：`fast-repack`，架构：`arm64-v8a`）。",
+      "- 支持直接在 GitHub Releases 页面下载安装",
+      "- 已安装用户可在 App 内「我的 → 系统设置 → 检查更新」一键下载安装",
+    ].join("\n");
+    expect(formatReleaseNotes(noisy)).toEqual(["包含最新功能优化与稳定性修复"]);
+
+    const clean = "- feat(mobile): 新增训练月历与目标里程碑\n- fix(mobile): 优化图表坐标轴与配速曲线";
+    expect(formatReleaseNotes(clean)).toEqual([
+      "新增训练月历与目标里程碑",
+      "优化图表坐标轴与配速曲线",
+    ]);
   });
 });

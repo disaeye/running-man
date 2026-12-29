@@ -236,14 +236,46 @@ jobs:
           path: apps/mobile/dist/${{ steps.version.outputs.apk_name }}
           retention-days: 30
 
+      - name: Generate concise release notes
+        id: notes
+        run: |
+          python3 - << 'PY' > release-notes.txt
+          import re, subprocess
+
+          prev = subprocess.run(
+              ["git", "describe", "--tags", "--match", "android-v*", "--abbrev=0", "HEAD~1"],
+              capture_output=True, text=True
+          )
+          rev_range = f"{prev.stdout.strip()}..HEAD" if prev.returncode == 0 and prev.stdout.strip() else "-n 5"
+          cmd = ["git", "log", "--no-merges", "--pretty=format:%s"]
+          cmd.extend(rev_range.split() if rev_range.startswith("-") else [rev_range])
+          out = subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()
+
+          lines = []
+          for raw in out:
+              msg = raw.strip()
+              if not msg or re.match(r"^(ci|chore|build|test|docs|style)(\([^)]*\))?:", msg, re.I):
+                  continue
+              cleaned = re.sub(r"^(feat|fix|refactor|perf)(\([^)]*\))?:\s*", "", msg, flags=re.I)
+              cleaned = cleaned[:1].upper() + cleaned[1:] if cleaned else cleaned
+              if cleaned and cleaned not in lines:
+                  lines.append(cleaned)
+              if len(lines) >= 5:
+                  break
+
+          if not lines:
+              print("- 功能体验优化与稳定性提升")
+          else:
+              for item in lines:
+                  print(f"- {item}")
+          PY
+          cat release-notes.txt
+
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag_name }}
-          name: "Running Man Android v${{ steps.version.outputs.app_version }} (Build ${{ steps.version.outputs.build_number }})"
-          body: |
-            Running Man Android 自动构建包（Commit `${{ github.sha }}`，模式：`${{ steps.mode.outputs.build_mode }}`，架构：`arm64-v8a`）。
-            - 支持直接在 GitHub Releases 页面下载安装
-            - 已安装用户可在 App 内「我的 → 系统设置 → 检查更新」一键下载安装
+          name: "v${{ steps.version.outputs.app_version }} (Build ${{ steps.version.outputs.build_number }})"
+          body_path: release-notes.txt
           files: apps/mobile/dist/${{ steps.version.outputs.apk_name }}
           make_latest: true
