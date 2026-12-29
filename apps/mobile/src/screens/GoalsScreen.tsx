@@ -75,7 +75,7 @@ export function GoalsScreen() {
           race_target_time_s: targetTimeS,
           is_primary: goals.length === 0,
           marathon_event_key: mode === "catalog" ? selectedEventKey : null,
-          marathon_edition_id: mode === "catalog" ? selectedEditionId : null,
+          marathon_edition_id: mode === "catalog" && selectedEditionId && !selectedEditionId.startsWith("projected-") ? selectedEditionId : null,
         }),
       });
       setSelectedEventKey(null);

@@ -20,6 +20,52 @@ def _row(row: object) -> dict[str, object]:
 
 
 class MarathonCatalogRepo:
+    async def has_missing_course_metadata(self) -> bool:
+        async with _connect() as conn, conn.cursor() as cur:
+            _ = await cur.execute(
+                "SELECT EXISTS(SELECT 1 FROM marathon_events WHERE course_profile IS NULL LIMIT 1) AS missing"
+            )
+            row = await cur.fetchone()
+            return bool(_row(row)["missing"]) if row else False
+
+    async def upsert_editions(
+        self,
+        event_key: str,
+        editions: Sequence[Mapping[str, object]],
+        source: str,
+    ) -> tuple[int, int]:
+        editions_count = 0
+        async with _connect() as conn, conn.cursor() as cur:
+            for ed in editions:
+                _ = await cur.execute(
+                    """
+                    INSERT INTO marathon_editions (
+                        event_key, year, race_date, date_status, distances,
+                        registration_url, source, synced_at, updated_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s, now(), now())
+                    ON CONFLICT (event_key, year) DO UPDATE SET
+                        race_date = COALESCE(EXCLUDED.race_date, marathon_editions.race_date),
+                        date_status = EXCLUDED.date_status,
+                        distances = EXCLUDED.distances,
+                        registration_url = COALESCE(EXCLUDED.registration_url, marathon_editions.registration_url),
+                        source = EXCLUDED.source,
+                        synced_at = now(),
+                        updated_at = now()
+                    """,
+                    (
+                        event_key,
+                        ed["year"],
+                        ed.get("race_date"),
+                        ed.get("date_status", "tentative"),
+                        json.dumps(ed.get("distances", ["marathon"]), ensure_ascii=False),
+                        ed.get("registration_url"),
+                        source,
+                    ),
+                )
+                editions_count += 1
+        return 1, editions_count
+
     async def count_events(self) -> int:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute("SELECT COUNT(*) AS cnt FROM marathon_events")

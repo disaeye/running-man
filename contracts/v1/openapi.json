@@ -8080,6 +8080,34 @@
         "title": "MarathonEventItem",
         "type": "object"
       },
+      "MarathonLiveRefreshResponse": {
+        "properties": {
+          "editions_updated": {
+            "title": "Editions Updated",
+            "type": "integer"
+          },
+          "event_key": {
+            "title": "Event Key",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_key",
+          "status",
+          "editions_updated",
+          "message"
+        ],
+        "title": "MarathonLiveRefreshResponse",
+        "type": "object"
+      },
       "MarathonPassportResponse": {
         "properties": {
           "a1_certified_count": {
@@ -22490,6 +22518,48 @@
           }
         },
         "summary": "Get Marathon Sync Status",
+        "tags": [
+          "marathons"
+        ]
+      }
+    },
+    "/api/v1/marathons/{event_key}/refresh": {
+      "post": {
+        "operationId": "refresh_marathon_live_api_v1_marathons_event_key_refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_key",
+            "required": true,
+            "schema": {
+              "title": "Event Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarathonLiveRefreshResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Marathon Live",
         "tags": [
           "marathons"
         ]

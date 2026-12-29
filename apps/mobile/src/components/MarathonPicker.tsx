@@ -9,9 +9,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Award, Calendar, ExternalLink, MapPin, Search } from "lucide-react-native";
+import { Award, Calendar, ExternalLink, MapPin, RefreshCw, Search } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
+import { useToast } from "./motion/ToastProvider";
 import { apiJson } from "../services/api-client";
 import {
   DISTANCE_LABELS,
@@ -50,6 +51,9 @@ export function MarathonPicker({
   upcomingOnly = false,
 }: Props) {
   const { colors } = useTheme();
+  const { showToast } = useToast();
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [refreshingLive, setRefreshingLive] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [events, setEvents] = useState<MarathonEventItem[]>([]);
@@ -82,6 +86,38 @@ export function MarathonPicker({
     return () => clearTimeout(timer);
   }, [loadEvents]);
 
+
+  const handleSyncCatalog = async () => {
+    setSyncingAll(true);
+    try {
+      const res = await apiJson<{ events_upserted: number; editions_upserted: number }>("/marathons/sync", {
+        method: "POST",
+      });
+      showToast(`赛事库已同步：${res.events_upserted} 场赛事 / ${res.editions_upserted} 届档期`, "success");
+      await loadEvents();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "同步赛事库失败", "error");
+    } finally {
+      setSyncingAll(false);
+    }
+  };
+
+  const handleRefreshLive = async (ev: MarathonEventItem) => {
+    setRefreshingLive(true);
+    try {
+      const res = await apiJson<{ status: string; message: string }>(
+        `/marathons/${encodeURIComponent(ev.event_key)}/refresh`,
+        { method: "POST" },
+      );
+      showToast(res.message, res.status === "updated" ? "success" : "info");
+      await loadEvents();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "联网查询官网失败", "error");
+    } finally {
+      setRefreshingLive(false);
+    }
+  };
+
   const selectedEvent = events.find((e) => e.event_key === selectedEventKey) ?? null;
 
   const pickEvent = (ev: MarathonEventItem) => {
@@ -91,15 +127,28 @@ export function MarathonPicker({
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.searchBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-        <Search size={15} color={colors.textMuted} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="搜索赛事名、城市或英文名（如 东京 / 上海 / 柏林）"
-          placeholderTextColor={colors.textMuted}
-          style={[styles.searchInput, { color: colors.textPrimary }]}
-        />
+      <View style={styles.searchRow}>
+        <View style={[styles.searchBox, { flex: 1, backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+          <Search size={15} color={colors.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="搜索赛事名、城市或英文名（如 东京 / 上海）"
+            placeholderTextColor={colors.textMuted}
+            style={[styles.searchInput, { color: colors.textPrimary }]}
+          />
+        </View>
+        <Pressable
+          disabled={syncingAll}
+          onPress={() => void handleSyncCatalog()}
+          style={[styles.syncBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, opacity: syncingAll ? 0.6 : 1 }]}
+          accessibilityLabel="同步赛事库"
+        >
+          <RefreshCw size={14} color={colors.accent} />
+          <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>
+            {syncingAll ? "同步中" : "刷新库"}
+          </Text>
+        </Pressable>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -202,15 +251,27 @@ export function MarathonPicker({
                 选择届数 / 年份（{selectedEvent.name_zh}）
               </Text>
             </View>
-            {selectedEvent.official_url ? (
+            <View style={styles.metaRow}>
               <Pressable
-                onPress={() => void Linking.openURL(selectedEvent.official_url!)}
+                disabled={refreshingLive}
+                onPress={() => void handleRefreshLive(selectedEvent)}
                 style={styles.linkBtn}
               >
-                <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "600" }]}>官网</Text>
-                <ExternalLink size={12} color={colors.accent} />
+                <RefreshCw size={12} color={colors.accent} />
+                <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>
+                  {refreshingLive ? "查官网中..." : "查官网定档"}
+                </Text>
               </Pressable>
-            ) : null}
+              {selectedEvent.official_url ? (
+                <Pressable
+                  onPress={() => void Linking.openURL(selectedEvent.official_url!)}
+                  style={styles.linkBtn}
+                >
+                  <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>官网</Text>
+                  <ExternalLink size={12} color={colors.textSecondary} />
+                </Pressable>
+              ) : null}
+            </View>
           </View>
 
 
@@ -270,7 +331,7 @@ export function MarathonPicker({
                         { color: active ? colors.onAccent : colors.textSecondary },
                       ]}
                     >
-                      {ed.race_date ?? "待定"} · {formatDateStatus(ed.date_status)}
+                      {ed.race_date ?? (selectedEvent.typical_month ? `预计 ${selectedEvent.typical_month} 月` : "暂未定档")} · {formatDateStatus(ed.date_status)}
                     </Text>
                   </Pressable>
                 );
@@ -290,6 +351,8 @@ export function MarathonPicker({
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
   tabular: { fontVariant: ["tabular-nums"] },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  syncBtn: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 10 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",

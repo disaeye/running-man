@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from application.marathons.live_refresh import ensure_projected_editions, refresh_event_live
 from application.marathons.sync_service import ensure_catalog_seeded, sync_marathon_catalog
 from infrastructure.auth.models import Athlete
 from infrastructure.repositories.marathons import MarathonCatalogRepo
@@ -113,7 +114,13 @@ async def list_marathons(
         distance=distance,
         upcoming_only=upcoming_only,
     )
-    return [MarathonEventItem.model_validate(row) for row in rows]
+    items: list[MarathonEventItem] = []
+    for row in rows:
+        editions = row.get("editions")
+        if isinstance(editions, list):
+            row["editions"] = ensure_projected_editions(row, editions)
+        items.append(MarathonEventItem.model_validate(row))
+    return items
 
 
 @router.get("/sync-status", response_model=MarathonSyncStatusResponse)
@@ -133,3 +140,23 @@ async def trigger_marathon_sync(
 ) -> MarathonSyncTriggerResponse:
     report = await sync_marathon_catalog(repo=repo)
     return MarathonSyncTriggerResponse.model_validate(report)
+
+
+class MarathonLiveRefreshResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    event_key: str
+    status: str
+    editions_updated: int
+    message: str
+
+
+@router.post("/{event_key}/refresh", response_model=MarathonLiveRefreshResponse)
+async def refresh_marathon_live(
+    event_key: str,
+    _athlete: Annotated[Athlete, Depends(get_current_athlete)],
+    repo: Annotated[MarathonCatalogRepo, Depends(get_marathon_repo)],
+) -> MarathonLiveRefreshResponse:
+    await ensure_catalog_seeded(repo)
+    report = await refresh_event_live(event_key, repo)
+    return MarathonLiveRefreshResponse.model_validate({"event_key": event_key, **report})

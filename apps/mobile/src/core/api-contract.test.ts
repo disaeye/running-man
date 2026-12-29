@@ -201,6 +201,8 @@ describe("Marathon catalog, passport, and strength session contracts", () => {
   it("verifies marathon, passport, race-results, and strength session endpoints exist in OpenAPI", () => {
     const endpoints: Array<[string, string]> = [
       ["get", "/api/v1/marathons"],
+      ["post", "/api/v1/marathons/sync"],
+      ["post", "/api/v1/marathons/{event_key}/refresh"],
       ["get", "/api/v1/passport"],
       ["get", "/api/v1/race-results"],
       ["post", "/api/v1/race-results"],

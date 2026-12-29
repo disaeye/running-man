@@ -110,7 +110,7 @@ export function LogRaceResultSheet({ visible, onClose, onSaved, initialData }: P
           a1_certified: a1Certified,
           activity_id: initialData?.activityId ?? null,
           marathon_event_key: mode === "catalog" ? selectedEventKey : null,
-          marathon_edition_id: mode === "catalog" ? selectedEditionId : null,
+          marathon_edition_id: mode === "catalog" && selectedEditionId && !selectedEditionId.startsWith("projected-") ? selectedEditionId : null,
           bib_number: bibNumber.trim() || null,
           gun_time_s: gunS,
           notes: notes.trim() || null,
