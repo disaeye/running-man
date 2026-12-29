@@ -118,7 +118,7 @@ export function LogRaceResultSheet({ visible, onClose, onSaved, initialData }: P
       });
       resetForm();
       onClose();
-      showToast("完赛印章已盖入护照 ✓", "success");
+      showToast("完赛印章已盖入护照", "success");
       onSaved();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "保存完赛记录失败", "error");
@@ -132,7 +132,7 @@ export function LogRaceResultSheet({ visible, onClose, onSaved, initialData }: P
       visible={visible}
       onClose={onClose}
       title="登记已完赛记录"
-      subtitle="支持从赛事库选具体年份届次，自动计入大满贯与点亮城市"
+      subtitle="选择赛事与届次"
     >
       <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 10, paddingBottom: 16 }}>
         <SegmentedControl

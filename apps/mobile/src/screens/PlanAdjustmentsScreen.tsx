@@ -40,7 +40,7 @@ export function PlanAdjustmentsScreen() {
             当前没有待处理的训练调整建议
           </Text>
           <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 6 }}>
-            当检测到恢复偏低、负荷突增或训练缺勤时，这里会展示调整前后对比供你一键确认。
+            当前无待确认的计划调整
           </Text>
         </Card>
       ) : (

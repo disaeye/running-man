@@ -196,7 +196,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
             <Text style={[TYPO.heading, { color: colors.textPrimary }]}>动作明细</Text>
           </View>
           <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 6, lineHeight: 19 }]}>
-            该条力量记录来自手表同步，尚未绑定具体动作与重量组数。可在 Web 端力量日志中补充动作/组数，此处已自动切换为力量视图，隐藏了不适用的配速与跑鞋项。
+            手表同步记录，尚未绑定具体动作与组数
           </Text>
         </Card>
       )}

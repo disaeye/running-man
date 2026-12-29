@@ -4,7 +4,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { BarChart3, Calendar, Compass, Settings, Sparkles, User } from "lucide-react-native";
+import { BarChart3, Calendar, Compass, MessageSquare, Settings, User } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
@@ -47,11 +47,11 @@ function HeaderCoachButton({
       style={[
         styles.headerCoachBtn,
         noRightMargin ? { marginRight: 0 } : null,
-        { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+        { backgroundColor: colors.surface, borderColor: colors.border },
       ]}
     >
-      <Sparkles size={14} color={colors.accent} />
-      <Text style={[styles.headerCoachText, { color: colors.accent }]}>问教练</Text>
+      <MessageSquare size={14} color={colors.textSecondary} />
+      <Text style={[styles.headerCoachText, { color: colors.textPrimary }]}>教练</Text>
     </PressableScale>
   );
 }
@@ -206,7 +206,7 @@ export function RootNavigator() {
           <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: "目标与赛事" }} />
           <Stack.Screen name="Passport" component={PassportScreen} options={{ title: "马拉松赛事护照" }} />
           <Stack.Screen name="StrengthLog" component={StrengthLogScreen} options={{ title: "力量训练与动力链" }} />
-          <Stack.Screen name="Coach" component={CoachScreen} options={{ title: "AI 教练" }} />
+          <Stack.Screen name="Coach" component={CoachScreen} options={{ title: "训练教练" }} />
           <Stack.Screen name="DataManagement" component={DataManagementScreen} options={{ title: "数据与诊断" }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "系统设置" }} />
           <Stack.Screen name="Login" component={LoginScreen} options={{ title: "切换账号" }} />

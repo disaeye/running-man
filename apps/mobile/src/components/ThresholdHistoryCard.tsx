@@ -5,6 +5,7 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { SectionHeader, StatusPill } from "./UiPrimitives";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 import { formatPaceSeconds } from "../core/format";
 
 export interface ThresholdHistoryEntry {
@@ -18,13 +19,14 @@ export interface ThresholdHistoryEntry {
 
 export function ThresholdHistoryCard() {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [entries, setEntries] = useState<readonly ThresholdHistoryEntry[]>([]);
 
   useEffect(() => {
     void fetchWithCache<ThresholdHistoryEntry[]>("athlete_thresholds", "/athletes/me/thresholds")
       .then((res) => setEntries(Array.isArray(res.data) ? res.data : []))
       .catch(() => null);
-  }, []);
+  }, [revision]);
 
   if (entries.length === 0) return null;
 

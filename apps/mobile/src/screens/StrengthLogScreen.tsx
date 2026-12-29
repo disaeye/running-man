@@ -91,7 +91,7 @@ export function StrengthLogScreen() {
     try {
       const [tplRes, chainRes] = await Promise.all([
         apiJson<{ templates: StrengthTemplate[] }>("/strength/templates"),
-        apiJson<KineticChainAnalytics>("/strength/analytics/kinetic-chains?window_days=28"),
+        apiJson<KineticChainAnalytics>("/strength/analytics/kinetic-chains?days=28"),
       ]);
       const tpls = tplRes.templates ?? [];
       setTemplates(tpls);
@@ -161,7 +161,7 @@ export function StrengthLogScreen() {
           exercises,
         }),
       });
-      showToast(`已记录 ${res.total_sets} 组 / ${Math.round(res.total_volume_kg)} kg ✓`, "success");
+      showToast(`已记录 ${res.total_sets} 组 / ${Math.round(res.total_volume_kg)} kg`, "success");
       setNotes("");
       await Promise.all([refresh(), loadAll()]);
       setTab("chains");

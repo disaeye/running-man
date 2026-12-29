@@ -38,7 +38,7 @@ const startOfWeekIso = (baseIso: string) => {
 export function TrainingScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors } = useTheme();
-  const { summary, refresh } = useAppData();
+  const { summary, revision, refresh } = useAppData();
   const { showToast } = useToast();
 
   const todayIso = summary?.today || new Date().toISOString().slice(0, 10);
@@ -71,7 +71,7 @@ export function TrainingScreen() {
     } finally {
       setLoading(false);
     }
-  }, [weekStart]);
+  }, [weekStart, todayIso, revision]);
 
   useEffect(() => {
     void loadData();
@@ -92,7 +92,7 @@ export function TrainingScreen() {
     try {
       await mutateOrQueue("DELETE", `/calendar/${eventId}`);
       setEvents((prev) => prev.filter((e) => e.id !== eventId));
-      showToast("已删除该节计划 ✓", "success");
+      showToast("已删除该节计划", "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "删除失败", "error");
@@ -111,7 +111,7 @@ export function TrainingScreen() {
         body: JSON.stringify({ event_id: targetEventId }),
       });
       await refresh();
-      showToast("已完成负荷与恢复检测 ✓", "success");
+      showToast("已完成负荷与恢复检测", "success");
       navigation.navigate("PlanAdjustments");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "检测失败", "error");
@@ -290,7 +290,7 @@ export function TrainingScreen() {
             {dayEvents.length === 0 && dayActivities.length === 0 ? (
               <Card>
                 <Text style={{ color: colors.textMuted, fontSize: 14 }}>
-                  当日暂无计划或记录（休息日），点右上角「加一节课」可随时手动排课。
+                  休息日 · 无计划或记录
                 </Text>
               </Card>
             ) : null}

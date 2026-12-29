@@ -7,6 +7,7 @@ import { Intensity28dCard } from "./AnalysisInsightsCards";
 import { AbilityTrendCard } from "./AbilityTrendCard";
 import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 import { formatClockTime, formatPaceSeconds } from "../core/format";
 import type { HomeSummary } from "../core/types";
 
@@ -38,13 +39,14 @@ export function AnalysisPerformanceTab({
   readonly onScrubChange?: (s: boolean) => void;
 }) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [zones, setZones] = useState<ZonesResponse | null>(null);
 
   useEffect(() => {
     void fetchWithCache<ZonesResponse>("insights_zones", "/insights/zones")
       .then((res) => setZones(res.data ?? null))
       .catch(() => null);
-  }, []);
+  }, [revision]);
 
   const ability = summary?.ability;
   const grade = summary?.grade;
@@ -130,7 +132,7 @@ export function AnalysisPerformanceTab({
           </View>
         ) : (
           <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 6 }]}>
-            同步近期跑步数据后自动生成 5K / 10K / 半马 / 全马预测。
+            同步跑步数据后显示成绩预测
           </Text>
         )}
       </Card>

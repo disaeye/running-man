@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
-import { Flag, Footprints, Sparkles, Stamp } from "lucide-react-native";
+import { Flag, Footprints, MessageSquare, Stamp } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { useAppData } from "../context/AppDataContext";
@@ -81,8 +81,8 @@ export function ActivityDetailScreen() {
     setRpeStatus("保存中...");
     try {
       const res = await mutateOrQueue("PATCH", `/activities/${activityId}/rpe`, { rpe });
-      setRpeStatus(res.queued ? "已离线暂存" : "已保存 ✓");
-      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存 ✓`, "success");
+      setRpeStatus(res.queued ? "已离线暂存" : "已保存");
+      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存`, "success");
       void refresh();
     } catch (err) {
       setRpeStatus("保存失败");
@@ -97,7 +97,7 @@ export function ActivityDetailScreen() {
         method: "POST",
         body: JSON.stringify({ activity_id: activityId }),
       });
-      showToast(`已关联跑鞋：${shoeName} ✓`, "success");
+      showToast(`已关联跑鞋：${shoeName}`, "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "关联跑鞋失败", "error");
@@ -113,7 +113,7 @@ export function ActivityDetailScreen() {
         method: "PATCH",
         body: JSON.stringify({ is_race: next }),
       });
-      showToast(next ? "已标记为正式比赛 ✓" : "已取消比赛标记", "success");
+      showToast(next ? "已标记为正式比赛" : "已取消比赛标记", "success");
       void refresh();
     } catch (err) {
       setIsRace(!next);
@@ -372,9 +372,9 @@ export function ActivityDetailScreen() {
           }
           style={[styles.reviewBtn, { backgroundColor: colors.accent }]}
         >
-          <Sparkles size={16} color={colors.onAccent} />
+          <MessageSquare size={16} color={colors.onAccent} />
           <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
-            {isStrength ? "AI 复盘本次力量训练" : "AI 深度复盘本次跑步"}
+            "训练复盘"
           </Text>
         </PressableScale>
       </ScrollView>

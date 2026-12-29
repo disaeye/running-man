@@ -71,7 +71,7 @@ export function PlanQualityCard({ quality }: { readonly quality: PlanQuality28d 
         <View style={styles.tagWrap}>
           {(quality.strengths ?? []).slice(0, 2).map((s, idx) => (
             <View key={`s-${idx}`} style={[styles.tag, { backgroundColor: "rgba(34, 197, 94, 0.14)" }]}>
-              <Text style={[TYPO.sm, { color: colors.success }]}>✓ {s}</Text>
+              <Text style={[TYPO.sm, { color: colors.success }]}>• {s}</Text>
             </View>
           ))}
           {(quality.risks ?? []).slice(0, 2).map((r, idx) => (

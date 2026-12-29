@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
+import { useAppData } from "../context/AppDataContext";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { SectionHeader, StatusPill } from "./UiPrimitives";
@@ -44,8 +45,15 @@ function fmtNum(v: number | null | undefined, unit: string): string {
   return `${rounded}${unit ? ` ${unit}` : ""}`;
 }
 
-export function PersonalCorridorCard({ todayIso }: { readonly todayIso: string }) {
+export function PersonalCorridorCard({
+  todayIso,
+  readinessScore,
+}: {
+  readonly todayIso: string;
+  readonly readinessScore?: number | null;
+}) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [range, setRange] = useState<PersonalRangeResponse | null>(null);
   const [readiness, setReadiness] = useState<ReadinessResponse | null>(null);
 
@@ -58,7 +66,7 @@ export function PersonalCorridorCard({ todayIso }: { readonly todayIso: string }
         .then((r) => setReadiness(r.data ?? null))
         .catch(() => null),
     ]);
-  }, [todayIso]);
+  }, [todayIso, revision]);
 
   const validFigures = (range?.figures ?? []).filter((f) => !f.insufficient && f.value != null).slice(0, 4);
   const factors = readiness?.local_readiness?.factors ?? [];
@@ -68,7 +76,7 @@ export function PersonalCorridorCard({ todayIso }: { readonly todayIso: string }
     <Card>
       <SectionHeader
         title="个人 90 天安全走廊"
-        subtitle="当前体征相对自身基线位置与准备度因子"
+        subtitle="近 90 天个人基线"
         right={
           readiness?.local_readiness ? (
             <StatusPill

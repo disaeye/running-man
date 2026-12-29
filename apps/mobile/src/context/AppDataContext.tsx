@@ -23,6 +23,7 @@ interface AppDataContextValue {
   readonly refreshing: boolean;
   readonly fromCache: boolean;
   readonly lastUpdatedAt: number | null;
+  readonly revision: number;
   readonly pendingCount: number;
   readonly authRequired: boolean;
   readonly error: string | null;
@@ -41,6 +42,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
   const [refreshing, setRefreshing] = useState(false);
   const [fromCache, setFromCache] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [revision, setRevision] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +62,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       setSummary(normalizeHomeSummary(result.data));
       setFromCache(result.fromCache);
       setLastUpdatedAt(result.updatedAt);
+      setRevision((r) => r + 1);
       setAuthRequired(false);
     } catch (err) {
       if (err instanceof MobileApiError && err.status === 401) {
@@ -124,6 +127,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       refreshing,
       fromCache,
       lastUpdatedAt,
+      revision,
       pendingCount,
       authRequired,
       error,
@@ -139,6 +143,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       refreshing,
       fromCache,
       lastUpdatedAt,
+      revision,
       pendingCount,
       authRequired,
       error,

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Polyline } from "react-native-svg";
-import { Activity, Map, Sparkles } from "lucide-react-native";
+import { Activity, Map } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
@@ -153,7 +153,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
         <Card variant="tinted" tone="accent">
           <View style={styles.rowBetween}>
             <View style={styles.headerRow}>
-              <Sparkles size={15} color={colors.accent} />
+              <Activity size={15} color={colors.accent} />
               <Text style={[TYPO.heading, { color: colors.textPrimary }]}>{cls.display_name}</Text>
             </View>
             {classification?.quality?.grade ? (
@@ -200,7 +200,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
             </Svg>
           </View>
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 6 }]}>
-            绿点为起点，红点为终点（基于活动 GPS 轨迹解码）
+            绿点起点 · 红点终点
           </Text>
         </Card>
       ) : null}

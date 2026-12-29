@@ -87,7 +87,7 @@ export function GoalsScreen() {
       setTargetDate("");
       setTargetTimeStr("");
       await refresh();
-      showToast("目标赛事已创建，训练倒计时已更新 ✓", "success");
+      showToast("目标赛事已创建，训练倒计时已更新", "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "创建失败，请检查网络或日期", "error");
     } finally {
@@ -128,7 +128,7 @@ export function GoalsScreen() {
                   马拉松赛事护照（已完赛记录）
                 </Text>
                 <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 2 }]}>
-                  登记完赛成绩、查看完赛印章墙、大满贯进度与点亮城市
+                  完赛成绩 · 印章墙 · 点亮城市
                 </Text>
               </View>
             </View>

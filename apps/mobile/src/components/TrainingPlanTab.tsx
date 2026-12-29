@@ -28,7 +28,7 @@ export function TrainingPlanTab({
       <Card>
         <Text style={[TYPO.heading, { color: colors.textPrimary }]}>还没有激活的训练计划</Text>
         <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 8 }]}>
-          先设定一场目标比赛（如半马或全马），系统会根据你的历史能力自动划分基础期、提升期、专项期与减量期。
+          设定目标赛事后生成周期计划
         </Text>
         <PressableScale
           onPress={onCreateGoal}

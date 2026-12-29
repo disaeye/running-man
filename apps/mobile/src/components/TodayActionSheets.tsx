@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { CalendarArrowUp, Coffee, Sparkles } from "lucide-react-native";
+import { CalendarArrowUp, Coffee, SlidersHorizontal } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
@@ -39,7 +39,7 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
         start_time: `${tomorrow}T07:00:00Z`,
       });
       onClose();
-      showToast(res.queued ? "已离线排队：顺延至明天" : "已顺延至明天 ✓", "success");
+      showToast(res.queued ? "已离线排队：顺延至明天" : "已顺延至明天", "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "调整失败", "error");
@@ -56,7 +56,7 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
         status: "skipped",
       });
       onClose();
-      showToast(res.queued ? "已离线排队：今日改休息" : "今日已改为休息日 ✓", "success");
+      showToast(res.queued ? "已离线排队：今日改休息" : "今日已改为休息日", "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "操作失败", "error");
@@ -119,10 +119,10 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
           style={[styles.actionRow, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
         >
           <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
-            <Sparkles size={18} color={colors.accent} />
+            <SlidersHorizontal size={18} color={colors.accent} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.actionTitle, { color: colors.accent }]}>让 AI 教练按体感降强度</Text>
+            <Text style={[styles.actionTitle, { color: colors.accent }]}>按体感降低强度</Text>
             <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
               结合你的 HRV 与疲劳度给出替代配速与时长
             </Text>
@@ -153,7 +153,7 @@ export function AdjustmentsSheet({ visible, onClose, items }: AdjustmentsSheetPr
         res.queued
           ? "已离线保存决策"
           : decision === "accept"
-            ? "已采纳训练调整 ✓"
+            ? "已采纳训练调整"
             : "已保留原计划",
         "success",
       );
@@ -171,7 +171,7 @@ export function AdjustmentsSheet({ visible, onClose, items }: AdjustmentsSheetPr
       visible={visible}
       onClose={onClose}
       title="待确认的训练调整"
-      subtitle="查看前后对比，一键决定是否采纳"
+      subtitle="确认调整前后对比"
     >
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={styles.sheetGap}>
         {items.map((adj) => (

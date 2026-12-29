@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { RotateCcw, Send, Sparkles } from "lucide-react-native";
+import { RotateCcw, Send } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useCoach } from "../context/CoachContext";
 import { useAppData } from "../context/AppDataContext";
@@ -71,7 +71,7 @@ export function CoachDrawer() {
       appendMessage({
         id: `e_${Date.now()}`,
         role: "assistant",
-        content: `⚠️ ${err instanceof Error ? err.message : "AI 教练暂时不可用"}`,
+        content: err instanceof Error ? err.message : "教练服务暂不可用",
         createdAt: new Date().toISOString(),
       });
     } finally {
@@ -82,7 +82,7 @@ export function CoachDrawer() {
   const handleDraft = async (draftId: string, action: "confirm" | "reject") => {
     try {
       await apiJson(`/agent/drafts/${draftId}/${action}`, { method: "POST", body: "{}" });
-      showToast(action === "confirm" ? "计划调整已生效 ✓" : "已保留原计划", "success");
+      showToast(action === "confirm" ? "计划调整已生效" : "已保留原计划", "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "操作失败", "error");
@@ -93,7 +93,7 @@ export function CoachDrawer() {
     <BottomSheet
       visible={open}
       onClose={closeCoach}
-      title="AI 训练教练"
+      title="训练教练"
       subtitle={contextLabel ? `当前上下文：${contextLabel}` : "随时追问训练、配速与恢复"}
       maxHeightRatio={0.84}
     >
@@ -101,8 +101,7 @@ export function CoachDrawer() {
         {messages.length > 0 ? (
           <View style={styles.toolbar}>
             <View style={[styles.ctxTag, { backgroundColor: colors.accentSoft }]}>
-              <Sparkles size={12} color={colors.accent} />
-              <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "600" }}>
+                            <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "600" }}>
                 已保持本次对话上下文
               </Text>
             </View>

@@ -74,7 +74,7 @@ export function CoachScreen() {
         },
       ]);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "AI 教练暂时不可用，其他训练功能不受影响。";
+      const msg = err instanceof Error ? err.message : "教练服务暂不可用，其他功能不受影响。";
       setMessages((prev) => [
         ...prev,
         { id: `e_${Date.now()}`, role: "assistant", content: `⚠️ ${msg}`, createdAt: new Date().toISOString() },
@@ -115,10 +115,10 @@ export function CoachScreen() {
         {messages.length === 0 ? (
           <Card>
             <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>
-              AI 训练教练
+              训练教练
             </Text>
             <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>
-              直接点击下方快捷问题，或输入你想咨询的训练与恢复问题。
+              选择快捷问题或直接输入
             </Text>
             <View style={styles.promptWrap}>
               {initialPrompts.map((p) => (

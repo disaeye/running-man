@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { CompositeNavigationProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudOff, RefreshCw, Sparkles } from "lucide-react-native";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CloudOff, MessageSquare, RefreshCw } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
@@ -37,7 +37,7 @@ export function TodayScreen() {
   const { openCoach } = useCoach();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
-  const { summary, fromCache, pendingCount, error, refresh } = useAppData();
+  const { summary, fromCache, pendingCount, error, revision, refresh } = useAppData();
 
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
@@ -66,9 +66,9 @@ export function TodayScreen() {
   const weeklyDone = recentLoad?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0;
   const weeklyTarget = recentLoad?.weekly_target_km ?? summary?.active_plan?.target_distance_km ?? 0;
   const weeklyRatio = weeklyTarget > 0 ? Math.min(1, weeklyDone / weeklyTarget) : 0;
-  const ctlVal = recentLoad?.ctl ?? latestPmc?.ctl;
-  const atlVal = recentLoad?.atl ?? latestPmc?.atl;
-  const tsbVal = recentLoad?.tsb ?? latestPmc?.tsb;
+  const ctlVal = latestPmc?.ctl ?? recentLoad?.ctl;
+  const atlVal = latestPmc?.atl ?? recentLoad?.atl;
+  const tsbVal = latestPmc?.tsb ?? recentLoad?.tsb;
 
   useEffect(() => {
     if (recentActivity) return;
@@ -82,7 +82,7 @@ export function TodayScreen() {
         if (list.length > 0) setLatestRecentAct(list[0]!);
       })
       .catch(() => null);
-  }, [recentActivity, summary?.today]);
+  }, [recentActivity, summary?.today, revision]);
 
   useEffect(() => {
     if (!buttonSyncing || reducedMotion) {
@@ -103,7 +103,7 @@ export function TodayScreen() {
     setPullRefreshing(true);
     try {
       await refresh({ silent: true, force: true });
-      showToast("数据已同步 ✓", "success");
+      showToast("数据已同步", "success");
     } finally {
       setPullRefreshing(false);
     }
@@ -114,7 +114,7 @@ export function TodayScreen() {
     setButtonSyncing(true);
     try {
       await refresh({ silent: true, force: true });
-      showToast("数据已同步 ✓", "success");
+      showToast("数据已同步", "success");
     } finally {
       setButtonSyncing(false);
     }
@@ -125,7 +125,7 @@ export function TodayScreen() {
     setQuickRpe(rpe);
     try {
       const res = await mutateOrQueue("PATCH", `/activities/${recentActivity.id}/rpe`, { rpe });
-      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存 ✓`, "success");
+      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存`, "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "保存失败", "error");
@@ -200,10 +200,10 @@ export function TodayScreen() {
                   initialPrompts: todayCtx.promptSuggestions,
                 })
               }
-              style={[styles.headerAction, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
+              style={[styles.headerAction, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
-              <Sparkles size={14} color={colors.accent} />
-              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>问教练</Text>
+              <MessageSquare size={14} color={colors.textSecondary} />
+              <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "600" }]}>教练</Text>
             </PressableScale>
           </View>
         </View>
@@ -252,7 +252,7 @@ export function TodayScreen() {
                 <Text style={[TYPO.sm, { color: colors.warning, fontWeight: "700" }]}>立即查看 ›</Text>
               </View>
               <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
-                {pendingAdjustments[0]?.summary || pendingAdjustments[0]?.reason || "轻触查看前后对比并一键确认"}
+                {pendingAdjustments[0]?.summary || pendingAdjustments[0]?.reason || "查看调整详情"}
               </Text>
             </Card>
           </PressableScale>

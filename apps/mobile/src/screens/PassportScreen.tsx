@@ -202,7 +202,7 @@ export function PassportScreen() {
           </Text>
           {(passport?.stamps.length ?? 0) === 0 ? (
             <Text style={[TYPO.body, { color: colors.textMuted, lineHeight: 21 }]}>
-              还没有已完赛记录。点右上角「登记完赛」即可从赛事库选择具体届数并盖入你的第一枚完赛印章。
+              暂无完赛记录，点右上角登记
             </Text>
           ) : (
             <View style={{ gap: 10 }}>

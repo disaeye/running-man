@@ -103,7 +103,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
         return;
       }
       await Promise.all(jobs);
-      showToast("生理阈值与体重已更新 ✓", "success");
+      showToast("生理阈值与体重已更新", "success");
       onClose();
       onSaved();
     } catch (err) {
@@ -118,7 +118,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
       visible={visible}
       onClose={onClose}
       title="编辑生理阈值与今日体重"
-      subtitle="更新后将自动重新计算心率区间、配速区间与训练负荷"
+      subtitle="同步更新心率与配速区间"
     >
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 10, paddingBottom: 14 }}>
         <View style={styles.row}>

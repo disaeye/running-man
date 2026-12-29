@@ -124,7 +124,7 @@ export function GoalMilestonesCard({ goalId }: { readonly goalId: string }) {
 
       {items.length === 0 ? (
         <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>
-          暂无阶段里程碑，点击右上角可拆解赛前关键节点。
+          暂无阶段里程碑
         </Text>
       ) : (
         <View style={{ gap: 8, marginTop: 6 }}>

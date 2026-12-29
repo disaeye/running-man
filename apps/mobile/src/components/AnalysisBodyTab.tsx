@@ -126,7 +126,7 @@ export function AnalysisBodyTab({
           </View>
         ) : (
           <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 10 }]}>
-            同步手环/手表睡眠分期数据后自动展示深睡、REM 与作息规律分析。
+            暂无睡眠分期数据
           </Text>
         )}
       </Card>
@@ -148,7 +148,7 @@ export function AnalysisBodyTab({
           />
         ) : (
           <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 8 }]}>
-            在「我的 → 阈值/体重」记录 2 次以上体重后展示变化趋势曲线。
+            记录 2 次以上体重后显示趋势
           </Text>
         )}
       </Card>

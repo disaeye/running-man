@@ -5,6 +5,7 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { SectionHeader, StatStrip, StatusPill } from "./UiPrimitives";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 
 interface TaperResponse {
   readonly days_to_race?: number | null;
@@ -21,6 +22,7 @@ export function TaperReadinessCard({
   readonly goalName?: string | null;
 }) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [taper, setTaper] = useState<TaperResponse | null>(null);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export function TaperReadinessCard({
     )
       .then((r) => setTaper(r.data ?? null))
       .catch(() => null);
-  }, [raceDate]);
+  }, [raceDate, revision]);
 
   if (!taper || taper.days_to_race == null || taper.days_to_race < 0 || taper.days_to_race > 42) {
     return null;
@@ -56,8 +58,8 @@ export function TaperReadinessCard({
       />
       <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 10 }]}>
         {taper.freshness_ok
-          ? "当前体能与疲劳差值处于理想窗口，保持短距离高质激活即可，避免临阵加量。"
-          : "近期累积疲劳偏高，建议按推荐比例下调跑量、保留少量目标配速跑，优先保证睡眠恢复。"}
+          ? "新鲜度达标，保持短距离激活即可"
+          : "疲劳偏高，建议按比例减量并优先恢复"}
       </Text>
     </Card>
   );

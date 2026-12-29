@@ -56,7 +56,7 @@ export function PlanDetailScreen() {
           </View>
         ) : (
           <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-            完成目标设置后，系统将自动划分基础期、提升期、专项期与减量期。
+            设定目标赛事后生成周期计划
           </Text>
         )}
       </Card>

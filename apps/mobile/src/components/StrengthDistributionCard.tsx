@@ -5,6 +5,7 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { SectionHeader } from "./UiPrimitives";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 
 interface MuscleDistributionItem {
   readonly category: string;
@@ -29,6 +30,7 @@ export function StrengthDistributionCard({
   readonly toIso: string;
 }) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [items, setItems] = useState<readonly MuscleDistributionItem[]>([]);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export function StrengthDistributionCard({
     )
       .then((r) => setItems(Array.isArray(r.data) ? r.data : []))
       .catch(() => setItems([]));
-  }, [fromIso, toIso]);
+  }, [fromIso, toIso, revision]);
 
   if (items.length === 0) return null;
   const totalSets = Math.max(1, items.reduce((acc, i) => acc + i.set_count, 0));

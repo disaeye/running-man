@@ -62,7 +62,7 @@ export function MeScreen() {
       setShoeName("");
       setShoeBrand("");
       setShoeSheetOpen(false);
-      showToast("新跑鞋已添加到装备库 ✓", "success");
+      showToast("新跑鞋已添加到装备库", "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "添加失败", "error");
@@ -291,7 +291,7 @@ export function MeScreen() {
             </View>
           ) : (
             <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 8 }]}>
-              暂无在役跑鞋，点右上角「添新鞋」开始记录跑鞋里程。
+              暂无在役跑鞋
             </Text>
           )}
         </Card>

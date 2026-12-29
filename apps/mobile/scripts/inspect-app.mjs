@@ -120,14 +120,14 @@ const MOCK_ABILITY = [
   { date: "2026-11-15", vo2max: 54.6, avgPace: 296, ftp: 274 },
   { date: "2026-12-01", vo2max: 55.4, avgPace: 292, ftp: 278 },
   { date: "2026-12-15", vo2max: 56.1, avgPace: 288, ftp: 282 },
-  { date: "2026-12-28", vo2max: 56.8, avgPace: 284, ftp: 286 },
+  { date: "2026-12-28", vo2max: 56.4, avgPace: 284, ftp: 286 },
 ];
 
 const MOCK_PERSONAL_RANGE = {
   window_days: 90,
   figures: [
-    { key: "ctl", label: "体能 CTL", unit: "", value: 58.4, minimum: 42, median: 54, maximum: 63, percent: 78, insufficient: false },
-    { key: "hrv", label: "HRV", unit: "ms", value: 64, minimum: 48, median: 61, maximum: 76, percent: 57, insufficient: false },
+    { key: "ctl", label: "体能 CTL", unit: "", value: 58.2, minimum: 42, median: 54, maximum: 63, percent: 78, insufficient: false },
+    { key: "hrv", label: "HRV", unit: "ms", value: 65, minimum: 48, median: 61, maximum: 76, percent: 57, insufficient: false },
     { key: "rhr", label: "静息心率", unit: "bpm", value: 48, minimum: 45, median: 50, maximum: 56, percent: 27, insufficient: false },
     { key: "sleep", label: "睡眠时长", unit: "h", value: 7.5, minimum: 6.1, median: 7.3, maximum: 8.4, percent: 61, insufficient: false },
   ],
@@ -201,12 +201,26 @@ function startStaticServer(rootDir) {
 
 async function auditViewport(page, screenName) {
   await page.waitForTimeout(420);
-  const metrics = await page.evaluate(() => ({
-    overflowX: document.documentElement.scrollWidth - window.innerWidth,
-    textLen: (document.body.innerText || "").trim().length,
-    width: window.innerWidth,
-    height: window.innerHeight,
-  }));
+  const metrics = await page.evaluate(() => {
+    const clipped = [];
+    for (const el of document.querySelectorAll("div, span")) {
+      if (el.children.length > 0) continue;
+      const text = (el.textContent || "").trim();
+      if (!text || text.length > 40) continue;
+      const cs = getComputedStyle(el);
+      if ((cs.overflowX === "hidden" || cs.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 2) {
+        clipped.push({ text, sw: el.scrollWidth, cw: el.clientWidth });
+      }
+    }
+    return {
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      clippedCount: clipped.length,
+      clipped: clipped.slice(0, 5),
+      textLen: (document.body.innerText || "").trim().length,
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+  });
   const file = path.join(outDir, `${screenName}.png`);
   await page.screenshot({ path: file, fullPage: false });
   return { screenName, file, ...metrics };
@@ -329,6 +343,14 @@ async function main() {
 
     await clickBottomTab(page, "我的");
     audits.push(await auditViewport(page, "08-me"));
+
+    // Narrow 360x780 Android viewport stress test on Today & AnalysisLoad
+    await page.setViewportSize({ width: 360, height: 780 });
+    await clickBottomTab(page, "今日");
+    audits.push(await auditViewport(page, "09-narrow360-today"));
+    await clickBottomTab(page, "分析");
+    await page.getByText("负荷恢复", { exact: true }).first().click();
+    audits.push(await auditViewport(page, "10-narrow360-load"));
 
     const report = { errors, audits };
     fs.writeFileSync(path.join(outDir, "report.json"), JSON.stringify(report, null, 2));

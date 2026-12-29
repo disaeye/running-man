@@ -56,7 +56,7 @@ export function AddWorkoutSheet({ visible, onClose, dateIso, onCreated }: AddWor
         predicted_distance_m: Number.isFinite(distKm) && distKm > 0 ? Math.round(distKm * 1000) : undefined,
       });
       onClose();
-      showToast(res.queued ? "已离线暂存新训练" : `已添加至 ${dateIso} ✓`, "success");
+      showToast(res.queued ? "已离线暂存新训练" : `已添加至 ${dateIso}`, "success");
       onCreated();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "添加失败", "error");
@@ -164,7 +164,7 @@ export function PlanGenerateSheet({ visible, onClose, goals, onGenerated }: Plan
         }),
       });
       onClose();
-      showToast("周期训练计划已生成 ✓", "success");
+      showToast("周期训练计划已生成", "success");
       onGenerated();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "生成失败，请稍后重试", "error");
@@ -174,7 +174,7 @@ export function PlanGenerateSheet({ visible, onClose, goals, onGenerated }: Plan
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="生成周期训练计划" subtitle="结合历史能力自动排课">
+    <BottomSheet visible={visible} onClose={onClose} title="生成周期训练计划" subtitle="按目标赛事生成周期课表">
       <View style={styles.gap}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>目标赛事</Text>
         <View style={styles.chipRow}>

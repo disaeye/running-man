@@ -6,6 +6,7 @@ import { SectionHeader, StatusPill } from "./UiPrimitives";
 import { SegmentedControl } from "./motion/SegmentedControl";
 import { SparkChart } from "./SparkChart";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 import { formatPaceSeconds } from "../core/format";
 
 interface AbilityPoint {
@@ -19,6 +20,7 @@ type MetricKey = "vo2max" | "pace";
 
 export function AbilityTrendCard({ onScrubChange }: { readonly onScrubChange?: (s: boolean) => void }) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [points, setPoints] = useState<readonly AbilityPoint[]>([]);
   const [metric, setMetric] = useState<MetricKey>("vo2max");
 
@@ -26,7 +28,7 @@ export function AbilityTrendCard({ onScrubChange }: { readonly onScrubChange?: (
     void fetchWithCache<AbilityPoint[]>("insights_ability_series", "/insights/ability")
       .then((r) => setPoints(Array.isArray(r.data) ? r.data : []))
       .catch(() => null);
-  }, []);
+  }, [revision]);
 
   const hasVo2 = points.some((p) => typeof p.vo2max === "number" && p.vo2max > 0);
   const hasPace = points.some((p) => typeof p.avgPace === "number" && p.avgPace > 0);

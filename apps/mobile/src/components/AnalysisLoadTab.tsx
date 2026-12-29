@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
+import { useAppData } from "../context/AppDataContext";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { StatusPill } from "./UiPrimitives";
@@ -32,6 +33,7 @@ interface Props {
 
 export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubChange }: Props) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [pmcPoints, setPmcPoints] = useState<PmcPoint[]>([]);
   const [weekly, setWeekly] = useState<WeeklyProgressItem[]>([]);
 
@@ -47,17 +49,17 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     )
       .then((res) => setWeekly(Array.isArray(res.data) ? res.data : []))
       .catch(() => setWeekly([]));
-  }, [rangeDays, fromIso, toIso, summary?.pmc_14d]);
+  }, [rangeDays, fromIso, toIso, summary?.pmc_14d, revision]);
 
   const pmcData = pmcPoints.length > 0 ? pmcPoints : summary?.pmc_14d ?? [];
   const wellnessSlice = (summary?.wellness_90d ?? []).slice(-rangeDays);
   const recentLoad = summary?.coach_context?.recent_load;
   const latestPmc = pmcData[pmcData.length - 1];
 
-  const ctlVal = recentLoad?.ctl ?? latestPmc?.ctl;
-  const atlVal = recentLoad?.atl ?? latestPmc?.atl;
-  const tsbVal = recentLoad?.tsb ?? latestPmc?.tsb;
-  const acwrVal = recentLoad?.acwr ?? latestPmc?.acwr;
+  const ctlVal = latestPmc?.ctl ?? recentLoad?.ctl;
+  const atlVal = latestPmc?.atl ?? recentLoad?.atl;
+  const tsbVal = latestPmc?.tsb ?? recentLoad?.tsb;
+  const acwrVal = latestPmc?.acwr ?? recentLoad?.acwr;
 
   const recentWeeks = weekly.slice(-6);
   const maxWeekKm = Math.max(
@@ -103,6 +105,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
         </View>
         <SparkChart
           onScrubChange={onScrubChange}
+          formatValue={(v) => v.toFixed(1)}
           referenceBand={{ min: -10, max: 5, label: "TSB 理想区间" }}
           labels={pmcData.map((p) => p.day.slice(5))}
           series={[
@@ -119,7 +122,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
         ) : null}
       </Card>
 
-      <PersonalCorridorCard todayIso={toIso} />
+      <PersonalCorridorCard todayIso={toIso} readinessScore={summary?.coach_context?.readiness?.score} />
 
       {recentWeeks.length > 0 ? (
         <Card>

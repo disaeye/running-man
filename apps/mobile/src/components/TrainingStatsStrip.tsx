@@ -4,6 +4,7 @@ import { Card } from "./Card";
 import { StatStrip, StatusPill } from "./UiPrimitives";
 import { SegmentedControl } from "./motion/SegmentedControl";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 import { getSportTag } from "../core/sport";
 
 interface SportStatsBucket {
@@ -26,6 +27,7 @@ type WindowKey = "month" | "90d" | "year";
 
 export function TrainingStatsStrip({ todayIso }: { readonly todayIso: string }) {
   const [win, setWin] = useState<WindowKey>("month");
+  const { revision } = useAppData();
   const [stats, setStats] = useState<ActivityStatsResponse | null>(null);
 
   const range = useMemo(() => {
@@ -50,7 +52,7 @@ export function TrainingStatsStrip({ todayIso }: { readonly todayIso: string }) 
     )
       .then((r) => setStats(r.data ?? null))
       .catch(() => null);
-  }, [win, range.from, range.to]);
+  }, [win, range.from, range.to, revision]);
 
   if (!stats) return null;
 

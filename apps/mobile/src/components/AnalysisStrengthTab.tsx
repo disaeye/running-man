@@ -5,6 +5,7 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { StrengthDistributionCard } from "./StrengthDistributionCard";
 import { fetchWithCache } from "../services/api-client";
+import { useAppData } from "../context/AppDataContext";
 
 interface ChainBucket {
   readonly chain?: string;
@@ -42,6 +43,7 @@ export function AnalysisStrengthTab({
   readonly rangeDays: 14 | 28 | 90;
 }) {
   const { colors } = useTheme();
+  const { revision } = useAppData();
   const [chains, setChains] = useState<KineticChainsRes | null>(null);
   const [muscles, setMuscles] = useState<MuscleVolItem[]>([]);
   const [e1rms, setE1rms] = useState<E1rmItem[]>([]);
@@ -67,7 +69,7 @@ export function AnalysisStrengthTab({
         .then((r) => setE1rms(Array.isArray(r.data) ? r.data : []))
         .catch(() => setE1rms([])),
     ]);
-  }, [fromIso, toIso, rangeDays]);
+  }, [fromIso, toIso, rangeDays, revision]);
 
   const sortedMuscles = [...muscles].sort((a, b) => b.volume_kg - a.volume_kg).slice(0, 6);
   const maxMuscleVol = Math.max(1, ...sortedMuscles.map((m) => m.volume_kg));
@@ -137,7 +139,7 @@ export function AnalysisStrengthTab({
           </View>
         ) : (
           <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 10 }]}>
-            在「我的 → 力量记课与动力链」记录力量训练后，这里将自动生成前链/后链/核心分布。
+            暂无力量记录
           </Text>
         )}
       </Card>
