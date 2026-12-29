@@ -7,3 +7,4 @@ dist/
 *.keystore
 .inspect-dist/
 .inspect-out/
+.base-apk-cache/

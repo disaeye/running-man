@@ -17,9 +17,16 @@ export function getAppMeta(): {
   readonly githubRepo: string;
 } {
   const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
+  const envVersion = process.env.EXPO_PUBLIC_APP_VERSION;
+  const envBuild = Number.parseInt(process.env.EXPO_PUBLIC_APP_BUILD_NUMBER || "", 10);
   return {
-    version: typeof extra.appVersion === "string" ? extra.appVersion : "1.0.0",
-    buildNumber: typeof extra.buildNumber === "number" ? extra.buildNumber : 1,
+    version: envVersion || (typeof extra.appVersion === "string" ? extra.appVersion : "1.0.0"),
+    buildNumber:
+      Number.isFinite(envBuild) && envBuild > 0
+        ? envBuild
+        : typeof extra.buildNumber === "number"
+          ? extra.buildNumber
+          : 1,
     defaultApiUrl:
       typeof extra.defaultApiUrl === "string"
         ? extra.defaultApiUrl

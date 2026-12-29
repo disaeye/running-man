@@ -10,7 +10,8 @@
     "prebuild:android": "expo prebuild --platform android --clean",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "inspect": "node scripts/inspect-app.mjs"
+    "inspect": "node scripts/inspect-app.mjs",
+    "repack:apk": "node scripts/fast-repack-apk.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.1",
