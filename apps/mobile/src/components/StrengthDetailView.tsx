@@ -59,7 +59,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
           </View>
           <View style={styles.cell}>
             <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-              {stats.totalVolumeKg > 0 ? `${stats.totalVolumeKg} kg` : "--"}
+              {stats.totalVolumeKg > 0 ? `${stats.totalVolumeKg} 公斤` : "--"}
             </Text>
             <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>总训练量</Text>
           </View>
@@ -153,7 +153,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
                       const mainText = st.duration_s
                         ? `${st.duration_s} 秒`
                         : st.weight_kg && st.weight_kg > 0
-                          ? `${st.weight_kg} kg × ${st.reps} 次`
+                          ? `${st.weight_kg} 公斤 × ${st.reps} 次`
                           : `自重 × ${st.reps} 次`;
                       return (
                         <View key={st.id} style={styles.setRow}>

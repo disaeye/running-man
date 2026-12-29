@@ -125,7 +125,7 @@ export function TodayScreen() {
     setQuickRpe(rpe);
     try {
       const res = await mutateOrQueue("PATCH", `/activities/${recentActivity.id}/rpe`, { rpe });
-      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存`, "success");
+      showToast(res.queued ? `体感 ${rpe} 已离线暂存` : `体感 ${rpe} 已保存`, "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "保存失败", "error");
@@ -230,7 +230,7 @@ export function TodayScreen() {
                   睡眠 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}</Text>
                 </Text>
                 <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                  HRV <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}</Text>
+                  心率变异 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}</Text>
                 </Text>
                 <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                   静息 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>{recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}</Text>
@@ -288,7 +288,7 @@ export function TodayScreen() {
               <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700" }]}>本周跑量与负荷</Text>
               <View style={styles.linkRow}>
                 <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-                  {weeklyDone.toFixed(1)} / {weeklyTarget > 0 ? `${weeklyTarget.toFixed(0)} km` : "--"}
+                  {weeklyDone.toFixed(1)} / {weeklyTarget > 0 ? `${weeklyTarget.toFixed(0)} 公里` : "--"}
                 </Text>
                 <ChevronRight size={16} color={colors.textMuted} />
               </View>
@@ -308,25 +308,25 @@ export function TodayScreen() {
               <Text style={[TYPO.body, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
                 {ctlVal != null ? ctlVal.toFixed(1) : "--"}
               </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>CTL 体能</Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能</Text>
             </View>
             <View style={styles.loadCell}>
               <Text style={[TYPO.body, styles.tabular, { color: colors.warning, fontWeight: "700" }]}>
                 {atlVal != null ? atlVal.toFixed(1) : "--"}
               </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>ATL 疲劳</Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>疲劳</Text>
             </View>
             <View style={styles.loadCell}>
               <Text style={[TYPO.body, styles.tabular, { color: colors.success, fontWeight: "700" }]}>
                 {tsbVal != null ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
               </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>TSB 状态</Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>状态</Text>
             </View>
             <View style={styles.loadCell}>
               <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                 {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
               </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>7天 TSS</Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>7天负荷</Text>
             </View>
           </View>
 

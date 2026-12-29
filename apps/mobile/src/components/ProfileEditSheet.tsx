@@ -53,15 +53,15 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
     const weightVal = Number.parseFloat(weightKg.trim());
 
     if (hrMax.trim() && (!Number.isFinite(maxVal) || maxVal < 110 || maxVal > 230)) {
-      showToast("最大心率需在 110–230 bpm 之间", "error");
+      showToast("最大心率需在 110–230 次/分之间", "error");
       return;
     }
     if (restingHr.trim() && (!Number.isFinite(restVal) || restVal < 30 || restVal > 110)) {
-      showToast("静息心率需在 30–110 bpm 之间", "error");
+      showToast("静息心率需在 30–110 次/分之间", "error");
       return;
     }
     if (lthr.trim() && (!Number.isFinite(lthrVal) || lthrVal < 100 || lthrVal > 215)) {
-      showToast("乳酸阈值心率需在 100–215 bpm 之间", "error");
+      showToast("乳酸阈值心率需在 100–215 次/分之间", "error");
       return;
     }
     if (thresholdPace.trim() && (!paceVal || paceVal < 150 || paceVal > 600)) {
@@ -69,7 +69,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
       return;
     }
     if (weightKg.trim() && (!Number.isFinite(weightVal) || weightVal < 30 || weightVal > 200)) {
-      showToast("体重需在 30–200 kg 之间", "error");
+      showToast("体重需在 30–200 公斤之间", "error");
       return;
     }
 
@@ -123,7 +123,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 10, paddingBottom: 14 }}>
         <View style={styles.row}>
           <View style={styles.field}>
-            <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>最大心率 (bpm)</Text>
+            <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>最大心率（次/分）</Text>
             <TextInput
               value={hrMax}
               onChangeText={setHrMax}
@@ -134,7 +134,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
             />
           </View>
           <View style={styles.field}>
-            <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>静息心率 (bpm)</Text>
+            <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>静息心率（次/分）</Text>
             <TextInput
               value={restingHr}
               onChangeText={setRestingHr}
@@ -148,7 +148,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
 
         <View style={styles.row}>
           <View style={styles.field}>
-            <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>乳酸阈值心率 LTHR</Text>
+            <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>乳酸阈值心率（次/分）</Text>
             <TextInput
               value={lthr}
               onChangeText={setLthr}
@@ -172,7 +172,7 @@ export function ProfileEditSheet({ visible, onClose, profile, todayIso, onSaved 
 
         <View>
           <Text style={[TYPO.sm, { color: colors.textSecondary, marginBottom: 4 }]}>
-            今日体重 kg（{todayIso}）
+            今日体重（公斤 · {todayIso}）
           </Text>
           <TextInput
             value={weightKg}

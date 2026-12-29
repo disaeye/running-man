@@ -8,7 +8,7 @@ import type { ActivityAnalysis, ActivitySummary } from "../core/types";
 import { formatDuration } from "../core/format";
 
 const ZONE_COLORS = ["#64748B", "#22C55E", "#3B82F6", "#F59E0B", "#EF4444"] as const;
-const ZONE_NAMES = ["Z1 恢复", "Z2 有氧", "Z3 节奏", "Z4 阈值", "Z5 无氧"] as const;
+const ZONE_NAMES = ["1区 恢复", "2区 有氧", "3区 节奏", "4区 阈值", "5区 无氧"] as const;
 
 interface Props {
   readonly detail: ActivitySummary | null;
@@ -29,7 +29,7 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
   const paceVar = analysis?.pace_variation_s ?? null;
 
   const loadCells: Array<{ label: string; value: string; tone?: string }> = [];
-  if (tss !== null) loadCells.push({ label: "训练负荷 TSS", value: `${Math.round(tss)}` });
+  if (tss !== null) loadCells.push({ label: "训练负荷", value: `${Math.round(tss)}` });
   if (intensityFactor !== null) {
     loadCells.push({ label: "强度因子 IF", value: intensityFactor.toFixed(2) });
   }
@@ -61,7 +61,7 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
   const bioCells: Array<{ label: string; value: string }> = [];
   if (cadence !== null) bioCells.push({ label: "平均步频", value: `${Math.round(cadence)} spm` });
   if (stride !== null) bioCells.push({ label: "平均步幅", value: `${stride.toFixed(2)} m` });
-  if (gct !== null) bioCells.push({ label: "触地时间", value: `${Math.round(gct)} ms` });
+  if (gct !== null) bioCells.push({ label: "触地时间", value: `${Math.round(gct)} 毫秒` });
   if (osc !== null) bioCells.push({ label: "垂直振幅", value: `${osc.toFixed(1)} cm` });
   if (lr !== null) bioCells.push({ label: "左右触地平衡", value: `${lr.toFixed(1)}% L` });
 

@@ -263,7 +263,7 @@ export function TrainingScreen() {
                   </View>
                   <Text style={[styles.itemMeta, { color: colors.textSecondary }]}>
                     {formatDistanceKm(ev.target_distance_m)} · {formatDuration(ev.target_duration_s)}
-                    {ev.target_tss ? ` · ${Math.round(ev.target_tss)} TSS` : ""}
+                    {ev.target_tss ? ` · 负荷 ${Math.round(ev.target_tss)}` : ""}
                   </Text>
                 </Card>
               </PressableScale>

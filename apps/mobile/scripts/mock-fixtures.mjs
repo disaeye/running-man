@@ -98,7 +98,7 @@ export const MOCK_HOME_SUMMARY = {
     key_sessions_completed: 7,
     key_sessions_total: 8,
     message: "近 4 周负荷爬升平稳，有氧基础占比充足，关键阈值课执行稳定。",
-    strengths: ["有氧占比 81% 合理", "连续 3 周 ACWR 处于安全区"],
+    strengths: ["有氧占比 81% 合理", "连续 3 周负荷比处于安全区"],
     risks: ["周日长距离后半程心率漂移偏高"],
   },
   intensity_28d: [
@@ -133,7 +133,7 @@ export const MOCK_HOME_SUMMARY = {
     {
       event_id: "ev-today",
       start_time: "2026-12-29T07:00:00Z",
-      name: "乳酸阈值跑 3 × 10min",
+      name: "乳酸阈值跑 3×10分钟",
       training_type: "Threshold",
       predicted_distance_m: 12400,
       completed_duration_s: 3720,
@@ -141,7 +141,7 @@ export const MOCK_HOME_SUMMARY = {
       prescription: {
         steps: [
           { phase: "热身", label: "轻松跑热身", duration_min: 15, target_pace: "5'20\"", target_hr: "135-145" },
-          { phase: "主课", label: "3 × 10min 阈值间歇（休 2min）", duration_min: 34, target_pace: "4'18\"", target_hr: "168-174" },
+          { phase: "主课", label: "3×10分钟 阈值间歇（休 2分钟）", duration_min: 34, target_pace: "4'18\"", target_hr: "168-174" },
           { phase: "放松", label: "慢跑冷身", duration_min: 10, target_pace: "5'30\"", target_hr: "<140" },
         ],
       },
@@ -170,10 +170,10 @@ export const MOCK_HOME_SUMMARY = {
       { event_id: "s7", date: "2027-01-03", title: "周末长距离", training_type: "long_run", is_completed: false },
     ],
     training_paces: [
-      { key: "E", label: "E 轻松", min_s_per_km: 310, max_s_per_km: 330 },
-      { key: "M", label: "M 马拉松", min_s_per_km: 256, max_s_per_km: 262 },
-      { key: "T", label: "T 阈值", min_s_per_km: 242, max_s_per_km: 248 },
-      { key: "I", label: "I 间歇", min_s_per_km: 222, max_s_per_km: 228 },
+      { key: "E", label: "轻松跑", min_s_per_km: 310, max_s_per_km: 330 },
+      { key: "M", label: "马拉松配速", min_s_per_km: 256, max_s_per_km: 262 },
+      { key: "T", label: "阈值配速", min_s_per_km: 242, max_s_per_km: 248 },
+      { key: "I", label: "间歇配速", min_s_per_km: 222, max_s_per_km: 228 },
     ],
     phases: [
       { name: "base", label: "基础期", is_current: false, start_date: "2026-11-16", end_date: "2026-12-13", target_weekly_distance_m: 55000 },
@@ -207,7 +207,7 @@ export const MOCK_HOME_SUMMARY = {
         event_title: "阈值跑 14 km",
         adjustment_pct: -12,
         trigger_type: "fatigue",
-        trigger_summary: "周四阈值课建议微调为有氧节奏跑 10 km",
+        trigger_summary: "周四阈值课建议微调为有氧节奏跑 10 公里",
       },
     ],
   },
@@ -216,7 +216,7 @@ export const MOCK_HOME_SUMMARY = {
 export const MOCK_ACTIVITIES = [
   {
     activity_id: "act-1",
-    name: "6 × 1000m 间歇跑",
+    name: "6×1000米 间歇跑",
     sport: "Run",
     start_time: "2026-12-28T06:45:00Z",
     distance_m: 12300,

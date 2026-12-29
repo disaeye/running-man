@@ -124,7 +124,7 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
           <View style={{ flex: 1 }}>
             <Text style={[styles.actionTitle, { color: colors.accent }]}>按体感降低强度</Text>
             <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
-              结合你的 HRV 与疲劳度给出替代配速与时长
+              按当前恢复状态调整配速与时长
             </Text>
           </View>
         </PressableScale>

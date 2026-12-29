@@ -26,8 +26,8 @@ export function PlanDetailScreen() {
           {plan?.plan_progress_pct ? ` · 总进度 ${Math.round(plan.plan_progress_pct)}%` : ""}
         </Text>
         <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 4 }}>
-          本周跑量：{plan?.week_actual_distance_km?.toFixed(1) ?? "0.0"} / {plan?.target_distance_km ?? "--"} km
-          {" · "}TSS {plan?.week_actual_tss ? Math.round(plan.week_actual_tss) : 0} /{" "}
+          本周跑量：{plan?.week_actual_distance_km?.toFixed(1) ?? "0.0"} / {plan?.target_distance_km ?? "--"} 公里
+          {" · "}负荷 {plan?.week_actual_tss ? Math.round(plan.week_actual_tss) : 0} /{" "}
           {plan?.week_planned_tss ? Math.round(plan.week_planned_tss) : "--"}
         </Text>
       </Card>
@@ -44,7 +44,7 @@ export function PlanDetailScreen() {
                   </Text>
                   {p.target_weekly_distance_km ? (
                     <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
-                      目标周跑量 ~{p.target_weekly_distance_km} km
+                      目标周跑量 ~{p.target_weekly_distance_km} 公里
                     </Text>
                   ) : null}
                 </View>
@@ -73,7 +73,7 @@ export function PlanDetailScreen() {
                   {tp.max_s_per_km && tp.max_s_per_km !== tp.min_s_per_km
                     ? ` – ${formatPaceSeconds(tp.max_s_per_km)}`
                     : ""}{" "}
-                  /km
+                  /公里
                 </Text>
               </View>
             ))}

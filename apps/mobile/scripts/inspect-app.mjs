@@ -20,7 +20,7 @@ const require = createRequire(path.join(mobileDir, "../web/package.json"));
 const { chromium } = require("playwright");
 
 const MOCK_ZONES = {
-  hr_scheme_label: "LTHR 乳酸阈值 5 区",
+  hr_scheme_label: "乳酸阈值 5 区",
   hr_zones: [
     { zone: 1, name: "恢复", min_value: 100, max_value: 138 },
     { zone: 2, name: "有氧", min_value: 139, max_value: 154 },
@@ -29,10 +29,10 @@ const MOCK_ZONES = {
     { zone: 5, name: "最大摄氧", min_value: 176, max_value: 192 },
   ],
   pace_zones: [
-    { zone: 1, name: "E 轻松", min_value: 310, max_value: 330 },
-    { zone: 2, name: "M 马拉松", min_value: 256, max_value: 262 },
-    { zone: 3, name: "T 阈值", min_value: 242, max_value: 248 },
-    { zone: 4, name: "I 间歇", min_value: 222, max_value: 228 },
+    { zone: 1, name: "轻松跑", min_value: 310, max_value: 330 },
+    { zone: 2, name: "马拉松配速", min_value: 256, max_value: 262 },
+    { zone: 3, name: "阈值配速", min_value: 242, max_value: 248 },
+    { zone: 4, name: "间歇配速", min_value: 222, max_value: 228 },
   ],
 };
 
@@ -78,8 +78,8 @@ const MOCK_SLEEP = {
 
 const MOCK_CLASSIFICATION = {
   session_classification: {
-    display_name: "VO₂max 间歇跑",
-    display_line: "6 × 1000m 间歇跑，配速控制稳定，有氧峰值刺激充分。",
+    display_name: "最大摄氧量间歇跑",
+    display_line: "6×1000米 间歇跑，配速控制稳定，有氧峰值刺激充分。",
     primary_stimulus: "最大摄氧量",
     pacing_pattern: "均匀配速",
   },
@@ -139,9 +139,9 @@ const MOCK_READINESS = {
     level: "ready",
     recommendation: "恢复状态良好，可按计划执行质量课。",
     factors: [
-      { name: "HRV 稳定", impact: "positive", detail: "+4.9%" },
+      { name: "心率变异稳定", impact: "positive", detail: "+4.9%" },
       { name: "睡眠达标", impact: "positive", detail: "7.5h" },
-      { name: "ACWR 适中", impact: "neutral", detail: "1.08" },
+      { name: "负荷比适中", impact: "neutral", detail: "1.08" },
     ],
   },
 };
@@ -327,14 +327,14 @@ async function main() {
     await page.getByText("记录", { exact: true }).first().click();
     await page.waitForTimeout(400);
     audits.push(await auditViewport(page, "05b-training-log"));
-    await page.getByText("6 × 1000m 间歇跑", { exact: true }).click();
+    await page.getByText("6×1000米 间歇跑", { exact: true }).click();
     await page.waitForTimeout(500);
     audits.push(await auditViewport(page, "06-activity-detail"));
     await goBack(page);
 
     await clickBottomTab(page, "分析");
     audits.push(await auditViewport(page, "07a-analysis-performance"));
-    await page.getByText("负荷", { exact: true }).first().click();
+    await page.getByText("负荷", { exact: true }).last().click();
     audits.push(await auditViewport(page, "07b-analysis-load"));
     await page.getByText("力量", { exact: true }).last().click();
     audits.push(await auditViewport(page, "07c-analysis-strength"));
@@ -349,7 +349,7 @@ async function main() {
     await clickBottomTab(page, "今日");
     audits.push(await auditViewport(page, "09-narrow360-today"));
     await clickBottomTab(page, "分析");
-    await page.getByText("负荷", { exact: true }).first().click();
+    await page.getByText("负荷", { exact: true }).last().click();
     audits.push(await auditViewport(page, "10-narrow360-load"));
 
     const report = { errors, audits };

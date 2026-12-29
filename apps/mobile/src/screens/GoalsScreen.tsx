@@ -19,8 +19,8 @@ import { DISTANCE_METERS, parseRaceTimeToSeconds, type DistanceCategory } from "
 import type { RootStackParamList } from "../navigation/types";
 
 const DISTANCE_PRESETS = [
-  { key: "5k" as DistanceCategory, label: "5K", km: "5" },
-  { key: "10k" as DistanceCategory, label: "10K", km: "10" },
+  { key: "5k" as DistanceCategory, label: "5公里", km: "5" },
+  { key: "10k" as DistanceCategory, label: "10公里", km: "10" },
   { key: "half" as DistanceCategory, label: "半马", km: "21.0975" },
   { key: "marathon" as DistanceCategory, label: "全马", km: "42.195" },
 ] as const;

@@ -270,7 +270,7 @@ export function TrainingCalendarTab({
                     <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 4 }]}>
                       {distM ? `${formatDistanceKm(distM)}` : ""}
                       {ev.completed_duration_s ? ` · ${formatDuration(ev.completed_duration_s)}` : ""}
-                      {ev.predicted_tss ? ` · TSS ${Math.round(ev.predicted_tss)}` : ""}
+                      {ev.predicted_tss ? ` · 负荷 ${Math.round(ev.predicted_tss)}` : ""}
                       {ev.linked_activity_id ? " · 点击查看实跑详情 ›" : ""}
                     </Text>
                   </View>

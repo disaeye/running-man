@@ -82,7 +82,7 @@ export function ActivityDetailScreen() {
     try {
       const res = await mutateOrQueue("PATCH", `/activities/${activityId}/rpe`, { rpe });
       setRpeStatus(res.queued ? "已离线暂存" : "已保存");
-      showToast(res.queued ? `RPE ${rpe} 已离线暂存` : `RPE ${rpe} 已保存`, "success");
+      showToast(res.queued ? `体感 ${rpe} 已离线暂存` : `体感 ${rpe} 已保存`, "success");
       void refresh();
     } catch (err) {
       setRpeStatus("保存失败");
@@ -179,19 +179,19 @@ export function ActivityDetailScreen() {
                 </View>
                 <View style={styles.cell}>
                   <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                    {detail?.average_heartrate ? `${Math.round(detail.average_heartrate)} bpm` : "--"}
+                    {detail?.average_heartrate ? `${Math.round(detail.average_heartrate)} 次/分` : "--"}
                   </Text>
                   <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>平均心率</Text>
                 </View>
                 <View style={styles.cell}>
                   <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                    {detail?.max_heartrate ? `${Math.round(detail.max_heartrate)} bpm` : "--"}
+                    {detail?.max_heartrate ? `${Math.round(detail.max_heartrate)} 次/分` : "--"}
                   </Text>
                   <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>最高心率</Text>
                 </View>
                 <View style={styles.cell}>
                   <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                    {detail?.total_elevation_gain != null ? `${Math.round(detail.total_elevation_gain)} m` : "--"}
+                    {detail?.total_elevation_gain != null ? `${Math.round(detail.total_elevation_gain)} 米` : "--"}
                   </Text>
                   <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>累计爬升</Text>
                 </View>
@@ -279,7 +279,7 @@ export function ActivityDetailScreen() {
                           {formatPaceFromSpeed(lap.average_speed)}
                         </Text>
                         <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, width: 64, textAlign: "right" }]}>
-                          {lap.average_heartrate ? `${Math.round(lap.average_heartrate)} bpm` : "--"}
+                          {lap.average_heartrate ? `${Math.round(lap.average_heartrate)} 次/分` : "--"}
                         </Text>
                       </View>
                     );
@@ -293,7 +293,7 @@ export function ActivityDetailScreen() {
         <Card>
           <View style={styles.rowBetween}>
             <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-              主观感受 RPE {selectedRpe ? `(${selectedRpe}/10)` : ""}
+              主观体感 {selectedRpe ? `(${selectedRpe}/10)` : ""}
             </Text>
             <Text style={[TYPO.sm, { color: rpeStatus === "保存失败" ? colors.danger : colors.success, fontWeight: "600" }]}>
               {rpeStatus || "轻触即存"}

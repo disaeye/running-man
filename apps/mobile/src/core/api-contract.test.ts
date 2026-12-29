@@ -305,8 +305,8 @@ describe("Marathon catalog, passport, and strength session contracts", () => {
       average_heartrate: 118,
       tss: 42,
     });
-    expect(strengthMeta).not.toContain("km");
-    expect(strengthMeta).toContain("118 bpm");
+    expect(strengthMeta).not.toContain("公里");
+    expect(strengthMeta).toContain("118 次/分");
     expect(strengthMeta).toContain("负荷 42");
   });
 });

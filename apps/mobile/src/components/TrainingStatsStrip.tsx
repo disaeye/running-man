@@ -79,7 +79,7 @@ export function TrainingStatsStrip({ todayIso }: { readonly todayIso: string }) 
               stats.total_distance_m >= 1_000_000
                 ? `${Math.round(stats.total_distance_m / 1000)}`
                 : (stats.total_distance_m / 1000).toFixed(1),
-            sub: "km",
+            sub: "公里",
           },
           stats.total_duration_s >= 3600
             ? {
@@ -92,7 +92,7 @@ export function TrainingStatsStrip({ todayIso }: { readonly todayIso: string }) 
               }
             : { label: "总时长", value: `${Math.round(stats.total_duration_s / 60)}`, sub: "分钟" },
           { label: "次数", value: `${stats.activity_count}`, sub: "次" },
-          { label: "总负荷", value: stats.total_tss > 0 ? `${Math.round(stats.total_tss)}` : "--", sub: "TSS" },
+          { label: "总负荷", value: stats.total_tss > 0 ? `${Math.round(stats.total_tss)}` : "--", sub: "负荷" },
         ]}
       />
 

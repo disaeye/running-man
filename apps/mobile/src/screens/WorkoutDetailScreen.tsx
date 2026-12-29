@@ -35,7 +35,7 @@ export function WorkoutDetailScreen() {
           </View>
           <View style={[styles.pillBox, { backgroundColor: colors.surfaceAlt }]}>
             <Text style={[styles.pillText, { color: colors.textPrimary }]}>
-              {event.target_tss ? `${Math.round(event.target_tss)} TSS` : "-- TSS"}
+              {event.target_tss ? `负荷 ${Math.round(event.target_tss)}` : "--"}
             </Text>
           </View>
         </View>
@@ -51,8 +51,8 @@ export function WorkoutDetailScreen() {
                   {idx + 1}. {s.label || s.phase || "训练段"}
                 </Text>
                 <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>
-                  {s.duration_min ? `时长 ${s.duration_min} min  ` : ""}
-                  {s.distance_km ? `距离 ${s.distance_km} km  ` : ""}
+                  {s.duration_min ? `时长 ${s.duration_min} 分钟  ` : ""}
+                  {s.distance_km ? `距离 ${s.distance_km} 公里  ` : ""}
                   {s.target_pace ? `配速 ${s.target_pace}  ` : ""}
                   {s.target_hr ? `心率 ${s.target_hr}` : ""}
                 </Text>

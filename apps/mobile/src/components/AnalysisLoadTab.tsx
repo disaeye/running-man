@@ -71,9 +71,9 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     <View style={styles.stack}>
       <Card variant="hero">
         <View style={styles.rowBetween}>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练负荷 (PMC)</Text>
+          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练负荷</Text>
           <StatusPill
-            label={`ACWR ${acwrVal ? acwrVal.toFixed(2) : "--"}`}
+            label={`负荷比 ${acwrVal ? acwrVal.toFixed(2) : "--"}`}
             tone={acwrVal && acwrVal > 1.3 ? "warning" : acwrVal && acwrVal >= 0.8 ? "success" : "neutral"}
           />
         </View>
@@ -82,41 +82,41 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
             <Text style={[TYPO.body, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
               {ctlVal !== null && ctlVal !== undefined ? ctlVal.toFixed(1) : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>CTL 体能</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能</Text>
           </View>
           <View style={styles.loadCell}>
             <Text style={[TYPO.body, styles.tabular, { color: colors.warning, fontWeight: "700" }]}>
               {atlVal !== null && atlVal !== undefined ? atlVal.toFixed(1) : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>ATL 疲劳</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted }]}>疲劳</Text>
           </View>
           <View style={styles.loadCell}>
             <Text style={[TYPO.body, styles.tabular, { color: colors.success, fontWeight: "700" }]}>
               {tsbVal !== null && tsbVal !== undefined ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>TSB 状态</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted }]}>状态</Text>
           </View>
           <View style={styles.loadCell}>
             <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
               {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>7天 TSS</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted }]}>7天负荷</Text>
           </View>
         </View>
         <SparkChart
           onScrubChange={onScrubChange}
           formatValue={(v) => v.toFixed(1)}
-          referenceBand={{ min: -10, max: 5, label: "TSB 理想区间" }}
+          referenceBand={{ min: -10, max: 5, label: "理想状态区" }}
           labels={pmcData.map((p) => p.day.slice(5))}
           series={[
-            { name: "CTL", color: colors.accent, values: pmcData.map((p) => p.ctl) },
-            { name: "ATL", color: colors.warning, values: pmcData.map((p) => p.atl) },
-            { name: "TSB", color: colors.success, values: pmcData.map((p) => p.tsb) },
+            { name: "体能", color: colors.accent, values: pmcData.map((p) => p.ctl) },
+            { name: "疲劳", color: colors.warning, values: pmcData.map((p) => p.atl) },
+            { name: "状态", color: colors.success, values: pmcData.map((p) => p.tsb) },
           ]}
         />
         {(recentLoad?.d28_tss || recentLoad?.d90_tss) ? (
           <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 8, textAlign: "right" }]}>
-            累计 TSS：28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 90天{" "}
+            累计负荷：28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 90天{" "}
             {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
           </Text>
         ) : null}
@@ -140,7 +140,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
                     </Text>
                     <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                       {actualKm.toFixed(1)}
-                      {plannedKm > 0 ? ` / ${plannedKm.toFixed(0)} km` : " km"}
+                      {plannedKm > 0 ? ` / ${plannedKm.toFixed(0)} 公里` : " 公里"}
                       {w.avg_pace_s_per_km ? ` · ${formatPaceSeconds(w.avg_pace_s_per_km)}` : ""}
                     </Text>
                   </View>
@@ -162,7 +162,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
           onScrubChange={onScrubChange}
           labels={wellnessSlice.map((w) => w.day.slice(5))}
           series={[
-            { name: "HRV", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
+            { name: "心率变异性", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
             { name: "静息心率", color: colors.danger, values: wellnessSlice.map((w) => w.resting_hr) },
           ]}
         />

@@ -109,7 +109,7 @@ export function AnalysisStrengthTab({
           </View>
           <View style={styles.kpiCell}>
             <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-              {chains?.total_volume_kg ? `${Math.round(chains.total_volume_kg)} kg` : "--"}
+              {chains?.total_volume_kg ? `${Math.round(chains.total_volume_kg)} 公斤` : "--"}
             </Text>
             <Text style={[TYPO.sm, { color: colors.textMuted }]}>总训练容量</Text>
           </View>
@@ -155,7 +155,7 @@ export function AnalysisStrengthTab({
                 <View style={styles.rowBetween}>
                   <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>{m.muscle_group}</Text>
                   <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-                    {Math.round(m.volume_kg)} kg
+                    {Math.round(m.volume_kg)} 公斤
                   </Text>
                 </View>
                 <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
@@ -175,7 +175,7 @@ export function AnalysisStrengthTab({
       </Card>
 
       <Card>
-        <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>估算极限力量 (e1RM)</Text>
+        <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>估算最大力量</Text>
         {topE1rms.length > 0 ? (
           <View>
             {topE1rms.map((item, idx) => {
@@ -197,11 +197,11 @@ export function AnalysisStrengthTab({
                   </View>
                   <View style={{ alignItems: "flex-end" }}>
                     <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                      {item.latest.toFixed(1)} kg
+                      {item.latest.toFixed(1)} 公斤
                     </Text>
                     {Math.abs(delta) >= 0.5 ? (
                       <Text style={[TYPO.sm, styles.tabular, { color: delta > 0 ? colors.success : colors.warning }]}>
-                        {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} kg
+                        {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} 公斤
                       </Text>
                     ) : null}
                   </View>
@@ -210,7 +210,7 @@ export function AnalysisStrengthTab({
             })}
           </View>
         ) : (
-          <Text style={[TYPO.body, { color: colors.textMuted }]}>记录带负重的力量动作后自动追踪 e1RM 进步。</Text>
+          <Text style={[TYPO.body, { color: colors.textMuted }]}>记录负重训练后追踪最大力量变化</Text>
         )}
       </Card>
     </View>

@@ -42,7 +42,7 @@ export function PostWorkoutHeroCard({
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       <Text style={[TYPO.sm, { color: colors.textMuted, marginBottom: 10 }]}>
-        顺手记录主观感受 RPE {activeRpe ? `(${activeRpe}/10)` : "· 轻触即存"}
+        记录主观体感 {activeRpe ? `(${activeRpe}/10)` : "· 轻触即存"}
       </Text>
       <View style={styles.rpeStrip}>
         {[3, 4, 5, 6, 7, 8, 9].map((v) => {
@@ -133,7 +133,7 @@ export function WorkoutHeroCard({
       <View style={[styles.metricStrip, { borderColor: colors.border }]}>
         <View style={styles.metricCol}>
           <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
-            {formatDistanceKm(workout.target_distance_m).replace(" km", "")}
+            {formatDistanceKm(workout.target_distance_m).replace(" 公里", "")}
           </Text>
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>公里</Text>
         </View>
@@ -149,7 +149,7 @@ export function WorkoutHeroCard({
           <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
             {workout.target_tss ? Math.round(workout.target_tss) : "--"}
           </Text>
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>目标 TSS</Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>目标负荷</Text>
         </View>
       </View>
 
@@ -157,8 +157,8 @@ export function WorkoutHeroCard({
         <View style={styles.stepsBox}>
           {workout.prescription.steps.slice(0, 3).map((step, idx) => (
             <Text key={idx} style={[TYPO.body, styles.tabular, { color: colors.textSecondary }]}>
-              · {step.label || step.phase} {step.duration_min ? `${step.duration_min} min` : ""}{" "}
-              {step.target_pace ? `@ ${step.target_pace}` : ""}
+              · {step.label || step.phase} {step.duration_min ? `${step.duration_min} 分钟` : ""}{" "}
+              {step.target_pace ? `配速 ${step.target_pace}` : ""}
             </Text>
           ))}
         </View>

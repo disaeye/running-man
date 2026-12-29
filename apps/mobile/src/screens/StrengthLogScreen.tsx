@@ -254,7 +254,7 @@ export function StrengthLogScreen() {
                   value={rpe}
                   onChangeText={setRpe}
                   keyboardType="number-pad"
-                  placeholder="RPE"
+                  placeholder="体感"
                   placeholderTextColor={colors.textMuted}
                   style={[styles.input, { flex: 0.8, color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
                 />

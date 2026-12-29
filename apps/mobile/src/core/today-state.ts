@@ -52,9 +52,9 @@ export function resolveTodayState(summary: HomeSummary | null, now: Date = new D
     return {
       mode: "post_workout",
       greeting,
-      badgeLabel: needsRpe ? "训练完成 · 待填 RPE" : "今日已完成",
+      badgeLabel: needsRpe ? "训练完成 · 待填体感" : "今日已完成",
       primaryHint: needsRpe
-        ? "已完成今日训练，建议记录主观感受 RPE 以便优化明日负荷。"
+        ? "今日训练已完成，可顺手记录主观体感。"
         : "今日训练已达标，注意补水、营养与晚间恢复。",
       promptSuggestions: ["分析我今天的训练完成质量", "根据今天表现，明天需要调整吗？"],
     };
@@ -66,7 +66,7 @@ export function resolveTodayState(summary: HomeSummary | null, now: Date = new D
       mode: "rest_day",
       greeting,
       badgeLabel: "主动恢复日",
-      primaryHint: "今日无计划课表，关注睡眠与 HRV，让体能完成超量恢复。",
+      primaryHint: "今日休息，优先保证睡眠与恢复。",
       promptSuggestions: ["今天休息日适合做哪些拉伸或力量？", "最近一周恢复趋势怎么样？"],
     };
   }

@@ -35,10 +35,10 @@ const ACTION_LABEL_MAP: Record<string, string> = {
 };
 
 const DISTANCE_LABEL_MAP: Record<string, string> = {
-  "5K": "5K",
-  "5k": "5K",
-  "10K": "10K",
-  "10k": "10K",
+  "5K": "5公里",
+  "5k": "5公里",
+  "10K": "10公里",
+  "10k": "10公里",
   half_marathon: "半程马拉松",
   "Half Marathon": "半程马拉松",
   marathon: "全程马拉松",

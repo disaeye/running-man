@@ -37,7 +37,7 @@ export function TodayAbilitySnapshotCard({
             <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
               {ability?.vdot ? ability.vdot.toFixed(1) : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>跑力 VDOT</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>跑力</Text>
           </View>
           <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
           <View style={styles.cell}>
@@ -56,7 +56,7 @@ export function TodayAbilitySnapshotCard({
                   : "--"}
             </Text>
             <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>
-              {profile?.lthr ? "乳酸阈心率" : "VO₂max"}
+              {profile?.lthr ? "乳酸阈心率" : "最大摄氧量"}
             </Text>
           </View>
         </View>
@@ -120,7 +120,7 @@ export function TodayShoeAlertCard({
           <View style={[styles.inlineIcon, { flex: 1 }]}>
             <Footprints size={15} color={colors.warning} />
             <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>
-              跑鞋提醒：{alertShoe.name} 已跑 {km} / {maxKm} km，建议轮换
+              跑鞋提醒：{alertShoe.name} 已跑 {km} / {maxKm} 公里，建议轮换
             </Text>
           </View>
           <ChevronRight size={15} color={colors.warning} />

@@ -137,9 +137,9 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
 
   const activeSeries = channels[activeChannel] ?? [];
   const channelMeta: Record<ChannelKey, { name: string; color: string; unit: string }> = {
-    hr: { name: "心率", color: colors.danger, unit: " bpm" },
+    hr: { name: "心率", color: colors.danger, unit: " 次/分" },
     pace: { name: "配速", color: colors.accent, unit: "/km" },
-    alt: { name: "海拔", color: colors.success, unit: " m" },
+    alt: { name: "海拔", color: colors.success, unit: " 米" },
     cadence: { name: "步频", color: colors.warning, unit: " spm" },
   };
   const meta = channelMeta[activeChannel];
@@ -183,7 +183,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
         <Card>
           <View style={styles.headerRow}>
             <Map size={16} color={colors.accent} />
-            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>GPS 轨迹路线</Text>
+            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>运动轨迹</Text>
           </View>
           <View style={[styles.mapBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
             <Svg width="100%" height={140} viewBox={`0 0 ${routeSvg.width} ${routeSvg.height}`}>

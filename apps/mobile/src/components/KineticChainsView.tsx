@@ -66,7 +66,7 @@ export function KineticChainsView({ analytics }: { readonly analytics: KineticCh
                 <View style={styles.rowBetween}>
                   <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>{c.label}</Text>
                   <Text style={[TYPO.sm, styles.tabular, { color: pct >= 100 ? colors.success : colors.textSecondary }]}>
-                    {c.hard_sets} / {c.target_sets} 组 · {Math.round(c.volume_kg)} kg
+                    {c.hard_sets} / {c.target_sets} 组 · {Math.round(c.volume_kg)} 公斤
                   </Text>
                 </View>
                 <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
@@ -103,9 +103,9 @@ export function KineticChainsView({ analytics }: { readonly analytics: KineticCh
                   </View>
                   <Text style={[TYPO.body, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
                     {last?.best_1rm_kg
-                      ? `1RM ${last.best_1rm_kg.toFixed(0)} kg`
+                      ? `极限 ${last.best_1rm_kg.toFixed(0)} 公斤`
                       : last?.max_weight_kg
-                        ? `${last.max_weight_kg} kg`
+                        ? `${last.max_weight_kg} 公斤`
                         : `${last?.sets ?? 0} 组`}
                   </Text>
                 </View>

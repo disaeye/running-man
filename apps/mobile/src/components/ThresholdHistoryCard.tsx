@@ -61,8 +61,8 @@ export function ThresholdHistoryCard() {
                 T配 {row.threshold_pace ? formatPaceSeconds(row.threshold_pace) : "--"}
               </Text>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                LTHR {row.lthr ?? "--"} · Max {row.hr_max ?? "--"}
-                {row.resting_hr ? ` · RHR ${row.resting_hr}` : ""}
+                阈值心率 {row.lthr ?? "--"} · Max {row.hr_max ?? "--"}
+                {row.resting_hr ? ` · 静息 ${row.resting_hr}` : ""}
               </Text>
             </View>
           </View>

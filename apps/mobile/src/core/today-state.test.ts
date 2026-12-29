@@ -29,7 +29,7 @@ describe("resolveTodayState", () => {
     };
     const res = resolveTodayState(doneSummary, new Date("2026-03-18T09:00:00"));
     expect(res.mode).toBe("post_workout");
-    expect(res.badgeLabel).toContain("RPE");
+    expect(res.badgeLabel).toContain("体感");
   });
 
   it("distinguishes morning, pre_workout, evening, and rest_day", () => {

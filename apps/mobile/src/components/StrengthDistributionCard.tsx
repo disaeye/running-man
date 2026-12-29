@@ -59,7 +59,7 @@ export function StrengthDistributionCard({
                   {CATEGORY_LABELS[item.category] ?? item.category}
                 </Text>
                 <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                  {item.set_count} 组 ({pct}%) · {Math.round(item.volume_kg)} kg
+                  {item.set_count} 组 ({pct}%) · {Math.round(item.volume_kg)} 公斤
                 </Text>
               </View>
               <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>

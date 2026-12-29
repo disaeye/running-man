@@ -81,10 +81,10 @@ export function getSportTag(sport?: string | null): string {
 export function formatActivityCardMeta(act: ActivitySummary): string {
   if (isStrengthSport(act.sport_type)) {
     const parts = [formatDuration(act.moving_time_s)];
-    if (act.average_heartrate) parts.push(`均心率 ${Math.round(act.average_heartrate)} bpm`);
+    if (act.average_heartrate) parts.push(`均心率 ${Math.round(act.average_heartrate)} 次/分`);
     if (act.tss) parts.push(`负荷 ${Math.round(act.tss)}`);
     else if (act.calories) parts.push(`${Math.round(act.calories)} kcal`);
-    if (act.rpe) parts.push(`RPE ${act.rpe}`);
+    if (act.rpe) parts.push(`体感 ${act.rpe}`);
     return parts.join(" · ");
   }
   const parts = [
@@ -92,7 +92,7 @@ export function formatActivityCardMeta(act: ActivitySummary): string {
     formatDuration(act.moving_time_s),
     formatPaceFromSpeed(act.average_speed),
   ];
-  if (act.average_heartrate) parts.push(`${Math.round(act.average_heartrate)} bpm`);
+  if (act.average_heartrate) parts.push(`${Math.round(act.average_heartrate)} 次/分`);
   return parts.join(" · ");
 }
 

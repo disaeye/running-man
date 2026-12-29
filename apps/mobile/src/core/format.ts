@@ -1,6 +1,6 @@
 export function formatDistanceKm(meters?: number | null, digits = 1): string {
   if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) return "--";
-  return `${(meters / 1000).toFixed(digits)} km`;
+  return `${(meters / 1000).toFixed(digits)} 公里`;
 }
 
 export function formatDuration(seconds?: number | null): string {
@@ -8,8 +8,8 @@ export function formatDuration(seconds?: number | null): string {
   const totalMin = Math.round(seconds / 60);
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  if (h <= 0) return `${m} min`;
-  return `${h}h ${m.toString().padStart(2, "0")}m`;
+  if (h <= 0) return `${m} 分钟`;
+  return m > 0 ? `${h}小时${m}分` : `${h}小时`;
 }
 
 export function formatClockTime(seconds?: number | null): string {
@@ -47,7 +47,7 @@ export function formatSleepHours(hours?: number | null, secs?: number | null): s
   if (totalMin === null || totalMin <= 0) return "--";
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return `${h}h${m.toString().padStart(2, "0")}m`;
+  return m > 0 ? `${h}小时${m}分` : `${h}小时`;
 }
 
 export function daysUntil(targetDate?: string | null, fromDate?: string): number | null {

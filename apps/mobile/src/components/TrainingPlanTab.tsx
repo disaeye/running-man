@@ -75,7 +75,7 @@ export function TrainingPlanTab({
               : "0.0"}
             {" / "}
             {activePlan.target_distance_km !== null && activePlan.target_distance_km !== undefined
-              ? `${activePlan.target_distance_km.toFixed(0)} km`
+              ? `${activePlan.target_distance_km.toFixed(0)} 公里`
               : "--"}
           </Text>
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周跑量</Text>
@@ -90,7 +90,7 @@ export function TrainingPlanTab({
               ? `${Math.round(activePlan.week_planned_tss)}`
               : "--"}
           </Text>
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周 TSS</Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周负荷</Text>
         </View>
         <View style={styles.weekCell}>
           <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>

@@ -121,7 +121,7 @@ export function AnalysisBodyTab({
               );
             })}
             <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>
-              紫：深睡 · 蓝：REM 快速眼动 · 灰：浅睡
+              紫：深睡 · 蓝：快速眼动 · 灰：浅睡
             </Text>
           </View>
         ) : (
@@ -135,7 +135,7 @@ export function AnalysisBodyTab({
         <View style={styles.rowBetween}>
           <Text style={[TYPO.heading, { color: colors.textPrimary }]}>体重与日常活动</Text>
           <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>
-            {latestWeight != null ? `${latestWeight.toFixed(1)} kg` : "--"}
+            {latestWeight != null ? `${latestWeight.toFixed(1)} 公斤` : "--"}
             {avgSteps != null ? ` · 日均 ${avgSteps} 步` : ""}
           </Text>
         </View>
@@ -144,7 +144,7 @@ export function AnalysisBodyTab({
             onScrubChange={onScrubChange}
             labels={weightPoints.map((w) => w.day.slice(5))}
             series={[{ name: "体重", color: colors.accent, values: weightPoints.map((w) => w.weight_kg) }]}
-            unit=" kg"
+            unit=" 公斤"
           />
         ) : (
           <Text style={[TYPO.body, { color: colors.textMuted, marginTop: 8 }]}>

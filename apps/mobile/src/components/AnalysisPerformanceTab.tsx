@@ -73,7 +73,7 @@ export function AnalysisPerformanceTab({
             <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
               {ability?.vdot ? ability.vdot.toFixed(1) : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>VDOT</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>跑力</Text>
           </View>
           <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
           <View style={styles.metricItem}>
@@ -87,7 +87,7 @@ export function AnalysisPerformanceTab({
             <Text style={[TYPO.heroMetric, { color: colors.textPrimary }]}>
               {ability?.vo2max ? ability.vo2max.toFixed(1) : "--"}
             </Text>
-            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>VO₂max</Text>
+            <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>最大摄氧量</Text>
           </View>
         </View>
       </Card>
@@ -120,7 +120,7 @@ export function AnalysisPerformanceTab({
                 <View style={styles.predRight}>
                   {p.pace_s_per_km ? (
                     <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-                      {formatPaceSeconds(p.pace_s_per_km)}/km
+                      {formatPaceSeconds(p.pace_s_per_km)}/公里
                     </Text>
                   ) : null}
                   <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
@@ -153,11 +153,11 @@ export function AnalysisPerformanceTab({
                   <View key={`hr-${idx}`} style={styles.zoneRow}>
                     <View style={[styles.dot, { backgroundColor: dotColor }]} />
                     <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "600", width: 88 }]}>
-                      Z{z.zone} {z.name ?? ""}
+                      {z.zone}区 {z.name ?? ""}
                     </Text>
                     <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, flex: 1, textAlign: "right" }]}>
                       {z.min_value != null && z.max_value != null
-                        ? `${Math.round(z.min_value)}–${Math.round(z.max_value)} bpm`
+                        ? `${Math.round(z.min_value)}–${Math.round(z.max_value)} 次/分`
                         : "--"}
                     </Text>
                   </View>
@@ -170,7 +170,7 @@ export function AnalysisPerformanceTab({
               {paceZones.slice(0, 5).map((pz, idx) => (
                 <View key={`pz-${idx}`} style={[styles.paceChip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
                   <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>
-                    {pz.name || `Z${pz.zone}`}
+                    {pz.name || `${pz.zone}区`}
                   </Text>
                   <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                     {formatPaceSeconds(pz.min_value)}

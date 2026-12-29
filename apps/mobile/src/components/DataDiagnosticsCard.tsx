@@ -68,7 +68,7 @@ export function DataDiagnosticsCard() {
   const coverageBars = act
     ? [
         { label: "心率覆盖", pct: pct(act.with_hr, total), color: colors.accent },
-        { label: "GPS 轨迹", pct: pct(act.with_gps, total), color: colors.info },
+        { label: "定位轨迹", pct: pct(act.with_gps, total), color: colors.info },
         { label: "逐秒流数据", pct: pct(act.with_streams, total), color: colors.success },
       ]
     : [];

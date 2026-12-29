@@ -97,8 +97,8 @@ export interface MarathonPassportResponse {
 export const DISTANCE_LABELS: Record<string, string> = {
   marathon: "全马",
   half: "半马",
-  "10k": "10K",
-  "5k": "5K",
+  "10k": "10公里",
+  "5k": "5公里",
 };
 
 export const DISTANCE_METERS: Record<DistanceCategory, number> = {

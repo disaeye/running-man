@@ -39,10 +39,31 @@ interface ReadinessResponse {
   };
 }
 
+const UNIT_ZH: Record<string, string> = {
+  ms: "毫秒",
+  bpm: "次/分",
+  h: "小时",
+  hr: "小时",
+  kg: "公斤",
+  km: "公里",
+};
+const LABEL_ZH: Record<string, string> = {
+  ctl: "体能",
+  atl: "疲劳",
+  tsb: "状态",
+  hrv: "心率变异性",
+  rhr: "静息心率",
+  resting_hr: "静息心率",
+  sleep: "睡眠时长",
+};
+function localizeLabel(key: string, raw: string): string {
+  return LABEL_ZH[key.toLowerCase()] ?? (raw.replace(/\s*(CTL|ATL|TSB|HRV|RHR)\s*/gi, "").trim() || raw);
+}
 function fmtNum(v: number | null | undefined, unit: string): string {
   if (v == null || !Number.isFinite(v)) return "--";
   const rounded = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
-  return `${rounded}${unit ? ` ${unit}` : ""}`;
+  const u = UNIT_ZH[unit.trim().toLowerCase()] ?? unit;
+  return `${rounded}${u ? ` ${u}` : ""}`;
 }
 
 export function PersonalCorridorCard({
@@ -97,7 +118,7 @@ export function PersonalCorridorCard({
               <View key={fig.key} style={[styles.cell, { backgroundColor: colors.surfaceAlt }]}>
                 <View style={styles.cellTop}>
                   <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]} numberOfLines={1}>
-                    {fig.label}
+                    {localizeLabel(fig.key, fig.label)}
                   </Text>
                   <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "800" }]}>
                     {fmtNum(fig.value, fig.unit)}

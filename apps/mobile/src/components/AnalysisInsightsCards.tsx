@@ -6,11 +6,11 @@ import { Card } from "./Card";
 import type { HomeSummary, PlanQuality28d } from "../core/types";
 
 const ZONE_META = [
-  { key: "Z1", label: "Z1 恢复", color: "#64748B" },
-  { key: "Z2", label: "Z2 有氧", color: "#22C55E" },
-  { key: "Z3", label: "Z3 节奏", color: "#3B82F6" },
-  { key: "Z4", label: "Z4 阈值", color: "#F59E0B" },
-  { key: "Z5", label: "Z5 间歇", color: "#EF4444" },
+  { key: "Z1", label: "1区 恢复", color: "#64748B" },
+  { key: "Z2", label: "2区 有氧", color: "#22C55E" },
+  { key: "Z3", label: "3区 节奏", color: "#3B82F6" },
+  { key: "Z4", label: "4区 阈值", color: "#F59E0B" },
+  { key: "Z5", label: "5区 间歇", color: "#EF4444" },
 ];
 
 function formatHoursShort(sec: number): string {
@@ -52,7 +52,7 @@ export function PlanQualityCard({ quality }: { readonly quality: PlanQuality28d 
               : "--"}
             {quality.target_tss ? ` / ${Math.round(quality.target_tss)}` : ""}
           </Text>
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>周均 / 目标 TSS</Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>周均 / 目标负荷</Text>
         </View>
         <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
         <View style={styles.kpiCell}>

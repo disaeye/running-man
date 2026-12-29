@@ -61,7 +61,7 @@ export function AbilityTrendCard({ onScrubChange }: { readonly onScrubChange?: (
             value={activeMetric}
             onChange={setMetric}
             options={[
-              { value: "vo2max", label: "VO₂max" },
+              { value: "vo2max", label: "最大摄氧量" },
               { value: "pace", label: "均速趋势" },
             ]}
           />
@@ -75,7 +75,7 @@ export function AbilityTrendCard({ onScrubChange }: { readonly onScrubChange?: (
         labels={points.map((p) => p.date.slice(5))}
         series={[
           {
-            name: activeMetric === "vo2max" ? "VO₂max" : "均速",
+            name: activeMetric === "vo2max" ? "最大摄氧量" : "均速",
             color: activeMetric === "vo2max" ? colors.accent : colors.info,
             values,
           },
