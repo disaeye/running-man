@@ -5,6 +5,7 @@ import { Activity, Map, Sparkles } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
+import { formatPaceSeconds } from "../core/format";
 import { SparkChart } from "./SparkChart";
 import { SegmentedControl } from "./motion/SegmentedControl";
 import { fetchWithCache } from "../services/api-client";
@@ -137,7 +138,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   const activeSeries = channels[activeChannel] ?? [];
   const channelMeta: Record<ChannelKey, { name: string; color: string; unit: string }> = {
     hr: { name: "心率", color: colors.danger, unit: " bpm" },
-    pace: { name: "配速(s/km)", color: colors.accent, unit: " s" },
+    pace: { name: "配速", color: colors.accent, unit: "/km" },
     alt: { name: "海拔", color: colors.success, unit: " m" },
     cadence: { name: "步频", color: colors.warning, unit: " spm" },
   };
@@ -149,7 +150,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   return (
     <>
       {cls?.display_name ? (
-        <Card>
+        <Card variant="tinted" tone="accent">
           <View style={styles.rowBetween}>
             <View style={styles.headerRow}>
               <Sparkles size={15} color={colors.accent} />
@@ -212,8 +213,9 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
               <Text style={[TYPO.heading, { color: colors.textPrimary }]}>多通道遥测曲线</Text>
             </View>
             <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-              {Math.min(...activeSeries)}–{Math.max(...activeSeries)}
-              {meta.unit}
+              {activeChannel === "pace"
+                ? `${formatPaceSeconds(Math.min(...activeSeries))}–${formatPaceSeconds(Math.max(...activeSeries))}`
+                : `${Math.min(...activeSeries)}–${Math.max(...activeSeries)}${meta.unit}`}
             </Text>
           </View>
           {availableOptions.length > 1 ? (
@@ -228,6 +230,8 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
           ) : null}
           <SparkChart
             onScrubChange={onScrubChange}
+            invertY={activeChannel === "pace"}
+            formatValue={activeChannel === "pace" ? (v) => formatPaceSeconds(v) : undefined}
             labels={activeSeries.map((_, i) => `${Math.round((i / Math.max(1, activeSeries.length - 1)) * 100)}%`)}
             series={[{ name: meta.name, color: meta.color, values: activeSeries }]}
             unit={meta.unit}

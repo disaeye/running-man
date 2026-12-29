@@ -115,7 +115,7 @@ export function TodayShoeAlertCard({
 
   return (
     <PressableScale onPress={onPress}>
-      <Card style={{ borderColor: colors.warning }}>
+      <Card variant="tinted" tone="warning">
         <View style={styles.rowBetween}>
           <View style={[styles.inlineIcon, { flex: 1 }]}>
             <Footprints size={15} color={colors.warning} />

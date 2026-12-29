@@ -5,6 +5,7 @@ import { apiErrorMessage, apiFetch } from "@shared/lib/api";
 import type {
   DistanceCategory,
   MarathonEvent,
+  MarathonRefreshResult,
   MarathonPassport,
   MarathonSyncStatus,
 } from "@shared/types/marathons";
@@ -55,6 +56,12 @@ export function useMarathonSyncStatus() {
       await mutate();
     },
   };
+}
+
+export async function refreshMarathonEvent(eventKey: string): Promise<MarathonRefreshResult> {
+  return apiFetch<MarathonRefreshResult>(`/marathons/${encodeURIComponent(eventKey)}/refresh`, {
+    method: "POST",
+  });
 }
 
 export async function triggerMarathonSync(): Promise<{

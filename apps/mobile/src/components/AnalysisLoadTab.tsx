@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
+import { StatusPill } from "./UiPrimitives";
 import { SparkChart } from "./SparkChart";
 import { PlanQualityCard } from "./AnalysisInsightsCards";
 import { fetchWithCache } from "../services/api-client";
@@ -65,12 +66,13 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
 
   return (
     <View style={styles.stack}>
-      <Card>
+      <Card variant="hero">
         <View style={styles.rowBetween}>
           <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练负荷 (PMC)</Text>
-          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-            ACWR {acwrVal ? acwrVal.toFixed(2) : "--"}
-          </Text>
+          <StatusPill
+            label={`ACWR ${acwrVal ? acwrVal.toFixed(2) : "--"}`}
+            tone={acwrVal && acwrVal > 1.3 ? "warning" : acwrVal && acwrVal >= 0.8 ? "success" : "neutral"}
+          />
         </View>
         <View style={[styles.loadStrip, { backgroundColor: colors.surfaceAlt }]}>
           <View style={styles.loadCell}>
@@ -100,6 +102,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
         </View>
         <SparkChart
           onScrubChange={onScrubChange}
+          referenceBand={{ min: -10, max: 5, label: "TSB 理想区间" }}
           labels={pmcData.map((p) => p.day.slice(5))}
           series={[
             { name: "CTL", color: colors.accent, values: pmcData.map((p) => p.ctl) },

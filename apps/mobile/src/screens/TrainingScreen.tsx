@@ -10,6 +10,7 @@ import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { TrainingPlanTab } from "../components/TrainingPlanTab";
+import { TrainingCalendarTab } from "../components/TrainingCalendarTab";
 import { AddWorkoutSheet, PlanGenerateSheet } from "../components/TrainingActionSheets";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
@@ -18,7 +19,7 @@ import { formatDistanceKm, formatDuration } from "../core/format";
 import { formatActivityCardMeta, getSportTag } from "../core/sport";
 import type { RootStackParamList } from "../navigation/types";
 
-type SubTab = "calendar" | "plan" | "log";
+type SubTab = "calendar" | "month" | "plan" | "log";
 type SportFilter = "all" | "run" | "strength";
 
 function addDaysIso(baseIso: string, delta: number): string {
@@ -144,7 +145,8 @@ export function TrainingScreen() {
           value={subTab}
           onChange={setSubTab}
           options={[
-            { value: "calendar", label: "日历" },
+            { value: "calendar", label: "周历" },
+            { value: "month", label: "月历" },
             { value: "plan", label: "计划" },
             { value: "log", label: "记录" },
           ]}
@@ -298,6 +300,14 @@ export function TrainingScreen() {
               </Card>
             ) : null}
           </>
+        ) : null}
+
+        {subTab === "month" ? (
+          <TrainingCalendarTab
+            onOpenActivity={(activityId) =>
+              navigation.navigate("ActivityDetail", { activityId, title: "活动详情" })
+            }
+          />
         ) : null}
 
         {subTab === "plan" ? (

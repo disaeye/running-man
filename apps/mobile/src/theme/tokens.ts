@@ -4,7 +4,10 @@ export interface Palette {
   readonly bg: string;
   readonly surface: string;
   readonly surfaceAlt: string;
+  readonly heroBg: string;
+  readonly heroBorder: string;
   readonly border: string;
+  readonly borderStrong: string;
   readonly textPrimary: string;
   readonly textSecondary: string;
   readonly textMuted: string;
@@ -12,44 +15,65 @@ export interface Palette {
   readonly accentSoft: string;
   readonly onAccent: string;
   readonly success: string;
+  readonly successSoft: string;
   readonly warning: string;
+  readonly warningSoft: string;
   readonly danger: string;
+  readonly dangerSoft: string;
+  readonly info: string;
+  readonly infoSoft: string;
   readonly tabBarBg: string;
 }
 
-// Track Carbon + Warm Chalk + Signal Track Vermilion
+// Track Carbon + Warm Chalk + Signal Track Vermilion (with crisp surface ladder)
 export const DARK_PALETTE: Palette = {
-  bg: "#0D0E10",
-  surface: "#15171A",
-  surfaceAlt: "#1E2025",
-  border: "rgba(255, 255, 255, 0.08)",
-  textPrimary: "#F5F5F4",
-  textSecondary: "#B0B4BC",
-  textMuted: "#878C96",
+  bg: "#0B0C0E",
+  surface: "#15171C",
+  surfaceAlt: "#1E2128",
+  heroBg: "#19181D",
+  heroBorder: "rgba(255, 90, 31, 0.34)",
+  border: "rgba(255, 255, 255, 0.12)",
+  borderStrong: "rgba(255, 255, 255, 0.20)",
+  textPrimary: "#F7F7F6",
+  textSecondary: "#B4B9C2",
+  textMuted: "#868C98",
   accent: "#FF5A1F",
-  accentSoft: "rgba(255, 90, 31, 0.14)",
+  accentSoft: "rgba(255, 90, 31, 0.15)",
   onAccent: "#FFFFFF",
   success: "#22C55E",
+  successSoft: "rgba(34, 197, 94, 0.14)",
   warning: "#F59E0B",
+  warningSoft: "rgba(245, 158, 11, 0.15)",
   danger: "#EF4444",
-  tabBarBg: "#111215",
+  dangerSoft: "rgba(239, 68, 68, 0.15)",
+  info: "#38BDF8",
+  infoSoft: "rgba(56, 189, 248, 0.14)",
+  tabBarBg: "#101216",
 };
 
-// Gallery Stone + Deep Ink + Signal Vermilion
+// Gallery Stone + Deep Ink + Signal Vermilion (high outdoor visibility)
 export const LIGHT_PALETTE: Palette = {
-  bg: "#F6F5F2",
+  bg: "#F0EFEA",
   surface: "#FFFFFF",
-  surfaceAlt: "#ECEAE4",
-  border: "rgba(17, 18, 20, 0.08)",
+  surfaceAlt: "#EAE8E1",
+  heroBg: "#FFF8F5",
+  heroBorder: "rgba(232, 74, 18, 0.28)",
+  border: "rgba(17, 18, 20, 0.12)",
+  borderStrong: "rgba(17, 18, 20, 0.20)",
   textPrimary: "#111214",
-  textSecondary: "#474B54",
-  textMuted: "#666B75",
+  textSecondary: "#454952",
+  textMuted: "#686E78",
   accent: "#E84A12",
   accentSoft: "rgba(232, 74, 18, 0.11)",
   onAccent: "#FFFFFF",
   success: "#16A34A",
+  successSoft: "rgba(22, 163, 74, 0.11)",
   warning: "#D97706",
+  warningSoft: "rgba(217, 119, 6, 0.12)",
   danger: "#DC2626",
+  dangerSoft: "rgba(220, 38, 38, 0.11)",
+  info: "#0284C7",
+  infoSoft: "rgba(2, 132, 199, 0.11)",
   tabBarBg: "#FFFFFF",
 };
 

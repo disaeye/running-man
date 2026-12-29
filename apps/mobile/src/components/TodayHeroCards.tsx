@@ -23,7 +23,7 @@ export function PostWorkoutHeroCard({
 }: PostWorkoutHeroCardProps) {
   const { colors } = useTheme();
   return (
-    <Card>
+    <Card variant="hero">
       <View style={styles.rowBetween}>
         <Text style={[TYPO.heading, { color: colors.textPrimary, flex: 1 }]}>
           {activity.name || activity.sport_type || "今日已完成"}
@@ -97,7 +97,7 @@ export function WorkoutHeroCard({
   const { colors } = useTheme();
   if (!workout) {
     return (
-      <Card>
+      <Card variant="hero">
         <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
           主动恢复，专注睡眠与放松
         </Text>
@@ -117,7 +117,7 @@ export function WorkoutHeroCard({
   }
 
   return (
-    <Card>
+    <Card variant="hero">
       <View style={styles.rowBetween}>
         <Text style={[TYPO.heading, { color: colors.textPrimary, flex: 1 }]} numberOfLines={2}>
           {workout.title || (isEvening ? "今日待完成课表" : "今日计划训练")}

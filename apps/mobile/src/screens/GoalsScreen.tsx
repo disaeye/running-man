@@ -8,6 +8,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
+import { GoalMilestonesCard } from "../components/GoalMilestonesCard";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { MarathonPicker, type MarathonSelection } from "../components/MarathonPicker";
@@ -134,10 +135,10 @@ export function GoalsScreen() {
         </Card>
       </PressableScale>
 
-      {goals.map((g) => {
+      {goals.map((g, idx) => {
         const left = daysUntil(g.target_date, summary?.today);
         return (
-          <Card key={g.id}>
+          <Card key={g.id} variant={idx === 0 ? "hero" : "default"}>
             <View style={styles.rowBetween}>
               <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700", flex: 1 }}>
                 {g.name}
@@ -155,6 +156,7 @@ export function GoalsScreen() {
               日期：{g.target_date || "--"} · 距离：{formatDistanceKm(g.distance_m)}
               {g.target_time_s ? ` · 目标 ${formatClockTime(g.target_time_s)}` : ""}
             </Text>
+            <GoalMilestonesCard goalId={g.id} />
           </Card>
         );
       })}

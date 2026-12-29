@@ -27,6 +27,11 @@ export interface MarathonEvent {
   distances: string[];
   typical_month: number | null;
   official_url: string | null;
+  elevation_m?: number | null;
+  elevation_gain_m?: number | null;
+  course_profile?: string | null;
+  course_summary?: string | null;
+  cutoff_hours?: number | null;
   source: string;
   synced_at: string;
   next_edition: MarathonEdition | null;
@@ -142,4 +147,14 @@ export function formatRaceClock(seconds: number | null | undefined): string {
     return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export interface MarathonRefreshResult {
+  event_key: string;
+  refreshed: boolean;
+  source_url: string | null;
+  detected_dates: string[];
+  editions_upserted: number;
+  message: string;
+  event: MarathonEvent;
 }

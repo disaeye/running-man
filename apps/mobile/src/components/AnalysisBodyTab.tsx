@@ -71,7 +71,7 @@ export function AnalysisBodyTab({
 
   return (
     <View style={styles.stack}>
-      <Card>
+      <Card variant="hero">
         <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠深度分析</Text>
         <View style={[styles.kpiStrip, { backgroundColor: colors.surfaceAlt }]}>
           <View style={styles.kpiCell}>

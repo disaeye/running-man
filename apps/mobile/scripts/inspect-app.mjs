@@ -92,6 +92,27 @@ const MOCK_STREAMS = Array.from({ length: 20 }, (_, i) => [
   { sample_time: `2026-12-28T06:${String(45 + i).padStart(2, "0")}:00Z`, metric_type: "velocity_smooth", value: 3.4 + Math.sin(i * 0.6) * 0.45 },
 ]).flat();
 
+const MOCK_THRESHOLDS = [
+  { effective_from: "2026-12-15", lthr: 171, hr_max: 192, resting_hr: 48, threshold_pace: 245, source: "auto" },
+  { effective_from: "2026-11-01", lthr: 169, hr_max: 192, resting_hr: 50, threshold_pace: 251, source: "manual" },
+];
+
+const MOCK_MILESTONES = [
+  { milestone_id: "m1", goal_id: "g1", title: "半马模拟跑破 1:26", target_date: "2027-01-12", target_value: 86, unit: "min", achieved: true },
+  { milestone_id: "m2", goal_id: "g1", title: "30km 马拉松配速长距离", target_date: "2027-01-24", target_value: 30, unit: "km", achieved: false },
+];
+
+const MOCK_DATA_HEALTH = {
+  activities: { total: 142, with_gps: 136, with_hr: 140, with_streams: 128, with_power: 95 },
+  wellness: { total_days: 90, latest_day: "2026-12-29" },
+  gaps: [],
+};
+
+const MOCK_DATA_QUALITY = {
+  summary: { status: "ok", issue_count: 1, last_checked_at: "2026-12-29T01:00:00Z" },
+  issues: [{ key: "missing_rpe", label: "近 14 天有 2 次跑步未填主观 RPE", severity: "warning", count: 2 }],
+};
+
 function startStaticServer(rootDir) {
   const mime = {
     ".html": "text/html; charset=utf-8",
@@ -199,6 +220,10 @@ async function main() {
       else if (reqUrl.includes("/wellness/sleep")) payload = MOCK_SLEEP;
       else if (reqUrl.includes("/classification")) payload = MOCK_CLASSIFICATION;
       else if (reqUrl.includes("/streams")) payload = MOCK_STREAMS;
+      else if (reqUrl.includes("/athletes/me/thresholds")) payload = MOCK_THRESHOLDS;
+      else if (reqUrl.includes("/milestones")) payload = MOCK_MILESTONES;
+      else if (reqUrl.includes("/data/health")) payload = MOCK_DATA_HEALTH;
+      else if (reqUrl.includes("/data/quality")) payload = MOCK_DATA_QUALITY;
       else if (reqUrl.includes("/calendar")) payload = MOCK_HOME_SUMMARY.today_events;
       else if (reqUrl.includes("/pmc")) payload = MOCK_HOME_SUMMARY.pmc_14d;
       else if (reqUrl.includes("/analysis")) payload = MOCK_ANALYSIS;
@@ -218,6 +243,9 @@ async function main() {
     audits.push(await auditViewport(page, "01-today"));
 
     await clickBottomTab(page, "训练");
+    await page.getByText("月历", { exact: true }).first().click();
+    await page.waitForTimeout(400);
+    audits.push(await auditViewport(page, "05-training-month"));
     await page.getByText("记录", { exact: true }).first().click();
     await page.getByText("6 × 1000m 间歇跑", { exact: true }).click();
     await page.waitForTimeout(500);

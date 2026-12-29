@@ -7,6 +7,7 @@ import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SyncJobPanel } from "../components/SyncJobPanel";
+import { DataDiagnosticsCard } from "../components/DataDiagnosticsCard";
 import { clearAllCache, getCacheStats } from "../storage/db";
 import { apiJson, flushPendingMutations } from "../services/api-client";
 import {
@@ -274,6 +275,8 @@ export function DataManagementScreen() {
           </Text>
         </PressableScale>
       </Card>
+
+      <DataDiagnosticsCard />
 
       {runs.length > 0 ? (
         <Card>

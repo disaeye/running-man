@@ -4,6 +4,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { Intensity28dCard } from "./AnalysisInsightsCards";
+import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
 import { formatClockTime, formatPaceSeconds } from "../core/format";
 import type { HomeSummary } from "../core/types";
@@ -46,7 +47,7 @@ export function AnalysisPerformanceTab({ summary }: { readonly summary: HomeSumm
 
   return (
     <View style={styles.stack}>
-      <Card>
+      <Card variant="hero">
         <View style={[styles.rowBetween, { marginBottom: 14 }]}>
           <Text style={[TYPO.heading, { color: colors.textPrimary }]}>运动能力</Text>
           {grade?.grade ? (

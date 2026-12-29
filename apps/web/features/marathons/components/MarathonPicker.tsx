@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Award, Calendar, MapPin, Search, X } from "lucide-react";
+import { Award, Calendar, Clock, MapPin, Mountain, RefreshCw, Search, X } from "lucide-react";
 import { Input } from "@shared/ui/input";
 import { SegmentedTabs, type SegmentedOption } from "@shared/ui/SegmentedTabs";
 import {
@@ -10,7 +10,7 @@ import {
   type MarathonEdition,
   type MarathonEvent,
 } from "@shared/types/marathons";
-import { useMarathons } from "../hooks/useMarathons";
+import { refreshMarathonEvent, useMarathons } from "../hooks/useMarathons";
 
 export interface MarathonSelection {
   event: MarathonEvent;
@@ -35,12 +35,30 @@ const FILTER_CHIPS: readonly SegmentedOption<FilterChip>[] = [
   { value: "CAA_A1", label: "国内 A1" },
 ];
 
+const COURSE_PROFILE_LABELS: Record<string, string> = {
+  flat: "平坦快速",
+  rolling: "缓坡起伏",
+  hilly: "爬坡挑战",
+  high_altitude: "高海拔",
+};
+
 function preferredDistance(event: MarathonEvent): DistanceCategory {
   const valid: DistanceCategory[] = ["marathon", "half", "10k", "5k"];
   for (const cat of valid) {
     if (event.distances.includes(cat)) return cat;
   }
   return "marathon";
+}
+
+function formatCourseMeta(ev: MarathonEvent): string[] {
+  const parts: string[] = [];
+  if (ev.course_profile) {
+    parts.push(COURSE_PROFILE_LABELS[ev.course_profile] ?? ev.course_profile);
+  }
+  if (ev.elevation_m != null) parts.push(`海拔 ${ev.elevation_m}m`);
+  if (ev.elevation_gain_m != null) parts.push(`爬升 +${ev.elevation_gain_m}m`);
+  if (ev.cutoff_hours != null) parts.push(`关门 ${ev.cutoff_hours}h`);
+  return parts;
 }
 
 export function MarathonPicker({
@@ -52,7 +70,9 @@ export function MarathonPicker({
 }: Props) {
   const [search, setSearch] = useState("");
   const [chip, setChip] = useState<FilterChip>("all");
-  const { events, loading } = useMarathons({
+  const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
+  const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
+  const { events, loading, refresh } = useMarathons({
     q: search || undefined,
     series: chip === "WMM" || chip === "CMM" ? chip : undefined,
     certification: chip === "CAA_A1" ? "CAA_A1" : undefined,
@@ -65,6 +85,28 @@ export function MarathonPicker({
   );
 
   const visibleEvents = useMemo(() => events.slice(0, compact ? 12 : 24), [events, compact]);
+
+  const handleLiveRefresh = async (ev: MarathonEvent) => {
+    if (refreshingKey) return;
+    setRefreshingKey(ev.event_key);
+    setRefreshMsg(null);
+    try {
+      const res = await refreshMarathonEvent(ev.event_key);
+      setRefreshMsg(res.message || "已向官网查询最新档期");
+      await refresh();
+      if (res.event && selectedEventKey === ev.event_key) {
+        onSelect({
+          event: res.event,
+          edition: res.event.next_edition ?? res.event.editions[0] ?? null,
+          distance: preferredDistance(res.event),
+        });
+      }
+    } catch {
+      setRefreshMsg("官网实时刷新失败，请稍后重试");
+    } finally {
+      setRefreshingKey(null);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-surface-overlay/35 p-3">
@@ -85,19 +127,42 @@ export function MarathonPicker({
       </div>
 
       {selectedEvent ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-accent/12 px-3 py-2 text-caption1 ring-1 ring-accent/35">
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-accent-strong">{selectedEvent.name_zh}</p>
-            <p className="text-text-secondary">
-              {selectedEvent.city_zh}
-              {selectedEvent.next_edition?.race_date
-                ? ` · ${selectedEvent.next_edition.race_date}`
-                : ""}
-            </p>
+        <div className="flex flex-col gap-2 rounded-lg bg-accent/12 px-3 py-2.5 text-caption1 ring-1 ring-accent/35">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-accent-strong">{selectedEvent.name_zh}</p>
+              <p className="text-text-secondary">
+                {selectedEvent.city_zh}
+                {selectedEvent.next_edition?.race_date
+                  ? ` · ${selectedEvent.next_edition.race_date}`
+                  : selectedEvent.next_edition
+                    ? ` · ${selectedEvent.next_edition.year} 待定`
+                    : ""}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleLiveRefresh(selectedEvent)}
+              disabled={refreshingKey === selectedEvent.event_key}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-card px-2.5 py-1 text-caption1 font-medium text-text-primary transition-colors hover:bg-surface-raised disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`size-3 ${refreshingKey === selectedEvent.event_key ? "animate-spin" : ""}`}
+                aria-hidden
+              />
+              {refreshingKey === selectedEvent.event_key ? "刷新中…" : "官网刷新"}
+            </button>
           </div>
-          <span className="shrink-0 rounded-full bg-accent/20 px-2 py-0.5 text-caption1 text-accent-strong">
-            已关联
-          </span>
+          {formatCourseMeta(selectedEvent).length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-caption1 text-text-secondary">
+              <Mountain className="size-3 text-accent-strong" aria-hidden />
+              <span>{formatCourseMeta(selectedEvent).join(" · ")}</span>
+            </div>
+          ) : null}
+          {selectedEvent.course_summary ? (
+            <p className="text-caption1 text-text-muted">{selectedEvent.course_summary}</p>
+          ) : null}
+          {refreshMsg ? <p className="text-caption1 text-accent-strong">{refreshMsg}</p> : null}
         </div>
       ) : null}
 
@@ -119,7 +184,7 @@ export function MarathonPicker({
         fullWidth
       />
 
-      <div className={`flex flex-col gap-1 overflow-y-auto ${compact ? "max-h-44" : "max-h-56"}`}>
+      <div className={`flex flex-col gap-1 overflow-y-auto ${compact ? "max-h-48" : "max-h-64"}`}>
         {loading ? (
           <p className="py-4 text-center text-caption1 text-text-muted">加载赛事目录中…</p>
         ) : visibleEvents.length === 0 ? (
@@ -130,6 +195,8 @@ export function MarathonPicker({
           visibleEvents.map((ev) => {
             const active = ev.event_key === selectedEventKey;
             const edition = ev.next_edition ?? ev.editions[0] ?? null;
+            const isTentative = edition?.date_status === "tentative" || !edition?.race_date;
+            const courseMeta = formatCourseMeta(ev);
             return (
               <button
                 key={ev.event_key}
@@ -153,12 +220,17 @@ export function MarathonPicker({
                       {ev.name_zh}
                     </span>
                     {ev.series.includes("WMM") ? (
-                      <span className="shrink-0 rounded bg-accent/20 px-1.5 py-0.5 text-caption1 text-accent-strong">
+                      <span className="shrink-0 rounded-full bg-accent/20 px-1.5 py-0.5 text-caption1 text-accent-strong">
                         WMM
                       </span>
                     ) : ev.certifications.includes("CAA_A1") ? (
-                      <span className="shrink-0 rounded bg-surface-overlay px-1.5 py-0.5 text-caption1 text-text-secondary">
+                      <span className="shrink-0 rounded-full bg-surface-overlay px-1.5 py-0.5 text-caption1 text-text-secondary">
                         A1
+                      </span>
+                    ) : null}
+                    {edition && isTentative ? (
+                      <span className="shrink-0 rounded-full bg-surface-overlay px-1.5 py-0.5 text-caption1 text-text-muted">
+                        {edition.year} 待定
                       </span>
                     ) : null}
                   </div>
@@ -179,7 +251,18 @@ export function MarathonPicker({
                         .map((d) => DISTANCE_CATEGORY_LABELS[d as DistanceCategory] ?? d)
                         .join("/")}
                     </span>
+                    {ev.cutoff_hours != null ? (
+                      <span className="inline-flex items-center gap-0.5">
+                        <Clock className="size-3" aria-hidden />
+                        {ev.cutoff_hours}h
+                      </span>
+                    ) : null}
                   </div>
+                  {courseMeta.length > 0 ? (
+                    <p className="mt-0.5 truncate text-caption1 text-text-secondary">
+                      {courseMeta.join(" · ")}
+                    </p>
+                  ) : null}
                 </div>
               </button>
             );
