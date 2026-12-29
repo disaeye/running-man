@@ -1,11 +1,13 @@
 import type { HomeSummary } from "./types";
 import { daysUntil } from "./format";
+import { isExplicitRestEvent } from "./slot-resolvers";
 
 export type TodayMode =
   | "unsynced"
   | "race_day"
   | "post_workout"
   | "pre_workout"
+  | "unplanned"
   | "morning"
   | "evening"
   | "rest_day";
@@ -60,14 +62,28 @@ export function resolveTodayState(summary: HomeSummary | null, now: Date = new D
     };
   }
 
-  const hasPlannedWorkout = (summary.today_events?.length ?? 0) > 0;
-  if (!hasPlannedWorkout) {
+  const todayEvent = summary.today_events?.[0] ?? null;
+  const recAction = summary.coach_context?.recommendation?.action;
+
+  // Only treat as explicit rest day if calendar explicitly marks rest OR readiness mandates rest
+  if ((todayEvent && isExplicitRestEvent(todayEvent)) || (!todayEvent && recAction === "rest")) {
     return {
       mode: "rest_day",
       greeting,
-      badgeLabel: "主动恢复日",
-      primaryHint: "今日休息，优先保证睡眠与恢复。",
-      promptSuggestions: ["今天休息日适合做哪些拉伸或力量？", "最近一周恢复趋势怎么样？"],
+      badgeLabel: "计划休息日",
+      primaryHint: "今日安排主动恢复，优先保证睡眠、补水与放松。",
+      promptSuggestions: ["今天休息日适合做哪些拉伸或核心激活？", "最近一周恢复趋势怎么样？"],
+    };
+  }
+
+  // No scheduled workout today -> Unplanned / Free Training (NOT automatically a rest day!)
+  if (!todayEvent) {
+    return {
+      mode: "unplanned",
+      greeting,
+      badgeLabel: "自由安排",
+      primaryHint: summary.coach_context?.recommendation?.rationale || "今日未排课，可按教练建议开跑、记录力量或设为休息日。",
+      promptSuggestions: ["今天没排课，结合当前状态帮我安排一节训练", "今天适合补一次下肢力量吗？"],
     };
   }
 

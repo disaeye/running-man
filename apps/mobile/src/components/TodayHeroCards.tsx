@@ -6,7 +6,7 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { PressableScale } from "./motion/PressableScale";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
-import type { ActivitySummary, CalendarEvent } from "../core/types";
+import type { ActivitySummary, CalendarEvent, HomeSummary } from "../core/types";
 
 interface PostWorkoutHeroCardProps {
   readonly activity: ActivitySummary;
@@ -52,18 +52,9 @@ export function PostWorkoutHeroCard({
               key={v}
               scaleTo={0.93}
               onPress={() => onSelectRpe(v)}
-              style={[
-                styles.rpeMini,
-                { backgroundColor: active ? colors.accent : colors.surfaceAlt },
-              ]}
+              style={[styles.rpeMini, { backgroundColor: active ? colors.accent : colors.surfaceAlt }]}
             >
-              <Text
-                style={[
-                  TYPO.sm,
-                  styles.tabular,
-                  { color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" },
-                ]}
-              >
+              <Text style={[TYPO.sm, styles.tabular, { color: active ? colors.onAccent : colors.textPrimary, fontWeight: "700" }]}>
                 {v}
               </Text>
             </PressableScale>
@@ -84,71 +75,177 @@ interface TempoBlock {
 
 function buildTempoBlocks(workout: CalendarEvent): TempoBlock[] {
   const steps = workout.prescription?.steps ?? [];
-  if (steps.length > 0) {
-    return steps.slice(0, 6).map((s) => {
-      const label = s.label || s.phase || "分段";
-      const isHard = /阈值|间歇|节奏|快|主课|冲刺|速度/i.test(label);
-      const isRest = /休|冷身|热身|轻松|慢跑/i.test(label);
-      const mins = Math.max(4, s.duration_min ?? 10);
-      const detail = [
-        s.duration_min ? `${s.duration_min} 分钟` : "",
-        s.target_pace ? `配速 ${s.target_pace}` : "",
-      ].filter(Boolean).join(" · ");
-      return {
-        label,
-        detail: detail || label,
-        flex: mins,
-        heightPct: isHard ? 92 : isRest ? 38 : 64,
-        accent: isHard,
-      };
-    });
-  }
-  return [
-    { label: "热身", detail: "轻松热身 15 分钟", flex: 15, heightPct: 40, accent: false },
-    { label: "主课", detail: workout.title || "按目标配速执行主课", flex: 32, heightPct: 88, accent: true },
-    { label: "冷身", detail: "慢跑放松 10 分钟", flex: 10, heightPct: 36, accent: false },
-  ];
+  if (steps.length === 0) return [];
+  return steps.slice(0, 6).map((s) => {
+    const label = s.label || s.phase || "分段";
+    const isHard = /阈值|间歇|节奏|快|主课|冲刺|速度/i.test(label);
+    const isRest = /休|冷身|热身|轻松|慢跑/i.test(label);
+    const mins = Math.max(4, s.duration_min ?? 10);
+    const detail = [
+      s.duration_min ? `${s.duration_min} 分钟` : "",
+      s.target_pace ? `配速 ${s.target_pace}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return { label, detail: detail || label, flex: mins, heightPct: isHard ? 92 : isRest ? 38 : 64, accent: isHard };
+  });
 }
+
+const REC_TITLE_MAP: Record<string, string> = {
+  quality: "建议：高质量强度课",
+  endurance: "建议：有氧耐力轻松跑",
+  recovery: "建议：低强度恢复慢跑",
+  rest: "建议：主动恢复与休息",
+};
 
 interface WorkoutHeroCardProps {
   readonly workout: CalendarEvent | null;
+  readonly isRestDay: boolean;
   readonly isEvening: boolean;
   readonly primaryHint: string;
-  readonly paceTargets?: readonly string[];
+  readonly recommendation?: NonNullable<HomeSummary["coach_context"]>["recommendation"] | null;
+  readonly nextWorkout?: CalendarEvent | null;
+  readonly hasAnyHistory?: boolean;
+  readonly busyAction?: boolean;
   readonly onOpenDetail: (event: CalendarEvent) => void;
   readonly onOpenAdjust: () => void;
   readonly onOpenCalendar: () => void;
+  readonly onAdoptRecommendation?: () => void;
+  readonly onMarkRestDay?: () => void;
+  readonly onOpenStrength?: () => void;
 }
 
 export function WorkoutHeroCard({
   workout,
+  isRestDay,
   isEvening,
   primaryHint,
-  paceTargets,
+  recommendation,
+  nextWorkout,
+  hasAnyHistory = true,
+  busyAction = false,
   onOpenDetail,
   onOpenAdjust,
   onOpenCalendar,
+  onAdoptRecommendation,
+  onMarkRestDay,
+  onOpenStrength,
 }: WorkoutHeroCardProps) {
   const { colors } = useTheme();
   const [selectedSeg, setSelectedSeg] = useState<number | null>(null);
 
-  if (!workout) {
+  // Explicit rest day (from calendar rest event or readiness-mandated rest)
+  if (isRestDay) {
     return (
       <Card variant="hero">
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>主动恢复，专注睡眠与放松</Text>
-        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 8 }]}>{primaryHint}</Text>
-        <PressableScale
-          onPress={onOpenCalendar}
-          style={[styles.primaryBtn, { backgroundColor: colors.surfaceAlt, marginTop: 14 }]}
-        >
+        <Text style={[TYPO.sm, { color: colors.textMuted }]}>计划休息日</Text>
+        <Text style={[styles.workoutTitle, { color: colors.textPrimary }]}>主动恢复，专注睡眠与放松</Text>
+        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>{primaryHint}</Text>
+        {nextWorkout ? (
+          <View style={[styles.subBox, { backgroundColor: colors.surfaceAlt }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>下一节已排课 · {nextWorkout.scheduled_date.slice(5)}</Text>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600", marginTop: 2 }]} numberOfLines={1}>
+                {nextWorkout.title || "计划训练"}
+              </Text>
+            </View>
+            {nextWorkout.target_tss ? (
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>负荷 {Math.round(nextWorkout.target_tss)}</Text>
+            ) : null}
+          </View>
+        ) : null}
+        <PressableScale onPress={onOpenCalendar} style={[styles.primaryBtn, { backgroundColor: colors.surfaceAlt, marginTop: 12 }]}>
           <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>查看本周日程</Text>
         </PressableScale>
       </Card>
     );
   }
 
+  // Unplanned day (no scheduled workout today, NOT a rest day) -> Isomorphic 3-KPI Free-Training Recommendation
+  if (!workout) {
+    if (!hasAnyHistory && !recommendation?.duration_min && !recommendation?.target_tss) {
+      return (
+        <Card variant="hero">
+          <Text style={[TYPO.sm, { color: colors.textMuted }]}>开始你的训练仪表盘</Text>
+          <Text style={[styles.workoutTitle, { color: colors.textPrimary }]}>同步数据，生成专属训练看板</Text>
+          <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>{primaryHint}</Text>
+          <PressableScale onPress={onOpenCalendar} style={[styles.primaryBtn, { backgroundColor: colors.accent, marginTop: 14 }]}>
+            <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>查看日程或记录训练</Text>
+          </PressableScale>
+        </Card>
+      );
+    }
+
+    const recTitle = recommendation?.headline || REC_TITLE_MAP[recommendation?.workout_type ?? ""] || "建议：有氧轻松跑";
+    const recPace = recommendation?.pace_targets?.[0] ?? null;
+    const recDur = recommendation?.duration_min ? `${Math.round(recommendation.duration_min)} 分钟` : "40–50 分钟";
+    const recTss = recommendation?.target_tss ? `${Math.round(recommendation.target_tss)}` : "--";
+
+    return (
+      <Card variant="hero">
+        <View style={styles.rowBetween}>
+          <Text style={[TYPO.sm, { color: colors.textMuted }]}>今日未排课 · 自由训练建议</Text>
+          {onMarkRestDay ? (
+            <PressableScale disabled={busyAction} onPress={onMarkRestDay} style={styles.inlineAction}>
+              <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "600" }]}>设为休息日</Text>
+            </PressableScale>
+          ) : null}
+        </View>
+        <Text style={[styles.workoutTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+          {recTitle}
+        </Text>
+        <View style={[styles.metricStrip, { borderBottomColor: colors.border }]}>
+          <View style={styles.metricCol}>
+            <Text style={[styles.metricNum, { color: colors.textPrimary, fontSize: 19 }]} numberOfLines={1}>
+              {recDur}
+            </Text>
+            <Text style={[styles.metricLbl, { color: colors.textMuted }]}>建议时长</Text>
+          </View>
+          <View style={[styles.metricCol, { flex: 1.2 }]}>
+            <Text style={[styles.metricNum, { color: colors.textPrimary, fontSize: 18 }]} numberOfLines={1}>
+              {recPace || "轻松体感"}
+            </Text>
+            <Text style={[styles.metricLbl, { color: colors.textMuted }]}>参考强度</Text>
+          </View>
+          <View style={[styles.metricCol, { alignItems: "flex-end" }]}>
+            <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1}>
+              {recTss}
+            </Text>
+            <Text style={[styles.metricLbl, { color: colors.textMuted }]}>建议负荷</Text>
+          </View>
+        </View>
+        <View style={[styles.subBox, { backgroundColor: colors.surfaceAlt }]}>
+          <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1, lineHeight: 18 }]}>
+            {recommendation?.rationale || primaryHint}
+          </Text>
+        </View>
+        <View style={styles.dualBtns}>
+          {onAdoptRecommendation ? (
+            <PressableScale
+              disabled={busyAction}
+              onPress={onAdoptRecommendation}
+              style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.accent }]}
+            >
+              <Text style={[TYPO.sm, { color: colors.onAccent, fontWeight: "700" }]}>采纳为今日课表</Text>
+            </PressableScale>
+          ) : null}
+          {onOpenStrength ? (
+            <PressableScale
+              onPress={onOpenStrength}
+              style={[styles.primaryBtn, { flex: 1, backgroundColor: colors.surfaceAlt }]}
+            >
+              <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "600" }]}>+ 记力量训练</Text>
+            </PressableScale>
+          ) : null}
+        </View>
+      </Card>
+    );
+  }
+
+  // Scheduled workout today (A: structured steps -> interactive bars; B: plain title -> real description/paces, NO fake bars)
   const blocks = buildTempoBlocks(workout);
   const activeBlock = selectedSeg != null ? blocks[selectedSeg] : blocks.find((b) => b.accent) ?? blocks[0];
+  const paceTargets = recommendation?.pace_targets;
 
   return (
     <Card variant="hero">
@@ -186,47 +283,52 @@ export function WorkoutHeroCard({
         </View>
       </View>
 
-      {/* Interactive Tempo Structure Bars */}
-      <View style={[styles.tempoVis, { borderBottomColor: colors.border }]}>
-        {blocks.map((b, idx) => {
-          const isSelected = selectedSeg === idx;
-          return (
-            <Pressable
-              key={`${b.label}-${idx}`}
-              onPress={() => setSelectedSeg(isSelected ? null : idx)}
-              style={[
-                styles.tempoSeg,
-                {
-                  flex: b.flex,
-                  height: `${b.heightPct}%`,
-                  backgroundColor: b.accent ? colors.accent : colors.surfaceAlt,
-                  opacity: selectedSeg != null && !isSelected ? 0.45 : 1,
-                },
-              ]}
-            />
-          );
-        })}
-      </View>
-
-      {activeBlock ? (
-        <View style={styles.rowBetween}>
-          <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "600", flex: 1 }]} numberOfLines={1}>
-            {activeBlock.label} · <Text style={{ color: colors.textSecondary, fontWeight: "400" }}>{activeBlock.detail}</Text>
+      {blocks.length > 0 ? (
+        <>
+          <View style={[styles.tempoVis, { borderBottomColor: colors.border }]}>
+            {blocks.map((b, idx) => {
+              const isSelected = selectedSeg === idx;
+              return (
+                <Pressable
+                  key={`${b.label}-${idx}`}
+                  onPress={() => setSelectedSeg(isSelected ? null : idx)}
+                  style={[
+                    styles.tempoSeg,
+                    {
+                      flex: b.flex,
+                      height: `${b.heightPct}%`,
+                      backgroundColor: b.accent ? colors.accent : colors.surfaceAlt,
+                      opacity: selectedSeg != null && !isSelected ? 0.45 : 1,
+                    },
+                  ]}
+                />
+              );
+            })}
+          </View>
+          {activeBlock ? (
+            <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "600" }]} numberOfLines={1}>
+              {activeBlock.label} · <Text style={{ color: colors.textSecondary, fontWeight: "400" }}>{activeBlock.detail}</Text>
+            </Text>
+          ) : null}
+        </>
+      ) : workout.description || (paceTargets && paceTargets.length > 0) ? (
+        <View style={[styles.subBox, { backgroundColor: colors.surfaceAlt }]}>
+          <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, flex: 1, lineHeight: 18 }]} numberOfLines={2}>
+            {workout.description || paceTargets?.slice(0, 3).join("  ·  ")}
           </Text>
         </View>
       ) : null}
 
-      {paceTargets && paceTargets.length > 0 ? (
+      {blocks.length > 0 && paceTargets && paceTargets.length > 0 ? (
         <Text style={[styles.paceLine, { color: colors.textMuted }]} numberOfLines={1}>
           {paceTargets.slice(0, 3).join("  ·  ")}
         </Text>
       ) : null}
 
-      <PressableScale
-        onPress={() => onOpenDetail(workout)}
-        style={[styles.primaryBtn, { backgroundColor: colors.accent, marginTop: 14 }]}
-      >
-        <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>查看完整处方</Text>
+      <PressableScale onPress={() => onOpenDetail(workout)} style={[styles.primaryBtn, { backgroundColor: colors.accent, marginTop: 14 }]}>
+        <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
+          {blocks.length > 0 ? "查看完整处方" : "查看课表详情"}
+        </Text>
       </PressableScale>
     </Card>
   );
@@ -261,6 +363,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   tempoSeg: { borderTopLeftRadius: 3, borderTopRightRadius: 3, borderBottomLeftRadius: 1, borderBottomRightRadius: 1 },
+  subBox: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, padding: 10, marginTop: 12 },
+  dualBtns: { flexDirection: "row", gap: 8, marginTop: 12 },
   paceLine: { fontSize: 11, marginTop: 4, fontVariant: ["tabular-nums"] },
   primaryBtn: { paddingVertical: 12, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   rpeStrip: { flexDirection: "row", gap: 6 },

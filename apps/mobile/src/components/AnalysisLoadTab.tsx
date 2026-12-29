@@ -48,15 +48,20 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
   const pmcData = pmcPoints.length > 0 ? pmcPoints : summary?.pmc_14d ?? [];
   const recentLoad = summary?.coach_context?.recent_load;
 
-  // Build synchronized Dual-PMC points + 7-day forward projection from scheduled workouts
+  const actualCount = useMemo(
+    () => pmcData.filter((p) => p.ctl != null && p.atl != null && p.tsb != null).length,
+    [pmcData],
+  );
+
+  // Build synchronized Dual-PMC points; only append 7-day forward projection when >= 3 real days exist
   const dualPoints = useMemo<DualPmcPoint[]>(() => {
     const base: DualPmcPoint[] = pmcData
       .filter((p) => p.ctl != null && p.atl != null && p.tsb != null)
       .map((p) => ({ date: p.day, ctl: p.ctl!, atl: p.atl!, tsb: p.tsb!, projected: false }));
-    if (base.length === 0) return [];
+    if (base.length < 3) return base;
     const last = base[base.length - 1]!;
     const upcomingByDate = new Map<string, number>();
-    for (const ev of summary?.today_events ?? []) {
+    for (const ev of (summary?.today_events ?? [])) {
       const d = (ev.scheduled_date ?? "").slice(0, 10);
       if (!d) continue;
       const load = ev.target_tss ?? (ev.target_duration_s ? Math.round((ev.target_duration_s / 60) * 1.1) : 55);
@@ -87,15 +92,37 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
   }, [pmcData]);
 
   const recentWeeks = weekly.slice(-6);
+  const recentTotalKm = useMemo(
+    () => recentWeeks.reduce((acc, w) => acc + (w.actual_distance_m ?? 0) / 1000, 0),
+    [recentWeeks],
+  );
   const maxWeekKm = Math.max(
     10,
     ...recentWeeks.map((w) => Math.max((w.actual_distance_m ?? 0) / 1000, (w.planned_distance_m ?? 0) / 1000)),
   );
 
+  // Tier C: Brand-new 0-data account -> single clean onboarding card
+  if (actualCount === 0 && recentWeeks.length === 0) {
+    return (
+      <Card>
+        <Text style={[TYPO.sm, { color: colors.textMuted }]}>训练负荷模型</Text>
+        <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 6 }]}>暂无训练负荷记录</Text>
+        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6, lineHeight: 20 }]}>
+          同步至少 1 次跑步或骑行后，这里将自动呈现每日负荷、体能疲劳走势与 28 天强度分布。
+        </Text>
+      </Card>
+    );
+  }
+
   return (
     <View style={styles.stack}>
       <Card variant="hero">
         <DualPmcChart points={dualPoints} acwr={recentLoad?.acwr} onScrubChange={onScrubChange} />
+        {actualCount > 0 && actualCount < 3 ? (
+          <Text style={[styles.coldHint, { color: colors.textMuted }]}>
+            已采集 {actualCount} 天 · 积累 3 天以上数据后开启未来 7 天趋势预测
+          </Text>
+        ) : null}
       </Card>
 
       <View style={styles.bentoRow}>
@@ -109,30 +136,38 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
             {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
           </Text>
         </Card>
-        <Card style={styles.bentoTile}>
-          <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能周增幅</Text>
-          <Text
-            style={[
-              styles.bentoNum,
-              {
-                color:
-                  weeklyCtlRamp == null
-                    ? colors.textPrimary
-                    : weeklyCtlRamp > 6
-                      ? colors.warning
-                      : weeklyCtlRamp >= 0
-                        ? colors.success
-                        : colors.textPrimary,
-              },
-            ]}
-          >
-            {weeklyCtlRamp != null ? `${weeklyCtlRamp > 0 ? "+" : ""}${weeklyCtlRamp.toFixed(1)}` : "--"}
-            <Text style={[styles.unitInline, { color: colors.textMuted }]}> /周</Text>
-          </Text>
-          <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
-            安全增速 +2 ~ +5
-          </Text>
-        </Card>
+
+        {weeklyCtlRamp != null ? (
+          <Card style={styles.bentoTile}>
+            <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能周增幅</Text>
+            <Text
+              style={[
+                styles.bentoNum,
+                {
+                  color:
+                    weeklyCtlRamp > 6 ? colors.warning : weeklyCtlRamp >= 0 ? colors.success : colors.textPrimary,
+                },
+              ]}
+            >
+              {`${weeklyCtlRamp > 0 ? "+" : ""}${weeklyCtlRamp.toFixed(1)}`}
+              <Text style={[styles.unitInline, { color: colors.textMuted }]}> /周</Text>
+            </Text>
+            <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
+              安全增速 +2 ~ +5
+            </Text>
+          </Card>
+        ) : (
+          <Card style={styles.bentoTile}>
+            <Text style={[TYPO.sm, { color: colors.textMuted }]}>近期累计跑量</Text>
+            <Text style={[styles.bentoNum, { color: colors.textPrimary }]}>
+              {(recentTotalKm || (summary?.coach_context?.recent_load?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0)).toFixed(1)}
+              <Text style={[styles.unitInline, { color: colors.textMuted }]}> 公里</Text>
+            </Text>
+            <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
+              积累 8 天后显示体能增速
+            </Text>
+          </Card>
+        )}
       </View>
 
       <Intensity28dCard points={summary?.intensity_28d} />
@@ -158,7 +193,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
                     </Text>
                   </View>
                   <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
-                    <View style={[styles.barFill, { backgroundColor: colors.accent, width: `${pct}%` }]} />
+                    <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: colors.accent }]} />
                   </View>
                 </View>
               );
@@ -174,13 +209,14 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
 
 const styles = StyleSheet.create({
   stack: { gap: 12 },
-  bentoRow: { flexDirection: "row", gap: 10 },
-  bentoTile: { flex: 1, padding: 14, minWidth: 0 },
-  bentoNum: { fontSize: 24, fontWeight: "700", letterSpacing: -0.5, marginVertical: 4, fontVariant: ["tabular-nums"] },
-  unitInline: { fontSize: 12, fontWeight: "400" },
-  bentoSub: { fontSize: 11, fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  barTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginTop: 6 },
+  coldHint: { fontSize: 11, textAlign: "center", marginTop: 6 },
+  bentoRow: { flexDirection: "row", gap: 10 },
+  bentoTile: { flex: 1, padding: 14, gap: 4 },
+  bentoNum: { fontSize: 22, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
+  bentoSub: { fontSize: 11, fontVariant: ["tabular-nums"] },
+  unitInline: { fontSize: 12, fontWeight: "400" },
+  barTrack: { height: 6, borderRadius: 3, overflow: "hidden", marginTop: 5 },
   barFill: { height: "100%", borderRadius: 3 },
 });

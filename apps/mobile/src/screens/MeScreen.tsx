@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -14,6 +14,7 @@ import { ProfileEditSheet } from "../components/ProfileEditSheet";
 import { TaperReadinessCard } from "../components/TaperReadinessCard";
 import { apiJson } from "../services/api-client";
 import { formatClockTime, formatDistanceKm, formatPaceSeconds } from "../core/format";
+import { resolveMeSpotlight } from "../core/slot-resolvers";
 import type { RootStackParamList } from "../navigation/types";
 
 export function MeScreen() {
@@ -33,6 +34,7 @@ export function MeScreen() {
   const grade = summary?.grade;
   const goals = summary?.goals ?? [];
   const primaryGoal = goals.find((g) => g.status !== "completed" && g.target_date) ?? goals[0];
+  const spotlight = useMemo(() => resolveMeSpotlight(summary), [summary]);
   const secondaryGoals = goals.filter((g) => g.id !== primaryGoal?.id).slice(0, 2);
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
   const records = (summary?.records ?? []).slice(0, 6);
@@ -116,47 +118,31 @@ export function MeScreen() {
         <PressableScale onPress={() => navigation.navigate("Goals")}>
           <Card variant="hero">
             <View style={styles.rowBetween}>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>
-                {primaryGoal ? "主目标赛事" : "目标与赛事"}
-              </Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "600" }]}>
-                {raceCountdown != null ? `剩 ${Math.max(0, raceCountdown)} 天` : "添加目标 ›"}
-              </Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted }]}>{spotlight.eyebrow}</Text>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "600" }]}>{spotlight.rightLabel}</Text>
             </View>
-            {primaryGoal ? (
-              <>
-                <Text style={[styles.raceTitle, { color: colors.textPrimary }]}>{primaryGoal.name}</Text>
-                <View style={[styles.raceMetaRow, { borderTopColor: colors.border }]}>
-                  <View>
-                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>目标成绩</Text>
-                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>
-                      {primaryGoal.target_time_s ? formatClockTime(primaryGoal.target_time_s) : "--"}
-                    </Text>
+            <Text style={[styles.raceTitle, { color: colors.textPrimary }]}>{spotlight.title}</Text>
+            {spotlight.stats ? (
+              <View style={[styles.raceMetaRow, { borderTopColor: colors.border }]}>
+                {spotlight.stats.map(([lbl, val], i) => (
+                  <View key={lbl} style={i === 2 ? { alignItems: "flex-end" } : undefined}>
+                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>{lbl}</Text>
+                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>{val}</Text>
                   </View>
-                  <View>
-                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>当前预测</Text>
-                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>
-                      {goalPred?.predicted_time_s ? formatClockTime(goalPred.predicted_time_s) : "--"}
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: "flex-end" }}>
-                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>比赛日期</Text>
-                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>{primaryGoal.target_date || "--"}</Text>
-                  </View>
-                </View>
-                {secondaryGoals.length > 0 ? (
-                  <View style={[styles.subGoals, { borderTopColor: colors.border }]}>
-                    {secondaryGoals.map((g) => (
-                      <Text key={g.id} style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
-                        备选赛 · {g.name} ({g.target_date || "--"})
-                      </Text>
-                    ))}
-                  </View>
-                ) : null}
-              </>
-            ) : (
-              <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>设定下一场马拉松目标，联动赛前减量追踪</Text>
-            )}
+                ))}
+              </View>
+            ) : spotlight.subtitle ? (
+              <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>{spotlight.subtitle}</Text>
+            ) : null}
+            {spotlight.mode === "goal" && secondaryGoals.length > 0 ? (
+              <View style={[styles.subGoals, { borderTopColor: colors.border }]}>
+                {secondaryGoals.map((g) => (
+                  <Text key={g.id} style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
+                    备选赛 · {g.name} ({g.target_date || "--"})
+                  </Text>
+                ))}
+              </View>
+            ) : null}
           </Card>
         </PressableScale>
 

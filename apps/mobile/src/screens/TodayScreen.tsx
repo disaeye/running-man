@@ -18,15 +18,32 @@ import { PressableScale } from "../components/motion/PressableScale";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
 import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { resolveTodayState } from "../core/today-state";
-import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
-import { normalizeActivity } from "../core/api-normalize";
-import { daysUntil, formatChineseDate, formatClockTime, formatSleepHours } from "../core/format";
-import type { ActivitySummary } from "../core/types";
+import {
+  resolveTodayBentoLeft,
+  resolveTodayBentoRight,
+  resolveTodayStripSlots,
+  type SlotTone,
+} from "../core/slot-resolvers";
+import { fetchWithCache, mutateOrQueue } from "../services/api-client";
+import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
+import { daysUntil, formatChineseDate, formatClockTime } from "../core/format";
+import type { ActivitySummary, CalendarEvent } from "../core/types";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
-const REASON_MAP: Record<string, string> = { fatigue: "疲劳偏高，建议查看后续课表微调", hrv_low: "心率变异偏低，建议降低近期强度", sleep: "睡眠不足，建议调整恢复节奏", illness: "身体状态欠佳，建议暂缓高强度课表", overload: "近期负荷增速偏快，建议微调跑量" };
-const formatAdjustReason = (r?: string | null) => (r ? REASON_MAP[r.trim().toLowerCase()] ?? r : "查看并确认后续课表调整");
-type TodayNav = CompositeNavigationProp<BottomTabNavigationProp<MainTabParamList, "Today">, NativeStackNavigationProp<RootStackParamList>>;
+const REASON_MAP: Record<string, string> = {
+  fatigue: "疲劳偏高，建议查看后续课表微调",
+  hrv_low: "心率变异偏低，建议降低近期强度",
+  sleep: "睡眠不足，建议调整恢复节奏",
+  illness: "身体状态欠佳，建议暂缓高强度课表",
+  overload: "近期负荷增速偏快，建议微调跑量",
+};
+const formatAdjustReason = (r?: string | null) =>
+  r ? REASON_MAP[r.trim().toLowerCase()] ?? r : "查看并确认后续课表调整";
+
+type TodayNav = CompositeNavigationProp<
+  BottomTabNavigationProp<MainTabParamList, "Today">,
+  NativeStackNavigationProp<RootStackParamList>
+>;
 
 export function TodayScreen() {
   const navigation = useNavigation<TodayNav>();
@@ -41,23 +58,41 @@ export function TodayScreen() {
   const [buttonSyncing, setButtonSyncing] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
+    const [busyAction, setBusyAction] = useState(false);
   const [rpeMap, setRpeMap] = useState<Record<string, number>>({});
   const [weekActs, setWeekActs] = useState<ActivitySummary[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
   const spinAnim = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    const toIso = summary?.today ?? new Date().toISOString().slice(0, 10);
-    const d = new Date(`${toIso}T00:00:00`);
-    d.setDate(d.getDate() - 7);
-    const fromIso = d.toISOString().slice(0, 10);
-    void fetchWithCache<ActivitySummary[]>("today_week_acts", `/activities?from=${fromIso}&to=${toIso}`)
-      .then((res) => setWeekActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
-      .catch(() => null);
-  }, [summary?.today, revision]);
+  const todayIso = summary?.today ?? new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
-    if (!buttonSyncing || reducedMotion) { spinAnim.setValue(0); return; }
-    const loop = Animated.loop(Animated.timing(spinAnim, { toValue: 1, duration: 850, easing: Easing.linear, useNativeDriver: true }));
+    const d = new Date(`${todayIso}T00:00:00`);
+    d.setDate(d.getDate() - 7);
+    const fromIso = d.toISOString().slice(0, 10);
+    const next1 = new Date(`${todayIso}T00:00:00`);
+    next1.setDate(next1.getDate() + 1);
+    const next7 = new Date(`${todayIso}T00:00:00`);
+    next7.setDate(next7.getDate() + 7);
+    void fetchWithCache<ActivitySummary[]>("today_week_acts", `/activities?from=${fromIso}&to=${todayIso}`)
+      .then((res) => setWeekActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
+      .catch(() => null);
+    void fetchWithCache<CalendarEvent[]>(
+      "today_upcoming_events",
+      `/calendar?from=${next1.toISOString().slice(0, 10)}&to=${next7.toISOString().slice(0, 10)}`,
+    )
+      .then((res) => setUpcomingEvents(Array.isArray(res.data) ? res.data.map(normalizeCalendarEvent) : []))
+      .catch(() => null);
+  }, [todayIso, revision]);
+
+  useEffect(() => {
+    if (!buttonSyncing || reducedMotion) {
+      spinAnim.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(spinAnim, { toValue: 1, duration: 850, easing: Easing.linear, useNativeDriver: true }),
+    );
     loop.start();
     return () => loop.stop();
   }, [buttonSyncing, spinAnim, reducedMotion]);
@@ -65,128 +100,130 @@ export function TodayScreen() {
   const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const todayCtx = useMemo(() => resolveTodayState(summary), [summary]);
 
+  const toneColor = (t: SlotTone) =>
+    t === "good" ? colors.success : t === "warn" ? colors.warning : t === "bad" ? colors.danger : colors.textMuted;
+
   const runSync = async (setter: (v: boolean) => void) => {
     if (pullRefreshing || buttonSyncing) return;
     setter(true);
-    try { await refresh({ silent: true, force: true }); showToast("数据已同步", "success"); } finally { setter(false); }
+    try {
+      await refresh({ silent: true, force: true });
+      showToast("数据已同步", "success");
+    } finally {
+      setter(false);
+    }
   };
-  const handlePullRefresh = () => runSync(setPullRefreshing);
-  const handleButtonSync = () => runSync(setButtonSyncing);
 
-  const readiness = summary?.coach_context?.readiness;
-  const recovery = summary?.coach_context?.recovery_signals;
-  const latestWellness = summary?.wellness_90d?.[summary.wellness_90d.length - 1];
-  const latestPmc = summary?.pmc_14d?.[summary.pmc_14d.length - 1];
-  const recentLoad = summary?.coach_context?.recent_load;
-  const recommendation = summary?.coach_context?.recommendation;
-  const primaryGoal = summary?.goals?.find((g) => g.status !== "completed" && g.target_date) ?? summary?.goals?.[0];
-  const pendingAdjustments = (summary?.adjustments?.items ?? summary?.adjustments?.adjustments ?? []).filter(
-    (a) => !a.status || a.status === "pending",
-  );
   const todayWorkout = summary?.today_events?.[0] ?? null;
   const recentActivity = summary?.today_activities?.[0] ?? null;
-
-  const ctlVal = latestPmc?.ctl ?? recentLoad?.ctl;
-  const atlVal = latestPmc?.atl ?? recentLoad?.atl;
-  const tsbVal = latestPmc?.tsb ?? recentLoad?.tsb;
-  const acwrVal = latestPmc?.acwr ?? recentLoad?.acwr;
-
-  const weekDistanceKm = recentLoad?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0;
-  const weekTargetKm = recentLoad?.weekly_target_km ?? summary?.active_plan?.target_distance_km ?? null;
-
+  const nextUpcoming = upcomingEvents.find((e) => e.scheduled_date > todayIso) ?? upcomingEvents[0] ?? null;
+  const readiness = summary?.coach_context?.readiness;
+  const recommendation = summary?.coach_context?.recommendation;
+  const rawAdj = summary?.adjustments?.items ?? summary?.adjustments?.adjustments ?? [];
+  const pendingAdjustments = rawAdj.filter((a) => !a.status || a.status === "pending" || a.status === "proposed");
+  const primaryGoal = summary?.goals?.find((g) => g.status !== "completed" && g.target_date) ?? null;
   const raceCountdown = primaryGoal ? daysUntil(primaryGoal.target_date, summary?.today) : null;
-  const goalPred = summary?.prediction?.predictions?.find(
-    (p) => primaryGoal?.distance_m != null && Math.abs((p.distance_m ?? 0) - primaryGoal.distance_m) < 1500,
-  );
-  const warnShoe = (summary?.shoes ?? []).find(
-    (s) => !s.retired && s.max_distance_m && (s.distance_m ?? 0) / s.max_distance_m >= 0.8,
-  );
+  const goalPred = useMemo(() => {
+    if (!primaryGoal?.distance_m) return null;
+    return (summary?.prediction?.predictions ?? []).find(
+      (p) => p.distance_m != null && Math.abs(p.distance_m - primaryGoal.distance_m!) < 1500,
+    );
+  }, [primaryGoal, summary?.prediction?.predictions]);
 
-  // Build 7-day actual vs planned mini-bar chart for This Week Bento tile
-  const weekBars = useMemo(() => {
-    const labels = ["一", "二", "三", "四", "五", "六", "日"];
-    const todayIso = summary?.today || new Date().toISOString().slice(0, 10);
-    const d = new Date(`${todayIso}T00:00:00`);
-    const dow = d.getDay();
-    const mon = new Date(d);
-    mon.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow));
+  const warnShoe = useMemo(() => {
+    return (summary?.shoes ?? []).find((s) => !s.retired && (s.distance_m ?? 0) / Math.max(1, s.max_distance_m ?? 800_000) >= 0.85);
+  }, [summary?.shoes]);
 
-    const byDateKm = new Map<string, number>();
-    for (const a of [...weekActs, ...(summary?.today_activities ?? [])]) {
-      const day = (a.start_time ?? "").slice(0, 10);
-      if (day) byDateKm.set(day, Math.max(byDateKm.get(day) ?? 0, (a.distance_m ?? 0) / 1000));
-    }
-    const planByDateKm = new Map<string, number>();
-    for (const e of summary?.today_events ?? []) {
-      const day = (e.scheduled_date ?? "").slice(0, 10);
-      if (day) planByDateKm.set(day, (planByDateKm.get(day) ?? 0) + (e.target_distance_m ?? 0) / 1000);
-    }
-
-    const items = labels.map((lbl, i) => {
-      const cur = new Date(mon);
-      cur.setDate(mon.getDate() + i);
-      const iso = cur.toISOString().slice(0, 10);
-      return { lbl, isToday: iso === todayIso, actual: byDateKm.get(iso) ?? 0, plan: planByDateKm.get(iso) ?? 0 };
-    });
-    const maxKm = Math.max(12, ...items.map((x) => Math.max(x.actual, x.plan)));
-    return items.map((x) => ({ ...x, maxKm }));
-  }, [summary?.today, summary?.today_activities, summary?.today_events, weekActs]);
+  const stripSlots = useMemo(() => resolveTodayStripSlots(summary, weekActs), [summary, weekActs]);
+  const bentoLeft = useMemo(() => resolveTodayBentoLeft(summary, weekActs, todayIso), [summary, weekActs, todayIso]);
+  const bentoRight = useMemo(() => resolveTodayBentoRight(summary, weekActs), [summary, weekActs]);
+  const hasAnyHistory = weekActs.length > 0 || (summary?.pmc_14d?.length ?? 0) > 0 || (summary?.lifetime?.total_activities ?? 0) > 0;
 
   const handleQuickRpe = async (rpe: number) => {
     if (!recentActivity) return;
     setRpeMap((prev) => ({ ...prev, [recentActivity.id]: rpe }));
     try {
-      await mutateOrQueue("POST", `/activities/${recentActivity.id}/feedback`, { rpe });
-      await apiJson("/plan/adjustments/detect", { method: "POST", body: JSON.stringify({ activity_id: recentActivity.id }) }).catch(() => null);
-      showToast(`已记录本次主观体感 ${rpe}/10`, "success");
-      void refresh();
+      const res = await mutateOrQueue("PATCH", `/activities/${recentActivity.id}/rpe`, { rpe });
+      showToast(res.queued ? `已离线排队：体感 ${rpe}/10` : `体感已保存 (${rpe}/10)`, "success");
+      if (!res.queued) void refresh({ silent: true });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "提交失败", "error");
+      showToast(err instanceof Error ? err.message : "保存失败", "error");
     }
   };
 
-  const activeRpe = recentActivity ? rpeMap[recentActivity.id] ?? recentActivity.rpe ?? null : null;
-  const tsbColor = tsbVal == null ? colors.textPrimary : tsbVal >= 0 ? colors.success : tsbVal >= -15 ? colors.warning : colors.danger;
-  const ratioColor = acwrVal == null ? colors.textMuted : acwrVal > 1.3 ? colors.danger : acwrVal > 1.15 ? colors.warning : colors.success;
+  const handleAdoptRec = async () => {
+    setBusyAction(true);
+    try {
+      const name = recommendation?.headline || "有氧轻松跑";
+      const tss = recommendation?.target_tss ?? 48;
+      const res = await mutateOrQueue("POST", "/calendar", {
+        event_id: `rec-${todayIso}-${Date.now()}`,
+        start_time: `${todayIso}T07:00:00Z`,
+        category: "WORKOUT",
+        sport_type: "Run",
+        name,
+        predicted_tss: tss,
+        training_type: recommendation?.workout_type ?? "easy",
+        status: "planned",
+      });
+      showToast(res.queued ? "已离线排队：采纳今日课表" : "已采纳为今日课表", "success");
+      if (!res.queued) void refresh({ silent: true, force: true });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "创建课表失败", "error");
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleMarkRest = async () => {
+    setBusyAction(true);
+    try {
+      const res = await mutateOrQueue("POST", "/calendar", {
+        event_id: `rest-${todayIso}-${Date.now()}`,
+        start_time: `${todayIso}T07:00:00Z`,
+        category: "NOTE",
+        name: "计划休息日",
+        training_type: "rest",
+        status: "planned",
+      });
+      showToast(res.queued ? "已离线排队：今日设为休息日" : "已设为今日休息日", "success");
+      if (!res.queued) void refresh({ silent: true, force: true });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "设置失败", "error");
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const activeRpe = recentActivity ? (rpeMap[recentActivity.id] ?? recentActivity.rpe ?? null) : null;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: Math.max(insets.top, 12) }]}>
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={
-          <RefreshControl refreshing={pullRefreshing} onRefresh={() => void handlePullRefresh()} tintColor={colors.accent} />
-        }
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8 }]}
+        refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void runSync(setPullRefreshing)} tintColor={colors.accent} />}
+        showsVerticalScrollIndicator={false}
       >
-        {/* Integrated Pure-Black Header: Date/Greeting + Sync/Coach Icons + Readiness Ring */}
         <View style={styles.header}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
               {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
             </Text>
-            <Text style={[TYPO.display, { color: colors.textPrimary, marginTop: 2 }]}>{todayCtx.greeting}</Text>
+            <Text style={[TYPO.display, { color: colors.textPrimary, marginTop: 2 }]} numberOfLines={1}>
+              {todayCtx.greeting}
+            </Text>
           </View>
           <View style={styles.headerRight}>
-            <PressableScale onPress={() => void handleButtonSync()} style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
-              {buttonSyncing ? (
-                <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
-                  <RefreshCw size={15} color={colors.accent} />
-                </Animated.View>
-              ) : fromCache || pendingCount > 0 ? (
-                <CloudOff size={15} color={colors.warning} />
-              ) : (
-                <RefreshCw size={15} color={colors.textSecondary} />
-              )}
+            <PressableScale onPress={() => void runSync(setButtonSyncing)} style={[styles.iconCircle, { backgroundColor: colors.surfaceAlt }]}>
+              <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
+                {fromCache && pendingCount > 0 ? <CloudOff size={16} color={colors.warning} /> : <RefreshCw size={16} color={colors.textSecondary} />}
+              </Animated.View>
             </PressableScale>
             <PressableScale
-              onPress={() =>
-                openCoach({
-                  contextLabel: `今日 (${todayCtx.badgeLabel}${todayWorkout?.title ? ` · ${todayWorkout.title}` : ""})`,
-                  initialPrompts: todayCtx.promptSuggestions,
-                })
-              }
-              style={[styles.iconCircle, { backgroundColor: colors.surface }]}
+              onPress={() => openCoach({ contextLabel: `今日 (${todayCtx.badgeLabel})`, initialPrompts: todayCtx.promptSuggestions })}
+              style={[styles.iconCircle, { backgroundColor: colors.surfaceAlt }]}
             >
-              <MessageSquare size={15} color={colors.textSecondary} />
+              <MessageSquare size={16} color={colors.textSecondary} />
             </PressableScale>
             <PressableScale onPress={() => navigation.navigate("Analysis")} style={styles.readyMini}>
               <ReadinessGauge score={readiness?.score} label={readiness?.label} variant="compact" />
@@ -194,30 +231,25 @@ export function TodayScreen() {
           </View>
         </View>
 
-        {/* Borderless 3-Column Recovery Strip directly on pure black */}
-        <PressableScale onPress={() => navigation.navigate("Analysis")}>
-          <View style={[styles.recoveryStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
-            <View style={[styles.recCol, { flex: 1.35 }]}>
-              <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1}>
-                {formatSleepHours(recovery?.sleep_hours, latestWellness?.sleep_secs)}
-              </Text>
-              <View style={styles.recLblRow}>
-                <View style={[styles.dot, { backgroundColor: colors.success }]} />
-                <Text style={[styles.recLbl, { color: colors.textMuted }]} numberOfLines={1}>睡眠</Text>
-              </View>
+        {stripSlots ? (
+          <PressableScale onPress={() => navigation.navigate("Analysis")}>
+            <View style={[styles.recoveryStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+              {stripSlots.map((sl, idx) => (
+                <View key={sl.label} style={[styles.recCol, idx === 2 ? { alignItems: "flex-end" } : undefined]}>
+                  <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {sl.value}
+                    {sl.unit ? <Text style={[styles.unit, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
+                  </Text>
+                  <View style={styles.recLblRow}>
+                    {sl.tone !== "none" ? <View style={[styles.dot, { backgroundColor: toneColor(sl.tone) }]} /> : null}
+                    <Text style={[styles.recLbl, { color: colors.textMuted }]} numberOfLines={1}>{sl.label}</Text>
+                  </View>
+                </View>
+              ))}
             </View>
-            <View style={styles.recCol}>
-              <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1}>{recovery?.hrv ?? latestWellness?.hrv ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 毫秒</Text></Text>
-              <View style={styles.recLblRow}><View style={[styles.dot, { backgroundColor: colors.success }]} /><Text style={[styles.recLbl, { color: colors.textMuted }]} numberOfLines={1}>心率变异</Text></View>
-            </View>
-            <View style={[styles.recCol, { alignItems: "flex-end" }]}>
-              <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1}>{recovery?.resting_hr ?? latestWellness?.resting_hr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text></Text>
-              <View style={styles.recLblRow}><View style={[styles.dot, { backgroundColor: colors.success }]} /><Text style={[styles.recLbl, { color: colors.textMuted }]} numberOfLines={1}>静息心率</Text></View>
-            </View>
-          </View>
-        </PressableScale>
+          </PressableScale>
+        ) : null}
 
-        {/* Single Focal Hero: Pre-run Workout OR Post-run Completed Activity */}
         {recentActivity ? (
           <PostWorkoutHeroCard
             activity={recentActivity}
@@ -227,29 +259,38 @@ export function TodayScreen() {
           />
         ) : (
           <WorkoutHeroCard
-            workout={todayWorkout}
+            workout={todayCtx.mode === "rest_day" ? null : todayWorkout}
+            isRestDay={todayCtx.mode === "rest_day"}
             isEvening={todayCtx.mode === "evening"}
             primaryHint={todayCtx.primaryHint}
-            paceTargets={recommendation?.pace_targets}
+            recommendation={recommendation}
+            nextWorkout={nextUpcoming}
+            hasAnyHistory={hasAnyHistory}
+            busyAction={busyAction}
             onOpenDetail={(event) => navigation.navigate("WorkoutDetail", { event })}
             onOpenAdjust={() => setAdjustOpen(true)}
             onOpenCalendar={() => navigation.navigate("Training")}
+            onAdoptRecommendation={() => void handleAdoptRec()}
+            onMarkRestDay={() => void handleMarkRest()}
+            onOpenStrength={() => navigation.navigate("StrengthLog")}
           />
         )}
 
-        {/* 2-Column Bento Grid: Weekly Volume Bars vs Current Load Status */}
         <View style={styles.bentoRow}>
           <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Training")}>
             <Card style={styles.bentoTile}>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>本周跑量</Text>
+              <View style={styles.rowBetween}>
+                <Text style={[TYPO.sm, { color: colors.textMuted }]}>{bentoLeft.title}</Text>
+                {bentoLeft.badge ? (
+                  <Text style={[styles.ratioInline, { color: toneColor(bentoLeft.badge.tone) }]}>{bentoLeft.badge.text}</Text>
+                ) : null}
+              </View>
               <Text style={[styles.bentoNum, { color: colors.textPrimary }]} numberOfLines={1}>
-                {weekDistanceKm.toFixed(1)}
-                <Text style={[styles.unit, { color: colors.textMuted }]}>
-                  {weekTargetKm ? ` / ${Math.round(weekTargetKm)} 公里` : " 公里"}
-                </Text>
+                {bentoLeft.heroValue}
+                <Text style={[styles.unit, { color: colors.textMuted }]}> {bentoLeft.heroUnit}</Text>
               </Text>
               <View style={styles.wkBarsRow}>
-                {weekBars.map((b, i) => {
+                {bentoLeft.bars.map((b, i) => {
                   const hAct = b.actual > 0 ? Math.max(4, Math.round((b.actual / b.maxKm) * 30)) : 0;
                   const hPlan = b.plan > 0 ? Math.max(4, Math.round((b.plan / b.maxKm) * 30)) : 0;
                   return (
@@ -276,29 +317,26 @@ export function TodayScreen() {
           <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Analysis")}>
             <Card style={styles.bentoTile}>
               <View style={styles.rowBetween}>
-                <Text style={[TYPO.sm, { color: colors.textMuted }]}>当前状态</Text>
-                <Text style={[styles.ratioInline, { color: ratioColor }]}>
-                  负荷比 {acwrVal != null ? acwrVal.toFixed(2) : "--"}
-                </Text>
+                <Text style={[TYPO.sm, { color: colors.textMuted }]}>{bentoRight.title}</Text>
+                {bentoRight.badge ? (
+                  <Text style={[styles.ratioInline, { color: toneColor(bentoRight.badge.tone) }]}>{bentoRight.badge.text}</Text>
+                ) : null}
               </View>
-              <Text style={[styles.bentoNum, { color: tsbColor }]} numberOfLines={1}>
-                {tsbVal != null ? `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}` : "--"}
+              <Text style={[styles.bentoNum, { color: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone) }]} numberOfLines={1}>
+                {bentoRight.heroValue}
               </Text>
               <View style={{ gap: 4, marginTop: 4 }}>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.subK, { color: colors.textMuted }]}>体能</Text>
-                  <Text style={[styles.subV, { color: colors.textPrimary }]}>{ctlVal != null ? ctlVal.toFixed(1) : "--"}</Text>
-                </View>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.subK, { color: colors.textMuted }]}>疲劳</Text>
-                  <Text style={[styles.subV, { color: colors.textPrimary }]}>{atlVal != null ? atlVal.toFixed(1) : "--"}</Text>
-                </View>
+                {bentoRight.rows.map(([k, v]) => (
+                  <View key={k} style={styles.rowBetween}>
+                    <Text style={[styles.subK, { color: colors.textMuted }]}>{k}</Text>
+                    <Text style={[styles.subV, { color: colors.textPrimary }]}>{v}</Text>
+                  </View>
+                ))}
               </View>
             </Card>
           </PressableScale>
         </View>
 
-        {/* Clean Borderless Inline Rows: Race Countdown + Pending Adjustments + Shoe Alert */}
         {primaryGoal && raceCountdown != null ? (
           <PressableScale onPress={() => navigation.navigate("Goals")} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -317,12 +355,8 @@ export function TodayScreen() {
         {pendingAdjustments.length > 0 ? (
           <PressableScale onPress={() => setDiffOpen(true)} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[TYPO.sm, { color: colors.warning, fontWeight: "600" }]}>
-                {pendingAdjustments.length} 条课表微调待确认
-              </Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
-                {formatAdjustReason(pendingAdjustments[0]?.reason)}
-              </Text>
+              <Text style={[TYPO.sm, { color: colors.warning, fontWeight: "600" }]}>{pendingAdjustments.length} 条课表微调待确认</Text>
+              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>{formatAdjustReason(pendingAdjustments[0]?.reason)}</Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
           </PressableScale>
@@ -331,9 +365,7 @@ export function TodayScreen() {
         {warnShoe ? (
           <PressableScale onPress={() => navigation.navigate("Me")} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "500" }]} numberOfLines={1}>
-                跑鞋提醒 · {warnShoe.name}
-              </Text>
+              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "500" }]} numberOfLines={1}>跑鞋提醒 · {warnShoe.name}</Text>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>
                 已跑 {Math.round((warnShoe.distance_m ?? 0) / 1000)} / {Math.round((warnShoe.max_distance_m ?? 800_000) / 1000)} 公里
               </Text>
@@ -343,8 +375,9 @@ export function TodayScreen() {
         ) : null}
       </ScrollView>
 
-      <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={summary?.today || new Date().toISOString().slice(0, 10)} />
+      <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={todayIso} />
       <AdjustmentsSheet visible={diffOpen} onClose={() => setDiffOpen(false)} items={pendingAdjustments} />
+      
     </View>
   );
 }

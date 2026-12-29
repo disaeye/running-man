@@ -32,12 +32,18 @@ describe("resolveTodayState", () => {
     expect(res.badgeLabel).toContain("体感");
   });
 
-  it("distinguishes morning, pre_workout, evening, and rest_day", () => {
+  it("distinguishes morning, pre_workout, evening, unplanned, and explicit rest_day", () => {
     expect(resolveTodayState(baseSummary, new Date("2026-03-18T08:00:00")).mode).toBe("morning");
     expect(resolveTodayState(baseSummary, new Date("2026-03-18T16:00:00")).mode).toBe("pre_workout");
     expect(resolveTodayState(baseSummary, new Date("2026-03-18T21:00:00")).mode).toBe("evening");
     expect(
       resolveTodayState({ ...baseSummary, today_events: [] }, new Date("2026-03-18T09:00:00")).mode,
+    ).toBe("unplanned");
+    expect(
+      resolveTodayState(
+        { ...baseSummary, today_events: [{ id: "r1", scheduled_date: "2026-03-18", title: "计划休息日", workout_type: "rest" }] },
+        new Date("2026-03-18T09:00:00"),
+      ).mode,
     ).toBe("rest_day");
   });
 });

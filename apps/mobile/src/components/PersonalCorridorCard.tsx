@@ -14,6 +14,7 @@ interface PersonalRangeFigure {
   readonly minimum?: number | null;
   readonly median?: number | null;
   readonly maximum?: number | null;
+  readonly observations?: number;
   readonly percent?: number | null;
   readonly insufficient: boolean;
 }
@@ -30,6 +31,8 @@ const UNIT_ZH: Record<string, string> = {
   hr: "小时",
   kg: "公斤",
   km: "公里",
+  points: "",
+  spm: "步/分",
 };
 const LABEL_ZH: Record<string, string> = {
   ctl: "体能",
@@ -39,7 +42,9 @@ const LABEL_ZH: Record<string, string> = {
   rhr: "静息心率",
   resting_hr: "静息心率",
   sleep: "睡眠时长",
+  sleep_secs: "睡眠时长",
   weight: "体重",
+  cadence: "平均步频",
 };
 
 function localizeLabel(key: string, raw: string): string {
@@ -72,8 +77,42 @@ export function PersonalCorridorCard({
       .catch(() => null);
   }, [todayIso, revision]);
 
-  const validFigures = (range?.figures ?? []).filter((f) => !f.insufficient && f.value != null).slice(0, 4);
-  if (validFigures.length === 0) return null;
+  const allFigures = range?.figures ?? [];
+  const validFigures = allFigures.filter((f) => !f.insufficient && f.value != null).slice(0, 4);
+
+  // Cold-start progress state: backend requires MIN_OBSERVATIONS = 5; show real observations/5 instead of vanishing
+  if (validFigures.length === 0) {
+    const partial = allFigures.filter((f) => (f.observations ?? 0) > 0 && f.value != null).slice(0, 3);
+    if (partial.length === 0) return null;
+    const maxObs = Math.min(5, Math.max(...partial.map((f) => f.observations ?? 0)));
+    return (
+      <Card>
+        <View style={styles.header}>
+          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>个人生理基线建立中</Text>
+          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>已采集 {maxObs}/5 天</Text>
+        </View>
+        <View style={[styles.progTrack, { backgroundColor: colors.surfaceAlt }]}>
+          <View style={[styles.progFill, { width: `${Math.round((maxObs / 5) * 100)}%`, backgroundColor: colors.accent }]} />
+        </View>
+        <View style={styles.partialRow}>
+          {partial.map((f) => {
+            const u = fmtUnit(f.unit);
+            return (
+              <View key={f.key} style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.rowVal, { color: colors.textPrimary, textAlign: "left" }]} numberOfLines={1}>
+                  {fmtVal(f.value)}
+                  {u ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
+                </Text>
+                <Text style={[styles.subText, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
+                  {localizeLabel(f.key, f.label)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -121,8 +160,8 @@ export function PersonalCorridorCard({
                 <Text style={[styles.subText, { color: colors.textMuted }]}>
                   常规 {fmtVal(fig.minimum)}–{fmtVal(fig.maximum)} · 中位 {fmtVal(fig.median)}
                 </Text>
-                {diffFromMed != null && Math.abs(diffFromMed) >= 0.1 ? (
-                  <Text style={[styles.subText, { color: isEdge ? colors.warning : colors.textMuted }]}>
+                {diffFromMed != null ? (
+                  <Text style={[styles.subText, { color: colors.textMuted }]}>
                     较中位 {diffFromMed > 0 ? `+${diffFromMed}` : diffFromMed}
                   </Text>
                 ) : null}
@@ -136,17 +175,20 @@ export function PersonalCorridorCard({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 },
   tabular: { fontVariant: ["tabular-nums"] },
+  progTrack: { height: 6, borderRadius: 3, overflow: "hidden", marginVertical: 8 },
+  progFill: { height: "100%", borderRadius: 3 },
+  partialRow: { flexDirection: "row", gap: 10, marginTop: 4 },
   rowWrap: { paddingVertical: 11 },
   rowMain: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rowLabel: { width: 64, fontSize: 13, fontWeight: "500" },
-  track: { flex: 1, height: 6, borderRadius: 3, position: "relative", justifyContent: "center" },
-  band: { position: "absolute", left: "18%", right: "18%", top: 0, bottom: 0, borderRadius: 3 },
-  midTick: { position: "absolute", left: "50%", top: -3, bottom: -3, width: 1, opacity: 0.5 },
-  dot: { position: "absolute", width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 2 },
-  rowVal: { width: 76, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  rowLabel: { width: 62, fontSize: 13, fontWeight: "500" },
+  track: { flex: 1, height: 6, borderRadius: 3, position: "relative" },
+  band: { position: "absolute", left: "20%", right: "20%", top: 0, bottom: 0, borderRadius: 3 },
+  midTick: { position: "absolute", left: "50%", top: -2, bottom: -2, width: 1.5, marginLeft: -0.75 },
+  dot: { position: "absolute", top: -2, width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 1.5 },
+  rowVal: { width: 72, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
   rowUnit: { fontSize: 11, fontWeight: "400" },
-  rowSub: { flexDirection: "row", justifyContent: "space-between", marginTop: 5 },
+  rowSub: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
   subText: { fontSize: 11, fontVariant: ["tabular-nums"] },
 });

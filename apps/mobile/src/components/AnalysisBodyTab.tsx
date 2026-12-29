@@ -7,7 +7,8 @@ import { Card } from "./Card";
 import { SparkChart } from "./SparkChart";
 import { PersonalCorridorCard } from "./PersonalCorridorCard";
 import { fetchWithCache } from "../services/api-client";
-import type { HomeSummary } from "../core/types";
+import { normalizeActivity } from "../core/api-normalize";
+import type { ActivitySummary, HomeSummary } from "../core/types";
 
 interface SleepNight {
   readonly date: string;
@@ -51,20 +52,33 @@ export function AnalysisBodyTab({
   const { colors } = useTheme();
   const { revision } = useAppData();
   const [sleep, setSleep] = useState<SleepAnalysisRes | null>(null);
+  const [recentActs, setRecentActs] = useState<ActivitySummary[]>([]);
 
   useEffect(() => {
     void fetchWithCache<SleepAnalysisRes>(`sleep_${rangeDays}`, `/wellness/sleep?from=${fromIso}&to=${toIso}`)
       .then((res) => setSleep(res.data ?? null))
       .catch(() => setSleep(null));
+    void fetchWithCache<ActivitySummary[]>(`body_acts_${rangeDays}`, `/activities?from=${fromIso}&to=${toIso}`)
+      .then((res) => setRecentActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
+      .catch(() => setRecentActs([]));
   }, [fromIso, toIso, rangeDays, revision]);
 
   const wellnessSlice = (summary?.wellness_90d ?? []).slice(-rangeDays);
+  const hasHrvOrRhr = wellnessSlice.some((w) => w.hrv != null || w.resting_hr != null);
   const weightPoints = wellnessSlice.filter((w) => w.weight_kg != null);
   const latestWeight = weightPoints[weightPoints.length - 1]?.weight_kg ?? summary?.profile?.weight_kg ?? null;
   const recentNights = (sleep?.nights ?? []).slice(-5);
   const agg = sleep?.aggregates;
+  const hasWearable = recentNights.length > 0 || hasHrvOrRhr;
 
-  // 7-day moving average for weight so daily hydration noise doesn't look like a rollercoaster
+  const rpeStats = useMemo(() => {
+    const rated = recentActs.filter((a) => a.rpe != null && a.rpe > 0);
+    if (rated.length === 0) return null;
+    const avg = rated.reduce((s, a) => s + (a.rpe ?? 0), 0) / rated.length;
+    const label = avg <= 5 ? "轻松" : avg <= 7 ? "适中" : "偏累";
+    return { avg: avg.toFixed(1), count: rated.length, label };
+  }, [recentActs]);
+
   const weightMA = useMemo(() => {
     return wellnessSlice.map((_, i) => {
       const slice = wellnessSlice.slice(Math.max(0, i - 6), i + 1).map((x) => x.weight_kg).filter((v): v is number => v != null);
@@ -83,88 +97,134 @@ export function AnalysisBodyTab({
     <View style={styles.stack}>
       <PersonalCorridorCard todayIso={toIso} readinessScore={summary?.coach_context?.readiness?.score} />
 
-      <Card>
-        <View style={[styles.rowBetween, { marginBottom: 12 }]}>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠结构</Text>
-          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-            均睡 {fmtSleepShort(agg?.avg_total_sleep_7d)}
-            {agg?.sleep_debt_7d != null ? ` · 债 ${(agg.sleep_debt_7d / 3600).toFixed(1)}时` : ""}
-          </Text>
-        </View>
-
-        {recentNights.length > 0 ? (
-          <View style={{ gap: 10 }}>
-            {recentNights.map((n) => {
-              const total = Math.max(1, n.total_sleep_s ?? 0);
-              const deepPct = Math.round(((n.deep_sleep_s ?? 0) / total) * 100);
-              const remPct = Math.round(((n.rem_sleep_s ?? 0) / total) * 100);
-              const lightPct = Math.max(0, 100 - deepPct - remPct);
-              return (
-                <View key={n.date}>
-                  <View style={styles.rowBetween}>
-                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>{n.date.slice(5)}</Text>
-                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
-                      {fmtSleepShort(n.total_sleep_s)}
-                      {n.sleep_score != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · {Math.round(n.sleep_score)} 分</Text> : null}
-                    </Text>
-                  </View>
-                  <View style={[styles.stackBar, { backgroundColor: colors.surfaceAlt }]}>
-                    {deepPct > 0 ? <View style={{ width: `${deepPct}%`, backgroundColor: "#818CF8" }} /> : null}
-                    {remPct > 0 ? <View style={{ width: `${remPct}%`, backgroundColor: colors.info }} /> : null}
-                    {lightPct > 0 ? <View style={{ width: `${lightPct}%`, backgroundColor: "#333842" }} /> : null}
-                  </View>
-                </View>
-              );
-            })}
-            <Text style={[styles.caption, { color: colors.textMuted }]}>紫 深睡 · 蓝 快速眼动 · 灰 浅睡</Text>
+      {/* When no wearable data at all, collapse 3 empty cards into 1 real RPE recovery card or single sync card */}
+      {!hasWearable ? (
+        <Card>
+          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
+            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
+              {rpeStats ? "主观体感恢复" : "暂未检测到穿戴生理数据"}
+            </Text>
+            {rpeStats ? <Text style={[TYPO.sm, { color: colors.textMuted }]}>来自跑后记录</Text> : null}
           </View>
-        ) : (
-          <Text style={[TYPO.body, { color: colors.textMuted }]}>同步睡眠数据后查看每晚深度结构</Text>
-        )}
-      </Card>
-
-      <Card>
-        <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>心率变异与静息心率</Text>
-        <SparkChart
-          onScrubChange={onScrubChange}
-          height={150}
-          labels={wellnessSlice.map((w) => w.day.slice(5))}
-          series={[
-            { name: "心率变异", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
-            { name: "静息心率", color: colors.info, values: wellnessSlice.map((w) => w.resting_hr) },
-          ]}
-        />
-      </Card>
-
-      <Card>
-        <View style={[styles.rowBetween, { marginBottom: 6 }]}>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>体重趋势（7日均线）</Text>
-          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-            {latestWeight != null ? latestWeight.toFixed(1) : "--"}
-            <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "400" }}> 公斤</Text>
+          {rpeStats ? (
+            <View style={styles.rpeRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.bigVal, { color: colors.textPrimary }]}>
+                  {rpeStats.avg}<Text style={[styles.unit, { color: colors.textMuted }]}> /10</Text>
+                </Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>近 {rangeDays} 天均体感</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.bigVal, { color: colors.textPrimary }]}>{rpeStats.label}</Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>体感负荷</Text>
+              </View>
+              <View style={{ flex: 1, alignItems: "flex-end" }}>
+                <Text style={[styles.bigVal, { color: colors.textPrimary }]}>
+                  {rpeStats.count}<Text style={[styles.unit, { color: colors.textMuted }]}> 次</Text>
+                </Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>已打分课次</Text>
+              </View>
+            </View>
+          ) : null}
+          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: rpeStats ? 12 : 0, lineHeight: 18 }]}>
+            同步手表睡眠、心率变异或静息心率后，这里将自动展开每晚睡眠结构与 90 天个人基线走廊。
           </Text>
-        </View>
-        {weightPoints.length > 0 ? (
+        </Card>
+      ) : (
+        <>
+          {recentNights.length > 0 ? (
+            <Card>
+              <View style={[styles.rowBetween, { marginBottom: 12 }]}>
+                <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠结构</Text>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
+                  均睡 {fmtSleepShort(agg?.avg_total_sleep_7d)}
+                  {agg?.sleep_debt_7d != null ? ` · 债 ${(agg.sleep_debt_7d / 3600).toFixed(1)}时` : ""}
+                </Text>
+              </View>
+              <View style={{ gap: 10 }}>
+                {recentNights.map((n) => {
+                  const total = Math.max(1, n.total_sleep_s ?? 0);
+                  const deepPct = Math.round(((n.deep_sleep_s ?? 0) / total) * 100);
+                  const remPct = Math.round(((n.rem_sleep_s ?? 0) / total) * 100);
+                  const lightPct = Math.max(0, 100 - deepPct - remPct);
+                  return (
+                    <View key={n.date}>
+                      <View style={styles.rowBetween}>
+                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>{n.date.slice(5)}</Text>
+                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
+                          {fmtSleepShort(n.total_sleep_s)}
+                          {n.sleep_score != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · {Math.round(n.sleep_score)} 分</Text> : null}
+                        </Text>
+                      </View>
+                      <View style={[styles.stackBar, { backgroundColor: colors.surfaceAlt }]}>
+                        {deepPct > 0 ? <View style={{ width: `${deepPct}%`, backgroundColor: "#818CF8" }} /> : null}
+                        {remPct > 0 ? <View style={{ width: `${remPct}%`, backgroundColor: colors.info }} /> : null}
+                        {lightPct > 0 ? <View style={{ width: `${lightPct}%`, backgroundColor: "#333842" }} /> : null}
+                      </View>
+                    </View>
+                  );
+                })}
+                <Text style={[styles.caption, { color: colors.textMuted }]}>紫 深睡 · 蓝 快速眼动 · 灰 浅睡</Text>
+              </View>
+            </Card>
+          ) : null}
+
+          {hasHrvOrRhr ? (
+            <Card>
+              <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>心率变异与静息心率</Text>
+              <SparkChart
+                onScrubChange={onScrubChange}
+                height={150}
+                labels={wellnessSlice.map((w) => w.day.slice(5))}
+                series={[
+                  { name: "心率变异", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
+                  { name: "静息心率", color: colors.info, values: wellnessSlice.map((w) => w.resting_hr) },
+                ]}
+              />
+            </Card>
+          ) : null}
+        </>
+      )}
+
+      {/* Weight slot: >= 2 points -> 7d MA chart; 1 point / profile weight -> compact 1-row card; 0 -> hidden */}
+      {weightPoints.length >= 2 ? (
+        <Card>
+          <View style={[styles.rowBetween, { marginBottom: 6 }]}>
+            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>体重趋势（7日均线）</Text>
+            <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+              {latestWeight != null ? latestWeight.toFixed(1) : "--"}
+              <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "400" }}> 公斤</Text>
+            </Text>
+          </View>
           <SparkChart
             onScrubChange={onScrubChange}
             height={145}
-            unit=" 公斤"
             minSpan={4}
             labels={wellnessSlice.map((w) => w.day.slice(5))}
             series={[
-              { name: "7日均线", color: colors.textPrimary, values: weightMA },
-              { name: "每日", color: colors.accent, values: wellnessSlice.map((w) => w.weight_kg), scatterOnly: true },
+              { name: "7日均线", color: colors.accent, values: weightMA },
+              { name: "当日实测", color: colors.textMuted, values: wellnessSlice.map((w) => w.weight_kg), scatterOnly: true },
             ]}
           />
-        ) : (
-          <Text style={[TYPO.body, { color: colors.textMuted }]}>暂无体重数据</Text>
-        )}
-        {avgSteps ? (
-          <Text style={[styles.caption, styles.tabular, { color: colors.textMuted, marginTop: 8 }]}>
-            近 {rangeDays} 天日均步数 {avgSteps.toLocaleString()} 步
-          </Text>
-        ) : null}
-      </Card>
+          {avgSteps ? (
+            <Text style={[styles.caption, { color: colors.textMuted, marginTop: 8 }]}>
+              近 {rangeDays} 天日均步数 {avgSteps.toLocaleString()} 步
+            </Text>
+          ) : null}
+        </Card>
+      ) : latestWeight != null ? (
+        <Card style={{ paddingVertical: 13 }}>
+          <View style={styles.rowBetween}>
+            <View>
+              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>当前体重</Text>
+              <Text style={[styles.caption, { color: colors.textMuted }]}>记录第 2 次后自动生成 7 日均线</Text>
+            </View>
+            <Text style={[styles.bigVal, { color: colors.textPrimary }]}>
+              {latestWeight.toFixed(1)}<Text style={[styles.unit, { color: colors.textMuted }]}> 公斤</Text>
+            </Text>
+          </View>
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -173,6 +233,9 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  stackBar: { flexDirection: "row", height: 6, borderRadius: 3, overflow: "hidden", marginTop: 5, gap: 1 },
-  caption: { fontSize: 11 },
+  rpeRow: { flexDirection: "row", gap: 8, paddingTop: 4 },
+  bigVal: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  unit: { fontSize: 11, fontWeight: "400" },
+  stackBar: { height: 7, borderRadius: 4, flexDirection: "row", overflow: "hidden", marginTop: 5, gap: 1 },
+  caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"] },
 });
