@@ -26,6 +26,7 @@ from presentation.api import (
     calendar,
     coach_context,
     data_health,
+    data_sources,
     export,
     gear,
     goal_result_api,
@@ -168,6 +169,7 @@ app.include_router(strength_catalog.router, prefix=API_V1_PREFIX)
 app.include_router(strength_sessions.router, prefix=API_V1_PREFIX)
 app.include_router(strength_dataset.router, prefix=API_V1_PREFIX)
 app.include_router(strength_analytics_router, prefix=API_V1_PREFIX)
+app.include_router(data_sources.router, prefix=API_V1_PREFIX)
 app.include_router(wellness.router, prefix=API_V1_PREFIX)
 app.include_router(weight.router, prefix=API_V1_PREFIX)
 app.include_router(export.router, prefix=API_V1_PREFIX)

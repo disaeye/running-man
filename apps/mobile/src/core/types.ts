@@ -132,6 +132,13 @@ export interface CalendarEvent {
   } | null;
 }
 
+export interface SleepStageSegment {
+  readonly stage: "deep" | "rem" | "light" | "awake";
+  readonly start: string;
+  readonly end: string;
+  readonly duration_s: number;
+}
+
 export interface WellnessEntry {
   readonly day: string;
   readonly sleep_secs?: number | null;
@@ -147,6 +154,10 @@ export interface WellnessEntry {
   readonly rem_sleep_s?: number | null;
   readonly light_sleep_s?: number | null;
   readonly awake_sleep_s?: number | null;
+  readonly sleep_start?: string | null;
+  readonly sleep_end?: string | null;
+  readonly sleep_stages?: readonly SleepStageSegment[] | null;
+  readonly sleep_source?: string | null;
   readonly spo2?: number | null;
   readonly respiration_rate?: number | null;
   readonly skin_temp_deviation?: number | null;

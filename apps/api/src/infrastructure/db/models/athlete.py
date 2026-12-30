@@ -30,6 +30,7 @@ class Athlete(Base):
     )
     physiology_algorithm_version = Column(Text, nullable=True)
     plan_version = Column(BigInteger, nullable=False, server_default="0")
+    data_source_preferences = Column(JSONB, nullable=True, server_default=text("'{}'::jsonb"))
 
 
 class RevokedToken(Base):

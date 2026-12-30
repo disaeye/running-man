@@ -121,8 +121,8 @@ async def get_sleep_analysis(
         SleepNightResponse.model_validate(
             {
                 "date": row["day"],
-                "sleep_start": None,
-                "sleep_end": None,
+                "sleep_start": row.get("sleep_start"),
+                "sleep_end": row.get("sleep_end"),
                 "total_sleep_s": row.get("sleep_secs"),
                 "deep_sleep_s": row.get("deep_sleep_s"),
                 "rem_sleep_s": row.get("rem_sleep_s"),
@@ -132,6 +132,8 @@ async def get_sleep_analysis(
                 "awake_sleep_s": row.get("awake_sleep_s"),
                 "sleep_quality": row.get("sleep_quality"),
                 "avg_sleeping_hr": row.get("avg_sleeping_hr"),
+                "sleep_stages": row.get("sleep_stages"),
+                "sleep_source": row.get("sleep_source"),
             }
         )
         for row in sleep_rows

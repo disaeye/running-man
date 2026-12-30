@@ -1,0 +1,142 @@
+import { Platform } from "react-native";
+import { apiJson } from "./api-client";
+import {
+  aggregateHealthConnectRecords,
+  type RawHealthConnectBatch,
+} from "../core/health-connect-aggregate";
+
+export { aggregateHealthConnectRecords, type HealthConnectWellnessDay, type RawHealthConnectBatch } from "../core/health-connect-aggregate";
+
+export interface HealthConnectSyncResult {
+  readonly synced_days: number;
+  readonly sleep_days: number;
+  readonly sleep_timeline_days: number;
+  readonly hrv_days: number;
+  readonly rhr_days: number;
+  readonly latest_day?: string | null;
+}
+
+export type HealthConnectAvailability = "available" | "update_required" | "unavailable" | "unsupported";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function loadNativeHc(): any | null {
+  if (Platform.OS !== "android") return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require("react-native-health-connect");
+  } catch {
+    return null;
+  }
+}
+
+const READ_PERMISSIONS = [
+  { accessType: "read", recordType: "SleepSession" },
+  { accessType: "read", recordType: "HeartRateVariabilityRmssd" },
+  { accessType: "read", recordType: "RestingHeartRate" },
+  { accessType: "read", recordType: "HeartRate" },
+  { accessType: "read", recordType: "Weight" },
+  { accessType: "read", recordType: "Steps" },
+  { accessType: "read", recordType: "OxygenSaturation" },
+  { accessType: "read", recordType: "RespiratoryRate" },
+  { accessType: "read", recordType: "ActiveCaloriesBurned" },
+  { accessType: "read", recordType: "FloorsClimbed" },
+] as const;
+
+export async function getHealthConnectStatus(): Promise<HealthConnectAvailability> {
+  const hc = loadNativeHc();
+  if (!hc) return Platform.OS === "android" ? "unavailable" : "unsupported";
+  try {
+    const status = await hc.getSdkStatus();
+    if (status === hc.SdkAvailabilityStatus?.SDK_AVAILABLE || status === 3) return "available";
+    if (status === hc.SdkAvailabilityStatus?.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED || status === 2) {
+      return "update_required";
+    }
+    return "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export async function openHealthConnectAppSettings(): Promise<void> {
+  const hc = loadNativeHc();
+  if (hc?.openHealthConnectSettings) {
+    await hc.openHealthConnectSettings();
+  }
+}
+
+async function safeReadRecords<T>(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  hc: any,
+  recordType: string,
+  startTime: string,
+  endTime: string,
+): Promise<T[]> {
+  try {
+    const res = await hc.readRecords(recordType, {
+      timeRangeFilter: { operator: "between", startTime, endTime },
+    });
+    return Array.isArray(res?.records) ? (res.records as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function syncHealthConnectToBackend(lookbackDays = 14): Promise<HealthConnectSyncResult> {
+  const hc = loadNativeHc();
+  if (!hc) {
+    throw new Error("当前设备不支持 Android Health Connect");
+  }
+  const ok = await hc.initialize();
+  if (!ok) {
+    throw new Error("Health Connect 初始化失败，请确认系统已启用健康连接");
+  }
+  await hc.requestPermission(READ_PERMISSIONS);
+
+  const endDate = new Date();
+  const startDate = new Date(endDate.getTime() - lookbackDays * 86_400_000);
+  const startIso = startDate.toISOString();
+  const endIso = endDate.toISOString();
+
+  const [
+    sleepSessions,
+    hrvRecords,
+    rhrRecords,
+    weightRecords,
+    stepsRecords,
+    spo2Records,
+    respRecords,
+    activeCalRecords,
+    floorsRecords,
+  ] = await Promise.all([
+    safeReadRecords(hc, "SleepSession", startIso, endIso),
+    safeReadRecords(hc, "HeartRateVariabilityRmssd", startIso, endIso),
+    safeReadRecords(hc, "RestingHeartRate", startIso, endIso),
+    safeReadRecords(hc, "Weight", startIso, endIso),
+    safeReadRecords(hc, "Steps", startIso, endIso),
+    safeReadRecords(hc, "OxygenSaturation", startIso, endIso),
+    safeReadRecords(hc, "RespiratoryRate", startIso, endIso),
+    safeReadRecords(hc, "ActiveCaloriesBurned", startIso, endIso),
+    safeReadRecords(hc, "FloorsClimbed", startIso, endIso),
+  ]);
+
+  const days = aggregateHealthConnectRecords({
+    sleepSessions: sleepSessions as RawHealthConnectBatch["sleepSessions"],
+    hrvRecords: hrvRecords as RawHealthConnectBatch["hrvRecords"],
+    rhrRecords: rhrRecords as RawHealthConnectBatch["rhrRecords"],
+    weightRecords: weightRecords as RawHealthConnectBatch["weightRecords"],
+    stepsRecords: stepsRecords as RawHealthConnectBatch["stepsRecords"],
+    spo2Records: spo2Records as RawHealthConnectBatch["spo2Records"],
+    respRecords: respRecords as RawHealthConnectBatch["respRecords"],
+    activeCalRecords: activeCalRecords as RawHealthConnectBatch["activeCalRecords"],
+    floorsRecords: floorsRecords as RawHealthConnectBatch["floorsRecords"],
+  });
+
+  if (days.length === 0) {
+    return { synced_days: 0, sleep_days: 0, sleep_timeline_days: 0, hrv_days: 0, rhr_days: 0, latest_day: null };
+  }
+
+  return apiJson<HealthConnectSyncResult>("/data-sources/health-connect/sync", {
+    method: "POST",
+    body: JSON.stringify({ days }),
+  });
+}

@@ -124,6 +124,13 @@ class DataQualityResponse(HealthAnalyticsResponse):
     issues: list[DataQualityIssueResponse]
 
 
+class SleepStageSegmentResponse(HealthAnalyticsResponse):
+    stage: Literal["deep", "rem", "light", "awake"]
+    start: datetime
+    end: datetime
+    duration_s: int
+
+
 class WellnessEntryResponse(HealthAnalyticsResponse):
     day: date
     resting_hr: int | None
@@ -151,6 +158,10 @@ class WellnessEntryResponse(HealthAnalyticsResponse):
     respiration_rate: float | None = None
     body_fat_pct: float | None = None
     skin_temp_deviation: float | None = None
+    sleep_start: datetime | None = None
+    sleep_end: datetime | None = None
+    sleep_stages: list[SleepStageSegmentResponse] | None = None
+    sleep_source: str | None = None
 
 
 class SleepNightResponse(HealthAnalyticsResponse):
@@ -166,6 +177,8 @@ class SleepNightResponse(HealthAnalyticsResponse):
     awake_sleep_s: int | None = None
     sleep_quality: int | None = None
     avg_sleeping_hr: int | None = None
+    sleep_stages: list[SleepStageSegmentResponse] | None = None
+    sleep_source: str | None = None
 
 
 class SleepAggregatesResponse(HealthAnalyticsResponse):

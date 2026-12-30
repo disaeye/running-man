@@ -8,7 +8,7 @@ import { SparkChart } from "./SparkChart";
 import { PersonalCorridorCard } from "./PersonalCorridorCard";
 import { fetchWithCache } from "../services/api-client";
 import { normalizeActivity } from "../core/api-normalize";
-import type { ActivitySummary, HomeSummary } from "../core/types";
+import type { ActivitySummary, HomeSummary, SleepStageSegment } from "../core/types";
 
 interface SleepNight {
   readonly date: string;
@@ -19,6 +19,10 @@ interface SleepNight {
   readonly awake_sleep_s?: number | null;
   readonly sleep_score?: number | null;
   readonly avg_sleeping_hr?: number | null;
+  readonly sleep_start?: string | null;
+  readonly sleep_end?: string | null;
+  readonly sleep_stages?: readonly SleepStageSegment[] | null;
+  readonly sleep_source?: string | null;
 }
 
 interface SleepAnalysisRes {
@@ -39,6 +43,15 @@ function hasSleepData(n: SleepNight): boolean {
     (n.rem_sleep_s ?? 0) > 0 ||
     (n.light_sleep_s ?? 0) > 0
   );
+}
+
+function fmtClockRange(startIso?: string | null, endIso?: string | null): string | null {
+  if (!startIso || !endIso) return null;
+  const s = new Date(startIso);
+  const e = new Date(endIso);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return null;
+  const fmt = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${fmt(s)}–${fmt(e)}`;
 }
 
 function fmtSleepShort(sec: number | null | undefined): string {
@@ -104,6 +117,10 @@ export function AnalysisBodyTab({
         awake_sleep_s: w.awake_sleep_s,
         sleep_score: w.sleep_score,
         avg_sleeping_hr: w.avg_sleeping_hr,
+        sleep_start: w.sleep_start,
+        sleep_end: w.sleep_end,
+        sleep_stages: w.sleep_stages,
+        sleep_source: w.sleep_source,
       };
       if (!hasSleepData(fromSummary)) continue;
       const existing = byDate.get(w.day);
@@ -116,6 +133,10 @@ export function AnalysisBodyTab({
         awake_sleep_s: fromSummary.awake_sleep_s ?? existing?.awake_sleep_s ?? null,
         sleep_score: fromSummary.sleep_score ?? existing?.sleep_score ?? null,
         avg_sleeping_hr: fromSummary.avg_sleeping_hr ?? existing?.avg_sleeping_hr ?? null,
+        sleep_start: fromSummary.sleep_start ?? existing?.sleep_start ?? null,
+        sleep_end: fromSummary.sleep_end ?? existing?.sleep_end ?? null,
+        sleep_stages: fromSummary.sleep_stages?.length ? fromSummary.sleep_stages : existing?.sleep_stages ?? null,
+        sleep_source: fromSummary.sleep_source ?? existing?.sleep_source ?? null,
       });
     }
     return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
@@ -227,11 +248,13 @@ export function AnalysisBodyTab({
                   const remPct = hasStages ? Math.round((rem / denom) * 100) : 0;
                   const lightPct = hasStages ? Math.max(0, 100 - deepPct - remPct) : 0;
                   const durPct = Math.min(100, Math.round(((totalSec ?? 0) / 28800) * 100));
+                  const timeline = n.sleep_stages && n.sleep_stages.length > 0 ? n.sleep_stages : null;
+                  const clockRange = fmtClockRange(n.sleep_start, n.sleep_end);
                   return (
                     <View key={n.date}>
                       <View style={styles.rowBetween}>
-                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-                          {n.date.slice(5)}{n.date === toIso ? " · 今" : ""}
+                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]} numberOfLines={1}>
+                          {n.date.slice(5)}{n.date === toIso ? " · 今" : ""}{clockRange ? ` · ${clockRange}` : ""}
                         </Text>
                         <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
                           {fmtSleepShort(totalSec)}
@@ -239,8 +262,20 @@ export function AnalysisBodyTab({
                           {n.avg_sleeping_hr != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · 睡心 {Math.round(n.avg_sleeping_hr)}</Text> : null}
                         </Text>
                       </View>
-                      <View style={[styles.stackBar, { backgroundColor: colors.surfaceAlt }]}>
-                        {hasStages ? (
+                      <View style={[styles.stackBar, { backgroundColor: colors.surfaceAlt, gap: timeline ? 0 : 1 }]}>
+                        {timeline ? (
+                          timeline.map((seg, sIdx) => {
+                            const bg =
+                              seg.stage === "deep"
+                                ? "#818CF8"
+                                : seg.stage === "rem"
+                                  ? colors.info
+                                  : seg.stage === "awake"
+                                    ? colors.warning
+                                    : "#333842";
+                            return <View key={sIdx} style={{ flex: Math.max(1, seg.duration_s), backgroundColor: bg }} />;
+                          })
+                        ) : hasStages ? (
                           <>
                             {deepPct > 0 ? <View style={{ width: `${deepPct}%`, backgroundColor: "#818CF8" }} /> : null}
                             {remPct > 0 ? <View style={{ width: `${remPct}%`, backgroundColor: colors.info }} /> : null}
@@ -254,8 +289,10 @@ export function AnalysisBodyTab({
                   );
                 })}
                 <Text style={[styles.caption, { color: colors.textMuted }]}>
-                  {recentNights.some((n) => (n.deep_sleep_s ?? 0) > 0 || (n.rem_sleep_s ?? 0) > 0 || (n.light_sleep_s ?? 0) > 0)
-                    ? "紫 深睡 · 蓝 快速眼动 · 灰 浅睡"
+                  {recentNights.some((n) => (n.sleep_stages?.length ?? 0) > 0)
+                    ? "时序睡眠图：紫 深睡 · 蓝 快速眼动 · 灰 浅睡 · 橙 清醒"
+                    : recentNights.some((n) => (n.deep_sleep_s ?? 0) > 0 || (n.rem_sleep_s ?? 0) > 0 || (n.light_sleep_s ?? 0) > 0)
+                      ? "紫 深睡 · 蓝 快速眼动 · 灰 浅睡"
                     : "蓝色条为当日睡眠时长（对比 8 小时参考线）"}
                   {!hasTodaySleep ? " · 今日睡眠待同步" : ""}
                 </Text>

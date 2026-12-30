@@ -8,6 +8,7 @@ import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SyncJobPanel } from "../components/SyncJobPanel";
 import { DataDiagnosticsCard } from "../components/DataDiagnosticsCard";
+import { DataSourceRoutingCard } from "../components/DataSourceRoutingCard";
 import { clearAllCache, getCacheStats } from "../storage/db";
 import { apiJson, flushPendingMutations } from "../services/api-client";
 import {
@@ -275,6 +276,8 @@ export function DataManagementScreen() {
           </Text>
         </PressableScale>
       </Card>
+
+      <DataSourceRoutingCard onSynced={async () => { await Promise.all([refresh({ silent: true, force: true }), loadTelemetry(), loadStats()]); }} />
 
       <DataDiagnosticsCard />
 

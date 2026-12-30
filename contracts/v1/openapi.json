@@ -4540,6 +4540,131 @@
         "title": "DataQualityResponse",
         "type": "object"
       },
+      "DataSourcePreferencesPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "default": "intervals_icu",
+            "enum": [
+              "auto",
+              "intervals_icu",
+              "health_connect"
+            ],
+            "title": "Activities",
+            "type": "string"
+          },
+          "body": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "intervals_icu",
+              "health_connect"
+            ],
+            "title": "Body",
+            "type": "string"
+          },
+          "recovery": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "intervals_icu",
+              "health_connect"
+            ],
+            "title": "Recovery",
+            "type": "string"
+          },
+          "sleep": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "intervals_icu",
+              "health_connect"
+            ],
+            "title": "Sleep",
+            "type": "string"
+          }
+        },
+        "title": "DataSourcePreferencesPayload",
+        "type": "object"
+      },
+      "DataSourcePreferencesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "preferences": {
+            "$ref": "#/components/schemas/DataSourcePreferencesPayload"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/DataSourceProviderStatus"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preferences",
+          "providers"
+        ],
+        "title": "DataSourcePreferencesResponse",
+        "type": "object"
+      },
+      "DataSourceProviderStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "latest_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Day"
+          },
+          "source": {
+            "enum": [
+              "intervals_icu",
+              "health_connect"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "timeline_days": {
+            "default": 0,
+            "title": "Timeline Days",
+            "type": "integer"
+          },
+          "total_days": {
+            "default": 0,
+            "title": "Total Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "connected"
+        ],
+        "title": "DataSourceProviderStatus",
+        "type": "object"
+      },
       "DatasetImportRequestBody": {
         "properties": {
           "include_media": {
@@ -6219,6 +6344,302 @@
           "end_index"
         ],
         "title": "HardDayRangeResponse",
+        "type": "object"
+      },
+      "HealthConnectSyncRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/HealthConnectWellnessDayIn"
+            },
+            "maxItems": 120,
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "title": "HealthConnectSyncRequest",
+        "type": "object"
+      },
+      "HealthConnectSyncResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "hrv_days": {
+            "title": "Hrv Days",
+            "type": "integer"
+          },
+          "latest_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Day"
+          },
+          "rhr_days": {
+            "title": "Rhr Days",
+            "type": "integer"
+          },
+          "sleep_days": {
+            "title": "Sleep Days",
+            "type": "integer"
+          },
+          "sleep_timeline_days": {
+            "title": "Sleep Timeline Days",
+            "type": "integer"
+          },
+          "synced_days": {
+            "title": "Synced Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "synced_days",
+          "sleep_days",
+          "sleep_timeline_days",
+          "hrv_days",
+          "rhr_days"
+        ],
+        "title": "HealthConnectSyncResponse",
+        "type": "object"
+      },
+      "HealthConnectWellnessDayIn": {
+        "additionalProperties": false,
+        "properties": {
+          "active_kcal": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Kcal"
+          },
+          "avg_sleeping_hr": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 25.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Sleeping Hr"
+          },
+          "awake_sleep_s": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awake Sleep S"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "deep_sleep_s": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deep Sleep S"
+          },
+          "floors_climbed": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floors Climbed"
+          },
+          "hrv": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 400.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv"
+          },
+          "light_sleep_s": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Light Sleep S"
+          },
+          "rem_sleep_s": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rem Sleep S"
+          },
+          "respiration_rate": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 80.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiration Rate"
+          },
+          "resting_hr": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 25.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Hr"
+          },
+          "sleep_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep End"
+          },
+          "sleep_secs": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Secs"
+          },
+          "sleep_stages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SleepStageSegmentIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Stages"
+          },
+          "sleep_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Start"
+          },
+          "spo2": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spo2"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "maximum": 200000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 20.0,
+                "maximum": 300.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "HealthConnectWellnessDayIn",
         "type": "object"
       },
       "HealthResponse": {
@@ -14555,6 +14976,31 @@
             ],
             "title": "Sleep Score"
           },
+          "sleep_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Source"
+          },
+          "sleep_stages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SleepStageSegmentResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Stages"
+          },
           "sleep_start": {
             "anyOf": [
               {
@@ -14591,6 +15037,81 @@
           "sleep_score"
         ],
         "title": "SleepNightResponse",
+        "type": "object"
+      },
+      "SleepStageSegmentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_s": {
+            "minimum": 0.0,
+            "title": "Duration S",
+            "type": "integer"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "deep",
+              "rem",
+              "light",
+              "awake"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "start",
+          "end",
+          "duration_s"
+        ],
+        "title": "SleepStageSegmentIn",
+        "type": "object"
+      },
+      "SleepStageSegmentResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_s": {
+            "title": "Duration S",
+            "type": "integer"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "deep",
+              "rem",
+              "light",
+              "awake"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "start",
+          "end",
+          "duration_s"
+        ],
+        "title": "SleepStageSegmentResponse",
         "type": "object"
       },
       "SourceCoverageResponse": {
@@ -16712,6 +17233,18 @@
             ],
             "title": "Skin Temp Deviation"
           },
+          "sleep_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep End"
+          },
           "sleep_quality": {
             "anyOf": [
               {
@@ -16744,6 +17277,43 @@
               }
             ],
             "title": "Sleep Secs"
+          },
+          "sleep_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Source"
+          },
+          "sleep_stages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SleepStageSegmentResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Stages"
+          },
+          "sleep_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Start"
           },
           "soreness": {
             "anyOf": [
@@ -19916,6 +20486,107 @@
         "summary": "Restore Event",
         "tags": [
           "calendar"
+        ]
+      }
+    },
+    "/api/v1/data-sources/health-connect/sync": {
+      "post": {
+        "operationId": "sync_health_connect_wellness_api_v1_data-sources_health-connect_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthConnectSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthConnectSyncResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Health Connect Wellness",
+        "tags": [
+          "data-sources"
+        ]
+      }
+    },
+    "/api/v1/data-sources/preferences": {
+      "get": {
+        "operationId": "get_data_source_preferences_api_v1_data-sources_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourcePreferencesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Data Source Preferences",
+        "tags": [
+          "data-sources"
+        ]
+      },
+      "put": {
+        "operationId": "update_data_source_preferences_api_v1_data-sources_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSourcePreferencesPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSourcePreferencesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Data Source Preferences",
+        "tags": [
+          "data-sources"
         ]
       }
     },

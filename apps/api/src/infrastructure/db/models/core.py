@@ -96,6 +96,12 @@ class HealthWellness(Base):
     resting_kcal = Column(Integer, nullable=True)
     floors_climbed = Column(SmallInteger, nullable=True)
     custom_fields = Column(JSONB, nullable=True)
+    sleep_start = Column(TIMESTAMP(timezone=True), nullable=True)
+    sleep_end = Column(TIMESTAMP(timezone=True), nullable=True)
+    sleep_stages = Column(JSONB, nullable=True)
+    sleep_source = Column(String(32), nullable=True)
+    recovery_source = Column(String(32), nullable=True)
+    body_source = Column(String(32), nullable=True)
 
 
 class ActivitySummary(Base):
