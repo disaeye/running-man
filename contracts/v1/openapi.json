@@ -14450,6 +14450,17 @@
       "SleepNightResponse": {
         "additionalProperties": false,
         "properties": {
+          "avg_sleeping_hr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Sleeping Hr"
+          },
           "awake_count": {
             "anyOf": [
               {
@@ -14460,6 +14471,17 @@
               }
             ],
             "title": "Awake Count"
+          },
+          "awake_sleep_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awake Sleep S"
           },
           "date": {
             "format": "date",
@@ -14510,6 +14532,17 @@
               }
             ],
             "title": "Sleep End"
+          },
+          "sleep_quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Quality"
           },
           "sleep_score": {
             "anyOf": [
@@ -16509,6 +16542,39 @@
       "WellnessEntryResponse": {
         "additionalProperties": false,
         "properties": {
+          "avg_sleeping_hr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Sleeping Hr"
+          },
+          "awake_sleep_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awake Sleep S"
+          },
+          "body_fat_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fat Pct"
+          },
           "comments": {
             "anyOf": [
               {
@@ -16524,6 +16590,17 @@
             "format": "date",
             "title": "Day",
             "type": "string"
+          },
+          "deep_sleep_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deep Sleep S"
           },
           "fatigue": {
             "anyOf": [
@@ -16547,6 +16624,28 @@
             ],
             "title": "Hrv"
           },
+          "hrv_sdnn": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Sdnn"
+          },
+          "light_sleep_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Light Sleep S"
+          },
           "mood": {
             "anyOf": [
               {
@@ -16569,6 +16668,28 @@
             ],
             "title": "Motivation"
           },
+          "rem_sleep_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rem Sleep S"
+          },
+          "respiration_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiration Rate"
+          },
           "resting_hr": {
             "anyOf": [
               {
@@ -16579,6 +16700,28 @@
               }
             ],
             "title": "Resting Hr"
+          },
+          "skin_temp_deviation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skin Temp Deviation"
+          },
+          "sleep_quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Quality"
           },
           "sleep_score": {
             "anyOf": [
@@ -16623,6 +16766,17 @@
               }
             ],
             "title": "Source Readiness"
+          },
+          "spo2": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spo2"
           },
           "steps": {
             "anyOf": [

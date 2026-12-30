@@ -34,8 +34,11 @@ class WellnessRepo:
     async def list_range(self, athlete_id: UUID, start: date, end: date) -> list[dict[str, object]]:
         query = """
         SELECT day, resting_hr, COALESCE(weight_manual, weight) AS weight, sleep_secs,
-               sleep_score, fatigue, COALESCE(soreness_manual, soreness) AS soreness, hrv,
-               vo2max, steps, stress, mood, motivation, readiness AS source_readiness, comments
+               sleep_score, sleep_quality, avg_sleeping_hr,
+               deep_sleep_s, rem_sleep_s, light_sleep_s, awake_sleep_s,
+               fatigue, COALESCE(soreness_manual, soreness) AS soreness, hrv, hrv_sdnn,
+               vo2max, steps, spo2, respiration_rate, body_fat_pct, skin_temp_deviation,
+               stress, mood, motivation, readiness AS source_readiness, comments
         FROM health_wellness WHERE athlete_id = %s AND day BETWEEN %s AND %s ORDER BY day
         """
         async with _connect() as conn:
@@ -86,9 +89,12 @@ class WellnessRepo:
                    ON CONFLICT (athlete_id, day)
                    DO UPDATE SET soreness_manual = EXCLUDED.soreness_manual
                    RETURNING day, resting_hr, COALESCE(weight_manual, weight) AS weight,
-                             sleep_secs, sleep_score, fatigue,
-                             COALESCE(soreness_manual, soreness) AS soreness, hrv, vo2max, steps,
-                             stress, mood, motivation, readiness AS source_readiness, comments""",
+                             sleep_secs, sleep_score, sleep_quality, avg_sleeping_hr,
+                             deep_sleep_s, rem_sleep_s, light_sleep_s, awake_sleep_s,
+                             fatigue, COALESCE(soreness_manual, soreness) AS soreness,
+                             hrv, hrv_sdnn, vo2max, steps, spo2, respiration_rate,
+                             body_fat_pct, skin_temp_deviation, stress, mood, motivation,
+                             readiness AS source_readiness, comments""",
                 (athlete_id, day, soreness),
             )
             row = await cur.fetchone()
@@ -114,7 +120,9 @@ class WellnessRepo:
         self, athlete_id: UUID, start: date, end: date
     ) -> list[dict[str, object]]:
         query = """
-        SELECT day, sleep_secs, sleep_score FROM health_wellness
+        SELECT day, sleep_secs, sleep_score, sleep_quality, avg_sleeping_hr,
+               deep_sleep_s, rem_sleep_s, light_sleep_s, awake_sleep_s
+        FROM health_wellness
         WHERE athlete_id = %s AND day BETWEEN %s AND %s ORDER BY day
         """
         async with _connect() as conn:

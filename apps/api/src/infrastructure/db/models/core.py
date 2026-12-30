@@ -87,6 +87,15 @@ class HealthWellness(Base):
     injury_status = Column(SmallInteger, nullable=True)
     readiness = Column(SmallInteger, nullable=True)
     comments = Column(Text, nullable=True)
+    deep_sleep_s = Column(Integer, nullable=True)
+    rem_sleep_s = Column(Integer, nullable=True)
+    light_sleep_s = Column(Integer, nullable=True)
+    awake_sleep_s = Column(Integer, nullable=True)
+    skin_temp_deviation = Column(Double, nullable=True)
+    active_kcal = Column(Integer, nullable=True)
+    resting_kcal = Column(Integer, nullable=True)
+    floors_climbed = Column(SmallInteger, nullable=True)
+    custom_fields = Column(JSONB, nullable=True)
 
 
 class ActivitySummary(Base):

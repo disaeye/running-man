@@ -23,20 +23,26 @@ async def clear_rejections(
 
 
 _DOUBLE = ("weight", "hrv", "hrv_sdnn", "vo2max", "respiration_rate", "carbs_g",
-           "protein_g", "fat_g", "body_fat_pct")
+           "protein_g", "fat_g", "body_fat_pct", "skin_temp_deviation")
 _TEXT = ("comments",)
 # Every other provider column is a small counter: SMALLINT, or INTEGER for steps,
 # sleep and kilocalories.
 _WELLNESS_TYPES = {
     **dict.fromkeys(_DOUBLE, "double precision"),
     **dict.fromkeys(_TEXT, "text"),
-    **dict.fromkeys(("steps", "sleep_secs", "kcal_consumed"), "integer"),
+    **dict.fromkeys(
+        ("steps", "sleep_secs", "kcal_consumed", "deep_sleep_s", "rem_sleep_s", "light_sleep_s",
+         "awake_sleep_s", "active_kcal", "resting_kcal"),
+        "integer",
+    ),
     **dict.fromkeys(
         ("resting_hr", "sleep_score", "sleep_quality", "avg_sleeping_hr", "spo2", "systolic_bp",
          "diastolic_bp", "hydration", "menstrual_phase", "menstrual_phase_predicted", "fatigue",
-         "soreness", "stress", "mood", "motivation", "readiness", "injury_status"),
+         "soreness", "stress", "mood", "motivation", "readiness", "injury_status",
+         "floors_climbed"),
         "smallint",
     ),
+    "custom_fields": "jsonb",
 }
 # The literal type names are SQL keywords with no identifier characters.
 assert all(ctype.replace(" ", "").isalpha() for ctype in _WELLNESS_TYPES.values())
@@ -47,6 +53,7 @@ _NULL_EXPRESSIONS: dict[str, LiteralString] = {
     "text": "NULL::text",
     "integer": "NULL::integer",
     "smallint": "NULL::smallint",
+    "jsonb": "NULL::jsonb",
 }
 _NULLS = tuple(sql.SQL(_NULL_EXPRESSIONS[ctype]) for ctype in _WELLNESS_TYPES.values())
 _UPSTREAM_COLUMNS = tuple(_WELLNESS_TYPES)

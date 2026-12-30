@@ -112,11 +112,14 @@ async def get_sleep_analysis(
                 "sleep_start": None,
                 "sleep_end": None,
                 "total_sleep_s": row.get("sleep_secs"),
-                "deep_sleep_s": None,
-                "rem_sleep_s": None,
-                "light_sleep_s": None,
+                "deep_sleep_s": row.get("deep_sleep_s"),
+                "rem_sleep_s": row.get("rem_sleep_s"),
+                "light_sleep_s": row.get("light_sleep_s"),
                 "awake_count": None,
                 "sleep_score": row.get("sleep_score"),
+                "awake_sleep_s": row.get("awake_sleep_s"),
+                "sleep_quality": row.get("sleep_quality"),
+                "avg_sleeping_hr": row.get("avg_sleeping_hr"),
             }
         )
         for row in rows

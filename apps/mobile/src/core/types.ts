@@ -140,6 +140,14 @@ export interface WellnessEntry {
   readonly weight_kg?: number | null;
   readonly readiness_score?: number | null;
   readonly sleep_score?: number | null;
+  readonly hrv_sdnn?: number | null;
+  readonly avg_sleeping_hr?: number | null;
+  readonly deep_sleep_s?: number | null;
+  readonly rem_sleep_s?: number | null;
+  readonly light_sleep_s?: number | null;
+  readonly spo2?: number | null;
+  readonly respiration_rate?: number | null;
+  readonly skin_temp_deviation?: number | null;
   readonly steps?: number | null;
   readonly vo2max?: number | null;
 }

@@ -140,6 +140,17 @@ class WellnessEntryResponse(HealthAnalyticsResponse):
     motivation: int | None
     source_readiness: int | None
     comments: str | None
+    hrv_sdnn: float | None = None
+    sleep_quality: int | None = None
+    avg_sleeping_hr: int | None = None
+    deep_sleep_s: int | None = None
+    rem_sleep_s: int | None = None
+    light_sleep_s: int | None = None
+    awake_sleep_s: int | None = None
+    spo2: int | None = None
+    respiration_rate: float | None = None
+    body_fat_pct: float | None = None
+    skin_temp_deviation: float | None = None
 
 
 class SleepNightResponse(HealthAnalyticsResponse):
@@ -152,6 +163,9 @@ class SleepNightResponse(HealthAnalyticsResponse):
     light_sleep_s: int | None
     awake_count: int | None
     sleep_score: int | None
+    awake_sleep_s: int | None = None
+    sleep_quality: int | None = None
+    avg_sleeping_hr: int | None = None
 
 
 class SleepAggregatesResponse(HealthAnalyticsResponse):

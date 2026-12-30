@@ -16,7 +16,9 @@ interface SleepNight {
   readonly deep_sleep_s?: number | null;
   readonly rem_sleep_s?: number | null;
   readonly light_sleep_s?: number | null;
+  readonly awake_sleep_s?: number | null;
   readonly sleep_score?: number | null;
+  readonly avg_sleeping_hr?: number | null;
 }
 
 interface SleepAnalysisRes {
@@ -64,7 +66,7 @@ export function AnalysisBodyTab({
   }, [fromIso, toIso, rangeDays, revision]);
 
   const wellnessSlice = (summary?.wellness_90d ?? []).slice(-rangeDays);
-  const hasHrvOrRhr = wellnessSlice.some((w) => w.hrv != null || w.resting_hr != null);
+  const hasHrvOrRhr = wellnessSlice.some((w) => w.hrv != null || w.hrv_sdnn != null || w.resting_hr != null);
   const weightPoints = wellnessSlice.filter((w) => w.weight_kg != null);
   const latestWeight = weightPoints[weightPoints.length - 1]?.weight_kg ?? summary?.profile?.weight_kg ?? null;
   const recentNights = (sleep?.nights ?? []).slice(-5);
@@ -143,10 +145,16 @@ export function AnalysisBodyTab({
               </View>
               <View style={{ gap: 10 }}>
                 {recentNights.map((n) => {
-                  const total = Math.max(1, n.total_sleep_s ?? 0);
-                  const deepPct = Math.round(((n.deep_sleep_s ?? 0) / total) * 100);
-                  const remPct = Math.round(((n.rem_sleep_s ?? 0) / total) * 100);
-                  const lightPct = Math.max(0, 100 - deepPct - remPct);
+                  const deep = n.deep_sleep_s ?? 0;
+                  const rem = n.rem_sleep_s ?? 0;
+                  const light = n.light_sleep_s ?? 0;
+                  const hasStages = deep > 0 || rem > 0 || light > 0;
+                  const stageSum = deep + rem + light;
+                  const denom = Math.max(1, hasStages && stageSum > 0 ? stageSum : (n.total_sleep_s ?? 0));
+                  const deepPct = hasStages ? Math.round((deep / denom) * 100) : 0;
+                  const remPct = hasStages ? Math.round((rem / denom) * 100) : 0;
+                  const lightPct = hasStages ? Math.max(0, 100 - deepPct - remPct) : 0;
+                  const durPct = Math.min(100, Math.round(((n.total_sleep_s ?? 0) / 28800) * 100));
                   return (
                     <View key={n.date}>
                       <View style={styles.rowBetween}>
@@ -154,17 +162,28 @@ export function AnalysisBodyTab({
                         <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
                           {fmtSleepShort(n.total_sleep_s)}
                           {n.sleep_score != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · {Math.round(n.sleep_score)} 分</Text> : null}
+                          {n.avg_sleeping_hr != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · 睡心 {Math.round(n.avg_sleeping_hr)}</Text> : null}
                         </Text>
                       </View>
                       <View style={[styles.stackBar, { backgroundColor: colors.surfaceAlt }]}>
-                        {deepPct > 0 ? <View style={{ width: `${deepPct}%`, backgroundColor: "#818CF8" }} /> : null}
-                        {remPct > 0 ? <View style={{ width: `${remPct}%`, backgroundColor: colors.info }} /> : null}
-                        {lightPct > 0 ? <View style={{ width: `${lightPct}%`, backgroundColor: "#333842" }} /> : null}
+                        {hasStages ? (
+                          <>
+                            {deepPct > 0 ? <View style={{ width: `${deepPct}%`, backgroundColor: "#818CF8" }} /> : null}
+                            {remPct > 0 ? <View style={{ width: `${remPct}%`, backgroundColor: colors.info }} /> : null}
+                            {lightPct > 0 ? <View style={{ width: `${lightPct}%`, backgroundColor: "#333842" }} /> : null}
+                          </>
+                        ) : (
+                          <View style={{ width: `${durPct}%`, backgroundColor: colors.info }} />
+                        )}
                       </View>
                     </View>
                   );
                 })}
-                <Text style={[styles.caption, { color: colors.textMuted }]}>紫 深睡 · 蓝 快速眼动 · 灰 浅睡</Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>
+                  {recentNights.some((n) => (n.deep_sleep_s ?? 0) > 0 || (n.rem_sleep_s ?? 0) > 0 || (n.light_sleep_s ?? 0) > 0)
+                    ? "紫 深睡 · 蓝 快速眼动 · 灰 浅睡"
+                    : "蓝色条为当日睡眠时长（对比 8 小时参考线）"}
+                </Text>
               </View>
             </Card>
           ) : null}
@@ -177,7 +196,7 @@ export function AnalysisBodyTab({
                 height={150}
                 labels={wellnessSlice.map((w) => w.day.slice(5))}
                 series={[
-                  { name: "心率变异", color: colors.success, values: wellnessSlice.map((w) => w.hrv) },
+                  { name: "心率变异", color: colors.success, values: wellnessSlice.map((w) => w.hrv ?? w.hrv_sdnn) },
                   { name: "静息心率", color: colors.info, values: wellnessSlice.map((w) => w.resting_hr) },
                 ]}
               />
