@@ -67,8 +67,8 @@ export function AbilityTrendCard({
   const deltaLabel =
     validNums.length >= 2
       ? activeMetric === "pace"
-        ? `${delta <= 0 ? "" : "+"}${Math.round(delta)} 秒/公里`
-        : `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}`
+        ? `同期 ${delta <= 0 ? "" : "+"}${Math.round(delta)} 秒/公里`
+        : `同期 ${delta >= 0 ? "+" : ""}${delta.toFixed(1)}`
       : null;
 
   return (

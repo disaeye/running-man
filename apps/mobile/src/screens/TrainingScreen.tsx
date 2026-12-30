@@ -151,7 +151,10 @@ export function TrainingScreen() {
     const day = e.scheduled_date?.slice(0, 10) ?? "";
     return day >= weekStart && day <= weekEnd;
   });
-  const weekDistanceM = weekActivities.reduce((sum, a) => sum + (a.distance_m ?? 0), 0);
+  const isCurrentWeek = weekStart === startOfWeekIso(todayIso);
+  const rawWeekDistanceM = weekActivities.reduce((sum, a) => sum + (a.distance_m ?? 0), 0);
+  const planWeekM = (summary?.active_plan?.week_actual_distance_km ?? summary?.coach_context?.recent_load?.weekly_distance_km ?? 0) * 1000;
+  const weekDistanceM = isCurrentWeek && planWeekM > rawWeekDistanceM ? planWeekM : rawWeekDistanceM;
   const weekDurationS = weekActivities.reduce((sum, a) => sum + (a.moving_time_s ?? 0), 0);
 
   const filteredActivities = activities.filter((a) => {
@@ -290,7 +293,7 @@ export function TrainingScreen() {
           />
 
           <Text style={[styles.weekSummaryText, { color: colors.textMuted }]}>
-            本周实跑 {formatDistanceKm(weekDistanceM)} · {formatDuration(weekDurationS)} · {weekActivities.length} 次记录 / {weekEvents.length} 节计划
+            {isCurrentWeek ? "本周实跑" : "所选周实跑"} {formatDistanceKm(weekDistanceM)} · {formatDuration(weekDurationS)} · {weekActivities.length} 次记录 / {weekEvents.length} 节计划
           </Text>
 
           <View style={styles.dayHeader}>

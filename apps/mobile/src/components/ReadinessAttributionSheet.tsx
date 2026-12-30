@@ -17,7 +17,7 @@ const FACTOR_META: Record<string, { label: string; group: "physio" | "load" }> =
   hrv: { label: "心率变异趋势", group: "physio" },
   sleep: { label: "昨夜睡眠", group: "physio" },
   resting_hr: { label: "静息心率", group: "physio" },
-  tsb: { label: "状态余额", group: "load" },
+  tsb: { label: "训练新鲜度", group: "load" },
   atl_velocity: { label: "近期负荷增速", group: "load" },
 };
 
@@ -34,7 +34,7 @@ function cleanDetail(detail?: string | null): string {
   return detail
     .replace(/\bHRV\b/gi, "心率变异")
     .replace(/\bRHR\b/gi, "静息心率")
-    .replace(/\bTSB\b/gi, "状态余额")
+    .replace(/\bTSB\b/gi, "训练新鲜度")
     .replace(/\bATL\b/gi, "短期疲劳")
     .replace(/\bms\b/g, "毫秒")
     .replace(/\bbpm\b/g, "次/分");
@@ -98,7 +98,7 @@ export function ReadinessAttributionSheet({ visible, onClose, summary, onOpenBod
         name: "tsb",
         weight: 0.2,
         score: tsb >= 5 ? 88 : tsb >= -10 ? 72 : tsb >= -20 ? 52 : 34,
-        detail: `状态余额 ${tsb >= 0 ? "+" : ""}${Math.round(tsb)}`,
+        detail: `训练新鲜度 ${tsb >= 0 ? "+" : ""}${Math.round(tsb)}`,
       });
     }
     return { physioRows: physio, loadRows: load };

@@ -107,25 +107,25 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
         <View style={styles.legendGroup}>
           <View style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: colors.accent }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>体能</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>长期体能</Text>
             <Text style={[styles.val, { color: colors.textPrimary }]}>{Math.round(lastActual?.ctl ?? 0)}</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: colors.warning }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>疲劳</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>短期疲劳</Text>
             <Text style={[styles.val, { color: colors.textPrimary }]}>{Math.round(lastActual?.atl ?? 0)}</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: (lastActual?.tsb ?? 0) >= 0 ? colors.success : colors.danger }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>状态</Text>
+            <View style={[styles.dot, { backgroundColor: (lastActual?.tsb ?? 0) >= 0 ? colors.success : colors.accent }]} />
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>新鲜度</Text>
             <Text style={[styles.val, { color: colors.textPrimary }]}>
               {(lastActual?.tsb ?? 0) > 0 ? `+${Math.round(lastActual?.tsb ?? 0)}` : Math.round(lastActual?.tsb ?? 0)}
             </Text>
           </View>
         </View>
         {typeof acwr === "number" && Number.isFinite(acwr) ? (
-          <Text style={[styles.acwr, { color: acwr > 1.3 ? colors.warning : colors.textMuted }]}>
-            负荷比 {acwr.toFixed(2)}
+          <Text style={[styles.acwr, { color: acwr > 1.3 ? colors.danger : acwr > 1.15 ? colors.warning : colors.success }]}>
+            负荷比 {acwr.toFixed(2)}{acwr > 1.3 ? " 偏高" : acwr > 1.15 ? " 注意" : " 安全"}
           </Text>
         ) : null}
       </View>
@@ -178,7 +178,19 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
         <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{points[points.length - 1]?.date.slice(5) ?? ""}</Text>
       </View>
 
-      <Text style={[styles.subLabel, { color: colors.textMuted }]}>状态差</Text>
+      <View style={styles.headerRow}>
+        <Text style={[styles.subLabel, { color: colors.textMuted }]}>训练新鲜度（体能 − 疲劳）</Text>
+        <View style={styles.legendGroup}>
+          <View style={styles.legendItem}>
+            <View style={[styles.dot, { backgroundColor: colors.accent }]} />
+            <Text style={{ color: colors.textMuted, fontSize: 10 }}>历史</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.dot, { backgroundColor: colors.textMuted }]} />
+            <Text style={{ color: colors.textMuted, fontSize: 10 }}>未来7天预测</Text>
+          </View>
+        </View>
+      </View>
       <View style={styles.barWrap}>
         <BarChart
           data={tsbBars}

@@ -14,9 +14,11 @@ interface TaperResponse {
 
 export function TaperReadinessCard({
   raceDate,
+  goalDays,
 }: {
   readonly raceDate?: string | null;
   readonly goalName?: string | null;
+  readonly goalDays?: number | null;
 }) {
   const { colors } = useTheme();
   const { revision } = useAppData();
@@ -33,7 +35,8 @@ export function TaperReadinessCard({
       .catch(() => null);
   }, [raceDate, revision]);
 
-  if (!taper || taper.days_to_race == null || taper.days_to_race < 0 || taper.days_to_race > 42) {
+  const effectiveDays = goalDays != null ? Math.max(0, goalDays) : taper?.days_to_race ?? null;
+  if (!taper || effectiveDays == null || effectiveDays < 0 || effectiveDays > 28) {
     return null;
   }
 
@@ -57,7 +60,7 @@ export function TaperReadinessCard({
       <View style={styles.metrics}>
         <View style={styles.col}>
           <Text style={[styles.val, { color: colors.accent }]}>
-            {taper.days_to_race}
+            {effectiveDays}
             <Text style={[styles.unit, { color: colors.textMuted }]}> 天</Text>
           </Text>
           <Text style={[styles.lbl, { color: colors.textMuted }]}>距开赛</Text>

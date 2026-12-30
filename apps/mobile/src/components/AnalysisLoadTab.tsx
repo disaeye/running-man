@@ -124,12 +124,12 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
 
       <View style={[styles.kpiStrip, { borderBottomColor: colors.border }]}>
         <View style={styles.kpiCol}>
-          <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>7日负荷</Text>
+          <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>近7天总负荷</Text>
           <Text style={[styles.kpiNum, { color: colors.textPrimary }]}>
             {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
           </Text>
           <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
-            28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 90天{" "}
+            近28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 近90天{" "}
             {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
           </Text>
         </View>
@@ -147,7 +147,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
               <Text style={[styles.unitInline, { color: colors.textMuted }]}> /周</Text>
             </Text>
             <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
-              安全增速 +2 ~ +5
+              安全区间 +2 ~ +5 /周
             </Text>
           </View>
         ) : (

@@ -168,7 +168,7 @@ export function resolveTodayStripSlots(
       { value: lastTss != null ? `${Math.round(lastTss)}` : "--", label: "近期负荷", tone: "neutral" },
       {
         value: tsb != null ? `${tsb > 0 ? "+" : ""}${tsb.toFixed(1)}` : "--",
-        label: "当前状态",
+        label: "训练新鲜度",
         tone: tsb == null ? "neutral" : tsb >= 0 ? "good" : tsb >= -15 ? "warn" : "bad",
       },
     ];
@@ -220,7 +220,7 @@ export function resolveTodayBentoLeft(
     return {
       title: "本周跑量",
       heroValue: actualSum.toFixed(1),
-      heroUnit: `/ ${Math.round(weekTargetKm)} 公里`,
+      heroUnit: `已跑 / ${Math.round(weekTargetKm)} 公里目标`,
       bars: raw.map((r) => ({ ...r, maxKm })),
     };
   }
@@ -263,16 +263,18 @@ export function resolveTodayBentoRight(
 
   // Tier A: PMC model available
   if (ctlVal != null && atlVal != null && tsbVal != null) {
-    const ratioTone: SlotTone = acwrVal == null ? "neutral" : acwrVal > 1.3 ? "bad" : acwrVal > 1.15 ? "warn" : "good";
-    const tsbTone: SlotTone = tsbVal >= 0 ? "good" : tsbVal >= -15 ? "warn" : "bad";
+    const tsbTone: SlotTone = tsbVal >= 5 ? "good" : tsbVal >= -10 ? "good" : tsbVal >= -20 ? "warn" : "bad";
+    const tsbVerdict = tsbVal >= 5 ? "体能充沛" : tsbVal >= -10 ? "正常训练区" : tsbVal >= -20 ? "轻度疲劳" : "疲劳偏高";
+    const ratioSuffix =
+      acwrVal == null ? "" : acwrVal > 1.3 ? ` · 负荷比 ${acwrVal.toFixed(2)} 偏高` : acwrVal > 1.15 ? ` · 负荷比 ${acwrVal.toFixed(2)} 注意` : ` · 负荷比 ${acwrVal.toFixed(2)} 安全`;
     return {
-      title: "当前状态",
-      badge: { text: `负荷比 ${acwrVal != null ? acwrVal.toFixed(2) : "--"}`, tone: ratioTone },
+      title: `训练新鲜度${ratioSuffix}`,
+      badge: { text: tsbVerdict, tone: tsbTone },
       heroValue: `${tsbVal > 0 ? "+" : ""}${tsbVal.toFixed(1)}`,
       heroTone: tsbTone,
       rows: [
-        ["体能", ctlVal.toFixed(1)],
-        ["疲劳", atlVal.toFixed(1)],
+        ["长期体能", ctlVal.toFixed(1)],
+        ["短期疲劳", atlVal.toFixed(1)],
       ],
     };
   }
@@ -296,13 +298,13 @@ export function resolveTodayBentoRight(
 
   // Tier C: 0 records
   return {
-    title: "当前状态",
+    title: "训练新鲜度",
     badge: { text: "待同步", tone: "neutral" },
     heroValue: "--",
     heroTone: "neutral",
     rows: [
-      ["体能", "待积累"],
-      ["疲劳", "待积累"],
+      ["长期体能", "待积累"],
+      ["短期疲劳", "待积累"],
     ],
   };
 }

@@ -99,10 +99,11 @@ export function PersonalCorridorCard({
   }, [todayIso, revision]);
 
   const allFigures = range?.figures ?? [];
-  const validFigures = allFigures.filter((f) => !f.insufficient && f.value != null).slice(0, 4);
+  const physioOnly = allFigures.filter((f) => !["ctl", "atl", "tsb"].includes(f.key.toLowerCase()));
+  const validFigures = physioOnly.filter((f) => !f.insufficient && f.value != null).slice(0, 4);
 
   if (validFigures.length === 0) {
-    const partial = allFigures.filter((f) => (f.observations ?? 0) > 0 && f.value != null).slice(0, 3);
+    const partial = physioOnly.filter((f) => (f.observations ?? 0) > 0 && f.value != null).slice(0, 3);
     if (partial.length === 0) return null;
     const maxObs = Math.min(5, Math.max(...partial.map((f) => f.observations ?? 0)));
     return (
@@ -137,9 +138,9 @@ export function PersonalCorridorCard({
   return (
     <View style={[styles.section, { borderBottomColor: colors.border }]}>
       <View style={styles.header}>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>90 天个人基线</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>固定 90 天生理基线</Text>
         {readinessScore != null ? (
-          <Text style={[styles.meta, { color: colors.textMuted }]}>准备度 {readinessScore} 分</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>今日就绪度 {readinessScore} 分</Text>
         ) : null}
       </View>
 

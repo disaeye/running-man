@@ -29,11 +29,12 @@ interface ZonesResponse {
 const ZONE_COLORS = ["#64748B", "#60A5FA", "#30D158", "#FF5A1F", "#FF453A"];
 
 function formatDeltaSec(diffSec: number): string {
-  const sign = diffSec >= 0 ? "+" : "-";
   const abs = Math.abs(Math.round(diffSec));
+  if (abs < 5) return "已达目标";
   const m = Math.floor(abs / 60);
   const s = abs % 60;
-  return `${sign}${m}:${String(s).padStart(2, "0")}`;
+  const clock = `${m}:${String(s).padStart(2, "0")}`;
+  return diffSec > 0 ? `比目标慢 ${clock}` : `比目标快 ${clock}`;
 }
 
 export function AnalysisPerformanceTab({
@@ -157,7 +158,7 @@ export function AnalysisPerformanceTab({
                   </Text>
                   {deltaSec != null ? (
                     <Text style={[styles.predDelta, { color: deltaSec <= 0 ? colors.success : colors.warning }]}>
-                      距目标 {formatDeltaSec(deltaSec)}
+                      {formatDeltaSec(deltaSec)}
                     </Text>
                   ) : null}
                 </View>

@@ -66,8 +66,8 @@ export function TrainingPlanTab({
           <Text style={[styles.pctHero, { color: colors.textPrimary }]}>{pctText}</Text>
           <Text style={[styles.phaseMeta, { color: colors.textMuted }]}>
             {activePlan.current_phase
-              ? `${activePlan.current_phase} · 第 ${activePlan.week_index ?? "-"} / ${activePlan.total_weeks ?? "-"} 周`
-              : "周期进行中"}
+              ? `总周期进度 · ${activePlan.current_phase} 第 ${activePlan.week_index ?? "-"}/${activePlan.total_weeks ?? "-"} 周`
+              : "总周期进度"}
           </Text>
         </View>
         <View style={styles.weekStats}>
@@ -88,7 +88,7 @@ export function TrainingPlanTab({
             </Text>
           </View>
           <View style={styles.statLine}>
-            <Text style={[styles.statK, { color: colors.textMuted }]}>课次</Text>
+            <Text style={[styles.statK, { color: colors.textMuted }]}>本周计划</Text>
             <Text style={[styles.statV, { color: colors.textPrimary }]}>
               {activePlan.target_runs ?? "--"} 跑 · {activePlan.target_strength ?? "--"} 力
             </Text>

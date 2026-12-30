@@ -157,7 +157,7 @@ export function SleepArchitectureCard({
         <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠结构</Text>
         <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
           均睡 {fmtDuration(avgSleep7d)}
-          {sleepDebt7d != null ? ` · 债 ${(sleepDebt7d / 3600).toFixed(1)}时` : ""}
+          {sleepDebt7d != null ? (sleepDebt7d < -600 ? ` · 近7天欠睡 ${Math.abs(sleepDebt7d / 3600).toFixed(1)}时` : sleepDebt7d > 600 ? ` · 盈余 +${(sleepDebt7d / 3600).toFixed(1)}时` : " · 睡眠充足") : ""}
         </Text>
       </View>
 

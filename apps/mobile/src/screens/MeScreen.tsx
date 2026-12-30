@@ -92,7 +92,7 @@ export function MeScreen() {
           </View>
           <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAction}>
             <Edit3 size={13} color={colors.textSecondary} />
-            <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>阈值</Text>
+            <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>生理阈值</Text>
           </PressableScale>
         </View>
 
@@ -147,12 +147,18 @@ export function MeScreen() {
         <View style={[styles.physioInline, { borderBottomColor: colors.border }]}>
           <View style={styles.physioItem}>
             <Text style={[styles.physioLbl, { color: colors.textMuted }]}>最大心率</Text>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{profile?.max_hr ?? "--"}</Text>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>
+              {profile?.max_hr ?? "--"}
+              {profile?.max_hr ? <Text style={{ fontSize: 11, fontWeight: "400", color: colors.textMuted }}> 次/分</Text> : null}
+            </Text>
           </View>
           <View style={[styles.vSep, { backgroundColor: colors.border }]} />
           <View style={styles.physioItem}>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>乳酸阈值</Text>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{profile?.lthr ?? "--"}</Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>乳酸阈值心率</Text>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>
+              {profile?.lthr ?? "--"}
+              {profile?.lthr ? <Text style={{ fontSize: 11, fontWeight: "400", color: colors.textMuted }}> 次/分</Text> : null}
+            </Text>
           </View>
           <View style={[styles.vSep, { backgroundColor: colors.border }]} />
           <View style={styles.physioItem}>
@@ -161,7 +167,7 @@ export function MeScreen() {
           </View>
         </View>
 
-        {primaryGoal ? <TaperReadinessCard raceDate={primaryGoal.target_date} goalName={primaryGoal.name} /> : null}
+        {primaryGoal ? <TaperReadinessCard raceDate={primaryGoal.target_date} goalName={primaryGoal.name} goalDays={goalDays} /> : null}
 
         <View onLayout={(e) => { shoesYRef.current = e.nativeEvent.layout.y; }}>
           <View style={styles.sectionHead}>

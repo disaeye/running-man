@@ -41,7 +41,7 @@ describe("isomorphic slot resolvers", () => {
       ],
     };
     const b1 = resolveTodayStripSlots(noWearablePmc, [SAMPLE_ACT]);
-    expect(b1?.map((x) => x.label)).toEqual(["近7天跑量", "近期负荷", "当前状态"]);
+    expect(b1?.map((x) => x.label)).toEqual(["近7天跑量", "近期负荷", "训练新鲜度"]);
     expect(b1?.[0]?.tone).toBe("neutral");
 
     const coldStart: HomeSummary = { today: "2026-12-29", pmc_14d: [] };

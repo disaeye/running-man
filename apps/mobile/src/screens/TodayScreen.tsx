@@ -220,9 +220,9 @@ export function TodayScreen() {
               </View>
               <Text style={[styles.readyCaption, { color: colors.textMuted }]}>
                 {readiness?.diagnosis?.label
-                  ? `就绪 · ${readiness.diagnosis.label} ›`
+                  ? `今日就绪度 · ${readiness.diagnosis.label} ›`
                   : readiness?.label
-                    ? `就绪 · ${readiness.label} ›`
+                    ? `今日就绪度 · ${readiness.label} ›`
                     : "今日就绪度 ›"}
               </Text>
             </View>
