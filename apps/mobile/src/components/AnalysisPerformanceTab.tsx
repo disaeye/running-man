@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
-import { SegmentedControl } from "./motion/SegmentedControl";
+import { PressableScale } from "./motion/PressableScale";
 import { AbilityTrendCard } from "./AbilityTrendCard";
 import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
@@ -88,33 +88,36 @@ export function AnalysisPerformanceTab({
     );
   }
 
+  const primaryAnchor = anchorSlots?.[0] ?? null;
+  const sideAnchors = anchorSlots?.slice(1) ?? [];
+
   return (
     <View style={styles.stack}>
-      {anchorSlots ? (
-        <View style={[styles.anchorStrip, { borderBottomColor: colors.border }]}>
-          {anchorSlots.map((sl, idx) => (
-            <View
-              key={sl.label}
-              style={[
-                styles.anchorCol,
-                idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined,
-              ]}
-            >
-              <Text
-                style={[styles.anchorNum, { color: colors.textPrimary }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.74}
-                maxFontSizeMultiplier={1.15}
-              >
-                {sl.value}
-                {sl.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
-              </Text>
-              <Text style={[styles.anchorLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                {sl.label}
-              </Text>
+      {/* Asymmetric Editorial Hero Anchor (Replaces Generic 3-Column Equal Strip) */}
+      {primaryAnchor ? (
+        <View style={[styles.heroAnchor, { borderBottomColor: colors.border }]}>
+          <View>
+            <Text style={[styles.heroNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>
+              {primaryAnchor.value}
+              {primaryAnchor.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {primaryAnchor.unit}</Text> : null}
+            </Text>
+            <Text style={[styles.heroLbl, { color: colors.textMuted }]} numberOfLines={1}>
+              {primaryAnchor.label}
+            </Text>
+          </View>
+          {sideAnchors.length > 0 ? (
+            <View style={styles.sideAnchorCol}>
+              {sideAnchors.map((sl) => (
+                <View key={sl.label} style={styles.sideRow}>
+                  <Text style={[styles.sideLbl, { color: colors.textMuted }]}>{sl.label}</Text>
+                  <Text style={[styles.sideVal, { color: colors.textPrimary }]}>
+                    {sl.value}
+                    {sl.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
+                  </Text>
+                </View>
+              ))}
             </View>
-          ))}
+          ) : null}
         </View>
       ) : null}
 
@@ -182,16 +185,18 @@ export function AnalysisPerformanceTab({
               ) : null}
             </View>
             {hrZones.length > 0 && paceZones.length > 0 ? (
-              <View style={styles.zoneSegWrap}>
-                <SegmentedControl
-                  compact
-                  value={activeZoneMode}
-                  onChange={setZoneMode}
-                  options={[
-                    { value: "hr", label: "心率" },
-                    { value: "pace", label: "配速" },
-                  ]}
-                />
+              <View style={styles.slashSwitch}>
+                <PressableScale hitSlop={8} onPress={() => setZoneMode("hr")}>
+                  <Text style={[styles.switchTxt, { color: activeZoneMode === "hr" ? colors.textPrimary : colors.textMuted, fontWeight: activeZoneMode === "hr" ? "700" : "400" }]}>
+                    心率
+                  </Text>
+                </PressableScale>
+                <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text>
+                <PressableScale hitSlop={8} onPress={() => setZoneMode("pace")}>
+                  <Text style={[styles.switchTxt, { color: activeZoneMode === "pace" ? colors.textPrimary : colors.textMuted, fontWeight: activeZoneMode === "pace" ? "700" : "400" }]}>
+                    配速
+                  </Text>
+                </PressableScale>
               </View>
             ) : null}
           </View>
@@ -226,24 +231,28 @@ export function AnalysisPerformanceTab({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 20 },
+  stack: { gap: 22 },
   section: {},
   sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  anchorStrip: { flexDirection: "row", paddingTop: 4, paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
-  anchorCol: { flex: 1, minWidth: 0 },
-  anchorNum: { fontSize: 25, lineHeight: 29, fontWeight: "700", letterSpacing: -0.6, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  heroAnchor: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 14 },
+  heroNum: { fontSize: 50, lineHeight: 54, fontWeight: "700", letterSpacing: -1.8, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  heroLbl: { fontSize: 12, marginTop: 4 },
+  sideAnchorCol: { alignItems: "flex-end", gap: 8, paddingBottom: 4 },
+  sideRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  sideLbl: { fontSize: 11 },
+  sideVal: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
   unitInline: { fontSize: 11, fontWeight: "400" },
-  anchorLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
   predRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, gap: 10 },
   predLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 },
   predDelta: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
   predRight: { flexDirection: "row", alignItems: "baseline", gap: 14 },
   predPace: { fontSize: 12, fontVariant: ["tabular-nums"] },
-  predTime: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, minWidth: 74, textAlign: "right", fontVariant: ["tabular-nums"] },
-  zoneSegWrap: { width: 116 },
+  predTime: { fontSize: 19, fontWeight: "700", letterSpacing: -0.4, minWidth: 74, textAlign: "right", fontVariant: ["tabular-nums"] },
+  slashSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
+  switchTxt: { fontSize: 12, includeFontPadding: false },
   zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });

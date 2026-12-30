@@ -6,9 +6,7 @@ import { ChevronRight, Plus, Trash2 } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { useToast } from "../components/motion/ToastProvider";
-import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
-import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { UnderlineTabs } from "../components/UiPrimitives";
 import { TrainingPlanTab } from "../components/TrainingPlanTab";
 import { TrainingCalendarTab } from "../components/TrainingCalendarTab";
@@ -52,7 +50,6 @@ export function TrainingScreen() {
     if (route.params?.calMode) setCalMode(route.params.calMode);
   }, [route.params?.subTab, route.params?.calMode]);
 
-  // Sync initial selectedDay if summary.today arrives after first render
   useEffect(() => {
     if (summary?.today && selectedDay === localTodayIso() && summary.today !== selectedDay) {
       setSelectedDay(summary.today);
@@ -176,26 +173,56 @@ export function TrainingScreen() {
           ]}
         />
       </View>
+
+      {/* Quiet Editorial Sub-toolbar (Zero Pill Soup) */}
       <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
         {subTab === "schedule" ? (
-          <View style={styles.segWrap}>
-            <SegmentedControl
-              compact
-              value={calMode}
-              onChange={setCalMode}
-              options={[
-                { value: "week", label: "周视图" },
-                { value: "month", label: "月视图" },
-              ]}
-            />
+          <View style={styles.modeSwitch}>
+            <PressableScale hitSlop={8} onPress={() => setCalMode("week")}>
+              <Text style={[styles.modeTxt, { color: calMode === "week" ? colors.textPrimary : colors.textMuted, fontWeight: calMode === "week" ? "700" : "400" }]}>
+                周视图
+              </Text>
+            </PressableScale>
+            <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text>
+            <PressableScale hitSlop={8} onPress={() => setCalMode("month")}>
+              <Text style={[styles.modeTxt, { color: calMode === "month" ? colors.textPrimary : colors.textMuted, fontWeight: calMode === "month" ? "700" : "400" }]}>
+                月视图
+              </Text>
+            </PressableScale>
           </View>
         ) : (
-          <Text style={{ color: colors.textMuted, fontSize: 12, includeFontPadding: false }}>
-            近 90 天训练记录
-          </Text>
+          <View style={styles.modeSwitch}>
+            {([
+              ["all", "全部"],
+              ["run", "跑步"],
+              ["strength", "力量"],
+            ] as const).map(([key, label], idx) => (
+              <React.Fragment key={key}>
+                {idx > 0 ? <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text> : null}
+                <PressableScale
+                  hitSlop={8}
+                  onPress={() => {
+                    setSportFilter(key);
+                    setVisibleLimit(25);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.modeTxt,
+                      { color: sportFilter === key ? colors.textPrimary : colors.textMuted, fontWeight: sportFilter === key ? "700" : "400" },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </PressableScale>
+              </React.Fragment>
+            ))}
+          </View>
         )}
-        <PressableScale onPress={() => navigation.navigate("StrengthLog")} style={[styles.quickStrength, { backgroundColor: colors.accentSoft }]}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 12, fontWeight: "700", includeFontPadding: false, color: colors.accent }}>+ 记力量</Text>
+        <PressableScale hitSlop={8} onPress={() => navigation.navigate("StrengthLog")}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 12, fontWeight: "700", color: colors.accent }}>
+            + 记力量
+          </Text>
         </PressableScale>
       </View>
 
@@ -213,27 +240,11 @@ export function TrainingScreen() {
               setVisibleLimit((prev) => prev + 25);
             }
           }}
-          ListHeaderComponent={
-            <View style={{ gap: 12 }}>
-              <TrainingStatsStrip todayIso={todayIso} />
-              <SegmentedControl
-                value={sportFilter}
-                onChange={(val) => {
-                  setSportFilter(val);
-                  setVisibleLimit(25);
-                }}
-                options={[
-                  { value: "all", label: "全部" },
-                  { value: "run", label: "跑步" },
-                  { value: "strength", label: "力量" },
-                ]}
-              />
-            </View>
-          }
+          ListHeaderComponent={<TrainingStatsStrip todayIso={todayIso} />}
           ListEmptyComponent={
-            <Card>
+            <View style={[styles.emptyRow, { borderColor: colors.border }]}>
               <Text style={{ color: colors.textMuted, fontSize: 13 }}>暂无匹配的运动记录</Text>
-            </Card>
+            </View>
           }
           renderItem={({ item: act, index: idx }) => (
             <PressableScale
@@ -262,89 +273,93 @@ export function TrainingScreen() {
           )}
         />
       ) : (
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={
-          <RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />
-        }
-      >
-            <TrainingCalendarTab
-              mode={calMode}
-              selectedDay={selectedDay}
-              onSelectDay={handleSelectDay}
-              onMonthChange={(iso) => setVisibleMonthIso(iso)}
-              events={events}
-              activities={activities}
-            />
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />
+          }
+        >
+          <TrainingCalendarTab
+            mode={calMode}
+            selectedDay={selectedDay}
+            onSelectDay={handleSelectDay}
+            onMonthChange={(iso) => setVisibleMonthIso(iso)}
+            events={events}
+            activities={activities}
+          />
 
-            <Text style={[styles.weekSummaryText, { color: colors.textMuted }]}>
-              当周实跑 {formatDistanceKm(weekDistanceM)} · {formatDuration(weekDurationS)} · {weekActivities.length} 次记录 / {weekEvents.length} 节计划
-            </Text>
+          <Text style={[styles.weekSummaryText, { color: colors.textMuted }]}>
+            本周实跑 {formatDistanceKm(weekDistanceM)} · {formatDuration(weekDurationS)} · {weekActivities.length} 次记录 / {weekEvents.length} 节计划
+          </Text>
 
-            <View style={styles.rowBetween}>
-              <Text style={[styles.subHeading, { color: colors.textMuted }]}>{selectedDay.slice(5)} 安排</Text>
-              <PressableScale onPress={() => setAddOpen(true)} style={styles.inlineAdd}>
-                <Plus size={13} color={colors.accent} />
-                <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>加一节课</Text>
-              </PressableScale>
-            </View>
+          <View style={styles.dayHeader}>
+            <Text style={[styles.subHeading, { color: colors.textSecondary }]}>{selectedDay.slice(5)} 安排</Text>
+            <PressableScale onPress={() => setAddOpen(true)} style={styles.inlineAdd}>
+              <Plus size={13} color={colors.accent} />
+              <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>加一节课</Text>
+            </PressableScale>
+          </View>
 
-            {dayEvents.map((ev) => (
-              <PressableScale key={ev.id} onPress={() => navigation.navigate("WorkoutDetail", { event: ev })}>
-                <Card>
-                  <View style={styles.rowBetween}>
-                    <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {ev.title || "计划训练"}
-                    </Text>
-                    <PressableScale hitSlop={10} scaleTo={0.9} onPress={() => handleDeleteEvent(ev.id, ev.title)} style={{ padding: 4 }}>
-                      <Trash2 size={15} color={colors.textMuted} />
-                    </PressableScale>
-                  </View>
-                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 4, fontVariant: ["tabular-nums"] }}>
-                    {formatDistanceKm(ev.target_distance_m)} · {formatDuration(ev.target_duration_s)} · 负荷 {ev.target_tss ?? "--"}
-                  </Text>
-                </Card>
-              </PressableScale>
-            ))}
-
-            {dayActivities.map((act) => (
-              <PressableScale
-                key={act.id}
-                onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
-              >
-                <Card>
-                  <View style={styles.rowBetween}>
-                    <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {act.name || act.sport_type || "已完成训练"}
-                    </Text>
-                    <Text style={{ color: colors.success, fontSize: 11, fontWeight: "600" }}>已完成</Text>
-                  </View>
-                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 4, fontVariant: ["tabular-nums"] }}>
-                    {formatActivityCardMeta(act)}
-                  </Text>
-                </Card>
-              </PressableScale>
-            ))}
-
-            {dayEvents.length === 0 && dayActivities.length === 0 ? (
-              <View style={[styles.emptyRow, { borderColor: colors.border }]}>
-                <Text style={{ color: colors.textMuted, fontSize: 13 }}>当日无排课与记录</Text>
+          {dayEvents.map((ev) => (
+            <PressableScale
+              key={ev.id}
+              onPress={() => navigation.navigate("WorkoutDetail", { event: ev })}
+              style={[styles.timelineRow, { borderLeftColor: colors.accent, borderBottomColor: colors.border }]}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {ev.title || "计划训练"}
+                </Text>
+                <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 3, fontVariant: ["tabular-nums"] }}>
+                  {formatDistanceKm(ev.target_distance_m)} · {formatDuration(ev.target_duration_s)} · 负荷 {ev.target_tss ?? "--"}
+                </Text>
               </View>
-            ) : null}
-
-            <TrainingPlanTab
-              activePlan={summary?.active_plan}
-              onOpenPlanDetail={() => navigation.navigate("PlanDetail")}
-              detectingAdjustments={detecting}
-              onOpenAdjustments={() => void handleDetectAdjustments()}
-              onCreateGoal={() => navigation.navigate("Goals")}
-            />
-            {(summary?.goals?.length ?? 0) > 0 ? (
-              <PressableScale onPress={() => setGenOpen(true)} style={[styles.loadMoreBtn, { backgroundColor: colors.surface }]}>
-                <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 13 }}>按目标定制周期计划</Text>
+              <PressableScale hitSlop={10} scaleTo={0.9} onPress={() => handleDeleteEvent(ev.id, ev.title)} style={{ padding: 4 }}>
+                <Trash2 size={15} color={colors.textMuted} />
               </PressableScale>
-            ) : null}
-      </ScrollView>
+            </PressableScale>
+          ))}
+
+          {dayActivities.map((act) => (
+            <PressableScale
+              key={act.id}
+              onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
+              style={[styles.timelineRow, { borderLeftColor: colors.success, borderBottomColor: colors.border }]}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {act.name || act.sport_type || "已完成训练"}
+                </Text>
+                <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 3, fontVariant: ["tabular-nums"] }}>
+                  {formatActivityCardMeta(act)}
+                </Text>
+              </View>
+              <Text style={{ color: colors.success, fontSize: 11, fontWeight: "700" }}>已完成</Text>
+            </PressableScale>
+          ))}
+
+          {dayEvents.length === 0 && dayActivities.length === 0 ? (
+            <View style={[styles.emptyRow, { borderColor: colors.border }]}>
+              <Text style={{ color: colors.textMuted, fontSize: 13 }}>当日无排课与记录</Text>
+            </View>
+          ) : null}
+
+          <TrainingPlanTab
+            activePlan={summary?.active_plan}
+            onOpenPlanDetail={() => navigation.navigate("PlanDetail")}
+            detectingAdjustments={detecting}
+            onOpenAdjustments={() => void handleDetectAdjustments()}
+            onCreateGoal={() => navigation.navigate("Goals")}
+          />
+
+          {(summary?.goals?.length ?? 0) > 0 ? (
+            <PressableScale onPress={() => setGenOpen(true)} style={[styles.customizeRow, { borderTopColor: colors.border }]}>
+              <Text style={{ color: colors.textSecondary, fontWeight: "600", fontSize: 13 }}>按目标重新定制周期计划</Text>
+              <ChevronRight size={15} color={colors.textMuted} />
+            </PressableScale>
+          ) : null}
+        </ScrollView>
       )}
 
       <AddWorkoutSheet visible={addOpen} onClose={() => setAddOpen(false)} dateIso={selectedDay} onCreated={() => void Promise.all([refresh({ silent: true, force: true }), loadData(true)])} />
@@ -355,26 +370,34 @@ export function TrainingScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  tabBarWrap: { paddingHorizontal: 16 },
+  tabBarWrap: { paddingHorizontal: 18 },
   subBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 18,
+    height: 40,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modeSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
+  modeTxt: { fontSize: 12, includeFontPadding: false },
+  scroll: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 40, gap: 14 },
+  weekSummaryText: { fontSize: 12, fontVariant: ["tabular-nums"] },
+  dayHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
+  subHeading: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  inlineAdd: { flexDirection: "row", alignItems: "center", gap: 3 },
+  timelineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderLeftWidth: 3,
+    paddingLeft: 12,
+    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  segWrap: { width: 136 },
-  quickStrength: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  scroll: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 12 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  weekSummaryText: { fontSize: 12, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },
-  subHeading: { fontSize: 12, fontWeight: "600" },
-  inlineAdd: { flexDirection: "row", alignItems: "center", gap: 4 },
-  itemTitle: { fontSize: 15, fontWeight: "600", flex: 1 },
-  emptyRow: { paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, alignItems: "center" },
-  logRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, gap: 10 },
+  itemTitle: { fontSize: 16, fontWeight: "700", letterSpacing: -0.2 },
+  emptyRow: { paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, alignItems: "center" },
+  logRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, gap: 10 },
   logTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  loadMoreBtn: { paddingVertical: 12, borderRadius: 12, alignItems: "center" },
+  customizeRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
 });

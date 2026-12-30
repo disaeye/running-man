@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { SegmentedControl } from "./motion/SegmentedControl";
+import { PressableScale } from "./motion/PressableScale";
 import { SparkChart } from "./SparkChart";
 import { fetchWithCache } from "../services/api-client";
 import { useAppData } from "../context/AppDataContext";
@@ -85,16 +85,18 @@ export function AbilityTrendCard({
           ) : null}
         </View>
         {hasVo2Series && hasPaceSeries ? (
-          <View style={styles.segWrap}>
-            <SegmentedControl
-              compact
-              value={activeMetric}
-              onChange={setMetric}
-              options={[
-                { value: "vo2max", label: "摄氧量" },
-                { value: "pace", label: "均速" },
-              ]}
-            />
+          <View style={styles.slashSwitch}>
+            <PressableScale hitSlop={8} onPress={() => setMetric("vo2max")}>
+              <Text style={[styles.switchTxt, { color: activeMetric === "vo2max" ? colors.textPrimary : colors.textMuted, fontWeight: activeMetric === "vo2max" ? "700" : "400" }]}>
+                摄氧量
+              </Text>
+            </PressableScale>
+            <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text>
+            <PressableScale hitSlop={8} onPress={() => setMetric("pace")}>
+              <Text style={[styles.switchTxt, { color: activeMetric === "pace" ? colors.textPrimary : colors.textMuted, fontWeight: activeMetric === "pace" ? "700" : "400" }]}>
+                均速
+              </Text>
+            </PressableScale>
           </View>
         ) : null}
       </View>
@@ -124,13 +126,14 @@ const styles = StyleSheet.create({
   titleCluster: { flexDirection: "row", alignItems: "baseline", gap: 8 },
   sectionTitle: { fontSize: 12, fontWeight: "600" },
   deltaText: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  segWrap: { width: 124 },
+  slashSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
+  switchTxt: { fontSize: 12, includeFontPadding: false },
   meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   singleVal: {
-    fontSize: 26,
-    lineHeight: 30,
+    fontSize: 32,
+    lineHeight: 36,
     fontWeight: "700",
-    letterSpacing: -0.5,
+    letterSpacing: -0.8,
     marginTop: 6,
     fontVariant: ["tabular-nums"],
     includeFontPadding: false,

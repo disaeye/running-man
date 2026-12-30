@@ -13,7 +13,7 @@ import { BottomSheet } from "../components/motion/BottomSheet";
 import { ProfileEditSheet } from "../components/ProfileEditSheet";
 import { TaperReadinessCard } from "../components/TaperReadinessCard";
 import { apiJson } from "../services/api-client";
-import { formatClockTime, formatDistanceKm, formatPaceSeconds, localTodayIso } from "../core/format";
+import { daysUntil, formatClockTime, formatDistanceKm, formatPaceSeconds, localTodayIso } from "../core/format";
 import { resolveMeSpotlight } from "../core/slot-resolvers";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
@@ -50,6 +50,7 @@ export function MeScreen() {
   const secondaryGoals = goals.filter((g) => g.id !== primaryGoal?.id).slice(0, 2);
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
   const records = (summary?.records ?? []).slice(0, 6);
+  const goalDays = primaryGoal?.target_date ? daysUntil(primaryGoal.target_date, summary?.today) : null;
 
   const handleAddShoe = async () => {
     if (!shoeName.trim()) {
@@ -77,10 +78,11 @@ export function MeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Athlete Masthead */}
         <View style={styles.profileHead}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.nameRow}>
-              <Text style={[TYPO.display, { color: colors.textPrimary }]}>{profile?.name || "跑者档案"}</Text>
+              <Text style={[styles.athleteName, { color: colors.textPrimary }]}>{profile?.name || "跑者档案"}</Text>
               {grade?.grade ? <Text style={[styles.gradeText, { color: colors.accent }]}>{grade.grade}</Text> : null}
             </View>
             <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 4 }]} numberOfLines={1}>
@@ -89,62 +91,75 @@ export function MeScreen() {
             </Text>
           </View>
           <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAction}>
-            <Edit3 size={14} color={colors.accent} />
-            <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "600" }]}>阈值</Text>
+            <Edit3 size={13} color={colors.textSecondary} />
+            <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>阈值</Text>
           </PressableScale>
         </View>
 
-        <View style={[styles.physioStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
-          <View style={styles.physioCol}>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
-              {profile?.max_hr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text>
-            </Text>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>最大心率</Text>
-          </View>
-          <View style={[styles.physioCol, { alignItems: "center" }]}>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
-              {profile?.lthr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text>
-            </Text>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>乳酸阈值</Text>
-          </View>
-          <View style={[styles.physioCol, { alignItems: "flex-end" }]}>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
-              {formatPaceSeconds(profile?.threshold_pace_sec)}
-            </Text>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>阈值配速</Text>
-          </View>
-        </View>
-
+        {/* Dramatic Race Countdown Poster Centerpiece */}
         <PressableScale onPress={() => navigation.navigate("Goals")}>
-          <Card variant="hero">
-            <View style={styles.rowBetween}>
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>{spotlight.eyebrow}</Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>{spotlight.rightLabel}</Text>
-            </View>
-            <Text style={[styles.raceTitle, { color: colors.textPrimary }]}>{spotlight.title}</Text>
-            {spotlight.stats ? (
-              <View style={[styles.raceMetaRow, { borderTopColor: colors.border }]}>
-                {spotlight.stats.map(([lbl, val], i) => (
-                  <View key={lbl} style={[{ flex: 1, minWidth: 0 }, i === 1 ? { alignItems: "center" } : i === 2 ? { alignItems: "flex-end" } : undefined]}>
-                    <Text style={[styles.miniLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{lbl}</Text>
-                    <Text style={[styles.miniVal, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} maxFontSizeMultiplier={1.15}>{val}</Text>
+          <Card variant="hero" style={[styles.posterCard, { borderLeftColor: colors.accent }]}>
+            {spotlight.mode === "goal" && goalDays != null ? (
+              <>
+                <View style={styles.posterTop}>
+                  <View style={styles.posterCd}>
+                    <Text style={[styles.posterDays, { color: colors.accent }]}>{Math.max(0, goalDays)}</Text>
+                    <Text style={[styles.posterDaysLbl, { color: colors.textMuted }]}>天后开赛</Text>
                   </View>
-                ))}
-              </View>
-            ) : spotlight.subtitle ? (
-              <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>{spotlight.subtitle}</Text>
-            ) : null}
-            {spotlight.mode === "goal" && secondaryGoals.length > 0 ? (
-              <View style={[styles.subGoals, { borderTopColor: colors.border }]}>
-                {secondaryGoals.map((g) => (
-                  <Text key={g.id} style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
-                    备选赛 · {g.name}（{g.target_date || "--"}）
-                  </Text>
-                ))}
-              </View>
-            ) : null}
+                  <View style={styles.posterRight}>
+                    <Text style={[styles.kicker, { color: colors.textMuted }]}>主目标赛事</Text>
+                    <Text style={[styles.raceTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+                      {spotlight.title}
+                    </Text>
+                    {spotlight.stats ? (
+                      <Text style={[styles.posterMeta, { color: colors.textSecondary }]} numberOfLines={2}>
+                        {spotlight.stats.map(([lbl, val]) => `${lbl} ${val}`).join(" · ")}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+                {secondaryGoals.length > 0 ? (
+                  <View style={[styles.subGoals, { borderTopColor: colors.border }]}>
+                    {secondaryGoals.map((g) => (
+                      <Text key={g.id} style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
+                        备选 · {g.name}（{g.target_date || "--"}）
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.kicker, { color: colors.textMuted }]}>{spotlight.eyebrow}</Text>
+                  <Text style={[TYPO.sm, styles.tabular, { color: colors.accent, fontWeight: "700" }]}>{spotlight.rightLabel}</Text>
+                </View>
+                <Text style={[styles.raceTitle, { color: colors.textPrimary, marginTop: 6 }]}>{spotlight.title}</Text>
+                {spotlight.subtitle ? (
+                  <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 6 }]}>{spotlight.subtitle}</Text>
+                ) : null}
+              </>
+            )}
           </Card>
         </PressableScale>
+
+        {/* Quiet Single-Line Physiological Baselines */}
+        <View style={[styles.physioInline, { borderBottomColor: colors.border }]}>
+          <View style={styles.physioItem}>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>最大心率</Text>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{profile?.max_hr ?? "--"}</Text>
+          </View>
+          <View style={[styles.vSep, { backgroundColor: colors.border }]} />
+          <View style={styles.physioItem}>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>乳酸阈值</Text>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{profile?.lthr ?? "--"}</Text>
+          </View>
+          <View style={[styles.vSep, { backgroundColor: colors.border }]} />
+          <View style={styles.physioItem}>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>阈值配速</Text>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{formatPaceSeconds(profile?.threshold_pace_sec)}</Text>
+          </View>
+        </View>
 
         {primaryGoal ? <TaperReadinessCard raceDate={primaryGoal.target_date} goalName={primaryGoal.name} /> : null}
 
@@ -273,23 +288,29 @@ export function MeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: 16, gap: 22, paddingBottom: 36 },
+  scroll: { paddingHorizontal: 18, paddingTop: 12, gap: 22, paddingBottom: 40 },
   tabular: { fontVariant: ["tabular-nums"] },
+  kicker: { fontSize: 11, fontWeight: "600", letterSpacing: 0.3 },
   profileHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   nameRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  gradeText: { fontSize: 13, fontWeight: "600" },
+  athleteName: { fontSize: 32, lineHeight: 36, fontWeight: "700", letterSpacing: -0.8 },
+  gradeText: { fontSize: 13, fontWeight: "700" },
   inlineAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
-  physioStrip: { flexDirection: "row", paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
-  physioCol: { flex: 1, minWidth: 0 },
-  physioNum: { fontSize: 21, lineHeight: 25, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  physioLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
-  unit: { fontSize: 11, fontWeight: "400" },
+  posterCard: { borderLeftWidth: 3, borderRadius: 12, padding: 16 },
+  posterTop: { flexDirection: "row", alignItems: "center", gap: 16 },
+  posterCd: { minWidth: 74, alignItems: "flex-start" },
+  posterDays: { fontSize: 52, lineHeight: 56, fontWeight: "700", letterSpacing: -2, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  posterDaysLbl: { fontSize: 11, marginTop: 2 },
+  posterRight: { flex: 1, minWidth: 0, gap: 3 },
+  raceTitle: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3 },
+  posterMeta: { fontSize: 12, lineHeight: 17, marginTop: 2, fontVariant: ["tabular-nums"] },
+  subGoals: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, gap: 4 },
+  physioInline: { flexDirection: "row", alignItems: "center", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  physioItem: { flex: 1, alignItems: "center", gap: 3 },
+  vSep: { width: StyleSheet.hairlineWidth, height: 28 },
+  physioNum: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
+  physioLbl: { fontSize: 11 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  raceTitle: { fontSize: 20, fontWeight: "700", letterSpacing: -0.3, marginTop: 6 },
-  raceMetaRow: { flexDirection: "row", gap: 8, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  miniLbl: { fontSize: 11, includeFontPadding: false },
-  miniVal: { fontSize: 15, fontWeight: "700", marginTop: 3, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  subGoals: { marginTop: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 4 },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   shoeItem: { paddingVertical: 12 },

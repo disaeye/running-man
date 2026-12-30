@@ -43,15 +43,12 @@ function HeaderCoachButton({
   const { openCoach } = useCoach();
   return (
     <PressableScale
+      hitSlop={8}
       onPress={() => openCoach({ contextLabel, initialPrompts: prompts })}
-      style={[
-        styles.headerCoachBtn,
-        noRightMargin ? { marginRight: 0 } : null,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
+      style={[styles.headerCoachBtn, noRightMargin ? { marginRight: 0 } : null]}
     >
-      <MessageSquare size={14} color={colors.textSecondary} />
-      <Text style={[styles.headerCoachText, { color: colors.textPrimary }]}>教练</Text>
+      <MessageSquare size={15} color={colors.textSecondary} strokeWidth={1.9} />
+      <Text style={[styles.headerCoachText, { color: colors.textSecondary }]}>教练</Text>
     </PressableScale>
   );
 }
@@ -71,10 +68,10 @@ function HeaderMeActions() {
         scaleTo={0.92}
         hitSlop={8}
         onPress={() => navigation.navigate("Settings")}
-        style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={styles.iconBtn}
         accessibilityLabel="系统设置"
       >
-        <Settings size={17} color={colors.textPrimary} />
+        <Settings size={18} color={colors.textSecondary} strokeWidth={1.9} />
         {updateInfo?.hasUpdate ? (
           <View style={[styles.redDot, { backgroundColor: colors.danger }]} />
         ) : null}
@@ -94,13 +91,14 @@ function MainTabs() {
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.textPrimary,
         headerShadowVisible: false,
-        headerTitleStyle: { fontSize: 19, fontWeight: "700" },
+        headerTitleStyle: { fontSize: 22, fontWeight: "700", letterSpacing: -0.5 },
         tabBarStyle: {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
           height: 68 + insets.bottom,
-          paddingBottom: Math.max(6, insets.bottom),
-          paddingTop: 4,
+          paddingBottom: Math.max(8, insets.bottom),
+          paddingTop: 5,
         },
         tabBarItemStyle: {
           paddingVertical: 2,
@@ -109,9 +107,10 @@ function MainTabs() {
           fontSize: 11,
           lineHeight: 14,
           fontWeight: "600",
+          letterSpacing: 0.2,
           marginBottom: 2,
         },
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.textPrimary,
         tabBarInactiveTintColor: colors.textMuted,
       }}
     >
@@ -121,7 +120,9 @@ function MainTabs() {
         options={{
           title: "今日",
           headerShown: false,
-          tabBarIcon: ({ color }) => <Compass size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <Compass size={21} color={focused ? colors.accent : color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
       <Tab.Screen
@@ -135,7 +136,9 @@ function MainTabs() {
               prompts={["本周课表强度安排是否合理？", "如果这周少跑一次，怎么重排课表？"]}
             />
           ),
-          tabBarIcon: ({ color }) => <Calendar size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <Calendar size={21} color={focused ? colors.accent : color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
       <Tab.Screen
@@ -153,7 +156,9 @@ function MainTabs() {
               ]}
             />
           ),
-          tabBarIcon: ({ color }) => <BarChart3 size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <BarChart3 size={21} color={focused ? colors.accent : color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
       <Tab.Screen
@@ -162,7 +167,9 @@ function MainTabs() {
         options={{
           title: "我的",
           headerRight: () => <HeaderMeActions />,
-          tabBarIcon: ({ color }) => <User size={22} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <User size={21} color={focused ? colors.accent : color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
     </Tab.Navigator>
@@ -220,33 +227,28 @@ export function RootNavigator() {
 
 const styles = StyleSheet.create({
   boot: { flex: 1, alignItems: "center", justifyContent: "center" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 8, marginRight: 12 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 16, marginRight: 16 },
   headerCoachBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginRight: 12,
+    paddingVertical: 4,
+    marginRight: 16,
   },
-  headerCoachText: { fontSize: 12, fontWeight: "700" },
+  headerCoachText: { fontSize: 13, fontWeight: "600" },
   iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
+    width: 30,
+    height: 30,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   redDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
     position: "absolute",
-    top: 5,
-    right: 5,
+    top: 3,
+    right: 3,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 });

@@ -3,7 +3,6 @@ import { Dimensions, StyleSheet, View } from "react-native";
 import { Calendar, CalendarProvider, LocaleConfig, WeekCalendar, type DateData } from "react-native-calendars";
 import type { MarkingProps } from "react-native-calendars/src/calendar/day/marking";
 import { useTheme } from "../theme/ThemeProvider";
-import { Card } from "./Card";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 
 LocaleConfig.locales.zh = {
@@ -33,7 +32,7 @@ export function TrainingCalendarTab({
   activities,
 }: TrainingCalendarTabProps) {
   const { colors, isDark } = useTheme();
-  const [calWidth, setCalWidth] = useState(() => Math.max(280, Math.floor(Dimensions.get("window").width - 32)));
+  const [calWidth, setCalWidth] = useState(() => Math.max(280, Math.floor(Dimensions.get("window").width - 36)));
 
   const markedDates = useMemo(() => {
     const map: Record<string, MarkingProps> = {};
@@ -69,8 +68,8 @@ export function TrainingCalendarTab({
 
   const calendarTheme = useMemo(
     () => ({
-      backgroundColor: colors.surface,
-      calendarBackground: colors.surface,
+      backgroundColor: colors.bg,
+      calendarBackground: colors.bg,
       textSectionTitleColor: colors.textMuted,
       selectedDayBackgroundColor: colors.accent,
       selectedDayTextColor: colors.onAccent,
@@ -92,7 +91,7 @@ export function TrainingCalendarTab({
   );
 
   return (
-    <Card style={styles.card}>
+    <View style={[styles.wrap, { borderBottomColor: colors.border }]}>
       <View
         style={styles.measureWrap}
         onLayout={(e) => {
@@ -143,13 +142,13 @@ export function TrainingCalendarTab({
           )}
         </CalendarProvider>
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingHorizontal: 0, paddingVertical: 8, overflow: "hidden" },
+  wrap: { paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   measureWrap: { width: "100%" },
   provider: { flex: 0 },
-  weekWrap: { minHeight: 78, justifyContent: "center" },
+  weekWrap: { minHeight: 74, justifyContent: "center" },
 });

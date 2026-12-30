@@ -12,38 +12,22 @@ import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
 import { useReducedMotion } from "../components/motion/useReducedMotion";
-import { Card } from "../components/Card";
-import { ReadinessGauge } from "../components/ReadinessGauge";
 import { PressableScale } from "../components/motion/PressableScale";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
 import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { resolveTodayState } from "../core/today-state";
-import {
-  resolveTodayBentoLeft,
-  resolveTodayBentoRight,
-  resolveTodayStripSlots,
-  type SlotTone,
-} from "../core/slot-resolvers";
+import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
 import { addDaysIso, daysUntil, formatChineseDate, formatClockTime, localTodayIso } from "../core/format";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
-const REASON_MAP: Record<string, string> = {
-  fatigue: "疲劳偏高，建议查看后续课表微调",
-  hrv_low: "心率变异偏低，建议降低近期强度",
-  sleep: "睡眠不足，建议调整恢复节奏",
-  illness: "身体状态欠佳，建议暂缓高强度课表",
-  overload: "近期负荷增速偏快，建议微调跑量",
-};
+const REASON_MAP: Record<string, string> = { fatigue: "疲劳偏高，建议查看后续课表微调", hrv_low: "心率变异偏低，建议降低近期强度", sleep: "睡眠不足，建议调整恢复节奏", illness: "身体状态欠佳，建议暂缓高强度课表", overload: "近期负荷增速偏快，建议微调跑量" };
 const formatAdjustReason = (r?: string | null) =>
   r ? REASON_MAP[r.trim().toLowerCase()] ?? r : "查看并确认后续课表调整";
 
-type TodayNav = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, "Today">,
-  NativeStackNavigationProp<RootStackParamList>
->;
+type TodayNav = CompositeNavigationProp<BottomTabNavigationProp<MainTabParamList, "Today">, NativeStackNavigationProp<RootStackParamList>>;
 
 export function TodayScreen() {
   const navigation = useNavigation<TodayNav>();
@@ -58,7 +42,7 @@ export function TodayScreen() {
   const [buttonSyncing, setButtonSyncing] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
-    const [busyAction, setBusyAction] = useState(false);
+  const [busyAction, setBusyAction] = useState(false);
   const [rpeMap, setRpeMap] = useState<Record<string, number>>({});
   const [weekActs, setWeekActs] = useState<ActivitySummary[]>([]);
   const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
@@ -73,10 +57,7 @@ export function TodayScreen() {
     void fetchWithCache<ActivitySummary[]>(`today_week_acts_${todayIso}`, `/activities?from=${fromIso}&to=${todayIso}`)
       .then((res) => setWeekActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
       .catch(() => null);
-    void fetchWithCache<CalendarEvent[]>(
-      `today_upcoming_events_${todayIso}`,
-      `/calendar?from=${next1Iso}&to=${next7Iso}`,
-    )
+    void fetchWithCache<CalendarEvent[]>(`today_upcoming_events_${todayIso}`, `/calendar?from=${next1Iso}&to=${next7Iso}`)
       .then((res) => setUpcomingEvents(Array.isArray(res.data) ? res.data.map(normalizeCalendarEvent) : []))
       .catch(() => null);
   }, [todayIso, revision]);
@@ -134,6 +115,9 @@ export function TodayScreen() {
   const bentoLeft = useMemo(() => resolveTodayBentoLeft(summary, weekActs, todayIso), [summary, weekActs, todayIso]);
   const bentoRight = useMemo(() => resolveTodayBentoRight(summary, weekActs), [summary, weekActs]);
   const hasAnyHistory = weekActs.length > 0 || (summary?.pmc_14d?.length ?? 0) > 0 || (summary?.lifetime?.total_activities ?? 0) > 0;
+
+  const readyScore = typeof readiness?.score === "number" ? Math.round(readiness.score) : null;
+  const readyColor = readyScore == null ? colors.textPrimary : readyScore >= 75 ? colors.success : readyScore >= 50 ? colors.warning : colors.danger;
 
   const handleQuickRpe = async (rpe: number) => {
     if (!recentActivity) return;
@@ -196,56 +180,63 @@ export function TodayScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 10 }]}
         refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void runSync(setPullRefreshing)} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]} numberOfLines={1}>
-              {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
-            </Text>
-            <Text style={[TYPO.display, { color: colors.textPrimary, marginTop: 2 }]} numberOfLines={1}>
-              {todayCtx.greeting}
-            </Text>
-          </View>
-          <View style={styles.headerRight}>
-            <PressableScale onPress={() => void runSync(setButtonSyncing)} style={[styles.iconCircle, { backgroundColor: colors.surfaceAlt }]}>
+        {/* Editorial Masthead */}
+        <View style={styles.masthead}>
+          <Text style={[styles.dateKicker, { color: colors.textMuted }]} numberOfLines={1}>
+            {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
+          </Text>
+          <View style={styles.headerActions}>
+            <PressableScale hitSlop={8} onPress={() => void runSync(setButtonSyncing)} style={styles.quietBtn}>
               <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
-                {fromCache && pendingCount > 0 ? <CloudOff size={16} color={colors.warning} /> : <RefreshCw size={16} color={colors.textSecondary} />}
+                {fromCache && pendingCount > 0 ? <CloudOff size={16} color={colors.warning} strokeWidth={1.9} /> : <RefreshCw size={15} color={colors.textSecondary} strokeWidth={1.9} />}
               </Animated.View>
             </PressableScale>
             <PressableScale
+              hitSlop={8}
               onPress={() => openCoach({ contextLabel: `今日 (${todayCtx.badgeLabel})`, initialPrompts: todayCtx.promptSuggestions })}
-              style={[styles.iconCircle, { backgroundColor: colors.surfaceAlt }]}
+              style={styles.quietBtn}
             >
-              <MessageSquare size={16} color={colors.textSecondary} />
-            </PressableScale>
-            <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "body" })} style={styles.readyMini}>
-              <ReadinessGauge score={readiness?.score} label={readiness?.label} variant="compact" />
+              <MessageSquare size={15} color={colors.textSecondary} strokeWidth={1.9} />
+              <Text style={[styles.quietBtnTxt, { color: colors.textSecondary }]}>教练</Text>
             </PressableScale>
           </View>
         </View>
 
-        {stripSlots ? (
-          <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "body" })}>
-            <View style={[styles.recoveryStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
-              {stripSlots.map((sl, idx) => (
-                <View key={sl.label} style={[styles.recCol, idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined]}>
-                  <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} maxFontSizeMultiplier={1.15}>
-                    {sl.value}
-                    {sl.unit ? <Text style={[styles.unit, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
-                  </Text>
-                  <View style={styles.recLblRow}>
-                    {sl.tone !== "none" ? <View style={[styles.dot, { backgroundColor: toneColor(sl.tone) }]} /> : null}
-                    <Text style={[styles.recLbl, { color: colors.textMuted }]} numberOfLines={1}>{sl.label}</Text>
-                  </View>
-                </View>
-              ))}
+        {/* Oversized Readiness & Recovery Focal Band */}
+        <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "body" })}>
+          <View style={[styles.readyBand, { borderBottomColor: colors.border }]}>
+            <View style={styles.readyLeft}>
+              <View style={styles.readyScoreRow}>
+                <Text style={[styles.readyHeroNum, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {readyScore != null ? readyScore : "--"}
+                </Text>
+                <View style={[styles.readyDot, { backgroundColor: readyColor }]} />
+              </View>
+              <Text style={[styles.readyCaption, { color: colors.textMuted }]}>
+                {readiness?.label ? `就绪 · ${readiness.label}` : "今日就绪度"}
+              </Text>
             </View>
-          </PressableScale>
-        ) : null}
+            {stripSlots ? (
+              <View style={styles.readyRight}>
+                {stripSlots.map((sl) => (
+                  <View key={sl.label} style={styles.recInlineRow}>
+                    <Text style={[styles.recInlineLbl, { color: colors.textMuted }]}>{sl.label}</Text>
+                    <Text style={[styles.recInlineVal, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {sl.value}
+                      {sl.unit ? <Text style={[styles.unitSm, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        </PressableScale>
 
+        {/* Primary Workout Sheet */}
         {recentActivity ? (
           <PostWorkoutHeroCard
             activity={recentActivity}
@@ -272,140 +263,150 @@ export function TodayScreen() {
           />
         )}
 
-        <View style={styles.bentoRow}>
-          <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })}>
-            <Card style={styles.bentoTile}>
-              <View style={styles.rowBetween}>
-                <Text style={[TYPO.sm, { color: colors.textMuted }]}>{bentoLeft.title}</Text>
-                {bentoLeft.badge ? (
-                  <Text style={[styles.ratioInline, { color: toneColor(bentoLeft.badge.tone) }]}>{bentoLeft.badge.text}</Text>
-                ) : null}
-              </View>
-              <Text style={[styles.bentoNum, { color: colors.textPrimary }]} numberOfLines={1}>
+        {/* Asymmetric Full-Width Weekly Volume Band (Replaces AI 50/50 Bento) */}
+        <PressableScale onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })}>
+          <View style={[styles.volumeBand, { borderBottomColor: colors.border }]}>
+            <View style={styles.volumeLeft}>
+              <Text style={[styles.kicker, { color: colors.textMuted }]}>{bentoLeft.title}</Text>
+              <Text style={[styles.volumeHero, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
                 {bentoLeft.heroValue}
-                <Text style={[styles.unit, { color: colors.textMuted }]}> {bentoLeft.heroUnit}</Text>
               </Text>
-              <View style={styles.wkBarsRow}>
-                {bentoLeft.bars.map((b, i) => {
-                  const hAct = b.actual > 0 ? Math.max(4, Math.round((b.actual / b.maxKm) * 30)) : 0;
-                  const hPlan = b.plan > 0 ? Math.max(4, Math.round((b.plan / b.maxKm) * 30)) : 0;
-                  return (
-                    <View key={i} style={styles.wkBarCol}>
-                      <View style={styles.wkBarTrack}>
-                        {hAct > 0 ? (
-                          <View style={[styles.wkBarSolid, { height: hAct, backgroundColor: colors.accent }]} />
-                        ) : hPlan > 0 ? (
-                          <View style={[styles.wkBarPlan, { height: hPlan, borderColor: b.isToday ? colors.accent : colors.borderStrong }]} />
-                        ) : (
-                          <View style={[styles.wkBarRest, { backgroundColor: colors.border }]} />
-                        )}
-                      </View>
-                      <Text style={{ fontSize: 10, color: b.isToday ? colors.accent : colors.textMuted, fontWeight: b.isToday ? "700" : "400" }}>
-                        {b.lbl}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </Card>
-          </PressableScale>
-
-          <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Analysis", { tab: "load" })}>
-            <Card style={styles.bentoTile}>
-              <View style={styles.rowBetween}>
-                <Text style={[TYPO.sm, { color: colors.textMuted }]}>{bentoRight.title}</Text>
-                {bentoRight.badge ? (
-                  <Text style={[styles.ratioInline, { color: toneColor(bentoRight.badge.tone) }]}>{bentoRight.badge.text}</Text>
-                ) : null}
-              </View>
-              <Text style={[styles.bentoNum, { color: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone) }]} numberOfLines={1}>
-                {bentoRight.heroValue}
-              </Text>
-              <View style={{ gap: 4, marginTop: 4 }}>
-                {bentoRight.rows.map(([k, v]) => (
-                  <View key={k} style={styles.rowBetween}>
-                    <Text style={[styles.subK, { color: colors.textMuted }]}>{k}</Text>
-                    <Text style={[styles.subV, { color: colors.textPrimary }]}>{v}</Text>
-                  </View>
-                ))}
-              </View>
-            </Card>
-          </PressableScale>
-        </View>
-
-        {primaryGoal && raceCountdown != null ? (
-          <PressableScale onPress={() => navigation.navigate("Goals")} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]} numberOfLines={1}>{primaryGoal.name}</Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
-                {primaryGoal.target_time_s ? `目标 ${formatClockTime(primaryGoal.target_time_s)}` : primaryGoal.target_date}
-                {goalPred?.predicted_time_s ? ` · 当前预测 ${formatClockTime(goalPred.predicted_time_s)}` : ""}
+              <Text style={[styles.volumeSub, { color: colors.textMuted }]} numberOfLines={1}>
+                {bentoLeft.heroUnit}
               </Text>
             </View>
-            <Text style={[styles.cdNum, { color: colors.textPrimary }]}>
-              {Math.max(0, raceCountdown)}<Text style={[styles.unit, { color: colors.textMuted }]}> 天</Text>
-            </Text>
+            <View style={styles.wkBarsRow}>
+              {bentoLeft.bars.map((b, i) => {
+                const hAct = b.actual > 0 ? Math.max(5, Math.round((b.actual / b.maxKm) * 44)) : 0;
+                const hPlan = b.plan > 0 ? Math.max(5, Math.round((b.plan / b.maxKm) * 44)) : 0;
+                return (
+                  <View key={i} style={styles.wkBarCol}>
+                    <View style={styles.wkBarTrack}>
+                      {hAct > 0 ? <View style={[styles.wkBarSolid, { height: hAct, backgroundColor: colors.accent }]} /> : hPlan > 0 ? <View style={[styles.wkBarPlan, { height: hPlan, borderColor: b.isToday ? colors.accent : colors.borderStrong }]} /> : <View style={[styles.wkBarRest, { backgroundColor: colors.border }]} />}
+                    </View>
+                    <Text style={{ fontSize: 10, color: b.isToday ? colors.accent : colors.textMuted, fontWeight: b.isToday ? "700" : "400" }}>
+                      {b.lbl}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </PressableScale>
+
+        {/* Form & Fitness Ticker */}
+        <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "load" })}>
+          <View style={[styles.formBand, { borderBottomColor: colors.border }]}>
+            <View>
+              <Text style={[styles.kicker, { color: colors.textMuted }]}>{bentoRight.title}</Text>
+              <View style={styles.formHeroRow}>
+                <Text style={[styles.formHero, { color: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone) }]}>
+                  {bentoRight.heroValue}
+                </Text>
+                {bentoRight.badge ? (
+                  <Text style={[styles.formBadge, { color: toneColor(bentoRight.badge.tone) }]}>{bentoRight.badge.text}</Text>
+                ) : null}
+              </View>
+            </View>
+            <View style={styles.formRight}>
+              {bentoRight.rows.map(([k, v]) => (
+                <View key={k} style={styles.recInlineRow}>
+                  <Text style={[styles.recInlineLbl, { color: colors.textMuted }]}>{k}</Text>
+                  <Text style={[styles.recInlineVal, { color: colors.textPrimary }]}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </PressableScale>
+
+        {/* Race Countdown Poster Strip */}
+        {primaryGoal && raceCountdown != null ? (
+          <PressableScale onPress={() => navigation.navigate("Goals")} style={[styles.raceStrip, { borderBottomColor: colors.border }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.kicker, { color: colors.textMuted }]}>目标赛事</Text>
+              <Text style={[styles.raceName, { color: colors.textPrimary }]} numberOfLines={1}>{primaryGoal.name}</Text>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
+                {primaryGoal.target_time_s ? `目标 ${formatClockTime(primaryGoal.target_time_s)}` : primaryGoal.target_date}
+                {goalPred?.predicted_time_s ? ` · 预测 ${formatClockTime(goalPred.predicted_time_s)}` : ""}
+              </Text>
+            </View>
+            <View style={styles.raceCdRight}>
+              <Text style={[styles.raceCdNum, { color: colors.accent }]}>{Math.max(0, raceCountdown)}</Text>
+              <Text style={[styles.kicker, { color: colors.textMuted }]}>天</Text>
+            </View>
           </PressableScale>
         ) : null}
 
         {pendingAdjustments.length > 0 ? (
-          <PressableScale onPress={() => setDiffOpen(true)} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
+          <PressableScale onPress={() => setDiffOpen(true)} style={[styles.alertRow, { borderBottomColor: colors.border }]}>
+            <View style={[styles.alertBar, { backgroundColor: colors.warning }]} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[TYPO.sm, { color: colors.warning, fontWeight: "600" }]}>{pendingAdjustments.length} 条课表微调待确认</Text>
               <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>{formatAdjustReason(pendingAdjustments[0]?.reason)}</Text>
             </View>
-            <ChevronRight size={16} color={colors.textMuted} />
+            <ChevronRight size={15} color={colors.textMuted} />
           </PressableScale>
         ) : null}
 
         {warnShoe ? (
-          <PressableScale onPress={() => navigation.navigate("Me", { focus: "shoes" })} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
+          <PressableScale onPress={() => navigation.navigate("Me", { focus: "shoes" })} style={styles.alertRow}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "500" }]} numberOfLines={1}>跑鞋提醒 · {warnShoe.name}</Text>
+              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "500" }]} numberOfLines={1}>跑鞋里程提醒 · {warnShoe.name}</Text>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>
                 已跑 {Math.round((warnShoe.distance_m ?? 0) / 1000)} / {Math.round((warnShoe.max_distance_m ?? 800_000) / 1000)} 公里
               </Text>
             </View>
-            <ChevronRight size={16} color={colors.textMuted} />
+            <ChevronRight size={15} color={colors.textMuted} />
           </PressableScale>
         ) : null}
       </ScrollView>
 
       <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={todayIso} />
       <AdjustmentsSheet visible={diffOpen} onClose={() => setDiffOpen(false)} items={pendingAdjustments} />
-      
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingHorizontal: 16, paddingBottom: 36, gap: 16 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, paddingTop: 4 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  iconCircle: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  readyMini: { marginLeft: 2 },
-  recoveryStrip: { flexDirection: "row", paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
-  recCol: { flex: 1, minWidth: 0 },
-  recVal: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
-  recLblRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 },
-  recLbl: { fontSize: 11 },
-  dot: { width: 5, height: 5, borderRadius: 2.5 },
-  unit: { fontSize: 11, fontWeight: "400" },
+  scroll: { paddingHorizontal: 18, paddingBottom: 40, gap: 20 },
+  masthead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  dateKicker: { fontSize: 12, fontWeight: "500", letterSpacing: 0.2 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 16 },
+  quietBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 4 },
+  quietBtnTxt: { fontSize: 13, fontWeight: "600" },
+  readyBand: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 16 },
+  readyLeft: { gap: 2 },
+  readyScoreRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  readyHeroNum: { fontSize: 54, lineHeight: 58, fontWeight: "700", letterSpacing: -2.2, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  readyDot: { width: 8, height: 8, borderRadius: 4, marginTop: 10 },
+  readyCaption: { fontSize: 12, fontWeight: "500" },
+  readyRight: { flex: 1, gap: 6, alignItems: "flex-end", paddingBottom: 4 },
+  recInlineRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  recInlineLbl: { fontSize: 11 },
+  recInlineVal: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  unitSm: { fontSize: 11, fontWeight: "400" },
   tabular: { fontVariant: ["tabular-nums"] },
-  bentoRow: { flexDirection: "row", gap: 10 },
-  bentoTile: { padding: 14, minHeight: 126, justifyContent: "space-between" },
-  bentoNum: { fontSize: 24, fontWeight: "700", letterSpacing: -0.6, marginTop: 4, fontVariant: ["tabular-nums"] },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 6 },
-  ratioInline: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  subK: { fontSize: 12 },
-  subV: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  wkBarsRow: { flexDirection: "row", alignItems: "flex-end", gap: 2, marginTop: 8 },
-  wkBarCol: { flex: 1, alignItems: "center", gap: 4 },
-  wkBarTrack: { height: 32, justifyContent: "flex-end", alignItems: "center" },
-  wkBarSolid: { width: 7, borderRadius: 2.5 },
-  wkBarPlan: { width: 7, borderRadius: 2.5, borderWidth: 1, borderStyle: "dashed" },
-  wkBarRest: { width: 5, height: 2, borderRadius: 1 },
-  inlineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, gap: 10 },
-  cdNum: { fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  kicker: { fontSize: 11, fontWeight: "600", letterSpacing: 0.3 },
+  volumeBand: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingBottom: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 16 },
+  volumeLeft: { minWidth: 112 },
+  volumeHero: { fontSize: 40, lineHeight: 44, fontWeight: "700", letterSpacing: -1.4, marginTop: 4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  volumeSub: { fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
+  wkBarsRow: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 4, maxWidth: 210 },
+  wkBarCol: { flex: 1, alignItems: "center", gap: 5 },
+  wkBarTrack: { height: 46, justifyContent: "flex-end", alignItems: "center" },
+  wkBarSolid: { width: 8, borderRadius: 2 },
+  wkBarPlan: { width: 8, borderRadius: 2, borderWidth: 1, borderStyle: "dashed" },
+  wkBarRest: { width: 6, height: 2, borderRadius: 1 },
+  formBand: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
+  formHeroRow: { flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 },
+  formHero: { fontSize: 30, lineHeight: 34, fontWeight: "700", letterSpacing: -0.8, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  formBadge: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  formRight: { alignItems: "flex-end", gap: 6 },
+  raceStrip: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
+  raceName: { fontSize: 17, fontWeight: "700", letterSpacing: -0.3, marginTop: 3 },
+  raceCdRight: { flexDirection: "row", alignItems: "baseline", gap: 3 },
+  raceCdNum: { fontSize: 34, lineHeight: 38, fontWeight: "700", letterSpacing: -1.2, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  alertRow: { flexDirection: "row", alignItems: "center", paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10 },
+  alertBar: { width: 3, height: 28, borderRadius: 1.5 },
 });

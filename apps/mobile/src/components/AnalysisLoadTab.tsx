@@ -122,7 +122,6 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
         ) : null}
       </Card>
 
-      {/* Borderless 2-Column Load KPI Strip */}
       <View style={[styles.kpiStrip, { borderBottomColor: colors.border }]}>
         <View style={styles.kpiCol}>
           <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>7日负荷</Text>
@@ -203,19 +202,19 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 20 },
+  stack: { gap: 22 },
   section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
   sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   coldHint: { fontSize: 11, textAlign: "center", marginTop: 6 },
   kpiStrip: { flexDirection: "row", alignItems: "center", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 14 },
-  kpiCol: { flex: 1, minWidth: 0, gap: 3 },
-  vDiv: { width: StyleSheet.hairlineWidth, height: 42 },
+  kpiCol: { flex: 1, minWidth: 0, gap: 4 },
+  vDiv: { width: StyleSheet.hairlineWidth, height: 52 },
   kpiLbl: { fontSize: 11, includeFontPadding: false },
-  kpiNum: { fontSize: 24, lineHeight: 28, fontWeight: "700", letterSpacing: -0.5, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  kpiNum: { fontSize: 34, lineHeight: 38, fontWeight: "700", letterSpacing: -1.1, fontVariant: ["tabular-nums"], includeFontPadding: false },
   kpiSub: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
   unitInline: { fontSize: 12, fontWeight: "400" },
-  barTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginTop: 6 },
-  barFill: { height: "100%", borderRadius: 3 },
+  barTrack: { height: 4, borderRadius: 2, overflow: "hidden", marginTop: 6 },
+  barFill: { height: "100%", borderRadius: 2 },
 });

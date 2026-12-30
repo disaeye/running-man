@@ -4,7 +4,7 @@ import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { UnderlineTabs } from "../components/UiPrimitives";
-import { SegmentedControl } from "../components/motion/SegmentedControl";
+import { PressableScale } from "../components/motion/PressableScale";
 import { AnalysisPerformanceTab } from "../components/AnalysisPerformanceTab";
 import { AnalysisLoadTab } from "../components/AnalysisLoadTab";
 import { AnalysisStrengthTab } from "../components/AnalysisStrengthTab";
@@ -53,19 +53,28 @@ export function AnalysisScreen() {
       {dimTab !== "performance" ? (
         <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
           <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
-            统计窗口
+            窗口
           </Text>
-          <View style={styles.rangeWrap}>
-            <SegmentedControl
-              compact
-              value={rangeKey}
-              onChange={setRangeKey}
-              options={[
-                { value: "14", label: "14天" },
-                { value: "28", label: "28天" },
-                { value: "90", label: "90天" },
-              ]}
-            />
+          <View style={styles.rangeSwitch}>
+            {([
+              ["14", "14天"],
+              ["28", "28天"],
+              ["90", "90天"],
+            ] as const).map(([key, label], idx) => (
+              <React.Fragment key={key}>
+                {idx > 0 ? <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text> : null}
+                <PressableScale hitSlop={8} onPress={() => setRangeKey(key)}>
+                  <Text
+                    style={[
+                      styles.rangeTxt,
+                      { color: rangeKey === key ? colors.textPrimary : colors.textMuted, fontWeight: rangeKey === key ? "700" : "400" },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </PressableScale>
+              </React.Fragment>
+            ))}
           </View>
         </View>
       ) : null}
@@ -101,16 +110,17 @@ export function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  tabBarWrap: { paddingHorizontal: 16 },
+  tabBarWrap: { paddingHorizontal: 18 },
   subBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    height: 44,
+    paddingHorizontal: 18,
+    height: 38,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   subBarLabel: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
-  rangeWrap: { width: 168 },
-  scroll: { padding: 16, gap: 14, paddingBottom: 32 },
+  rangeSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
+  rangeTxt: { fontSize: 12, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  scroll: { paddingHorizontal: 18, paddingTop: 16, gap: 16, paddingBottom: 40 },
 });
