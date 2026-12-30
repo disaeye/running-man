@@ -13,6 +13,23 @@ class ReadinessFactorResponse(BaseModel):
     name: str
     impact: Literal["positive", "negative", "neutral"]
     detail: str
+    score: int | None = None
+
+
+class ReadinessDiagnosisResponse(BaseModel):
+    code: str
+    label: str
+    summary: str
+    load_state: str
+    physio_state: str
+
+
+class HrvTrendResponse(BaseModel):
+    avg_7d: float
+    baseline_60d: float | None = None
+    band_low: float | None = None
+    band_high: float | None = None
+    status: Literal["below", "balanced", "above", "building"]
 
 
 class WellnessReadingResponse(BaseModel):
@@ -75,6 +92,8 @@ class LocalReadinessResponse(BaseModel):
     observed_on: date | None = None
     # 当日的健康读数（HRV、静息心率、睡眠）与本人七日基线。
     readings: WellnessReadingsResponse = Field(default_factory=WellnessReadingsResponse)
+    diagnosis: ReadinessDiagnosisResponse | None = None
+    hrv_trend: HrvTrendResponse | None = None
     provenance: LocalReadinessProvenanceResponse
 
 

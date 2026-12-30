@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from presentation.api.domain_contracts import PhysiologicalDomains
 from presentation.api.readiness_contract import (
+    HrvTrendResponse,
+    ReadinessDiagnosisResponse,
     ReadinessFactorResponse,
     WellnessReadingsResponse,
 )
@@ -243,6 +245,8 @@ class CoachContextReadinessResponse(AnalysisAnalyticsResponse):
     observed_on: date | None = None
     # 当日的健康读数（HRV、静息心率、睡眠）与本人七日基线。
     readings: WellnessReadingsResponse = Field(default_factory=WellnessReadingsResponse)
+    diagnosis: ReadinessDiagnosisResponse | None = None
+    hrv_trend: HrvTrendResponse | None = None
 
 
 class CoachContextResponse(AnalysisAnalyticsResponse):

@@ -1,5 +1,6 @@
 import { addDaysIso } from "./format";
-import type { HomeSummary, PlanAdjustment, PlanPaceTarget, WellnessEntry } from "./types";
+import { computeHrvCorridor, deriveFallbackDiagnosis, parseReadinessFactors } from "./readiness-attribution";
+import type { HomeSummary, HrvTrendSummary, PlanAdjustment, PlanPaceTarget, ReadinessDiagnosis, WellnessEntry } from "./types";
 
 export type RawObj = Record<string, unknown>;
 
@@ -283,16 +284,44 @@ export function normalizeCoachContext(
         ? rdRhr.observedOn ?? wRhr.observedOn
         : wRhr.observedOn;
 
+  const rawHrvTrend = asObj(rd.hrv_trend);
+  const parsedHrvTrend: HrvTrendSummary | null = asStr(rawHrvTrend.status)
+    ? {
+        avg_7d: asNum(rawHrvTrend.avg_7d),
+        baseline_60d: asNum(rawHrvTrend.baseline_60d),
+        band_low: asNum(rawHrvTrend.band_low),
+        band_high: asNum(rawHrvTrend.band_high),
+        status: asStr(rawHrvTrend.status)!,
+        score: asNum(rawHrvTrend.score),
+      }
+    : computeHrvCorridor(wellness90d, todayIso);
+
+  const rawDiag = asObj(rd.diagnosis);
+  const tsbVal = asNum(rl.tsb) ?? asNum(rl.current_tsb);
+  const scoreVal = asNum(rd.score);
+  const parsedDiagnosis: ReadinessDiagnosis | null = asStr(rawDiag.label)
+    ? {
+        code: asStr(rawDiag.code) ?? "steady_build",
+        label: asStr(rawDiag.label)!,
+        summary: asStr(rawDiag.summary) ?? "",
+        load_state: asStr(rawDiag.load_state) ?? "unknown",
+        physio_state: asStr(rawDiag.physio_state) ?? "unknown",
+      }
+    : deriveFallbackDiagnosis(tsbVal, parsedHrvTrend, sleepHours, scoreVal);
+
   return {
     readiness: cc.readiness
       ? {
-          score: asNum(rd.score),
+          score: scoreVal,
           level,
           band: asStr(rd.band) ?? levelInfo?.band ?? null,
           label: asStr(rd.label) ?? levelInfo?.label ?? null,
           summary: asStr(rd.summary) ?? asStr(rd.recommendation),
           max_intensity: asStr(rd.max_intensity),
           factors: asStrArray(rd.factors),
+          factor_items: parseReadinessFactors(rd.factors),
+          diagnosis: parsedDiagnosis,
+          hrv_trend: parsedHrvTrend,
         }
       : undefined,
     recommendation: cc.recommendation

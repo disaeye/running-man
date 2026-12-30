@@ -3,6 +3,7 @@ from decimal import Decimal
 from statistics import mean
 from typing import Final
 
+from domain.insights.readiness_diagnosis import compute_cross_diagnosis, compute_hrv_trend
 from domain.insights.wellness_window import baseline_days, latest_day_for, observation_day
 from domain.load.constants import (
     READINESS_WEIGHT_ATL_VELOCITY,
@@ -30,36 +31,42 @@ def compute_readiness(target_day: date, wellness: list[Row], loads: list[Row]) -
 
     A factor with no measurement contributes nothing — neither a score nor a
     weight. Filling missing factors with 50 and keeping their weight compressed
-    every outcome towards the middle: with only load data available, TSB +20
-    scored 65 and TSB -20 scored 41, so the score could never leave the
-    "moderate" band and an exhausted athlete was never told to rest.
+    every outcome towards the middle.
 
-    The load factors describe the state at the *start* of the day. Readiness
-    answers "what should I do now", and a session already run this morning
-    lowers TSB by roughly 12 points — most of the ±20 band the recommendation
-    rules move within.
+    HRV uses a dual-window 7-day rolling mean vs 60-day personal corridor when
+    sufficient history exists, falling back gracefully to 7-day baseline on
+    short histories.
     """
     by_day = {_as_date(row["day"]): row for row in wellness}
     load_by_day = {_as_date(row["day"]): row for row in loads}
-    # Only days carrying a measurement count: the row for the target day is
-    # usually created but entirely NULL, and must not shadow yesterday's data.
     observed_days = tuple(
         day
         for day, row in by_day.items()
         if any(_num(row, key) is not None for key in _WELLNESS_KEYS)
     )
     day = observation_day(target_day, observed_days)
+    hrv_factor, hrv_weight, hrv_trend = _hrv_factor(target_day, by_day)
     scored = [
         _sleep_factor(target_day, by_day),
         _rhr_factor(target_day, by_day),
         _tsb_factor(target_day, load_by_day),
         _atl_velocity_factor(target_day, load_by_day),
-        _hrv_factor(target_day, by_day),
+        (hrv_factor, hrv_weight),
     ]
     factors = [factor for factor, _weight in scored]
     weights = [weight for _factor, weight in scored]
     score = _weighted_score(factors, weights)
     level, max_intensity, recommendation = _readiness_band(score)
+    factor_scores = {str(f["name"]): int(f["score"]) for f in factors}
+    active_weights = {
+        str(f["name"]): w for f, w in zip(factors, weights, strict=True)
+    }
+    diagnosis = compute_cross_diagnosis(factor_scores, active_weights, hrv_trend)
+    public_hrv_trend = (
+        {k: v for k, v in hrv_trend.items() if k != "score"}
+        if hrv_trend is not None
+        else None
+    )
     return {
         "score": score,
         "level": level,
@@ -69,26 +76,13 @@ def compute_readiness(target_day: date, wellness: list[Row], loads: list[Row]) -
         "data_sufficient": any(weight > 0.0 for weight in weights),
         "observed_on": day,
         "readings": _readings(target_day, day, by_day),
+        "diagnosis": diagnosis,
+        "hrv_trend": public_hrv_trend,
     }
 
 
 def _readings(target_day: date, day: date | None, by_day: dict[date, Row]) -> dict[str, object]:
-    """The wellness readings of the day, with their seven-day baseline.
-
-    The page shows the current value next to the athlete's own baseline
-    rather than to a population average: the baseline is what the athlete's
-    own recent days look like, so a difference from it means something about
-    this athlete.
-
-    Each metric is resolved on its own timeline (``latest_day_for``): a device
-    that reports HRV and sleep overnight but resting heart rate only later
-    must not blank out the reading that does exist. ``observed_on`` states the
-    day the value was measured, so a reading carried over from yesterday is
-    shown as such instead of as today's.
-
-    A reading that was not measured is absent from the result rather than
-    present as zero.
-    """
+    """The wellness readings of the day, with their seven-day baseline."""
     _ = day
     readings: dict[str, object] = {}
     for key, unit in (("hrv", "ms"), ("resting_hr", "bpm"), ("sleep_secs", "s")):
@@ -196,15 +190,40 @@ def _atl_velocity_factor(target_day: date, loads: dict[date, Row]) -> tuple[Fact
     )
 
 
-def _hrv_factor(target_day: date, by_day: dict[date, Row]) -> tuple[Factor, float]:
+def _hrv_factor(
+    target_day: date, by_day: dict[date, Row]
+) -> tuple[Factor, float, dict[str, object] | None]:
     hrv = _metric_value(target_day, by_day, "hrv")
+    hrv_by_day = {
+        d: val
+        for d, row in by_day.items()
+        if (val := _num(row, "hrv")) is not None and val > 0
+    }
+    trend = compute_hrv_trend(target_day, hrv_by_day, hrv)
+    if trend is not None and isinstance(trend.get("score"), int):
+        score = int(trend["score"])
+        status_txt = (
+            "低于基线"
+            if trend["status"] == "below"
+            else "高于基线"
+            if trend["status"] == "above"
+            else "正常带内"
+        )
+        detail = (
+            f"7日均值 {trend['avg_7d']}ms（60日正常带 "
+            f"{trend['band_low']}–{trend['band_high']}ms，{status_txt}）"
+        )
+        return _factor("hrv", score, _impact(score), detail), READINESS_WEIGHT_HRV, trend
+
     baseline = _baseline(target_day, by_day, "hrv")
     if hrv is None or baseline is None:
-        return _factor("hrv", 50, "neutral", "HRV 数据不足"), 0.0
+        return _factor("hrv", 50, "neutral", "HRV 数据不足"), 0.0, trend
     score = round(_compute_hrv_score(hrv, baseline))
-    return _factor(
-        "hrv", score, _impact(score), f"HRV {hrv:.0f}，7日均值 {baseline:.0f}"
-    ), READINESS_WEIGHT_HRV
+    return (
+        _factor("hrv", score, _impact(score), f"HRV {hrv:.0f}，7日均值 {baseline:.0f}"),
+        READINESS_WEIGHT_HRV,
+        trend,
+    )
 
 
 def _compute_hrv_score(today_hrv: float, baseline_hrv: float) -> float:
@@ -223,10 +242,6 @@ def _compute_hrv_score(today_hrv: float, baseline_hrv: float) -> float:
 
 
 def _readiness_band(score: int) -> tuple[str, str, str]:
-    # The band table and its lookup are shared with the recommendation module,
-    # which needs the same thresholds to choose a session type. Imported here
-    # rather than at module scope because that module imports ``Readiness`` from
-    # this one.
     from domain.insights.recommendation import band_for_score  # noqa: PLC0415
 
     band = band_for_score(score)
@@ -237,11 +252,12 @@ def _factor(name: str, score: int, impact: str, detail: str) -> Factor:
     return {"name": name, "score": _clamp(score), "impact": impact, "detail": detail}
 
 
-def _public_factor(factor: Factor) -> dict[str, str]:
+def _public_factor(factor: Factor) -> dict[str, object]:
     return {
         "name": str(factor["name"]),
         "impact": str(factor["impact"]),
         "detail": str(factor["detail"]),
+        "score": int(factor["score"]),
     }
 
 

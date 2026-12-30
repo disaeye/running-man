@@ -9,6 +9,7 @@ import { PersonalCorridorCard } from "./PersonalCorridorCard";
 import { SleepArchitectureCard, type SleepNightItem } from "./SleepArchitectureCard";
 import { fetchWithCache } from "../services/api-client";
 import { normalizeActivity } from "../core/api-normalize";
+import { computeHrvCorridor, computeRollingHrv7d, pickHrvValue } from "../core/readiness-attribution";
 import type { ActivitySummary, HomeSummary } from "../core/types";
 
 interface SleepAnalysisRes {
@@ -129,10 +130,33 @@ export function AnalysisBodyTab({
     return { avg_total_sleep_7d: avg, sleep_debt_7d: debt };
   }, [mergedNights, sleep?.aggregates]);
 
-  const hasHrvOrRhr = wellnessSlice.some((w) => w.hrv != null || w.hrv_sdnn != null || w.resting_hr != null);
+  const hrvDaily = useMemo(() => wellnessSlice.map(pickHrvValue), [wellnessSlice]);
+  const hrvMA7 = useMemo(() => computeRollingHrv7d(wellnessSlice), [wellnessSlice]);
+  const hrvCorridor = useMemo(
+    () => summary?.coach_context?.readiness?.hrv_trend ?? computeHrvCorridor(summary?.wellness_90d ?? [], toIso),
+    [summary?.coach_context?.readiness?.hrv_trend, summary?.wellness_90d, toIso],
+  );
+  const hasHrv = hrvDaily.some((v) => v != null);
+  const rhrDaily = useMemo(() => wellnessSlice.map((w) => w.resting_hr ?? null), [wellnessSlice]);
+  const hasRhr = rhrDaily.some((v) => v != null && v > 0);
+  const latestRhr = useMemo(() => {
+    for (let i = rhrDaily.length - 1; i >= 0; i -= 1) {
+      if (rhrDaily[i] != null && rhrDaily[i]! > 0) return Math.round(rhrDaily[i]!);
+    }
+    return null;
+  }, [rhrDaily]);
+
   const weightPoints = wellnessSlice.filter((w) => w.weight_kg != null);
   const latestWeight = weightPoints[weightPoints.length - 1]?.weight_kg ?? summary?.profile?.weight_kg ?? null;
-  const hasWearable = mergedNights.length > 0 || hasHrvOrRhr;
+  const hasWearable = mergedNights.length > 0 || hasHrv || hasRhr;
+
+  const hrvStatusMeta = useMemo(() => {
+    const st = hrvCorridor?.status;
+    if (st === "below") return { text: "低于正常带", color: colors.danger };
+    if (st === "above") return { text: "高于正常带", color: colors.info };
+    if (st === "balanced") return { text: "正常带内", color: colors.success };
+    return { text: "基线建立中", color: colors.textMuted };
+  }, [hrvCorridor?.status, colors]);
 
   const rpeStats = useMemo(() => {
     const rated = recentActs.filter((a) => a.rpe != null && a.rpe > 0);
@@ -189,7 +213,7 @@ export function AnalysisBodyTab({
             </View>
           ) : null}
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: rpeStats ? 12 : 0, lineHeight: 18 }]}>
-            连接手表同步睡眠、心率变异或静息心率后，这里会呈现每晚睡眠结构与 90 天基线。
+            连接手表同步睡眠、心率变异或静息心率后，这里会呈现每晚睡眠结构与 60 天个人正常带。
           </Text>
         </Card>
       ) : (
@@ -203,17 +227,58 @@ export function AnalysisBodyTab({
             />
           ) : null}
 
-          {hasHrvOrRhr ? (
+          {hasHrv ? (
             <View style={[styles.section, { borderTopColor: colors.border }]}>
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginBottom: 10 }]}>心率变异与静息心率</Text>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>心率变异趋势（7日均线）</Text>
+                <View style={styles.valInline}>
+                  <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+                    {hrvCorridor?.avg_7d != null ? Math.round(hrvCorridor.avg_7d) : "--"}
+                    <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "400" }}> 毫秒</Text>
+                  </Text>
+                  <Text style={[styles.statusTxt, { color: hrvStatusMeta.color }]}>{hrvStatusMeta.text}</Text>
+                </View>
+              </View>
+              <Text style={[styles.caption, { color: colors.textMuted, marginBottom: 10 }]}>
+                {hrvCorridor?.band_low != null && hrvCorridor?.band_high != null
+                  ? `60日个人正常带 ${Math.round(hrvCorridor.band_low)}–${Math.round(hrvCorridor.band_high)} 毫秒 · 7日均线反映真实疲劳趋势`
+                  : "积累满 10 天穿戴数据后自动生成 60 日个人正常带"}
+              </Text>
               <SparkChart
                 onScrubChange={onScrubChange}
-                height={150}
+                height={152}
+                unit=" 毫秒"
+                minSpan={10}
                 labels={wellnessSlice.map((w) => w.day.slice(5))}
+                referenceBand={
+                  hrvCorridor?.band_low != null && hrvCorridor?.band_high != null
+                    ? { min: hrvCorridor.band_low, max: hrvCorridor.band_high, color: colors.successSoft, label: "60日正常带" }
+                    : undefined
+                }
                 series={[
-                  { name: "心率变异", color: colors.success, values: wellnessSlice.map((w) => w.hrv ?? w.hrv_sdnn) },
-                  { name: "静息心率", color: colors.info, values: wellnessSlice.map((w) => w.resting_hr) },
+                  { name: "7日均线", color: colors.success, values: hrvMA7 },
+                  { name: "当日实测", color: colors.textMuted, values: hrvDaily, scatterOnly: true },
                 ]}
+              />
+            </View>
+          ) : null}
+
+          {hasRhr ? (
+            <View style={[styles.section, { borderTopColor: colors.border }]}>
+              <View style={[styles.rowBetween, { marginBottom: 8 }]}>
+                <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>静息心率</Text>
+                <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+                  {latestRhr != null ? latestRhr : "--"}
+                  <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "400" }}> 次/分</Text>
+                </Text>
+              </View>
+              <SparkChart
+                onScrubChange={onScrubChange}
+                height={128}
+                unit=" 次/分"
+                minSpan={6}
+                labels={wellnessSlice.map((w) => w.day.slice(5))}
+                series={[{ name: "静息心率", color: colors.info, values: rhrDaily }]}
               />
             </View>
           ) : null}
@@ -267,6 +332,8 @@ const styles = StyleSheet.create({
   section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
   sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  valInline: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  statusTxt: { fontSize: 11, fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
   rpeRow: { flexDirection: "row", gap: 8, paddingTop: 4 },
   bigVal: { fontSize: 19, lineHeight: 23, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },

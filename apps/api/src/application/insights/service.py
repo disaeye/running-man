@@ -24,13 +24,16 @@ class ReadinessAssessment:
 async def readiness_inputs(
     athlete_id: UUID, target_day: date, conn: AsyncConnection[DictRow] | None = None,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
-    start = target_day - timedelta(days=10)
+    wellness_start = target_day - timedelta(days=60)
+    load_start = target_day - timedelta(days=12)
     if conn is None:
-        wellness = await WellnessRepo().readiness_range(athlete_id, start, target_day)
-        loads = await PmcRepo().get_daily_load_range(athlete_id, start, target_day)
+        wellness = await WellnessRepo().readiness_range(athlete_id, wellness_start, target_day)
+        loads = await PmcRepo().get_daily_load_range(athlete_id, load_start, target_day)
     else:
-        wellness = await WellnessRepo().readiness_range(athlete_id, start, target_day, conn)
-        loads = await PmcRepo().get_daily_load_range(athlete_id, start, target_day, conn)
+        wellness = await WellnessRepo().readiness_range(
+            athlete_id, wellness_start, target_day, conn
+        )
+        loads = await PmcRepo().get_daily_load_range(athlete_id, load_start, target_day, conn)
     return wellness, loads
 
 

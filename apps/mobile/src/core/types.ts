@@ -232,6 +232,31 @@ export interface PlanQuality28d {
   readonly risks?: readonly string[];
 }
 
+export interface ReadinessFactorItem {
+  readonly name: string;
+  readonly weight?: number | null;
+  readonly score?: number | null;
+  readonly status?: string | null;
+  readonly detail?: string | null;
+}
+
+export interface ReadinessDiagnosis {
+  readonly code: string;
+  readonly label: string;
+  readonly summary: string;
+  readonly load_state: string;
+  readonly physio_state: string;
+}
+
+export interface HrvTrendSummary {
+  readonly avg_7d?: number | null;
+  readonly baseline_60d?: number | null;
+  readonly band_low?: number | null;
+  readonly band_high?: number | null;
+  readonly status: string;
+  readonly score?: number | null;
+}
+
 export interface HomeSummary {
   readonly today: string;
   readonly profile?: AthleteProfile;
@@ -268,6 +293,9 @@ export interface HomeSummary {
       readonly summary?: string | null;
       readonly max_intensity?: string | null;
       readonly factors?: readonly string[];
+      readonly factor_items?: readonly ReadinessFactorItem[];
+      readonly diagnosis?: ReadinessDiagnosis | null;
+      readonly hrv_trend?: HrvTrendSummary | null;
     };
     readonly recommendation?: {
       readonly action?: string | null;

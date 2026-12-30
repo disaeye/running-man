@@ -267,3 +267,104 @@ def test_missing_inputs_are_reported_as_unmeasured() -> None:
     result = compute_readiness(date(2026, 10, 17), [], [])
 
     assert result["data_sufficient"] is False
+
+
+def test_dual_window_hrv_catches_boiling_frog_suppression() -> None:
+    """Seven consecutive depressed HRV days must still score low vs 60d corridor."""
+    target = date(2026, 10, 17)
+    wellness = [
+        {"day": target - timedelta(days=d), "hrv": 68.0 + (d % 3 - 1) * 2.0}
+        for d in range(8, 58)
+    ]
+    wellness += [{"day": target - timedelta(days=d), "hrv": 52.0} for d in range(0, 7)]
+
+    result = compute_readiness(target, wellness, [])
+
+    hrv_trend = result["hrv_trend"]
+    assert hrv_trend is not None
+    assert hrv_trend["status"] == "below"
+    assert hrv_trend["avg_7d"] == 52.0
+    assert 66.0 <= hrv_trend["baseline_60d"] <= 70.0
+    hrv_factor = next(f for f in result["factors"] if f["name"] == "hrv")
+    assert hrv_factor["score"] is not None and hrv_factor["score"] < 45
+
+
+def test_cross_diagnosis_detects_non_training_stress() -> None:
+    """Fresh training load combined with suppressed physiology flags non-training stress."""
+    target = date(2026, 10, 17)
+    prev = target - timedelta(days=1)
+    wellness = [
+        {"day": target - timedelta(days=d), "hrv": 68.0, "resting_hr": 50.0, "sleep_secs": 8 * 3600}
+        for d in range(8, 40)
+    ]
+    wellness += [
+        {"day": target - timedelta(days=d), "hrv": 50.0, "resting_hr": 58.0, "sleep_secs": 5 * 3600}
+        for d in range(0, 7)
+    ]
+    loads = [
+        {"day": prev - timedelta(days=7), "tsb": 6.0, "atl": 35.0},
+        {"day": prev, "tsb": 8.0, "atl": 34.0},
+    ]
+
+    result = compute_readiness(target, wellness, loads)
+
+    assert result["diagnosis"]["code"] == "non_training_stress"
+    assert result["diagnosis"]["label"] == "隐性压力疲劳"
+    assert result["diagnosis"]["load_state"] == "low"
+    assert result["diagnosis"]["physio_state"] == "suppressed"
+
+
+def test_cross_diagnosis_detects_productive_overload() -> None:
+    """Heavy training load with strong physiological recovery flags productive overload."""
+    target = date(2026, 10, 17)
+    prev = target - timedelta(days=1)
+    wellness = [
+        {"day": target - timedelta(days=d), "hrv": 65.0, "resting_hr": 52.0, "sleep_secs": 7.5 * 3600}
+        for d in range(8, 40)
+    ]
+    wellness += [
+        {"day": target - timedelta(days=d), "hrv": 72.0, "resting_hr": 50.0, "sleep_secs": 8.2 * 3600}
+        for d in range(0, 7)
+    ]
+    loads = [
+        {"day": prev - timedelta(days=7), "tsb": -8.0, "atl": 42.0},
+        {"day": prev, "tsb": -22.0, "atl": 62.0},
+    ]
+
+    result = compute_readiness(target, wellness, loads)
+
+    assert result["diagnosis"]["code"] == "productive_overload"
+    assert result["diagnosis"]["label"] == "良性超量负荷"
+    assert result["diagnosis"]["load_state"] == "high"
+    assert result["diagnosis"]["physio_state"] == "optimal"
+
+
+def test_readiness_response_contracts_validate_diagnosis_and_hrv_trend() -> None:
+    """Both LocalReadinessResponse and CoachContextReadinessResponse accept new fields."""
+    from src.presentation.api.analytics_analysis_contracts import CoachContextReadinessResponse
+    from src.presentation.api.readiness_contract import build_readiness_response
+
+    target = date(2026, 10, 17)
+    wellness = [{"day": target - timedelta(days=d), "hrv": 66.0, "sleep_secs": 8 * 3600} for d in range(0, 25)]
+    loads = [{"day": target - timedelta(days=1), "tsb": 4.0, "atl": 40.0}]
+
+    raw = compute_readiness(target, wellness, loads)
+    local_resp = build_readiness_response(target, raw, wellness, loads).local_readiness
+    assert local_resp.diagnosis is not None
+    assert local_resp.hrv_trend is not None
+    assert any(f.score is not None for f in local_resp.factors)
+
+    coach_resp = CoachContextReadinessResponse.model_validate(
+        {
+            "score": raw["score"],
+            "level": raw["level"],
+            "max_intensity": raw["max_intensity"],
+            "recommendation": raw["recommendation"],
+            "factors": raw["factors"],
+            "readings": raw["readings"],
+            "diagnosis": raw["diagnosis"],
+            "hrv_trend": raw["hrv_trend"],
+        }
+    )
+    assert coach_resp.diagnosis is not None
+    assert coach_resp.hrv_trend is not None

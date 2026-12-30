@@ -29,9 +29,9 @@ HR_TSS_PER_HOUR_BY_ZONE: Final[Mapping[int, float]] = MappingProxyType(
     }
 )
 
-READINESS_WEIGHT_SLEEP: Final = 0.25
-READINESS_WEIGHT_RHR: Final = 0.20
-READINESS_WEIGHT_TSB: Final = 0.25
-READINESS_WEIGHT_ATL_VELOCITY: Final = 0.15
-READINESS_WEIGHT_HRV: Final = 0.15
-
+# Unified physiological-first readiness weights (68% internal physiology / 32% external load)
+READINESS_WEIGHT_HRV: Final = 0.28
+READINESS_WEIGHT_SLEEP: Final = 0.22
+READINESS_WEIGHT_RHR: Final = 0.18
+READINESS_WEIGHT_TSB: Final = 0.20
+READINESS_WEIGHT_ATL_VELOCITY: Final = 0.12

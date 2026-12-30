@@ -14,6 +14,7 @@ import { useToast } from "../components/motion/ToastProvider";
 import { useReducedMotion } from "../components/motion/useReducedMotion";
 import { PressableScale } from "../components/motion/PressableScale";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
+import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
 import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { resolveTodayState } from "../core/today-state";
 import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
@@ -42,6 +43,7 @@ export function TodayScreen() {
   const [buttonSyncing, setButtonSyncing] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
+  const [attributionOpen, setAttributionOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
   const [rpeMap, setRpeMap] = useState<Record<string, number>>({});
   const [weekActs, setWeekActs] = useState<ActivitySummary[]>([]);
@@ -207,7 +209,7 @@ export function TodayScreen() {
         </View>
 
         {/* Oversized Readiness & Recovery Focal Band */}
-        <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "body" })}>
+        <PressableScale onPress={() => setAttributionOpen(true)}>
           <View style={[styles.readyBand, { borderBottomColor: colors.border }]}>
             <View style={styles.readyLeft}>
               <View style={styles.readyScoreRow}>
@@ -217,7 +219,11 @@ export function TodayScreen() {
                 <View style={[styles.readyDot, { backgroundColor: readyColor }]} />
               </View>
               <Text style={[styles.readyCaption, { color: colors.textMuted }]}>
-                {readiness?.label ? `就绪 · ${readiness.label}` : "今日就绪度"}
+                {readiness?.diagnosis?.label
+                  ? `就绪 · ${readiness.diagnosis.label} ›`
+                  : readiness?.label
+                    ? `就绪 · ${readiness.label} ›`
+                    : "今日就绪度 ›"}
               </Text>
             </View>
             {stripSlots ? (
@@ -363,6 +369,15 @@ export function TodayScreen() {
 
       <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={todayIso} />
       <AdjustmentsSheet visible={diffOpen} onClose={() => setDiffOpen(false)} items={pendingAdjustments} />
+      <ReadinessAttributionSheet
+        visible={attributionOpen}
+        onClose={() => setAttributionOpen(false)}
+        summary={summary}
+        onOpenBody={() => {
+          setAttributionOpen(false);
+          navigation.navigate("Analysis", { tab: "body" });
+        }}
+      />
     </View>
   );
 }
