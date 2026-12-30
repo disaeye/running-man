@@ -23,7 +23,7 @@ export function AnalysisScreen() {
   const rangeDays = Number(rangeKey) as 14 | 28 | 90;
   const { fromIso, toIso } = useMemo(() => {
     const to = summary?.today ?? localTodayIso();
-    return { fromIso: addDaysIso(to, -rangeDays), toIso: to };
+    return { fromIso: addDaysIso(to, -(rangeDays - 1)), toIso: to };
   }, [rangeDays, summary?.today]);
 
   return (

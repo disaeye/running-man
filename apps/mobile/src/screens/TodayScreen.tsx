@@ -70,11 +70,11 @@ export function TodayScreen() {
     const fromIso = addDaysIso(todayIso, -7);
     const next1Iso = addDaysIso(todayIso, 1);
     const next7Iso = addDaysIso(todayIso, 7);
-    void fetchWithCache<ActivitySummary[]>("today_week_acts", `/activities?from=${fromIso}&to=${todayIso}`)
+    void fetchWithCache<ActivitySummary[]>(`today_week_acts_${todayIso}`, `/activities?from=${fromIso}&to=${todayIso}`)
       .then((res) => setWeekActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
       .catch(() => null);
     void fetchWithCache<CalendarEvent[]>(
-      "today_upcoming_events",
+      `today_upcoming_events_${todayIso}`,
       `/calendar?from=${next1Iso}&to=${next7Iso}`,
     )
       .then((res) => setUpcomingEvents(Array.isArray(res.data) ? res.data.map(normalizeCalendarEvent) : []))

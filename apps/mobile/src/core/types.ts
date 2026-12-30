@@ -142,9 +142,11 @@ export interface WellnessEntry {
   readonly sleep_score?: number | null;
   readonly hrv_sdnn?: number | null;
   readonly avg_sleeping_hr?: number | null;
+  readonly sleep_quality?: number | null;
   readonly deep_sleep_s?: number | null;
   readonly rem_sleep_s?: number | null;
   readonly light_sleep_s?: number | null;
+  readonly awake_sleep_s?: number | null;
   readonly spo2?: number | null;
   readonly respiration_rate?: number | null;
   readonly skin_temp_deviation?: number | null;
@@ -280,9 +282,12 @@ export interface HomeSummary {
     };
     readonly recovery_signals?: {
       readonly sleep_hours?: number | null;
+      readonly sleep_observed_on?: string | null;
       readonly sleep_avg_7d?: number | null;
       readonly hrv?: number | null;
+      readonly hrv_observed_on?: string | null;
       readonly resting_hr?: number | null;
+      readonly rhr_observed_on?: string | null;
       readonly hrv_trend_direction?: string | null;
       readonly rhr_trend_direction?: string | null;
       readonly tsb_recovery_days?: number | null;

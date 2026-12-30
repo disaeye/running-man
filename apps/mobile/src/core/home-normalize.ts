@@ -1,3 +1,4 @@
+import { addDaysIso } from "./format";
 import type { HomeSummary, PlanAdjustment, PlanPaceTarget, WellnessEntry } from "./types";
 
 export type RawObj = Record<string, unknown>;
@@ -16,6 +17,44 @@ export function asNum(v: unknown): number | null {
 
 function asStrArray(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
+}
+
+interface ParsedReading {
+  readonly value: number | null;
+  readonly observedOn: string | null;
+}
+
+function extractReading(raw: unknown): ParsedReading {
+  const direct = asNum(raw);
+  if (direct !== null) return { value: direct, observedOn: null };
+  if (raw && typeof raw === "object") {
+    const obj = asObj(raw);
+    return {
+      value: asNum(obj.value),
+      observedOn: asStr(obj.observed_on),
+    };
+  }
+  return { value: null, observedOn: null };
+}
+
+function latestWellnessMetric(
+  wellness90d: readonly WellnessEntry[],
+  todayIso: string | null,
+  pick: (w: WellnessEntry) => number | null,
+  maxAgeDays = 2,
+): ParsedReading {
+  const cutoff = todayIso ? addDaysIso(todayIso, -maxAgeDays) : null;
+  for (let i = wellness90d.length - 1; i >= 0; i -= 1) {
+    const w = wellness90d[i];
+    if (!w) continue;
+    if (todayIso && w.day && w.day > todayIso) continue;
+    if (cutoff && w.day && w.day < cutoff) break;
+    const val = pick(w);
+    if (val !== null && val > 0) {
+      return { value: val, observedOn: w.day || null };
+    }
+  }
+  return { value: null, observedOn: null };
 }
 
 const READINESS_LEVEL_MAP: Record<string, { label: string; band: string }> = {
@@ -64,10 +103,20 @@ export function normalizeWellnessEntry(raw: unknown): WellnessEntry {
     day: asStr(o.day) ?? "",
     sleep_secs: asNum(o.sleep_secs),
     hrv: asNum(o.hrv),
+    hrv_sdnn: asNum(o.hrv_sdnn),
     resting_hr: asNum(o.resting_hr),
+    avg_sleeping_hr: asNum(o.avg_sleeping_hr),
     weight_kg: asNum(o.weight_kg) ?? asNum(o.weight),
     readiness_score: asNum(o.readiness_score) ?? asNum(o.source_readiness),
     sleep_score: asNum(o.sleep_score),
+    sleep_quality: asNum(o.sleep_quality),
+    deep_sleep_s: asNum(o.deep_sleep_s),
+    rem_sleep_s: asNum(o.rem_sleep_s),
+    light_sleep_s: asNum(o.light_sleep_s),
+    awake_sleep_s: asNum(o.awake_sleep_s),
+    spo2: asNum(o.spo2),
+    respiration_rate: asNum(o.respiration_rate),
+    skin_temp_deviation: asNum(o.skin_temp_deviation),
     steps: asNum(o.steps),
     vo2max: asNum(o.vo2max),
   };
@@ -163,7 +212,8 @@ export function normalizeActivePlan(raw: unknown): HomeSummary["active_plan"] {
 export function normalizeCoachContext(
   raw: unknown,
   activePlan: HomeSummary["active_plan"],
-  latestWellness: WellnessEntry | undefined,
+  wellness90d: readonly WellnessEntry[] = [],
+  todayIso: string | null = null,
 ): HomeSummary["coach_context"] {
   if (!raw || typeof raw !== "object") return undefined;
   const cc = asObj(raw);
@@ -188,12 +238,46 @@ export function normalizeCoachContext(
       .join(" · ") ||
       null);
 
-  const readingSleepSecs = asNum(readings.sleep_secs);
+  const rdSleep = extractReading(readings.sleep_secs);
+  const rdHrv = extractReading(readings.hrv);
+  const rdRhr = extractReading(readings.resting_hr);
+
+  const wSleep = latestWellnessMetric(wellness90d, todayIso, (w) => w.sleep_secs ?? null);
+  const wHrv = latestWellnessMetric(wellness90d, todayIso, (w) => w.hrv ?? w.hrv_sdnn ?? null);
+  const wRhr = latestWellnessMetric(wellness90d, todayIso, (w) => w.resting_hr ?? null);
+
+  const directSleepHours = asNum(rs.sleep_hours);
+  const sleepSecs = rdSleep.value !== null && rdSleep.value > 0 ? rdSleep.value : wSleep.value;
   const sleepHours =
-    asNum(rs.sleep_hours) ??
-    (readingSleepSecs !== null ? Math.round((readingSleepSecs / 3600) * 100) / 100 : null) ??
-    asNum(rs.sleep_avg_7d) ??
-    (latestWellness?.sleep_secs ? Math.round((latestWellness.sleep_secs / 3600) * 100) / 100 : null);
+    directSleepHours !== null && directSleepHours > 0
+      ? directSleepHours
+      : sleepSecs !== null
+        ? Math.round((sleepSecs / 3600) * 100) / 100
+        : null;
+  const sleepObservedOn =
+    directSleepHours !== null && directSleepHours > 0
+      ? asStr(rs.sleep_observed_on) ?? rdSleep.observedOn ?? wSleep.observedOn
+      : rdSleep.value !== null && rdSleep.value > 0
+        ? rdSleep.observedOn ?? wSleep.observedOn
+        : wSleep.observedOn;
+
+  const directHrv = asNum(rs.hrv);
+  const hrvVal = directHrv ?? rdHrv.value ?? wHrv.value ?? null;
+  const hrvObservedOn =
+    directHrv !== null
+      ? asStr(rs.hrv_observed_on) ?? rdHrv.observedOn ?? wHrv.observedOn
+      : rdHrv.value !== null
+        ? rdHrv.observedOn ?? wHrv.observedOn
+        : wHrv.observedOn;
+
+  const directRhr = asNum(rs.resting_hr);
+  const rhrVal = directRhr ?? rdRhr.value ?? wRhr.value ?? null;
+  const rhrObservedOn =
+    directRhr !== null
+      ? asStr(rs.rhr_observed_on) ?? rdRhr.observedOn ?? wRhr.observedOn
+      : rdRhr.value !== null
+        ? rdRhr.observedOn ?? wRhr.observedOn
+        : wRhr.observedOn;
 
   return {
     readiness: cc.readiness
@@ -234,12 +318,15 @@ export function normalizeCoachContext(
         }
       : undefined,
     recovery_signals:
-      cc.recovery_signals || cc.readiness || latestWellness
+      cc.recovery_signals || cc.readiness || wellness90d.length > 0
         ? {
             sleep_hours: sleepHours,
+            sleep_observed_on: sleepObservedOn,
             sleep_avg_7d: asNum(rs.sleep_avg_7d),
-            hrv: asNum(rs.hrv) ?? asNum(readings.hrv) ?? latestWellness?.hrv ?? null,
-            resting_hr: asNum(rs.resting_hr) ?? asNum(readings.resting_hr) ?? latestWellness?.resting_hr ?? null,
+            hrv: hrvVal,
+            hrv_observed_on: hrvObservedOn,
+            resting_hr: rhrVal,
+            rhr_observed_on: rhrObservedOn,
             hrv_trend_direction: asStr(rs.hrv_trend_direction),
             rhr_trend_direction: asStr(rs.rhr_trend_direction),
             tsb_recovery_days: asNum(rs.tsb_recovery_days),

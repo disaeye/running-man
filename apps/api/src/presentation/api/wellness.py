@@ -33,6 +33,17 @@ SLEEP_TARGET_SECS = 7 * 3600  # 7-hour target per night
 MIN_SAMPLES_FOR_STDEV = 2
 
 
+def _has_positive_num(value: object) -> bool:
+    return isinstance(value, (int, float)) and value > 0
+
+
+def _has_sleep_record(row: dict[str, object]) -> bool:
+    return any(
+        _has_positive_num(row.get(key))
+        for key in ("sleep_secs", "deep_sleep_s", "rem_sleep_s", "light_sleep_s")
+    )
+
+
 @router.get("", response_model=list[WellnessEntryResponse], deprecated=True)
 async def get_wellness(
     start: Annotated[date, Query(alias="from")],
@@ -65,13 +76,13 @@ async def _fetch_sleep_data(athlete_id: UUID, start: date, end: date) -> list[di
 def _compute_sleep_aggregates(
     rows: list[dict[str, object]],
 ) -> dict[str, object | None]:
-    """Compute 7-day sleep aggregates from per-night rows (last 7 entries)."""
-    recent = rows[-7:]
-    values: list[float] = []
-    for r in recent:
-        v = r.get("sleep_secs")
-        if isinstance(v, (int, float)):
-            values.append(float(v))
+    """Compute 7-day sleep aggregates from the last 7 nights with measured sleep."""
+    valid_values = [
+        float(v)
+        for r in rows
+        if isinstance((v := r.get("sleep_secs")), (int, float)) and v > 0
+    ]
+    values = valid_values[-7:]
     if not values:
         return {
             "avg_total_sleep_7d": None,
@@ -100,11 +111,12 @@ async def get_sleep_analysis(
 ) -> SleepAnalysisResponse:
     """Dedicated sleep analysis endpoint returning per-night breakdown + 7d aggregates.
 
-    Returns null for fields not present in source data (sleep_start, sleep_end,
-    deep_sleep_s, rem_sleep_s, light_sleep_s, awake_count) — these are reserved
-    for future integration with stage-level sleep trackers.
+    Filters out wellness rows that contain no sleep duration or sleep stages (for
+    example a same-day row created by steps/weight before sleep has synced) so
+    sleep charts and 7-day aggregates never display blank nights or diluted means.
     """
     rows = await _fetch_sleep_data(athlete.id, start, end)
+    sleep_rows = [row for row in rows if _has_sleep_record(row)]
     nights = [
         SleepNightResponse.model_validate(
             {
@@ -122,7 +134,7 @@ async def get_sleep_analysis(
                 "avg_sleeping_hr": row.get("avg_sleeping_hr"),
             }
         )
-        for row in rows
+        for row in sleep_rows
     ]
-    aggregates = SleepAggregatesResponse.model_validate(_compute_sleep_aggregates(rows))
+    aggregates = SleepAggregatesResponse.model_validate(_compute_sleep_aggregates(sleep_rows))
     return SleepAnalysisResponse(nights=nights, aggregates=aggregates)

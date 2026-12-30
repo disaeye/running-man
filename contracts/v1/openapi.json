@@ -25256,7 +25256,7 @@
     "/api/v1/wellness/sleep": {
       "get": {
         "deprecated": true,
-        "description": "Dedicated sleep analysis endpoint returning per-night breakdown + 7d aggregates.\n\nReturns null for fields not present in source data (sleep_start, sleep_end,\ndeep_sleep_s, rem_sleep_s, light_sleep_s, awake_count) \u2014 these are reserved\nfor future integration with stage-level sleep trackers.",
+        "description": "Dedicated sleep analysis endpoint returning per-night breakdown + 7d aggregates.\n\nFilters out wellness rows that contain no sleep duration or sleep stages (for\nexample a same-day row created by steps/weight before sleep has synced) so\nsleep charts and 7-day aggregates never display blank nights or diluted means.",
         "operationId": "get_sleep_analysis_api_v1_wellness_sleep_get",
         "parameters": [
           {

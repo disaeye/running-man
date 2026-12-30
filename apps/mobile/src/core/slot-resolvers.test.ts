@@ -7,6 +7,7 @@ import {
   resolveTodayStripSlots,
 } from "./slot-resolvers";
 import { resolveTodayState } from "./today-state";
+import { normalizeHomeSummary } from "./api-normalize";
 import type { ActivitySummary, HomeSummary } from "./types";
 
 const SAMPLE_ACT: ActivitySummary = {
@@ -91,5 +92,86 @@ describe("isomorphic slot resolvers", () => {
     const sp = resolveMeSpotlight(pbOnly);
     expect(sp.mode).toBe("pb");
     expect(sp.stats).toHaveLength(3);
+  });
+
+  it("parses structured backend readiness.readings, preserves sleep stages, and never fakes today sleep with sleep_avg_7d", () => {
+    const normalized = normalizeHomeSummary({
+      today: "2026-12-29",
+      profile: { name: "跑者", weight_kg: 74.0 },
+      wellness_90d: [
+        {
+          day: "2026-12-28",
+          sleep_secs: 25200,
+          deep_sleep_s: 5400,
+          rem_sleep_s: 4800,
+          light_sleep_s: 15000,
+          hrv_sdnn: 58,
+          avg_sleeping_hr: 51,
+          resting_hr: 53,
+          weight: 71.2,
+        },
+        {
+          day: "2026-12-29",
+          sleep_secs: null,
+          hrv: null,
+          resting_hr: 52,
+          steps: 4200,
+        },
+      ],
+      coach_context: {
+        readiness: {
+          score: 78,
+          level: "moderate",
+          readings: {
+            sleep_secs: { value: 25200, unit: "s", observed_on: "2026-12-28" },
+            hrv: { value: 58, unit: "ms", observed_on: "2026-12-28" },
+            resting_hr: { value: 52, unit: "bpm", observed_on: "2026-12-29" },
+          },
+        },
+        recovery_signals: {
+          sleep_avg_7d: 7.8,
+        },
+      },
+    });
+
+    // Latest wellness weight overrides stale profile weight for Me/Body consistency
+    expect(normalized.profile?.weight_kg).toBe(71.2);
+    // Sleep stages & hrv_sdnn preserved on wellness_90d
+    expect(normalized.wellness_90d?.[0]?.deep_sleep_s).toBe(5400);
+    expect(normalized.wellness_90d?.[0]?.hrv_sdnn).toBe(58);
+    expect(normalized.wellness_90d?.[0]?.avg_sleeping_hr).toBe(51);
+    // Uses actual 7.0h reading from 2026-12-28, NOT 7.8h sleep_avg_7d
+    expect(normalized.coach_context?.recovery_signals?.sleep_hours).toBe(7);
+    expect(normalized.coach_context?.recovery_signals?.sleep_observed_on).toBe("2026-12-28");
+
+    const slots = resolveTodayStripSlots(normalized, []);
+    expect(slots?.[0]).toMatchObject({ value: "7小时", label: "睡眠 · 昨日" });
+    expect(slots?.[1]).toMatchObject({ value: "58", label: "心率变异 · 昨日" });
+    expect(slots?.[2]).toMatchObject({ value: "52", label: "静息心率" });
+
+    // When no recent sleep exists at all, never fake sleep with sleep_avg_7d
+    const noSleep = normalizeHomeSummary({
+      today: "2026-12-29",
+      wellness_90d: [{ day: "2026-12-29", sleep_secs: null, resting_hr: 52 }],
+      coach_context: {
+        readiness: { score: 65, level: "moderate", readings: { resting_hr: { value: 52, unit: "bpm", observed_on: "2026-12-29" } } },
+        recovery_signals: { sleep_avg_7d: 7.4 },
+      },
+    });
+    expect(noSleep.coach_context?.recovery_signals?.sleep_hours).toBeNull();
+    const slotsNoSleep = resolveTodayStripSlots(noSleep, []);
+    expect(slotsNoSleep?.[0]).toMatchObject({ value: "--", label: "睡眠" });
+  });
+
+  it("excludes activities outside the rolling 7-day window from Today Bento Left count", () => {
+    const oldAct: ActivitySummary = {
+      ...SAMPLE_ACT,
+      id: "old",
+      start_time: "2026-12-22T07:00:00Z", // 7 days before Dec 29 (outside [Dec 23..Dec 29])
+      distance_m: 15_000,
+    };
+    const left = resolveTodayBentoLeft({ today: "2026-12-29" }, [oldAct, SAMPLE_ACT], "2026-12-29");
+    expect(left.heroValue).toBe("10.0");
+    expect(left.badge?.text).toBe("1 次");
   });
 });

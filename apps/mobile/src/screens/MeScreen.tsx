@@ -39,12 +39,6 @@ export function MeScreen() {
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
   const records = (summary?.records ?? []).slice(0, 6);
 
-  const raceCountdown = primaryGoal?.target_date
-    ? Math.ceil((new Date(`${primaryGoal.target_date}T00:00:00`).getTime() - Date.now()) / 86_400_000)
-    : null;
-  const goalPred = summary?.prediction?.predictions?.find(
-    (p) => primaryGoal?.distance_m != null && Math.abs((p.distance_m ?? 0) - primaryGoal.distance_m) < 1500,
-  );
   const topShoe = shoes[0];
   const topShoePct = topShoe
     ? Math.min(100, Math.round(((topShoe.distance_m ?? 0) / (topShoe.max_distance_m ?? 800_000)) * 100))

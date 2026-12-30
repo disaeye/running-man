@@ -32,13 +32,13 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
   const [weekly, setWeekly] = useState<WeeklyProgressItem[]>([]);
 
   useEffect(() => {
-    void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}`, `/pmc?from=${fromIso}&to=${toIso}`)
+    void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}_${toIso}`, `/pmc?from=${fromIso}&to=${toIso}`)
       .then((res) => setPmcPoints(res.data ?? []))
       .catch(() => {
         if (summary?.pmc_14d) setPmcPoints([...summary.pmc_14d]);
       });
     void fetchWithCache<WeeklyProgressItem[]>(
-      `weekly_progress_${rangeDays}`,
+      `weekly_progress_${rangeDays}_${toIso}`,
       `/insights/weekly-progress?from=${fromIso}&to=${toIso}`,
     )
       .then((res) => setWeekly(Array.isArray(res.data) ? res.data : []))

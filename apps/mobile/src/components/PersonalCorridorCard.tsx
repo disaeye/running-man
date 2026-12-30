@@ -5,6 +5,7 @@ import { useAppData } from "../context/AppDataContext";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { fetchWithCache } from "../services/api-client";
+import { formatSleepHours } from "../core/format";
 
 interface PersonalRangeFigure {
   readonly key: string;
@@ -51,8 +52,9 @@ function localizeLabel(key: string, raw: string): string {
   return LABEL_ZH[key.toLowerCase()] ?? (raw.replace(/\s*(CTL|ATL|TSB|HRV|RHR)\s*/gi, "").trim() || raw);
 }
 
-function fmtVal(v: number | null | undefined): string {
+function fmtVal(v: number | null | undefined, key?: string): string {
   if (v == null || !Number.isFinite(v)) return "--";
+  if (key && (key.toLowerCase() === "sleep_secs" || key.toLowerCase() === "sleep")) return formatSleepHours(v);
   return `${Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10}`;
 }
 
@@ -72,7 +74,7 @@ export function PersonalCorridorCard({
   const [range, setRange] = useState<PersonalRangeResponse | null>(null);
 
   useEffect(() => {
-    void fetchWithCache<PersonalRangeResponse>("personal_range_90", "/insights/personal-range?window_days=90")
+    void fetchWithCache<PersonalRangeResponse>(`personal_range_90_${todayIso}`, "/insights/personal-range?window_days=90")
       .then((r) => setRange(r.data ?? null))
       .catch(() => null);
   }, [todayIso, revision]);
@@ -100,8 +102,8 @@ export function PersonalCorridorCard({
             return (
               <View key={f.key} style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.rowVal, { color: colors.textPrimary, textAlign: "left" }]} numberOfLines={1}>
-                  {fmtVal(f.value)}
-                  {u ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
+                  {fmtVal(f.value, f.key)}
+                  {u && f.key.toLowerCase() !== "sleep_secs" && f.key.toLowerCase() !== "sleep" ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
                 </Text>
                 <Text style={[styles.subText, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
                   {localizeLabel(f.key, f.label)}
@@ -152,8 +154,8 @@ export function PersonalCorridorCard({
                   <View style={[styles.dot, { left: `${pct}%`, backgroundColor: dotColor, borderColor: colors.surface }]} />
                 </View>
                 <Text style={[styles.rowVal, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {fmtVal(fig.value)}
-                  {u ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
+                  {fmtVal(fig.value, fig.key)}
+                  {u && fig.key.toLowerCase() !== "sleep_secs" && fig.key.toLowerCase() !== "sleep" ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
                 </Text>
               </View>
               <View style={styles.rowSub}>
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
   band: { position: "absolute", left: "20%", right: "20%", top: 0, bottom: 0, borderRadius: 3 },
   midTick: { position: "absolute", left: "50%", top: -2, bottom: -2, width: 1.5, marginLeft: -0.75 },
   dot: { position: "absolute", top: -2, width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 1.5 },
-  rowVal: { width: 72, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  rowVal: { width: 82, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   rowUnit: { fontSize: 11, fontWeight: "400" },
   rowSub: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
   subText: { fontSize: 11, fontVariant: ["tabular-nums"] },

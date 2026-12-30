@@ -1,4 +1,4 @@
-import type { ActivitySummary, CalendarEvent, HomeSummary } from "./types";
+import type { ActivitySummary, CalendarEvent, HomeSummary, WellnessEntry } from "./types";
 import { addDaysIso, daysUntil, formatClockTime, formatDuration, formatPaceFromSpeed, formatPaceSeconds, formatSleepHours, startOfWeekIso } from "./format";
 
 export type SlotTone = "good" | "warn" | "bad" | "neutral" | "none";
@@ -72,45 +72,96 @@ function fastestPaceSec(acts: readonly ActivitySummary[]): number | null {
   return best;
 }
 
+function latestRecentWellness(
+  wellness90d: readonly WellnessEntry[] | undefined,
+  todayIso: string | undefined,
+  pick: (w: WellnessEntry) => number | null,
+): { value: number | null; day: string | null } {
+  if (!wellness90d?.length) return { value: null, day: null };
+  const cutoff = todayIso ? addDaysIso(todayIso, -2) : null;
+  for (let i = wellness90d.length - 1; i >= 0; i -= 1) {
+    const w = wellness90d[i];
+    if (!w) continue;
+    if (todayIso && w.day && w.day > todayIso) continue;
+    if (cutoff && w.day && w.day < cutoff) break;
+    const v = pick(w);
+    if (v != null && v > 0) return { value: v, day: w.day || null };
+  }
+  return { value: null, day: null };
+}
+
+function datedLabel(base: string, observedOn: string | null | undefined, todayIso: string | undefined): string {
+  if (!observedOn || !todayIso || observedOn === todayIso) return base;
+  if (observedOn === addDaysIso(todayIso, -1)) return `${base} · 昨日`;
+  return `${base} · ${observedOn.slice(5)}`;
+}
+
+function filterLast7Days(acts: readonly ActivitySummary[], todayIso: string | undefined): readonly ActivitySummary[] {
+  if (!todayIso) return acts;
+  const fromIso = addDaysIso(todayIso, -6);
+  return acts.filter((a) => {
+    const d = (a.start_time ?? "").slice(0, 10);
+    return d >= fromIso && d <= todayIso;
+  });
+}
+
 export function resolveTodayStripSlots(
   summary: HomeSummary | null,
   weekActs: readonly ActivitySummary[],
 ): readonly MetricSlot[] | null {
+  const todayIso = summary?.today;
   const rec = summary?.coach_context?.recovery_signals;
-  const latestW = summary?.wellness_90d?.[summary.wellness_90d.length - 1];
-  const sleepHours = rec?.sleep_hours ?? (latestW?.sleep_secs != null ? latestW.sleep_secs / 3600 : null);
-  const hrv = rec?.hrv ?? latestW?.hrv ?? null;
-  const rhr = rec?.resting_hr ?? latestW?.resting_hr ?? null;
+  const wSleep = latestRecentWellness(summary?.wellness_90d, todayIso, (w) => w.sleep_secs ?? null);
+  const wHrv = latestRecentWellness(summary?.wellness_90d, todayIso, (w) => w.hrv ?? w.hrv_sdnn ?? null);
+  const wRhr = latestRecentWellness(summary?.wellness_90d, todayIso, (w) => w.resting_hr ?? null);
+
+  const sleepHours =
+    rec?.sleep_hours != null && rec.sleep_hours > 0
+      ? rec.sleep_hours
+      : wSleep.value != null
+        ? wSleep.value / 3600
+        : null;
+  const sleepObservedOn =
+    rec?.sleep_hours != null && rec.sleep_hours > 0
+      ? rec.sleep_observed_on ?? null
+      : wSleep.day;
+
+  const hrv = rec?.hrv ?? wHrv.value ?? null;
+  const hrvObservedOn = rec?.hrv != null ? rec.hrv_observed_on ?? null : wHrv.day;
+
+  const rhr = rec?.resting_hr ?? wRhr.value ?? null;
+  const rhrObservedOn = rec?.resting_hr != null ? rec.rhr_observed_on ?? null : wRhr.day;
 
   // Tier A: Wearable physiological recovery trio (dots only light up when metric exists)
   if (sleepHours != null || hrv != null || rhr != null) {
     return [
       {
         value: sleepHours != null ? formatSleepHours(sleepHours) : "--",
-        label: "睡眠",
+        label: datedLabel("睡眠", sleepObservedOn, todayIso),
         tone: sleepHours == null ? "neutral" : sleepHours >= 7 ? "good" : "warn",
       },
       {
         value: hrv != null ? `${Math.round(hrv)}` : "--",
         unit: hrv != null ? "毫秒" : undefined,
-        label: "心率变异",
+        label: datedLabel("心率变异", hrvObservedOn, todayIso),
         tone: hrv == null ? "neutral" : "good",
       },
       {
         value: rhr != null ? `${Math.round(rhr)}` : "--",
         unit: rhr != null ? "次/分" : undefined,
-        label: "静息心率",
+        label: datedLabel("静息心率", rhrObservedOn, todayIso),
         tone: rhr == null ? "neutral" : "good",
       },
     ];
   }
 
   // Tier B1: No wearable data, but PMC model has >= 3 days
+  const acts7d = filterLast7Days(weekActs, todayIso);
   const pmc = summary?.pmc_14d ?? [];
   const latestPmc = pmc[pmc.length - 1];
-  const weekKm = weekActs.reduce((acc, a) => acc + (a.distance_m ?? 0) / 1000, 0);
+  const weekKm = acts7d.reduce((acc, a) => acc + (a.distance_m ?? 0) / 1000, 0);
   if (pmc.length >= 3 && latestPmc && (latestPmc.tsb != null || latestPmc.ctl != null)) {
-    const lastTss = latestPmc.tss ?? weekActs[0]?.tss ?? null;
+    const lastTss = latestPmc.tss ?? acts7d[0]?.tss ?? null;
     const tsb = latestPmc.tsb;
     return [
       { value: weekKm.toFixed(1), unit: "公里", label: "近7天跑量", tone: "neutral" },
@@ -124,11 +175,11 @@ export function resolveTodayStripSlots(
   }
 
   // Tier B2: Cold-start (1-2 runs, no PMC yet)
-  if (weekActs.length > 0) {
-    const avgPace = weightedPaceSec(weekActs);
+  if (acts7d.length > 0) {
+    const avgPace = weightedPaceSec(acts7d);
     return [
       { value: weekKm.toFixed(1), unit: "公里", label: "已记录跑量", tone: "neutral" },
-      { value: `${weekActs.length}`, unit: "次", label: "近7天训练", tone: "neutral" },
+      { value: `${acts7d.length}`, unit: "次", label: "近7天训练", tone: "neutral" },
       { value: avgPace != null ? formatPaceSeconds(avgPace) : "--", label: "平均配速", tone: "neutral" },
     ];
   }
@@ -174,10 +225,11 @@ export function resolveTodayBentoLeft(
     };
   }
 
-  // Tier B: No weekly goal -> rolling 7 days actual bars ending today
+  // Tier B: No weekly goal -> rolling 7 days actual bars ending today (exact 7-day window)
+  const acts7d = filterLast7Days(weekActs, todayIso);
   const dayNames = ["日", "一", "二", "三", "四", "五", "六"];
   const actualByDay = new Map<string, number>();
-  for (const a of weekActs) {
+  for (const a of acts7d) {
     const d = (a.start_time ?? "").slice(0, 10);
     actualByDay.set(d, (actualByDay.get(d) ?? 0) + (a.distance_m ?? 0) / 1000);
   }
@@ -191,7 +243,7 @@ export function resolveTodayBentoLeft(
   const total7d = raw.reduce((s, r) => s + r.actual, 0);
   return {
     title: "近7天跑量",
-    badge: weekActs.length > 0 ? { text: `${weekActs.length} 次`, tone: "neutral" } : null,
+    badge: acts7d.length > 0 ? { text: `${acts7d.length} 次`, tone: "neutral" } : null,
     heroValue: total7d.toFixed(1),
     heroUnit: "公里",
     bars: raw.map((r) => ({ ...r, maxKm })),
@@ -226,13 +278,14 @@ export function resolveTodayBentoRight(
   }
 
   // Tier B: Cold-start (no PMC yet, but has recent runs)
-  if (weekActs.length > 0) {
-    const totalSec = weekActs.reduce((s, a) => s + (a.moving_time_s ?? 0), 0);
-    const avgPace = weightedPaceSec(weekActs);
+  const acts7d = filterLast7Days(weekActs, summary?.today);
+  if (acts7d.length > 0) {
+    const totalSec = acts7d.reduce((s, a) => s + (a.moving_time_s ?? 0), 0);
+    const avgPace = weightedPaceSec(acts7d);
     return {
       title: "近期概览",
       badge: { text: "建模中", tone: "neutral" },
-      heroValue: `${weekActs.length} 次`,
+      heroValue: `${acts7d.length} 次`,
       heroTone: "neutral",
       rows: [
         ["累计时长", totalSec > 0 ? formatDuration(totalSec) : "--"],

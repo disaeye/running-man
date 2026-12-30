@@ -128,8 +128,8 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
   const lt = asObj(o.lifetime);
   const ab = asObj(o.ability);
   const latestVo2 = asObj(o.latest_vo2max);
+  const todayIso = asStr(o.today) ?? localTodayIso();
   const wellness90d = Array.isArray(o.wellness_90d) ? o.wellness_90d.map(normalizeWellnessEntry) : [];
-  const latestWellness = wellness90d.length > 0 ? wellness90d[wellness90d.length - 1] : undefined;
   const latestWeight =
     [...wellness90d].reverse().find((w) => w.weight_kg !== null && w.weight_kg !== undefined)?.weight_kg ?? null;
   const activePlan = normalizeActivePlan(o.active_plan);
@@ -179,7 +179,7 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
 
   return {
     ...(o as unknown as HomeSummary),
-    today: asStr(o.today) ?? localTodayIso(),
+    today: todayIso,
     profile: o.profile
       ? {
           id: asStr(p.id) ?? undefined,
@@ -190,7 +190,7 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
           resting_hr: asNum(p.resting_hr),
           lthr: asNum(p.lthr),
           threshold_pace_sec: asNum(p.threshold_pace_sec) ?? asNum(p.threshold_pace),
-          weight_kg: asNum(p.weight_kg) ?? latestWeight,
+          weight_kg: latestWeight ?? asNum(p.weight_kg),
           height_cm: asNum(p.height_cm),
         }
       : undefined,
@@ -210,7 +210,7 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
           }
         : undefined,
     wellness_90d: wellness90d,
-    coach_context: normalizeCoachContext(o.coach_context, activePlan, latestWellness),
+    coach_context: normalizeCoachContext(o.coach_context, activePlan, wellness90d, todayIso),
     prediction: rawPred
       ? { basis: asStr(rawPred.basis), confidence: asStr(rawPred.confidence), predictions: predList }
       : null,
