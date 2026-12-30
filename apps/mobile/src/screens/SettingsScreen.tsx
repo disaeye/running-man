@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Download, RefreshCw } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
+import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
+import { PressableScale } from "../components/motion/PressableScale";
+import { SegmentedControl } from "../components/motion/SegmentedControl";
 import {
   getApiBaseUrl,
   getAppMeta,
@@ -22,6 +25,7 @@ export function SettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, mode, updateMode } = useTheme();
   const { updateInfo, refresh, signOut } = useAppData();
+  const { showToast } = useToast();
   const meta = getAppMeta();
 
   const [apiUrl, setApiUrl] = useState(meta.defaultApiUrl);
@@ -38,27 +42,27 @@ export function SettingsScreen() {
 
   const handleSaveApi = async () => {
     if (!apiUrl.startsWith("http")) {
-      Alert.alert("地址无效", "请输入以 http:// 或 https:// 开头的后端地址");
+      showToast("请输入以 http:// 或 https:// 开头的后端地址", "error");
       return;
     }
     await setApiBaseUrl(apiUrl);
-    Alert.alert("已保存", "新的后端地址已生效，正在重新同步。");
+    showToast("后端地址已保存，正在重新同步", "success");
     void refresh();
   };
 
   const handleCheckUpdate = async () => {
+    if (checkingUpdate || downloading) return;
     setCheckingUpdate(true);
     try {
       const res = await checkForAppUpdate();
       setLatestUpdate(res);
       if (!res.hasUpdate) {
-        Alert.alert(
-          "已是最新版本",
-          `当前版本 v${res.currentVersion} (Build ${res.currentBuildNumber}) 已是 GitHub 最新包。`,
-        );
+        showToast(`当前 v${res.currentVersion} (Build ${res.currentBuildNumber}) 已是最新`, "info");
+      } else {
+        showToast(`发现新版本 v${res.release?.version ?? ""}`, "success");
       }
     } catch (err) {
-      Alert.alert("检查更新失败", err instanceof Error ? err.message : "无法连接 GitHub Releases");
+      showToast(err instanceof Error ? err.message : "无法连接 GitHub Releases", "error");
     } finally {
       setCheckingUpdate(false);
     }
@@ -66,13 +70,13 @@ export function SettingsScreen() {
 
   const handleDownloadInstall = async () => {
     const release = latestUpdate?.release;
-    if (!release) return;
+    if (!release || downloading) return;
     setDownloading(true);
     setProgress(0);
     try {
       await downloadAndInstallApk(release, (ratio) => setProgress(ratio));
     } catch (err) {
-      Alert.alert("下载或安装失败", err instanceof Error ? err.message : "请确认已允许安装未知来源应用");
+      showToast(err instanceof Error ? err.message : "下载或安装失败，请检查安装权限", "error");
     } finally {
       setDownloading(false);
     }
@@ -130,19 +134,23 @@ export function SettingsScreen() {
         ) : null}
 
         <View style={styles.btnRow}>
-          <Pressable
+          <PressableScale
             disabled={checkingUpdate || downloading}
             onPress={() => void handleCheckUpdate()}
             style={[styles.btnOutline, { borderColor: colors.border }]}
           >
-            <RefreshCw size={14} color={colors.textPrimary} />
+            {checkingUpdate ? (
+              <ActivityIndicator size="small" color={colors.textPrimary} />
+            ) : (
+              <RefreshCw size={14} color={colors.textPrimary} />
+            )}
             <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>
               {checkingUpdate ? "检查中..." : "检查更新"}
             </Text>
-          </Pressable>
+          </PressableScale>
 
           {latestUpdate?.hasUpdate && latestUpdate.release ? (
-            <Pressable
+            <PressableScale
               disabled={downloading}
               onPress={() => void handleDownloadInstall()}
               style={[styles.btnSolid, { backgroundColor: colors.accent }]}
@@ -151,38 +159,22 @@ export function SettingsScreen() {
               <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 13 }}>
                 {downloading ? "下载中..." : "下载并安装"}
               </Text>
-            </Pressable>
+            </PressableScale>
           ) : null}
         </View>
       </Card>
 
       <Card>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>外观主题</Text>
-        <View style={styles.btnRow}>
-          {(
-            [
-              ["dark", "深色"],
-              ["light", "浅色"],
-              ["system", "跟随系统"],
-            ] as readonly [ThemeMode, string][]
-          ).map(([key, label]) => (
-            <Pressable
-              key={key}
-              onPress={() => void updateMode(key)}
-              style={[
-                styles.themePill,
-                {
-                  backgroundColor: mode === key ? colors.accentSoft : colors.surfaceAlt,
-                  borderColor: mode === key ? colors.accent : colors.border,
-                },
-              ]}
-            >
-              <Text style={{ color: mode === key ? colors.accent : colors.textSecondary, fontWeight: "600" }}>
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Text style={[styles.title, { color: colors.textPrimary, marginBottom: 10 }]}>外观主题</Text>
+        <SegmentedControl<ThemeMode>
+          value={mode}
+          onChange={(next) => void updateMode(next)}
+          options={[
+            { value: "dark", label: "深色" },
+            { value: "light", label: "浅色" },
+            { value: "system", label: "跟随系统" },
+          ]}
+        />
       </Card>
 
       <Card>
@@ -194,9 +186,9 @@ export function SettingsScreen() {
           autoCorrect={false}
           style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
         />
-        <Pressable onPress={() => void handleSaveApi()} style={[styles.saveBtn, { backgroundColor: colors.accent }]}>
+        <PressableScale onPress={() => void handleSaveApi()} style={[styles.saveBtn, { backgroundColor: colors.accent }]}>
           <Text style={{ color: colors.onAccent, fontWeight: "700" }}>保存服务地址</Text>
-        </Pressable>
+        </PressableScale>
       </Card>
 
       <Card>
@@ -205,18 +197,18 @@ export function SettingsScreen() {
           {email ? `当前账号：${email}` : "尚未登录"}
         </Text>
         <View style={styles.btnRow}>
-          <Pressable
+          <PressableScale
             onPress={() => navigation.navigate("Login")}
             style={[styles.btnOutline, { borderColor: colors.border }]}
           >
             <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>切换账号</Text>
-          </Pressable>
-          <Pressable
+          </PressableScale>
+          <PressableScale
             onPress={handleLogout}
             style={[styles.btnOutline, { borderColor: colors.danger }]}
           >
             <Text style={{ color: colors.danger, fontWeight: "600", fontSize: 13 }}>退出登录</Text>
-          </Pressable>
+          </PressableScale>
         </View>
       </Card>
     </ScrollView>
@@ -250,7 +242,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  themePill: { flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, alignItems: "center" },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, fontSize: 13 },
   saveBtn: { marginTop: 10, paddingVertical: 11, borderRadius: 10, alignItems: "center" },
 });

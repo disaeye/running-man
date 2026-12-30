@@ -40,6 +40,7 @@ export function ActivityDetailScreen() {
   const [rpeStatus, setRpeStatus] = useState<string | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
   const [isRace, setIsRace] = useState(false);
+  const [togglingRace, setTogglingRace] = useState(false);
   const [passportSheetOpen, setPassportSheetOpen] = useState(false);
 
   const shoes = (summary?.shoes ?? []).filter((s) => !s.retired);
@@ -53,6 +54,8 @@ export function ActivityDetailScreen() {
         setDetail(normDetail);
         setSelectedRpe(normDetail.rpe ?? null);
         setIsRace(Boolean(normDetail.is_race));
+        const rawShoe = (dRes.data as unknown as Record<string, unknown>)?.shoe_id ?? (dRes.data as unknown as Record<string, unknown>)?.gear_id;
+        if (typeof rawShoe === "string" && rawShoe) setSelectedShoeId(rawShoe);
 
         if (isStrengthSport(normDetail.sport_type)) {
           const sRes = await fetchWithCache<StrengthSessionDetail>(
@@ -106,7 +109,9 @@ export function ActivityDetailScreen() {
 
 
   const handleToggleRace = async () => {
+    if (togglingRace) return;
     const next = !isRace;
+    setTogglingRace(true);
     setIsRace(next);
     try {
       await apiJson(`/activities/${activityId}/race`, {
@@ -118,6 +123,8 @@ export function ActivityDetailScreen() {
     } catch (err) {
       setIsRace(!next);
       showToast(err instanceof Error ? err.message : "更新比赛标记失败", "error");
+    } finally {
+      setTogglingRace(false);
     }
   };
 
@@ -200,6 +207,7 @@ export function ActivityDetailScreen() {
 
             <View style={styles.raceActionRow}>
               <PressableScale
+                disabled={togglingRace}
                 onPress={() => void handleToggleRace()}
                 style={[
                   styles.raceActionBtn,
@@ -374,7 +382,7 @@ export function ActivityDetailScreen() {
         >
           <MessageSquare size={16} color={colors.onAccent} />
           <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
-            "训练复盘"
+            训练复盘
           </Text>
         </PressableScale>
       </ScrollView>

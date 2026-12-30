@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Svg, { Line, Rect } from "react-native-svg";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
+import { PressableScale } from "./motion/PressableScale";
 import type { SleepStageSegment } from "../core/types";
 
 export interface SleepNightItem {
@@ -166,7 +167,7 @@ export function SleepArchitectureCard({
           const active = n.date === selected.date;
           const nTotal = n.total_sleep_s ?? ((n.deep_sleep_s ?? 0) + (n.rem_sleep_s ?? 0) + (n.light_sleep_s ?? 0));
           return (
-            <Pressable
+            <PressableScale scaleTo={0.94}
               key={n.date}
               onPress={() => setSelectedDate(n.date)}
               style={[
@@ -183,7 +184,7 @@ export function SleepArchitectureCard({
               <Text style={[styles.pillVal, styles.tabular, { color: active ? "rgba(255,255,255,0.9)" : colors.textMuted }]}>
                 {fmtHoursCompact(nTotal)}
               </Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

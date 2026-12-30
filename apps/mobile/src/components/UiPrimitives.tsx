@@ -1,7 +1,8 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
+import { useReducedMotion } from "./motion/useReducedMotion";
 
 export type PillTone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 
@@ -89,10 +90,7 @@ export function StatStrip({
             {item.label}
           </Text>
           <Text
-            style={[
-              styles.stripValue,
-              { color: item.valueColor ?? colors.textPrimary },
-            ]}
+            style={[styles.stripValue, { color: item.valueColor ?? colors.textPrimary }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.76}
@@ -111,69 +109,6 @@ export function StatStrip({
   );
 }
 
-export interface SegmentOption<T extends string> {
-  readonly key: T;
-  readonly label: string;
-}
-
-export function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-  compact = false,
-}: {
-  readonly options: readonly SegmentOption<T>[];
-  readonly value: T;
-  readonly onChange: (next: T) => void;
-  readonly compact?: boolean;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={[
-        styles.segTrack,
-        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-        compact ? styles.segTrackCompact : null,
-      ]}
-    >
-      {options.map((opt) => {
-        const active = opt.key === value;
-        return (
-          <Pressable
-            key={opt.key}
-            onPress={() => onChange(opt.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            style={[
-              styles.segItem,
-              compact ? styles.segItemCompact : null,
-              active
-                ? {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                    borderWidth: StyleSheet.hairlineWidth,
-                  }
-                : null,
-            ]}
-          >
-            <Text
-              style={[
-                styles.segLabel,
-                compact ? { fontSize: 12 } : null,
-                { color: active ? colors.textPrimary : colors.textSecondary, fontWeight: active ? "700" : "500" },
-              ]}
-              numberOfLines={1}
-            >
-              {opt.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-
 export function UnderlineTabs<T extends string>({
   options,
   value,
@@ -184,12 +119,43 @@ export function UnderlineTabs<T extends string>({
   readonly onChange: (next: T) => void;
 }) {
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [stripWidth, setStripWidth] = useState(0);
+  const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
+  const indicatorW = 28;
+  const tabW = stripWidth > 0 ? stripWidth / options.length : 0;
+  const translateX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (tabW <= 0) return;
+    const target = activeIdx * tabW + (tabW - indicatorW) / 2;
+    if (reducedMotion) {
+      translateX.setValue(target);
+      return;
+    }
+    Animated.spring(translateX, {
+      toValue: target,
+      useNativeDriver: true,
+      speed: 32,
+      bounciness: 4,
+    }).start();
+  }, [activeIdx, tabW, translateX, reducedMotion]);
+
   return (
-    <View style={[styles.tabStrip, { borderBottomColor: colors.border }]}>
+    <View
+      onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
+      style={[styles.tabStrip, { borderBottomColor: colors.border }]}
+    >
       {options.map((opt) => {
         const active = opt.value === value;
         return (
-          <Pressable key={opt.value} onPress={() => onChange(opt.value)} style={styles.tabItem}>
+          <Pressable
+            key={opt.value}
+            onPress={() => onChange(opt.value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            style={({ pressed }) => [styles.tabItem, { opacity: pressed ? 0.65 : 1 }]}
+          >
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.15}
@@ -200,19 +166,31 @@ export function UnderlineTabs<T extends string>({
             >
               {opt.label}
             </Text>
-            <View style={[styles.tabIndicator, { backgroundColor: active ? colors.accent : "transparent" }]} />
           </Pressable>
         );
       })}
+      {tabW > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tabIndicator,
+            {
+              width: indicatorW,
+              backgroundColor: colors.accent,
+              transform: [{ translateX }],
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabStrip: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth },
-  tabItem: { flex: 1, alignItems: "center", paddingTop: 6, paddingBottom: 10, position: "relative" },
+  tabStrip: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, position: "relative" },
+  tabItem: { flex: 1, alignItems: "center", paddingTop: 6, paddingBottom: 10 },
   tabLabel: { fontSize: 14, letterSpacing: -0.1, includeFontPadding: false },
-  tabIndicator: { position: "absolute", bottom: 0, width: 28, height: 2.5, borderRadius: 2 },
+  tabIndicator: { position: "absolute", bottom: 0, left: 0, height: 2.5, borderRadius: 2 },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -254,22 +232,4 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   stripSub: { fontSize: 11, marginTop: 2 },
-  segTrack: {
-    flexDirection: "row",
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 3,
-    gap: 3,
-  },
-  segTrackCompact: { borderRadius: 11, padding: 2 },
-  segItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 36,
-    borderRadius: 11,
-    paddingHorizontal: 8,
-  },
-  segItemCompact: { minHeight: 30, borderRadius: 9, paddingHorizontal: 6 },
-  segLabel: { fontSize: 13, includeFontPadding: false },
 });

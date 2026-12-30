@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { CalendarArrowUp, Coffee, SlidersHorizontal } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
@@ -9,7 +9,6 @@ import { BottomSheet } from "./motion/BottomSheet";
 import { PressableScale } from "./motion/PressableScale";
 import { mutateOrQueue } from "../services/api-client";
 import type { CalendarEvent, PlanAdjustment } from "../core/types";
-
 import { addDaysIso } from "../core/format";
 
 interface AdjustTodaySheetProps {
@@ -17,47 +16,52 @@ interface AdjustTodaySheetProps {
   readonly onClose: () => void;
   readonly workout: CalendarEvent | null;
   readonly todayIso: string;
+  readonly onMutated?: () => void;
 }
 
-export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: AdjustTodaySheetProps) {
+export function AdjustTodaySheet({ visible, onClose, workout, todayIso, onMutated }: AdjustTodaySheetProps) {
   const { colors } = useTheme();
   const { refresh } = useAppData();
   const { openCoach } = useCoach();
   const { showToast } = useToast();
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"shift" | "rest" | null>(null);
+  const busy = busyAction !== null;
 
   const handleShiftTomorrow = async () => {
-    if (!workout) return;
-    setBusy(true);
+    if (!workout || busy) return;
+    setBusyAction("shift");
     try {
-      const tomorrow = addDaysIso(todayIso, 1);
+      const baseDate = workout.scheduled_date?.slice(0, 10) || todayIso;
+      const tomorrow = addDaysIso(baseDate, 1);
       const res = await mutateOrQueue("PUT", `/calendar/${workout.id}`, {
         start_time: `${tomorrow}T07:00:00Z`,
       });
       onClose();
-      showToast(res.queued ? "已离线排队：顺延至明天" : "已顺延至明天", "success");
+      showToast(res.queued ? "已离线排队：顺延至次日" : "已顺延至次日", "success");
       void refresh();
+      onMutated?.();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "调整失败", "error");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const handleMarkRest = async () => {
-    if (!workout) return;
-    setBusy(true);
+    if (!workout || busy) return;
+    setBusyAction("rest");
     try {
       const res = await mutateOrQueue("PUT", `/calendar/${workout.id}`, {
         status: "skipped",
       });
       onClose();
-      showToast(res.queued ? "已离线排队：今日改休息" : "今日已改为休息日", "success");
+      showToast(res.queued ? "已离线排队：改为休息日" : "已改为休息日", "success");
       void refresh();
+      onMutated?.();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "操作失败", "error");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -65,7 +69,7 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="调整今日训练"
+      title="调整本节训练"
       subtitle={workout?.title || "根据当下状态灵活微调"}
     >
       <View style={styles.sheetGap}>
@@ -75,12 +79,18 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
           style={[styles.actionRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
         >
           <View style={[styles.iconCircle, { backgroundColor: colors.accentSoft }]}>
-            <CalendarArrowUp size={18} color={colors.accent} />
+            {busyAction === "shift" ? (
+              <ActivityIndicator size="small" color={colors.accent} />
+            ) : (
+              <CalendarArrowUp size={18} color={colors.accent} />
+            )}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>顺延到明天执行</Text>
+            <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>
+              {busyAction === "shift" ? "正在顺延..." : "顺延到次日执行"}
+            </Text>
             <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
-              今天空出恢复，课表整体顺延 1 天
+              当日空出恢复，课表顺延 1 天
             </Text>
           </View>
         </PressableScale>
@@ -91,10 +101,16 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
           style={[styles.actionRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
         >
           <View style={[styles.iconCircle, { backgroundColor: "rgba(245, 158, 11, 0.16)" }]}>
-            <Coffee size={18} color={colors.warning} />
+            {busyAction === "rest" ? (
+              <ActivityIndicator size="small" color={colors.warning} />
+            ) : (
+              <Coffee size={18} color={colors.warning} />
+            )}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>今天改为休息日</Text>
+            <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>
+              {busyAction === "rest" ? "正在更新..." : "改为休息日"}
+            </Text>
             <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
               跳过本节课表，优先睡眠与身体恢复
             </Text>
@@ -102,15 +118,18 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
         </PressableScale>
 
         <PressableScale
+          disabled={busy}
           onPress={() => {
             onClose();
-            openCoach({
-              contextLabel: `微调今日课表: ${workout?.title || "今日训练"}`,
-              initialPrompts: [
-                "今天体感偏累，把这节课降强度改成有氧轻松跑",
-                "今天只有 40 分钟时间，帮我压缩一下主课",
-              ],
-            });
+            setTimeout(() => {
+              openCoach({
+                contextLabel: `微调课表: ${workout?.title || "今日训练"}`,
+                initialPrompts: [
+                  "今天体感偏累，把这节课降强度改成有氧轻松跑",
+                  "今天只有 40 分钟时间，帮我压缩一下主课",
+                ],
+              });
+            }, 240);
           }}
           style={[styles.actionRow, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}
         >
@@ -120,7 +139,7 @@ export function AdjustTodaySheet({ visible, onClose, workout, todayIso }: Adjust
           <View style={{ flex: 1 }}>
             <Text style={[styles.actionTitle, { color: colors.accent }]}>按体感降低强度</Text>
             <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
-              按当前恢复状态调整配速与时长
+              交由教练按当前恢复状态调整配速与时长
             </Text>
           </View>
         </PressableScale>
@@ -139,10 +158,10 @@ export function AdjustmentsSheet({ visible, onClose, items }: AdjustmentsSheetPr
   const { colors } = useTheme();
   const { refresh } = useAppData();
   const { showToast } = useToast();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const handleDecision = async (id: string, decision: "accept" | "keep") => {
-    setBusyId(id);
+    setBusyKey(`${id}:${decision}`);
     try {
       const res = await mutateOrQueue("POST", `/plan/adjustments/${id}/${decision}`, {});
       showToast(
@@ -158,7 +177,7 @@ export function AdjustmentsSheet({ visible, onClose, items }: AdjustmentsSheetPr
     } catch (err) {
       showToast(err instanceof Error ? err.message : "操作失败", "error");
     } finally {
-      setBusyId(null);
+      setBusyKey(null);
     }
   };
 
@@ -169,47 +188,54 @@ export function AdjustmentsSheet({ visible, onClose, items }: AdjustmentsSheetPr
       title="待确认的训练调整"
       subtitle="确认调整前后对比"
     >
-      <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={styles.sheetGap}>
-        {items.map((adj) => (
-          <View key={adj.id} style={[styles.diffCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-            <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>
-              {typeof adj.load_delta_pct === "number"
-                ? `预计周负荷 ${adj.load_delta_pct > 0 ? "+" : ""}${adj.load_delta_pct}%`
-                : "负荷微调建议"}
-            </Text>
-            <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "700", marginTop: 4 }}>
-              {adj.summary || adj.reason || "建议微调本周训练安排"}
-            </Text>
-            {adj.changes?.map((c, idx) => (
-              <View key={idx} style={[styles.changeBox, { backgroundColor: colors.surface }]}>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>{c.date || "调整项"}</Text>
-                <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 2 }}>
-                  原：{c.original_title || "--"}
-                </Text>
-                <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600", marginTop: 2 }}>
-                  新：{c.proposed_title || "--"}
-                </Text>
+      <View style={styles.sheetGap}>
+        {items.map((adj) => {
+          const isBusy = busyKey?.startsWith(`${adj.id}:`) ?? false;
+          return (
+            <View key={adj.id} style={[styles.diffCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+              <Text style={{ color: colors.warning, fontSize: 12, fontWeight: "700" }}>
+                {typeof adj.load_delta_pct === "number"
+                  ? `预计周负荷 ${adj.load_delta_pct > 0 ? "+" : ""}${adj.load_delta_pct}%`
+                  : "负荷微调建议"}
+              </Text>
+              <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "700", marginTop: 4 }}>
+                {adj.summary || adj.reason || "建议微调本周训练安排"}
+              </Text>
+              {adj.changes?.map((c, idx) => (
+                <View key={idx} style={[styles.changeBox, { backgroundColor: colors.surface }]}>
+                  <Text style={{ color: colors.textMuted, fontSize: 11 }}>{c.date || "调整项"}</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 2 }}>
+                    原：{c.original_title || "--"}
+                  </Text>
+                  <Text style={{ color: colors.accent, fontSize: 13, fontWeight: "600", marginTop: 2 }}>
+                    新：{c.proposed_title || "--"}
+                  </Text>
+                </View>
+              ))}
+              <View style={styles.btnRow}>
+                <PressableScale
+                  disabled={isBusy}
+                  onPress={() => void handleDecision(adj.id, "keep")}
+                  style={[styles.btnOutline, { borderColor: colors.border }]}
+                >
+                  <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>
+                    {busyKey === `${adj.id}:keep` ? "处理中..." : "保持原计划"}
+                  </Text>
+                </PressableScale>
+                <PressableScale
+                  disabled={isBusy}
+                  onPress={() => void handleDecision(adj.id, "accept")}
+                  style={[styles.btnSolid, { backgroundColor: colors.accent }]}
+                >
+                  <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 13 }}>
+                    {busyKey === `${adj.id}:accept` ? "处理中..." : "确认调整"}
+                  </Text>
+                </PressableScale>
               </View>
-            ))}
-            <View style={styles.btnRow}>
-              <PressableScale
-                disabled={busyId === adj.id}
-                onPress={() => void handleDecision(adj.id, "keep")}
-                style={[styles.btnOutline, { borderColor: colors.border }]}
-              >
-                <Text style={{ color: colors.textPrimary, fontWeight: "600", fontSize: 13 }}>保持原计划</Text>
-              </PressableScale>
-              <PressableScale
-                disabled={busyId === adj.id}
-                onPress={() => void handleDecision(adj.id, "accept")}
-                style={[styles.btnSolid, { backgroundColor: colors.accent }]}
-              >
-                <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 13 }}>确认调整</Text>
-              </PressableScale>
             </View>
-          </View>
-        ))}
-      </ScrollView>
+          );
+        })}
+      </View>
     </BottomSheet>
   );
 }

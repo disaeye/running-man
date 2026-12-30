@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronRight, Plus, Trash2 } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
@@ -19,22 +19,24 @@ import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import { addDaysIso, formatDistanceKm, formatDuration, localTodayIso, monthBoundsIso, startOfWeekIso } from "../core/format";
 import { formatActivityCardMeta, getSportTag } from "../core/sport";
-import type { RootStackParamList } from "../navigation/types";
+import type { MainTabParamList, RootStackParamList, TrainingCalMode, TrainingSubTab } from "../navigation/types";
 
-type SubTab = "schedule" | "log";
-type CalMode = "week" | "month";
+type SubTab = TrainingSubTab;
+type CalMode = TrainingCalMode;
 type SportFilter = "all" | "run" | "strength";
 
 export function TrainingScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute<RouteProp<MainTabParamList, "Training">>();
   const { colors } = useTheme();
   const { summary, revision, refresh } = useAppData();
   const { showToast } = useToast();
 
   const todayIso = summary?.today || localTodayIso();
 
-  const [subTab, setSubTab] = useState<SubTab>("schedule");
-  const [calMode, setCalMode] = useState<CalMode>("week");
+  const [subTab, setSubTab] = useState<SubTab>(route.params?.subTab ?? "schedule");
+  const [calMode, setCalMode] = useState<CalMode>(route.params?.calMode ?? "week");
+  const [detecting, setDetecting] = useState(false);
   const [selectedDay, setSelectedDay] = useState(() => todayIso);
   const [visibleMonthIso, setVisibleMonthIso] = useState(() => todayIso);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -44,6 +46,11 @@ export function TrainingScreen() {
   const [loading, setLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
+
+  useEffect(() => {
+    if (route.params?.subTab) setSubTab(route.params.subTab);
+    if (route.params?.calMode) setCalMode(route.params.calMode);
+  }, [route.params?.subTab, route.params?.calMode]);
 
   // Sync initial selectedDay if summary.today arrives after first render
   useEffect(() => {
@@ -84,23 +91,36 @@ export function TrainingScreen() {
     }
   };
 
-  const handleDeleteEvent = async (eventId: string) => {
-    try {
-      await mutateOrQueue("DELETE", `/calendar/${eventId}`);
-      setEvents((prev) => prev.filter((e) => e.id !== eventId));
-      showToast("已删除该节计划", "success");
-      void refresh();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "删除失败", "error");
-    }
+  const handleDeleteEvent = (eventId: string, title?: string | null) => {
+    Alert.alert("删除计划课表", `确认删除「${title || "计划训练"}」？`, [
+      { text: "取消", style: "cancel" },
+      {
+        text: "删除",
+        style: "destructive",
+        onPress: () => {
+          void (async () => {
+            try {
+              await mutateOrQueue("DELETE", `/calendar/${eventId}`);
+              setEvents((prev) => prev.filter((e) => e.id !== eventId));
+              showToast("已删除该节计划", "success");
+              void refresh();
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : "删除失败", "error");
+            }
+          })();
+        },
+      },
+    ]);
   };
 
   const handleDetectAdjustments = async () => {
+    if (detecting) return;
     const targetEventId = events[0]?.id ?? summary?.today_events?.[0]?.id;
     if (!targetEventId) {
       navigation.navigate("PlanAdjustments");
       return;
     }
+    setDetecting(true);
     try {
       await apiJson("/plan/adjustments/detect", { method: "POST", body: JSON.stringify({ event_id: targetEventId }) });
       await refresh();
@@ -108,6 +128,8 @@ export function TrainingScreen() {
       navigation.navigate("PlanAdjustments");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "检测失败", "error");
+    } finally {
+      setDetecting(false);
     }
   };
 
@@ -147,22 +169,16 @@ export function TrainingScreen() {
       </View>
       <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
         {subTab === "schedule" ? (
-          <View style={[styles.seg, { backgroundColor: colors.surface }]}>
-            {(["week", "month"] as const).map((m) => (
-              <Pressable
-                key={m}
-                onPress={() => setCalMode(m)}
-                style={[styles.segBtn, calMode === m ? { backgroundColor: colors.surfaceAlt } : null]}
-              >
-                <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.15}
-                  style={{ fontSize: 12, includeFontPadding: false, fontWeight: calMode === m ? "700" : "500", color: calMode === m ? colors.textPrimary : colors.textMuted }}
-                >
-                  {m === "week" ? "周视图" : "月视图"}
-                </Text>
-              </Pressable>
-            ))}
+          <View style={styles.segWrap}>
+            <SegmentedControl
+              compact
+              value={calMode}
+              onChange={setCalMode}
+              options={[
+                { value: "week", label: "周视图" },
+                { value: "month", label: "月视图" },
+              ]}
+            />
           </View>
         ) : (
           <Text style={{ color: colors.textMuted, fontSize: 12, includeFontPadding: false }}>
@@ -271,7 +287,7 @@ export function TrainingScreen() {
                     <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
                       {ev.title || "计划训练"}
                     </Text>
-                    <PressableScale onPress={() => void handleDeleteEvent(ev.id)} style={{ padding: 4 }}>
+                    <PressableScale hitSlop={10} scaleTo={0.9} onPress={() => handleDeleteEvent(ev.id, ev.title)} style={{ padding: 4 }}>
                       <Trash2 size={15} color={colors.textMuted} />
                     </PressableScale>
                   </View>
@@ -310,6 +326,7 @@ export function TrainingScreen() {
             <TrainingPlanTab
               activePlan={summary?.active_plan}
               onOpenPlanDetail={() => navigation.navigate("PlanDetail")}
+              detectingAdjustments={detecting}
               onOpenAdjustments={() => void handleDetectAdjustments()}
               onCreateGoal={() => navigation.navigate("Goals")}
             />
@@ -339,8 +356,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  seg: { flexDirection: "row", borderRadius: 8, padding: 2, gap: 2 },
-  segBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 6 },
+  segWrap: { width: 136 },
   quickStrength: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   scroll: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 12 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },

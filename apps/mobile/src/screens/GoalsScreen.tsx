@@ -1,6 +1,6 @@
 import { DatePickerField } from "../components/DatePickerField";
 import React, { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronRight, Stamp, Trash2 } from "lucide-react-native";
@@ -152,9 +152,9 @@ export function GoalsScreen() {
                 <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>
                   {left !== null ? (left >= 0 ? `还剩 ${left} 天` : "已结束") : g.status || ""}
                 </Text>
-                <Pressable onPress={() => handleDelete(g.id, g.name)} style={styles.delBtn} accessibilityLabel="删除目标">
+                <PressableScale scaleTo={0.9} hitSlop={8} onPress={() => handleDelete(g.id, g.name)} style={styles.delBtn} accessibilityLabel="删除目标">
                   <Trash2 size={15} color={colors.textMuted} />
-                </Pressable>
+                </PressableScale>
               </View>
             </View>
             <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 6 }}>
@@ -205,8 +205,9 @@ export function GoalsScreen() {
           {DISTANCE_PRESETS.map((p) => {
             const active = distanceKm === p.km;
             return (
-              <Pressable
+              <PressableScale
                 key={p.key}
+                scaleTo={0.95}
                 onPress={() => setDistanceKm(p.km)}
                 style={[
                   styles.presetChip,
@@ -219,7 +220,7 @@ export function GoalsScreen() {
                 <Text style={{ color: active ? colors.accent : colors.textSecondary, fontSize: 12, fontWeight: "600" }}>
                   {p.label}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>

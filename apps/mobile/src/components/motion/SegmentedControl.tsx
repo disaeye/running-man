@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
+import { useReducedMotion } from "./useReducedMotion";
 
 export interface SegmentOption<T extends string> {
   readonly value: T;
@@ -21,21 +22,26 @@ export function SegmentedControl<T extends string>({
   compact = false,
 }: SegmentedControlProps<T>) {
   const { colors, isDark } = useTheme();
+  const reducedMotion = useReducedMotion();
   const [containerWidth, setContainerWidth] = useState(0);
   const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
   const translateX = useRef(new Animated.Value(0)).current;
-  const padding = 3;
+  const padding = compact ? 2 : 3;
   const itemWidth = containerWidth > 0 ? (containerWidth - padding * 2) / options.length : 0;
 
   useEffect(() => {
     if (itemWidth <= 0) return;
+    if (reducedMotion) {
+      translateX.setValue(activeIdx * itemWidth);
+      return;
+    }
     Animated.spring(translateX, {
       toValue: activeIdx * itemWidth,
       useNativeDriver: true,
-      speed: 28,
-      bounciness: 5,
+      speed: 32,
+      bounciness: 4,
     }).start();
-  }, [activeIdx, itemWidth, translateX]);
+  }, [activeIdx, itemWidth, translateX, reducedMotion]);
 
   return (
     <View
@@ -45,6 +51,7 @@ export function SegmentedControl<T extends string>({
         {
           backgroundColor: isDark ? "#131519" : "#E5E4DF",
           padding,
+          borderRadius: compact ? 9 : 11,
         },
       ]}
     >
@@ -58,6 +65,7 @@ export function SegmentedControl<T extends string>({
               top: padding,
               bottom: padding,
               left: padding,
+              borderRadius: compact ? 7 : 8,
               backgroundColor: isDark ? "#282C35" : "#FFFFFF",
               transform: [{ translateX }],
             },
@@ -70,13 +78,25 @@ export function SegmentedControl<T extends string>({
           <Pressable
             key={opt.value}
             onPress={() => onChange(opt.value)}
-            style={[styles.item, { paddingVertical: compact ? 6 : 8 }]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            style={({ pressed }) => [
+              styles.item,
+              {
+                paddingVertical: compact ? 5 : 8,
+                paddingHorizontal: compact ? 10 : 8,
+                opacity: pressed && !active ? 0.65 : 1,
+              },
+            ]}
           >
             <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.15}
               style={{
                 color: active ? colors.textPrimary : colors.textMuted,
                 fontWeight: active ? "700" : "500",
                 fontSize: compact ? 12 : 14,
+                includeFontPadding: false,
               }}
             >
               {opt.label}
@@ -91,14 +111,12 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
-    borderRadius: 11,
     borderWidth: 0,
     position: "relative",
     overflow: "hidden",
   },
   thumb: {
     position: "absolute",
-    borderRadius: 8,
   },
   item: {
     flex: 1,

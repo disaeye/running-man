@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -204,7 +203,7 @@ export function StrengthLogScreen() {
                 {templates.map((tpl) => {
                   const active = sessionName === tpl.title;
                   return (
-                    <Pressable
+                    <PressableScale
                       key={tpl.template_key}
                       onPress={() => applyTemplate(tpl)}
                       style={[
@@ -221,7 +220,7 @@ export function StrengthLogScreen() {
                       <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>
                         {tpl.exercises.length} 动作 · 约 {tpl.estimated_minutes}m
                       </Text>
-                    </Pressable>
+                    </PressableScale>
                   );
                 })}
               </ScrollView>
@@ -272,9 +271,9 @@ export function StrengthLogScreen() {
                         {d.name_cn}
                         {d.is_per_side ? " (单侧)" : ""}
                       </Text>
-                      <Pressable onPress={() => removeDraft(idx)} style={{ padding: 4 }}>
+                      <PressableScale scaleTo={0.9} hitSlop={8} onPress={() => removeDraft(idx)} style={{ padding: 4 }}>
                         <Trash2 size={14} color={colors.textMuted} />
-                      </Pressable>
+                      </PressableScale>
                     </View>
                     {d.runner_chain ? (
                       <Text style={[TYPO.sm, { color: colors.accent, marginTop: 2 }]}>

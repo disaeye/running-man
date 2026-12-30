@@ -221,14 +221,14 @@ export function TodayScreen() {
             >
               <MessageSquare size={16} color={colors.textSecondary} />
             </PressableScale>
-            <PressableScale onPress={() => navigation.navigate("Analysis")} style={styles.readyMini}>
+            <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "body" })} style={styles.readyMini}>
               <ReadinessGauge score={readiness?.score} label={readiness?.label} variant="compact" />
             </PressableScale>
           </View>
         </View>
 
         {stripSlots ? (
-          <PressableScale onPress={() => navigation.navigate("Analysis")}>
+          <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "body" })}>
             <View style={[styles.recoveryStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
               {stripSlots.map((sl, idx) => (
                 <View key={sl.label} style={[styles.recCol, idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined]}>
@@ -265,7 +265,7 @@ export function TodayScreen() {
             busyAction={busyAction}
             onOpenDetail={(event) => navigation.navigate("WorkoutDetail", { event })}
             onOpenAdjust={() => setAdjustOpen(true)}
-            onOpenCalendar={() => navigation.navigate("Training")}
+            onOpenCalendar={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })}
             onAdoptRecommendation={() => void handleAdoptRec()}
             onMarkRestDay={() => void handleMarkRest()}
             onOpenStrength={() => navigation.navigate("StrengthLog")}
@@ -273,7 +273,7 @@ export function TodayScreen() {
         )}
 
         <View style={styles.bentoRow}>
-          <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Training")}>
+          <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })}>
             <Card style={styles.bentoTile}>
               <View style={styles.rowBetween}>
                 <Text style={[TYPO.sm, { color: colors.textMuted }]}>{bentoLeft.title}</Text>
@@ -310,7 +310,7 @@ export function TodayScreen() {
             </Card>
           </PressableScale>
 
-          <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Analysis")}>
+          <PressableScale style={{ flex: 1 }} onPress={() => navigation.navigate("Analysis", { tab: "load" })}>
             <Card style={styles.bentoTile}>
               <View style={styles.rowBetween}>
                 <Text style={[TYPO.sm, { color: colors.textMuted }]}>{bentoRight.title}</Text>
@@ -359,7 +359,7 @@ export function TodayScreen() {
         ) : null}
 
         {warnShoe ? (
-          <PressableScale onPress={() => navigation.navigate("Me")} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
+          <PressableScale onPress={() => navigation.navigate("Me", { focus: "shoes" })} style={[styles.inlineRow, { borderTopColor: colors.border }]}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "500" }]} numberOfLines={1}>跑鞋提醒 · {warnShoe.name}</Text>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>

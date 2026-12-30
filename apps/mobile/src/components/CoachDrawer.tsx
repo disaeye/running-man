@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,6 +14,7 @@ import { useCoach } from "../context/CoachContext";
 import { useAppData } from "../context/AppDataContext";
 import { useToast } from "./motion/ToastProvider";
 import { BottomSheet } from "./motion/BottomSheet";
+import { PressableScale } from "./motion/PressableScale";
 import { apiJson } from "../services/api-client";
 import { sendAgentChatMessage } from "../services/agent-chat";
 
@@ -36,6 +36,7 @@ export function CoachDrawer() {
 
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [draftBusyKey, setDraftBusyKey] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
   const markdownStyles = useMemo(
@@ -119,12 +120,16 @@ export function CoachDrawer() {
   };
 
   const handleDraft = async (draftId: string, action: "confirm" | "reject") => {
+    if (draftBusyKey) return;
+    setDraftBusyKey(`${draftId}:${action}`);
     try {
       await apiJson(`/agent/drafts/${draftId}/${action}`, { method: "POST", body: "{}" });
       showToast(action === "confirm" ? "计划调整已生效" : "已保留原计划", "success");
       void refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "操作失败", "error");
+    } finally {
+      setDraftBusyKey(null);
     }
   };
 
@@ -145,10 +150,10 @@ export function CoachDrawer() {
                 已保持本次对话上下文
               </Text>
             </View>
-            <Pressable onPress={clearHistory} style={styles.resetBtn}>
+            <PressableScale scaleTo={0.94} hitSlop={8} onPress={clearHistory} style={styles.resetBtn}>
               <RotateCcw size={12} color={colors.textMuted} />
               <Text style={{ color: colors.textMuted, fontSize: 12 }}>新对话</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         ) : null}
 
@@ -164,13 +169,13 @@ export function CoachDrawer() {
                 快捷提问（不离开当前页面）
               </Text>
               {prompts.map((p) => (
-                <Pressable
+                <PressableScale
                   key={p}
                   onPress={() => void sendMessage(p)}
                   style={[styles.promptChip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
                 >
                   <Text style={{ color: colors.textPrimary, fontSize: 13 }}>{p}</Text>
-                </Pressable>
+                </PressableScale>
               ))}
             </View>
           ) : null}
@@ -194,18 +199,20 @@ export function CoachDrawer() {
               )}
               {m.draftId ? (
                 <View style={styles.draftRow}>
-                  <Pressable
+                  <PressableScale
+                    disabled={Boolean(draftBusyKey)}
                     onPress={() => void handleDraft(m.draftId!, "reject")}
                     style={[styles.draftBtn, { borderColor: colors.border, borderWidth: 1 }]}
                   >
                     <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: "600" }}>保持原计划</Text>
-                  </Pressable>
-                  <Pressable
+                  </PressableScale>
+                  <PressableScale
+                    disabled={Boolean(draftBusyKey)}
                     onPress={() => void handleDraft(m.draftId!, "confirm")}
                     style={[styles.draftBtn, { backgroundColor: colors.accent }]}
                   >
                     <Text style={{ color: colors.onAccent, fontSize: 12, fontWeight: "700" }}>确认调整</Text>
-                  </Pressable>
+                  </PressableScale>
                 </View>
               ) : null}
             </View>
@@ -223,13 +230,14 @@ export function CoachDrawer() {
             onSubmitEditing={() => void sendMessage(input)}
             style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.surfaceAlt }]}
           />
-          <Pressable
+          <PressableScale
+            scaleTo={0.92}
             disabled={sending || !input.trim()}
             onPress={() => void sendMessage(input)}
             style={[styles.sendBtn, { backgroundColor: colors.accent, opacity: sending || !input.trim() ? 0.45 : 1 }]}
           >
             <Send size={16} color={colors.onAccent} />
-          </Pressable>
+          </PressableScale>
         </View>
       </View>
     </BottomSheet>

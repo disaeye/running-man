@@ -1,24 +1,33 @@
-import React, { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { UnderlineTabs } from "../components/UiPrimitives";
+import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { AnalysisPerformanceTab } from "../components/AnalysisPerformanceTab";
 import { AnalysisLoadTab } from "../components/AnalysisLoadTab";
 import { AnalysisStrengthTab } from "../components/AnalysisStrengthTab";
 import { AnalysisBodyTab } from "../components/AnalysisBodyTab";
 import { addDaysIso, localTodayIso } from "../core/format";
+import type { AnalysisDimensionTab, MainTabParamList } from "../navigation/types";
 
-type DimensionTab = "load" | "performance" | "body" | "strength";
 type RangeKey = "14" | "28" | "90";
 
 export function AnalysisScreen() {
+  const route = useRoute<RouteProp<MainTabParamList, "Analysis">>();
   const { colors } = useTheme();
   const { summary, refresh } = useAppData();
   const [pullRefreshing, setPullRefreshing] = useState(false);
-  const [dimTab, setDimTab] = useState<DimensionTab>("performance");
+  const [dimTab, setDimTab] = useState<AnalysisDimensionTab>(route.params?.tab ?? "performance");
   const [rangeKey, setRangeKey] = useState<RangeKey>("28");
   const [scrubbing, setScrubbing] = useState(false);
+
+  useEffect(() => {
+    if (route.params?.tab) {
+      setDimTab(route.params.tab);
+    }
+  }, [route.params?.tab]);
 
   const rangeDays = Number(rangeKey) as 14 | 28 | 90;
   const { fromIso, toIso } = useMemo(() => {
@@ -41,36 +50,31 @@ export function AnalysisScreen() {
         />
       </View>
 
-      {dimTab !== "performance" ? (
-        <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
-            统计窗口
-          </Text>
-          <View style={[styles.rangeSeg, { backgroundColor: colors.surface }]}>
-            {(["14", "28", "90"] as const).map((k) => {
-              const active = rangeKey === k;
-              return (
-                <Pressable
-                  key={k}
-                  onPress={() => setRangeKey(k)}
-                  style={[styles.rangeBtn, active ? { backgroundColor: colors.surfaceAlt } : null]}
-                >
-                  <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.15}
-                    style={[
-                      styles.rangeText,
-                      { fontWeight: active ? "700" : "500", color: active ? colors.textPrimary : colors.textMuted },
-                    ]}
-                  >
-                    {k}天
-                  </Text>
-                </Pressable>
-              );
-            })}
+      <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
+          {dimTab === "performance" ? "基于近期完赛与阈值推算" : "统计窗口"}
+        </Text>
+        {dimTab === "performance" ? (
+          <View style={[styles.staticBadge, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.staticBadgeText, { color: colors.textMuted }]} numberOfLines={1}>
+              全周期模型
+            </Text>
           </View>
-        </View>
-      ) : null}
+        ) : (
+          <View style={styles.rangeWrap}>
+            <SegmentedControl
+              compact
+              value={rangeKey}
+              onChange={setRangeKey}
+              options={[
+                { value: "14", label: "14天" },
+                { value: "28", label: "28天" },
+                { value: "90", label: "90天" },
+              ]}
+            />
+          </View>
+        )}
+      </View>
 
       <ScrollView
         scrollEnabled={!scrubbing}
@@ -109,12 +113,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    height: 44,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   subBarLabel: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
-  rangeSeg: { flexDirection: "row", padding: 2, borderRadius: 8, gap: 2 },
-  rangeBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  rangeText: { fontSize: 12, includeFontPadding: false },
+  rangeWrap: { width: 168 },
+  staticBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  staticBadgeText: { fontSize: 11, fontWeight: "600", includeFontPadding: false },
   scroll: { padding: 16, gap: 14, paddingBottom: 32 },
 });

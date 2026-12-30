@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
@@ -67,7 +67,9 @@ function HeaderMeActions() {
         contextLabel="个人档案与装备"
         prompts={["结合我当前能力，帮我制定下一个比赛目标", "我的跑鞋轮换安排合理吗？"]}
       />
-      <Pressable
+      <PressableScale
+        scaleTo={0.92}
+        hitSlop={8}
         onPress={() => navigation.navigate("Settings")}
         style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
         accessibilityLabel="系统设置"
@@ -76,7 +78,7 @@ function HeaderMeActions() {
         {updateInfo?.hasUpdate ? (
           <View style={[styles.redDot, { backgroundColor: colors.danger }]} />
         ) : null}
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

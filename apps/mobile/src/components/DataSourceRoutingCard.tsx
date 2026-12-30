@@ -207,9 +207,9 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
         </View>
 
         {hcStatus === "available" ? (
-          <Pressable onPress={() => void openHealthConnectAppSettings()} style={styles.linkBtn}>
+          <PressableScale scaleTo={0.96} onPress={() => void openHealthConnectAppSettings()} style={styles.linkBtn}>
             <Text style={[TYPO.sm, { color: colors.accent }]}>打开系统 Health Connect 权限管理 ›</Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
       </Card>
 
@@ -230,7 +230,7 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
                   {row.options.map((opt) => {
                     const selected = active === opt.value;
                     return (
-                      <Pressable
+                      <PressableScale scaleTo={0.96}
                         key={opt.value}
                         disabled={savingDomain === row.key}
                         onPress={() => void handleSelectSource(row.key, opt.value)}
@@ -252,7 +252,7 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
                         >
                           {opt.label}
                         </Text>
-                      </Pressable>
+                      </PressableScale>
                     );
                   })}
                 </View>

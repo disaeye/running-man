@@ -6,12 +6,14 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface PressableScaleProps extends Omit<PressableProps, "style"> {
   readonly scaleTo?: number;
+  readonly opacityTo?: number;
   readonly style?: StyleProp<ViewStyle>;
   readonly children: React.ReactNode;
 }
 
 export function PressableScale({
-  scaleTo = 0.975,
+  scaleTo = 0.97,
+  opacityTo = 0.78,
   style,
   children,
   onPressIn,
@@ -20,33 +22,62 @@ export function PressableScale({
   ...rest
 }: PressableScaleProps) {
   const scale = useRef(new Animated.Value(1)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
   const reducedMotion = useReducedMotion();
 
-  const animateTo = (toValue: number) => {
+  const animateIn = () => {
     if (reducedMotion) {
-      scale.setValue(1);
+      opacity.setValue(opacityTo);
       return;
     }
-    Animated.spring(scale, {
-      toValue,
-      useNativeDriver: true,
-      speed: 38,
-      bounciness: 3,
-    }).start();
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: scaleTo,
+        useNativeDriver: true,
+        speed: 44,
+        bounciness: 2,
+      }),
+      Animated.timing(opacity, {
+        toValue: opacityTo,
+        duration: 70,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const animateOut = () => {
+    if (reducedMotion) {
+      scale.setValue(1);
+      opacity.setValue(1);
+      return;
+    }
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: 40,
+        bounciness: 3,
+      }),
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 120,
+        useNativeDriver: true,
+      }),
+    ]).start();
   };
 
   return (
     <AnimatedPressable
       disabled={disabled}
       onPressIn={(e) => {
-        if (!disabled) animateTo(scaleTo);
+        if (!disabled) animateIn();
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        animateTo(1);
+        animateOut();
         onPressOut?.(e);
       }}
-      style={[style, { transform: [{ scale }] }]}
+      style={[style, { opacity: disabled ? 0.5 : opacity, transform: [{ scale }] }]}
       {...rest}
     >
       {children}

@@ -1,10 +1,11 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { Card } from "../components/Card";
+import { PressableScale } from "../components/motion/PressableScale";
 import { formatPaceSeconds } from "../core/format";
 import type { RootStackParamList } from "../navigation/types";
 
@@ -81,14 +82,14 @@ export function PlanDetailScreen() {
         </Card>
       ) : null}
 
-      <Pressable
+      <PressableScale
         onPress={() => navigation.navigate("PlanAdjustments")}
         style={[styles.btn, { backgroundColor: colors.accent }]}
       >
         <Text style={{ color: colors.onAccent, fontWeight: "700", fontSize: 15 }}>
           查看动态调整建议
         </Text>
-      </Pressable>
+      </PressableScale>
     </ScrollView>
   );
 }

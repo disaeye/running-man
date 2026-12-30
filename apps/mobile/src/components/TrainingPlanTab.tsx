@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Flag, SlidersHorizontal } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
@@ -13,6 +13,7 @@ interface TrainingPlanTabProps {
   readonly onOpenPlanDetail: () => void;
   readonly onOpenAdjustments: () => void;
   readonly onCreateGoal: () => void;
+  readonly detectingAdjustments?: boolean;
 }
 
 export function TrainingPlanTab({
@@ -20,6 +21,7 @@ export function TrainingPlanTab({
   onOpenPlanDetail,
   onOpenAdjustments,
   onCreateGoal,
+  detectingAdjustments = false,
 }: TrainingPlanTabProps) {
   const { colors } = useTheme();
 
@@ -153,11 +155,18 @@ export function TrainingPlanTab({
       ) : null}
 
       <PressableScale
+        disabled={detectingAdjustments}
         onPress={onOpenAdjustments}
         style={[styles.btnSolid, { backgroundColor: colors.accent, marginTop: 18 }]}
       >
-        <SlidersHorizontal size={15} color={colors.onAccent} />
-        <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>动态调整本周负荷</Text>
+        {detectingAdjustments ? (
+          <ActivityIndicator size="small" color={colors.onAccent} />
+        ) : (
+          <SlidersHorizontal size={15} color={colors.onAccent} />
+        )}
+        <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
+          {detectingAdjustments ? "正在检测负荷与恢复..." : "动态调整本周负荷"}
+        </Text>
       </PressableScale>
     </Card>
   );

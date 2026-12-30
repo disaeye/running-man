@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronRight, Edit3, Plus } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
@@ -15,10 +15,13 @@ import { TaperReadinessCard } from "../components/TaperReadinessCard";
 import { apiJson } from "../services/api-client";
 import { formatClockTime, formatDistanceKm, formatPaceSeconds, localTodayIso } from "../core/format";
 import { resolveMeSpotlight } from "../core/slot-resolvers";
-import type { RootStackParamList } from "../navigation/types";
+import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
 export function MeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute<RouteProp<MainTabParamList, "Me">>();
+  const scrollRef = useRef<ScrollView>(null);
+  const shoesYRef = useRef<number>(0);
   const { colors } = useTheme();
   const { summary, updateInfo, pendingCount, refresh } = useAppData();
   const { showToast } = useToast();
@@ -28,6 +31,15 @@ export function MeScreen() {
   const [shoeName, setShoeName] = useState("");
   const [shoeBrand, setShoeBrand] = useState("");
   const [savingShoe, setSavingShoe] = useState(false);
+
+  useEffect(() => {
+    const focus = route.params?.focus;
+    if (focus === "shoes") {
+      setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, shoesYRef.current - 12), animated: true }), 120);
+    } else if (focus === "profile") {
+      setProfileSheetOpen(true);
+    }
+  }, [route.params]);
 
   const profile = summary?.profile;
   const lifetime = summary?.lifetime;
@@ -69,7 +81,7 @@ export function MeScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll}>
         {/* Clean Pure-Black Runner Header (no orphan middle dot!) */}
         <View style={styles.profileHead}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -152,7 +164,13 @@ export function MeScreen() {
             </Card>
           </PressableScale>
 
-          <PressableScale style={styles.bentoHalf} onPress={() => setShoeSheetOpen(true)}>
+          <PressableScale style={styles.bentoHalf} onPress={() => {
+            if (shoes.length > 0 && shoesYRef.current > 0) {
+              scrollRef.current?.scrollTo({ y: Math.max(0, shoesYRef.current - 12), animated: true });
+            } else {
+              setShoeSheetOpen(true);
+            }
+          }}>
             <Card style={styles.bentoTile}>
               <View style={styles.rowBetween}>
                 <Text style={[TYPO.sm, { color: colors.textMuted }]}>跑鞋轮换</Text>
@@ -220,7 +238,7 @@ export function MeScreen() {
         ) : null}
 
         {shoes.length > 0 ? (
-          <View style={{ marginTop: 4 }}>
+          <View style={{ marginTop: 4 }} onLayout={(e) => { shoesYRef.current = e.nativeEvent.layout.y; }}>
             <View style={styles.rowBetween}>
               <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>在役跑鞋明细</Text>
               <PressableScale onPress={() => setShoeSheetOpen(true)} style={styles.inlineAction}>
