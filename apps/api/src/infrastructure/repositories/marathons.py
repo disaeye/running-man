@@ -23,7 +23,9 @@ class MarathonCatalogRepo:
     async def has_missing_course_metadata(self) -> bool:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(
-                "SELECT EXISTS(SELECT 1 FROM marathon_events WHERE course_profile IS NULL LIMIT 1) AS missing"
+                "SELECT EXISTS("
+                "SELECT 1 FROM marathon_events WHERE course_profile IS NULL LIMIT 1"
+                ") AS missing"
             )
             row = await cur.fetchone()
             return bool(_row(row)["missing"]) if row else False
@@ -48,7 +50,9 @@ class MarathonCatalogRepo:
                         race_date = COALESCE(EXCLUDED.race_date, marathon_editions.race_date),
                         date_status = EXCLUDED.date_status,
                         distances = EXCLUDED.distances,
-                        registration_url = COALESCE(EXCLUDED.registration_url, marathon_editions.registration_url),
+                        registration_url = COALESCE(
+                            EXCLUDED.registration_url, marathon_editions.registration_url
+                        ),
                         source = EXCLUDED.source,
                         synced_at = now(),
                         updated_at = now()
@@ -93,7 +97,8 @@ class MarathonCatalogRepo:
                     )
                     VALUES (
                         %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                        %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, now(), now()
+                        %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s, %s, %s,
+                        %s, %s, now(), now()
                     )
                     ON CONFLICT (event_key) DO UPDATE SET
                         name_zh = EXCLUDED.name_zh,
@@ -110,10 +115,18 @@ class MarathonCatalogRepo:
                         typical_month = EXCLUDED.typical_month,
                         official_url = EXCLUDED.official_url,
                         elevation_m = COALESCE(EXCLUDED.elevation_m, marathon_events.elevation_m),
-                        elevation_gain_m = COALESCE(EXCLUDED.elevation_gain_m, marathon_events.elevation_gain_m),
-                        course_profile = COALESCE(EXCLUDED.course_profile, marathon_events.course_profile),
-                        course_summary = COALESCE(EXCLUDED.course_summary, marathon_events.course_summary),
-                        cutoff_hours = COALESCE(EXCLUDED.cutoff_hours, marathon_events.cutoff_hours),
+                        elevation_gain_m = COALESCE(
+                            EXCLUDED.elevation_gain_m, marathon_events.elevation_gain_m
+                        ),
+                        course_profile = COALESCE(
+                            EXCLUDED.course_profile, marathon_events.course_profile
+                        ),
+                        course_summary = COALESCE(
+                            EXCLUDED.course_summary, marathon_events.course_summary
+                        ),
+                        cutoff_hours = COALESCE(
+                            EXCLUDED.cutoff_hours, marathon_events.cutoff_hours
+                        ),
                         source = EXCLUDED.source,
                         synced_at = now(),
                         updated_at = now()
@@ -239,7 +252,8 @@ class MarathonCatalogRepo:
                 SELECT e.event_key, e.name_zh, e.name_en, e.country_code, e.country_zh,
                        e.province_zh, e.city_zh, e.lat, e.lng, e.certifications, e.series,
                        e.distances, e.typical_month, e.official_url,
-                       e.elevation_m, e.elevation_gain_m, e.course_profile, e.course_summary, e.cutoff_hours,
+                       e.elevation_m, e.elevation_gain_m, e.course_profile,
+                       e.course_summary, e.cutoff_hours,
                        e.source, e.synced_at
                 FROM marathon_events AS e
                 {where_sql}

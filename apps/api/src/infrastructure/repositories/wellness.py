@@ -10,7 +10,7 @@ import psycopg
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 
-from application.integrations.source_routing import (
+from domain.integrations.source_routing import (
     DataDomain,
     SourceChoice,
     should_primary_overwrite,

@@ -271,7 +271,7 @@ async def sync_wellness(
     if not records:
         return 0
 
-    lock_athlete_plan_sync(db, athlete_id)
+    lock_athlete_plan_sync(db, athlete_id)  # type: ignore[arg-type]
     upserted = 0
     with db.cursor() as cur:
         for record in records:
@@ -282,5 +282,5 @@ async def sync_wellness(
             upserted += cur.rowcount
 
     if upserted > 0:
-        bump_plan_version_sync(db, athlete_id)
+        bump_plan_version_sync(db, athlete_id)  # type: ignore[arg-type]
     return upserted

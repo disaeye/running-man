@@ -61,6 +61,8 @@ function mapHcStage(code: number): SleepStageKind | null {
 }
 
 function toLocalDay(iso: string): string {
+  const explicitOffset = /^(\d{4}-\d{2}-\d{2})T.*[+-]\d{2}:?\d{2}$/.exec(iso);
+  if (explicitOffset) return explicitOffset[1];
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
   const y = d.getFullYear();

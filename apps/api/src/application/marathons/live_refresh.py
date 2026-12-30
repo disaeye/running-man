@@ -36,7 +36,9 @@ _MONTH_MAP = {
 }
 
 _RE_ISO = re.compile(r"\b(202[5-9]|2030)[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])\b")
-_RE_ZH = re.compile(r"(202[5-9]|2030)\s*年\s*(0?[1-9]|1[0-2])\s*月\s*(0?[1-9]|[12]\d|3[01])\s*[日号]")
+_RE_ZH = re.compile(
+    r"(202[5-9]|2030)\s*年\s*(0?[1-9]|1[0-2])\s*月\s*(0?[1-9]|[12]\d|3[01])\s*[日号]"
+)
 _RE_EN_MDY = re.compile(
     r"\b(January|February|March|April|May|June|July|August|September|October|November|December"
     r"|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(202[5-9]|2030)\b",
@@ -49,7 +51,7 @@ _RE_EN_DMY = re.compile(
 )
 
 
-def extract_candidate_dates(
+def extract_candidate_dates(  # noqa: C901
     html_text: str,
     *,
     typical_month: int | None = None,
@@ -92,7 +94,10 @@ def extract_candidate_dates(
     by_year: dict[int, date] = {}
     for dt in sorted(set(found)):
         # Prefer the first valid date matching typical_month (or earliest in window) per year.
-        if dt.year not in by_year or (typical_month and dt.month == typical_month and by_year[dt.year].month != typical_month):
+        better_month = bool(
+            typical_month and dt.month == typical_month and by_year[dt.year].month != typical_month
+        )
+        if dt.year not in by_year or better_month:
             by_year[dt.year] = dt
     return by_year
 
@@ -103,7 +108,7 @@ def ensure_projected_editions(
     *,
     today: date | None = None,
 ) -> list[dict[str, object]]:
-    """Ensure current year and next year (e.g. 2027) always appear as selectable tentative editions."""
+    """Ensure current and next year always appear as selectable tentative editions."""
     ref = today or date.today()
     existing_years = {int(str(ed["year"])) for ed in editions if ed.get("year") is not None}
     event_key = str(event["event_key"])
@@ -142,7 +147,11 @@ async def refresh_event_live(
 
     official_url = ev.get("official_url")
     if not isinstance(official_url, str) or not official_url.strip():
-        return {"status": "no_url", "editions_updated": 0, "message": "该赛事暂无官方网址，暂无法联网查询"}
+        return {
+            "status": "no_url",
+            "editions_updated": 0,
+            "message": "该赛事暂无官方网址，暂无法联网查询",
+        }
 
     typical_month = int(str(ev["typical_month"])) if ev.get("typical_month") is not None else None
     try:
@@ -177,7 +186,9 @@ async def refresh_event_live(
         }
         for yr, dt in sorted(dates_by_year.items())
     ]
-    _, ed_count = await repo.upsert_editions(event_key, editions_payload, source="live_official_web")
+    _, ed_count = await repo.upsert_editions(
+        event_key, editions_payload, source="live_official_web"
+    )
     summary = "、".join(f"{yr}年({dt.isoformat()})" for yr, dt in sorted(dates_by_year.items()))
     return {
         "status": "updated",

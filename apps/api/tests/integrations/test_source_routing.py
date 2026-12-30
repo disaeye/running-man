@@ -1,10 +1,16 @@
 """Unit tests for per-domain primary data source routing."""
 
-from src.application.integrations.source_routing import (
+from __future__ import annotations
+
+import pytest
+
+from domain.integrations.source_routing import (
     DEFAULT_SOURCE_PREFERENCES,
     normalize_source_preferences,
     should_primary_overwrite,
 )
+
+pytestmark = pytest.mark.no_db
 
 
 def test_normalize_source_preferences_defaults_and_validation() -> None:

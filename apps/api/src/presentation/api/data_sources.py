@@ -8,12 +8,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from application.integrations.source_routing import (
+from domain.integrations.source_routing import (
     SourceChoice,
     normalize_source_preferences,
 )
 from infrastructure.auth.models import Athlete
-from infrastructure.db.pool import get_pool
 from infrastructure.repositories.integrations import UserIntegrationRepo
 from infrastructure.repositories.wellness import WellnessRepo
 from presentation.auth.deps import get_current_athlete
@@ -103,7 +102,7 @@ async def _build_preferences_response(athlete: Athlete) -> DataSourcePreferences
     prefs = normalize_source_preferences(raw_prefs)
     hc_stats = await repo.health_connect_summary(athlete.id)
 
-    integ = await UserIntegrationRepo().get(athlete.id, "intervals_icu", get_pool())
+    integ = await UserIntegrationRepo().get(athlete.id, "intervals_icu")
     icu_connected = bool(integ and integ.get("connected"))
     icu_last_sync = integ.get("last_sync_at") if isinstance(integ, dict) else None
 

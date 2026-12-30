@@ -23,7 +23,7 @@ _SEED_PATH = (
 )
 _FEED_TIMEOUT_SECONDS = 20.0
 _DEFAULT_MAX_AGE_DAYS = 7
-_boot_seeded = False
+_BOOT_STATE = {"seeded": False}
 
 
 class CatalogEditionPayload(BaseModel):
@@ -86,16 +86,15 @@ async def _fetch_remote_feed(feed_url: str) -> tuple[str, list[dict[str, object]
 
 async def ensure_catalog_seeded(repo: MarathonCatalogRepo | None = None) -> None:
     """Auto-sync built-in seed (and backfill new course metadata) on first read after deploy."""
-    global _boot_seeded
     catalog_repo = repo or MarathonCatalogRepo()
-    if _boot_seeded:
+    if _BOOT_STATE["seeded"]:
         return
     events = load_builtin_seed()
     existing_count = await catalog_repo.count_events()
     needs_seed = existing_count < len(events) or await catalog_repo.has_missing_course_metadata()
     if needs_seed:
         _ = await catalog_repo.upsert_catalog(events, source="builtin_seed")
-    _boot_seeded = True
+    _BOOT_STATE["seeded"] = True
 
 
 async def sync_marathon_catalog(
