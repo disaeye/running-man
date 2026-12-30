@@ -97,20 +97,20 @@ export function MeScreen() {
         {/* Borderless 3-Column Physiological Thresholds */}
         <View style={[styles.physioStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
           <View style={styles.physioCol}>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
               {profile?.max_hr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text>
             </Text>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>最大心率</Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>最大心率</Text>
           </View>
-          <View style={styles.physioCol}>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>
+          <View style={[styles.physioCol, { alignItems: "center" }]}>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>
               {profile?.lthr ?? "--"}<Text style={[styles.unit, { color: colors.textMuted }]}> 次/分</Text>
             </Text>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>乳酸阈值</Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>乳酸阈值</Text>
           </View>
           <View style={[styles.physioCol, { alignItems: "flex-end" }]}>
-            <Text style={[styles.physioNum, { color: colors.textPrimary }]}>{formatPaceSeconds(profile?.threshold_pace_sec)}</Text>
-            <Text style={[styles.physioLbl, { color: colors.textMuted }]}>阈值配速</Text>
+            <Text style={[styles.physioNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>{formatPaceSeconds(profile?.threshold_pace_sec)}</Text>
+            <Text style={[styles.physioLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>阈值配速</Text>
           </View>
         </View>
 
@@ -125,9 +125,9 @@ export function MeScreen() {
             {spotlight.stats ? (
               <View style={[styles.raceMetaRow, { borderTopColor: colors.border }]}>
                 {spotlight.stats.map(([lbl, val], i) => (
-                  <View key={lbl} style={i === 2 ? { alignItems: "flex-end" } : undefined}>
-                    <Text style={[styles.miniLbl, { color: colors.textMuted }]}>{lbl}</Text>
-                    <Text style={[styles.miniVal, { color: colors.textPrimary }]}>{val}</Text>
+                  <View key={lbl} style={[{ flex: 1, minWidth: 0 }, i === 1 ? { alignItems: "center" } : i === 2 ? { alignItems: "flex-end" } : undefined]}>
+                    <Text style={[styles.miniLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{lbl}</Text>
+                    <Text style={[styles.miniVal, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} maxFontSizeMultiplier={1.15}>{val}</Text>
                   </View>
                 ))}
               </View>
@@ -292,17 +292,17 @@ const styles = StyleSheet.create({
   inlineAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
   physioStrip: { flexDirection: "row", paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
   physioCol: { flex: 1, minWidth: 0 },
-  physioNum: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  physioLbl: { fontSize: 11, marginTop: 3 },
+  physioNum: { fontSize: 18, lineHeight: 22, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  physioLbl: { fontSize: 11, marginTop: 3, includeFontPadding: false },
   unit: { fontSize: 11, fontWeight: "400" },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   raceTitle: { fontSize: 18, fontWeight: "700", marginTop: 6 },
-  raceMetaRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  miniLbl: { fontSize: 11 },
-  miniVal: { fontSize: 14, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
+  raceMetaRow: { flexDirection: "row", gap: 8, marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  miniLbl: { fontSize: 11, includeFontPadding: false },
+  miniVal: { fontSize: 14, fontWeight: "700", marginTop: 3, fontVariant: ["tabular-nums"], includeFontPadding: false },
   subGoals: { marginTop: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 4 },
   bentoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  bentoHalf: { width: "48%", flexGrow: 1 },
+  bentoHalf: { flexBasis: "46%", flexGrow: 1, minWidth: 0 },
   bentoTile: { padding: 14, minHeight: 96, justifyContent: "space-between" },
   bentoVal: { fontSize: 17, fontWeight: "700", marginTop: 6, fontVariant: ["tabular-nums"] },
   bentoSub: { fontSize: 11, marginTop: 3 },

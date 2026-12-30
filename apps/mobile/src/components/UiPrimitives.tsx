@@ -94,6 +94,9 @@ export function StatStrip({
               { color: item.valueColor ?? colors.textPrimary },
             ]}
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
+            maxFontSizeMultiplier={1.15}
           >
             {item.value}
           </Text>
@@ -188,6 +191,8 @@ export function UnderlineTabs<T extends string>({
         return (
           <Pressable key={opt.value} onPress={() => onChange(opt.value)} style={styles.tabItem}>
             <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.15}
               style={[
                 styles.tabLabel,
                 { color: active ? colors.textPrimary : colors.textMuted, fontWeight: active ? "700" : "500" },
@@ -206,7 +211,7 @@ export function UnderlineTabs<T extends string>({
 const styles = StyleSheet.create({
   tabStrip: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth },
   tabItem: { flex: 1, alignItems: "center", paddingTop: 6, paddingBottom: 10, position: "relative" },
-  tabLabel: { fontSize: 14, letterSpacing: -0.1 },
+  tabLabel: { fontSize: 14, letterSpacing: -0.1, includeFontPadding: false },
   tabIndicator: { position: "absolute", bottom: 0, width: 28, height: 2.5, borderRadius: 2 },
   sectionHeader: {
     flexDirection: "row",
@@ -226,6 +231,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
+    includeFontPadding: false,
   },
   strip: {
     flexDirection: "row",
@@ -235,15 +241,17 @@ const styles = StyleSheet.create({
   },
   stripCell: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   stripLabel: { fontSize: 11, fontWeight: "600" },
   stripValue: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "800",
     marginTop: 3,
     fontVariant: ["tabular-nums"],
+    includeFontPadding: false,
   },
   stripSub: { fontSize: 11, marginTop: 2 },
   segTrack: {
@@ -263,5 +271,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   segItemCompact: { minHeight: 30, borderRadius: 9, paddingHorizontal: 6 },
-  segLabel: { fontSize: 13 },
+  segLabel: { fontSize: 13, includeFontPadding: false },
 });

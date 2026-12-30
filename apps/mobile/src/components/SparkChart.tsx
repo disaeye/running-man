@@ -119,7 +119,7 @@ export function SparkChart({
     return formatValue ? formatValue(raw) : `${Math.round(raw)}`;
   });
 
-  const innerW = Math.max(180, chartWidth - 46);
+  const innerW = Math.max(150, chartWidth - 54);
   const refPos = referenceBand
     ? (invertY ? yMax + yMin - referenceBand.max : referenceBand.max) - yMin
     : undefined;
@@ -163,15 +163,15 @@ export function SparkChart({
         maxValue={range}
         noOfSections={3}
         yAxisLabelTexts={yAxisLabels}
-        yAxisLabelWidth={38}
+        yAxisLabelWidth={36}
         yAxisTextStyle={{ color: colors.textMuted, fontSize: 10 }}
         xAxisLabelsHeight={0}
         rulesColor={colors.border}
         rulesType="dashed"
         yAxisColor="transparent"
         xAxisColor={colors.border}
-        initialSpacing={8}
-        endSpacing={8}
+        initialSpacing={6}
+        endSpacing={6}
         showReferenceLine1={refPos !== undefined}
         referenceLine1Position={refPos}
         referenceLine1Config={{

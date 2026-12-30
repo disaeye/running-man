@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 import { Calendar, CalendarProvider, LocaleConfig, WeekCalendar, type DateData } from "react-native-calendars";
 import type { MarkingProps } from "react-native-calendars/src/calendar/day/marking";
 import { useTheme } from "../theme/ThemeProvider";
@@ -33,7 +33,7 @@ export function TrainingCalendarTab({
   activities,
 }: TrainingCalendarTabProps) {
   const { colors, isDark } = useTheme();
-  const [calWidth, setCalWidth] = useState(340);
+  const [calWidth, setCalWidth] = useState(() => Math.max(280, Math.floor(Dimensions.get("window").width - 32)));
 
   const markedDates = useMemo(() => {
     const map: Record<string, MarkingProps> = {};
@@ -93,51 +93,63 @@ export function TrainingCalendarTab({
 
   return (
     <Card style={styles.card}>
-      <CalendarProvider
-        date={selectedDay}
-        onDateChanged={(date) => {
-          if (date && date !== selectedDay) onSelectDay(date);
-        }}
-        onMonthChange={(m: DateData) => {
-          if (m?.dateString) onMonthChange?.(m.dateString);
+      <View
+        style={styles.measureWrap}
+        onLayout={(e) => {
+          const w = Math.floor(e.nativeEvent.layout.width);
+          if (w > 240 && Math.abs(w - calWidth) > 2) setCalWidth(w);
         }}
       >
-        {mode === "week" ? (
-          <View style={styles.weekWrap} onLayout={(e) => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 200 && w !== calWidth) setCalWidth(w); }}>
-            <WeekCalendar
-              key={`wk-${isDark ? "d" : "l"}`}
+        <CalendarProvider
+          style={styles.provider}
+          date={selectedDay}
+          onDateChanged={(date) => {
+            if (date && date !== selectedDay) onSelectDay(date);
+          }}
+          onMonthChange={(m) => {
+            if (m?.dateString) onMonthChange?.(m.dateString);
+          }}
+        >
+          {mode === "week" ? (
+            <View style={[styles.weekWrap, { width: calWidth }]}>
+              <WeekCalendar
+                key={`wk-${isDark ? "d" : "l"}-${calWidth}`}
+                current={selectedDay}
+                firstDay={1}
+                markingType="multi-dot"
+                markedDates={markedDates}
+                theme={calendarTheme}
+                allowShadow={false}
+                calendarWidth={calWidth}
+                style={{ width: calWidth }}
+                onDayPress={(d: DateData) => onSelectDay(d.dateString)}
+              />
+            </View>
+          ) : (
+            <Calendar
+              key={`mo-${isDark ? "d" : "l"}-${selectedDay.slice(0, 7)}`}
               current={selectedDay}
               firstDay={1}
+              enableSwipeMonths
+              monthFormat="yyyy年M月"
               markingType="multi-dot"
               markedDates={markedDates}
               theme={calendarTheme}
-              allowShadow={false}
-              calendarWidth={calWidth}
               onDayPress={(d: DateData) => onSelectDay(d.dateString)}
+              onMonthChange={(m: DateData) => {
+                if (m?.dateString) onMonthChange?.(m.dateString);
+              }}
             />
-          </View>
-        ) : (
-          <Calendar
-            key={`mo-${isDark ? "d" : "l"}-${selectedDay.slice(0, 7)}`}
-            current={selectedDay}
-            firstDay={1}
-            enableSwipeMonths
-            monthFormat="yyyy年M月"
-            markingType="multi-dot"
-            markedDates={markedDates}
-            theme={calendarTheme}
-            onDayPress={(d: DateData) => onSelectDay(d.dateString)}
-            onMonthChange={(m: DateData) => {
-              if (m?.dateString) onMonthChange?.(m.dateString);
-            }}
-          />
-        )}
-      </CalendarProvider>
+          )}
+        </CalendarProvider>
+      </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingHorizontal: 8, paddingVertical: 8, overflow: "hidden" },
-  weekWrap: { minHeight: 74, justifyContent: "center" },
+  card: { paddingHorizontal: 0, paddingVertical: 8, overflow: "hidden" },
+  measureWrap: { width: "100%" },
+  provider: { flex: 0 },
+  weekWrap: { minHeight: 78, justifyContent: "center" },
 });

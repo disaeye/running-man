@@ -137,12 +137,12 @@ export function AnalysisStrengthTab({
           <Text style={[styles.anchorNum, { color: colors.textPrimary }]}>{chains?.total_hard_sets ?? 0}</Text>
           <Text style={[styles.anchorLbl, { color: colors.textMuted }]}>有效组</Text>
         </View>
-        <View style={styles.anchorCol}>
-          <Text style={[styles.anchorNum, { color: colors.textPrimary }]}>
+        <View style={[styles.anchorCol, { alignItems: "center" }]}>
+          <Text style={[styles.anchorNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} maxFontSizeMultiplier={1.15}>
             {totalTons}
             <Text style={[styles.unitInline, { color: colors.textMuted }]}> 吨</Text>
           </Text>
-          <Text style={[styles.anchorLbl, { color: colors.textMuted }]}>总训练容量</Text>
+          <Text style={[styles.anchorLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>总训练容量</Text>
         </View>
         <View style={[styles.anchorCol, { alignItems: "flex-end" }]}>
           <Text style={[styles.anchorNum, { color: colors.textPrimary }]}>{sortedMuscles.length}</Text>
@@ -265,9 +265,9 @@ const styles = StyleSheet.create({
   ctaBtn: { marginTop: 14, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
   anchorStrip: { flexDirection: "row", paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
   anchorCol: { flex: 1, minWidth: 0 },
-  anchorNum: { fontSize: 22, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
-  unitInline: { fontSize: 12, fontWeight: "400" },
-  anchorLbl: { fontSize: 11, marginTop: 3 },
+  anchorNum: { fontSize: 21, lineHeight: 25, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  unitInline: { fontSize: 11, fontWeight: "400" },
+  anchorLbl: { fontSize: 11, marginTop: 3, includeFontPadding: false },
   propBar: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", gap: 2, marginTop: 12 },
   propLegend: { flexDirection: "row", gap: 10, marginTop: 10 },
   legNum: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 2.5 },
   legLbl: { fontSize: 11 },
   muscleGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  muscleTile: { width: "48%", flexGrow: 1, padding: 14, gap: 6 },
+  muscleTile: { flexBasis: "46%", flexGrow: 1, minWidth: 0, padding: 14, gap: 6 },
   muscleLbl: { fontSize: 12 },
   muscleVal: { fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"] },
   e1rmRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10, gap: 10 },

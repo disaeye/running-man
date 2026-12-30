@@ -231,8 +231,8 @@ export function TodayScreen() {
           <PressableScale onPress={() => navigation.navigate("Analysis")}>
             <View style={[styles.recoveryStrip, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
               {stripSlots.map((sl, idx) => (
-                <View key={sl.label} style={[styles.recCol, idx === 2 ? { alignItems: "flex-end" } : undefined]}>
-                  <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1}>
+                <View key={sl.label} style={[styles.recCol, idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined]}>
+                  <Text style={[styles.recVal, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} maxFontSizeMultiplier={1.15}>
                     {sl.value}
                     {sl.unit ? <Text style={[styles.unit, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
                   </Text>

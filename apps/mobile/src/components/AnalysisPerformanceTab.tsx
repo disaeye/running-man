@@ -80,12 +80,12 @@ export function AnalysisPerformanceTab({
       {anchorSlots ? (
         <View style={[styles.anchorStrip, { borderBottomColor: colors.border }]}>
           {anchorSlots.map((sl, idx) => (
-            <View key={sl.label} style={[styles.anchorCol, idx === 2 ? { alignItems: "flex-end" } : undefined]}>
-              <Text style={[styles.anchorNum, { color: colors.textPrimary }]} numberOfLines={1}>
+            <View key={sl.label} style={[styles.anchorCol, idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined]}>
+              <Text style={[styles.anchorNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
                 {sl.value}
                 {sl.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
               </Text>
-              <Text style={[styles.anchorLbl, { color: colors.textMuted }]} numberOfLines={1}>
+              <Text style={[styles.anchorLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                 {sl.label}
               </Text>
             </View>
@@ -184,14 +184,14 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ["tabular-nums"] },
   anchorStrip: { flexDirection: "row", paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
   anchorCol: { flex: 1, minWidth: 0 },
-  anchorNum: { fontSize: 22, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
-  unitInline: { fontSize: 12, fontWeight: "400" },
-  anchorLbl: { fontSize: 11, marginTop: 3 },
+  anchorNum: { fontSize: 21, lineHeight: 25, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  unitInline: { fontSize: 11, fontWeight: "400" },
+  anchorLbl: { fontSize: 11, marginTop: 3, includeFontPadding: false },
   predGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  predTile: { width: "48%", flexGrow: 1, padding: 14, gap: 4 },
-  predDist: { fontSize: 12 },
-  predTime: { fontSize: 20, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
-  predPace: { fontSize: 11, fontVariant: ["tabular-nums"] },
+  predTile: { flexBasis: "46%", flexGrow: 1, minWidth: 0, padding: 14, gap: 4 },
+  predDist: { fontSize: 12, includeFontPadding: false },
+  predTime: { fontSize: 20, lineHeight: 24, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  predPace: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
   zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });

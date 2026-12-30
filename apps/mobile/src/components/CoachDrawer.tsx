@@ -135,6 +135,7 @@ export function CoachDrawer() {
       title="训练教练"
       subtitle={contextLabel ? `当前上下文：${contextLabel}` : "随时追问训练、配速与恢复"}
       maxHeightRatio={0.84}
+      scrollable={false}
     >
       <View style={styles.container}>
         {messages.length > 0 ? (

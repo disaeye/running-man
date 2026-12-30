@@ -135,17 +135,17 @@ export function TrainingScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <View style={{ flex: 1 }}>
-          <UnderlineTabs
-            value={subTab}
-            onChange={setSubTab}
-            options={[
-              { value: "schedule", label: "日程" },
-              { value: "log", label: "记录" },
-            ]}
-          />
-        </View>
+      <View style={styles.tabBarWrap}>
+        <UnderlineTabs
+          value={subTab}
+          onChange={setSubTab}
+          options={[
+            { value: "schedule", label: "日程" },
+            { value: "log", label: "记录" },
+          ]}
+        />
+      </View>
+      <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
         {subTab === "schedule" ? (
           <View style={[styles.seg, { backgroundColor: colors.surface }]}>
             {(["week", "month"] as const).map((m) => (
@@ -154,15 +154,23 @@ export function TrainingScreen() {
                 onPress={() => setCalMode(m)}
                 style={[styles.segBtn, calMode === m ? { backgroundColor: colors.surfaceAlt } : null]}
               >
-                <Text style={{ fontSize: 11, fontWeight: calMode === m ? "700" : "500", color: calMode === m ? colors.textPrimary : colors.textMuted }}>
-                  {m === "week" ? "周" : "月"}
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.15}
+                  style={{ fontSize: 12, includeFontPadding: false, fontWeight: calMode === m ? "700" : "500", color: calMode === m ? colors.textPrimary : colors.textMuted }}
+                >
+                  {m === "week" ? "周视图" : "月视图"}
                 </Text>
               </Pressable>
             ))}
           </View>
-        ) : null}
-        <PressableScale onPress={() => navigation.navigate("StrengthLog")} style={styles.quickStrength}>
-          <Text style={{ fontSize: 12, fontWeight: "600", color: colors.accent }}>+ 记力量</Text>
+        ) : (
+          <Text style={{ color: colors.textMuted, fontSize: 12, includeFontPadding: false }}>
+            近 90 天训练记录
+          </Text>
+        )}
+        <PressableScale onPress={() => navigation.navigate("StrengthLog")} style={[styles.quickStrength, { backgroundColor: colors.accentSoft }]}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 12, fontWeight: "700", includeFontPadding: false, color: colors.accent }}>+ 记力量</Text>
         </PressableScale>
       </View>
 
@@ -321,17 +329,19 @@ export function TrainingScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  topBar: {
+  tabBarWrap: { paddingHorizontal: 16 },
+  subBar: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingTop: 6,
+    paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  seg: { flexDirection: "row", borderRadius: 8, padding: 2, marginBottom: 4 },
-  segBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  quickStrength: { paddingVertical: 6, marginBottom: 4 },
+  seg: { flexDirection: "row", borderRadius: 8, padding: 2, gap: 2 },
+  segBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 6 },
+  quickStrength: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   scroll: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 12 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   weekSummaryText: { fontSize: 12, fontVariant: ["tabular-nums"], paddingHorizontal: 2 },

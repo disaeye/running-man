@@ -90,7 +90,7 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
     );
   }
 
-  const innerW = Math.max(180, chartWidth - 44);
+  const innerW = Math.max(150, chartWidth - 52);
   const barSlot = Math.max(2, Math.floor((innerW - 12) / Math.max(1, tsbBars.length)));
   const barWidth = Math.max(2, Math.min(10, barSlot - 2));
   const barSpacing = Math.max(1, barSlot - barWidth);
@@ -179,9 +179,10 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
       </View>
 
       <Text style={[styles.subLabel, { color: colors.textMuted }]}>状态差（TSB）</Text>
-      <BarChart
-        data={tsbBars}
-        height={64}
+      <View style={styles.barWrap}>
+        <BarChart
+          data={tsbBars}
+          height={48}
         width={innerW}
         disableScroll
         barWidth={barWidth}
@@ -197,8 +198,9 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
         rulesType="dashed"
         yAxisColor="transparent"
         xAxisColor={colors.borderStrong}
-        barBorderRadius={2}
-      />
+          barBorderRadius={2}
+        />
+      </View>
     </View>
   );
 }
@@ -213,6 +215,7 @@ const styles = StyleSheet.create({
   val: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
   acwr: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
   subLabel: { fontSize: 10, fontWeight: "600", marginTop: 10, marginBottom: 4 },
+  barWrap: { paddingTop: 10, paddingBottom: 14, overflow: "hidden" },
   tooltip: {
     paddingHorizontal: 8,
     paddingVertical: 5,

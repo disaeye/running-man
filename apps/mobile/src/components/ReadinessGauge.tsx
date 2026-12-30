@@ -54,7 +54,7 @@ export function ReadinessGauge({ score, label, variant = "default" }: ReadinessG
         ]}
         centerLabelComponent={() => (
           <View style={[styles.center, { marginTop: compact ? 2 : 10 }]}>
-            <Text style={[compact ? styles.compactScore : styles.score, { color: colors.textPrimary }]}>
+            <Text maxFontSizeMultiplier={1.1} style={[compact ? styles.compactScore : styles.score, { color: colors.textPrimary }]}>
               {valid ? `${clamped}` : "--"}
               {!compact ? <Text style={[styles.denom, { color: colors.textMuted }]}> / 100</Text> : null}
             </Text>
@@ -79,11 +79,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
+    includeFontPadding: false,
   },
   compactScore: {
     fontSize: 15,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
+    includeFontPadding: false,
   },
   denom: {
     fontSize: 12,

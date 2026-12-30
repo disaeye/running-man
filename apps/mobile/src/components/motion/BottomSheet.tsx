@@ -4,6 +4,7 @@ import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetScrollView,
+  BottomSheetView,
   type BottomSheetBackdropProps,
 } from "@gorhom/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +17,7 @@ interface BottomSheetProps {
   readonly title?: string;
   readonly subtitle?: string;
   readonly maxHeightRatio?: number;
+  readonly scrollable?: boolean;
   readonly children: React.ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function BottomSheet({
   title,
   subtitle,
   maxHeightRatio = 0.84,
+  scrollable = true,
   children,
 }: BottomSheetProps) {
   const { colors } = useTheme();
@@ -74,32 +77,55 @@ export function BottomSheet({
       ]}
       handleIndicatorStyle={{ backgroundColor: colors.borderStrong, width: 38 }}
     >
-      <BottomSheetScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom + 14, 24) },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        {title ? (
-          <View style={styles.header}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
-              {subtitle ? (
-                <Text style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>
-              ) : null}
+      {scrollable ? (
+        <BottomSheetScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: Math.max(insets.bottom + 14, 24) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {title ? (
+            <View style={styles.header}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+                {subtitle ? (
+                  <Text style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={onClose}
+                hitSlop={10}
+                style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
+              >
+                <X size={16} color={colors.textSecondary} />
+              </Pressable>
             </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={10}
-              style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
-            >
-              <X size={16} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-        ) : null}
-        {children}
-      </BottomSheetScrollView>
+          ) : null}
+          {children}
+        </BottomSheetScrollView>
+      ) : (
+        <BottomSheetView style={[styles.content, { paddingBottom: Math.max(insets.bottom + 14, 24) }]}>
+          {title ? (
+            <View style={styles.header}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+                {subtitle ? (
+                  <Text style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</Text>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={onClose}
+                hitSlop={10}
+                style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
+              >
+                <X size={16} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+          {children}
+        </BottomSheetView>
+      )}
     </BottomSheetModal>
   );
 }

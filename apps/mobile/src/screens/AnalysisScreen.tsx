@@ -28,20 +28,24 @@ export function AnalysisScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <View style={{ flex: 1 }}>
-          <UnderlineTabs
-            value={dimTab}
-            onChange={setDimTab}
-            options={[
-              { value: "performance", label: "能力" },
-              { value: "load", label: "负荷" },
-              { value: "body", label: "身体" },
-              { value: "strength", label: "力量" },
-            ]}
-          />
-        </View>
-        {dimTab !== "performance" ? (
+      <View style={styles.tabBarWrap}>
+        <UnderlineTabs
+          value={dimTab}
+          onChange={setDimTab}
+          options={[
+            { value: "performance", label: "能力" },
+            { value: "load", label: "负荷" },
+            { value: "body", label: "身体" },
+            { value: "strength", label: "力量" },
+          ]}
+        />
+      </View>
+
+      {dimTab !== "performance" ? (
+        <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
+            统计窗口
+          </Text>
           <View style={[styles.rangeSeg, { backgroundColor: colors.surface }]}>
             {(["14", "28", "90"] as const).map((k) => {
               const active = rangeKey === k;
@@ -51,15 +55,22 @@ export function AnalysisScreen() {
                   onPress={() => setRangeKey(k)}
                   style={[styles.rangeBtn, active ? { backgroundColor: colors.surfaceAlt } : null]}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: active ? "700" : "500", color: active ? colors.textPrimary : colors.textMuted }}>
+                  <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.15}
+                    style={[
+                      styles.rangeText,
+                      { fontWeight: active ? "700" : "500", color: active ? colors.textPrimary : colors.textMuted },
+                    ]}
+                  >
                     {k}天
                   </Text>
                 </Pressable>
               );
             })}
           </View>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
 
       <ScrollView
         scrollEnabled={!scrubbing}
@@ -74,19 +85,17 @@ export function AnalysisScreen() {
             tintColor={colors.accent}
           />
         }
+        showsVerticalScrollIndicator={false}
       >
         {dimTab === "performance" ? (
           <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} />
-        ) : null}
-        {dimTab === "load" ? (
+        ) : dimTab === "load" ? (
           <AnalysisLoadTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
-        ) : null}
-        {dimTab === "body" ? (
+        ) : dimTab === "body" ? (
           <AnalysisBodyTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
-        ) : null}
-        {dimTab === "strength" ? (
+        ) : (
           <AnalysisStrengthTab fromIso={fromIso} toIso={toIso} rangeDays={rangeDays} />
-        ) : null}
+        )}
       </ScrollView>
     </View>
   );
@@ -94,8 +103,18 @@ export function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  topBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  rangeSeg: { flexDirection: "row", padding: 2, borderRadius: 8, gap: 1, marginBottom: 4 },
-  rangeBtn: { paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6 },
-  scroll: { padding: 16, paddingTop: 14, gap: 14, paddingBottom: 32 },
+  tabBarWrap: { paddingHorizontal: 16 },
+  subBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  subBarLabel: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
+  rangeSeg: { flexDirection: "row", padding: 2, borderRadius: 8, gap: 2 },
+  rangeBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
+  rangeText: { fontSize: 12, includeFontPadding: false },
+  scroll: { padding: 16, gap: 14, paddingBottom: 32 },
 });

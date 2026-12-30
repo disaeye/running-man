@@ -196,22 +196,22 @@ export function WorkoutHeroCard({
         </Text>
         <View style={[styles.metricStrip, { borderBottomColor: colors.border }]}>
           <View style={styles.metricCol}>
-            <Text style={[styles.metricNum, { color: colors.textPrimary, fontSize: 19 }]} numberOfLines={1}>
+            <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
               {recDur}
             </Text>
-            <Text style={[styles.metricLbl, { color: colors.textMuted }]}>建议时长</Text>
+            <Text style={[styles.metricLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>建议时长</Text>
           </View>
-          <View style={[styles.metricCol, { flex: 1.2 }]}>
-            <Text style={[styles.metricNum, { color: colors.textPrimary, fontSize: 18 }]} numberOfLines={1}>
+          <View style={[styles.metricCol, { alignItems: "center" }]}>
+            <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
               {recPace || "轻松体感"}
             </Text>
-            <Text style={[styles.metricLbl, { color: colors.textMuted }]}>参考强度</Text>
+            <Text style={[styles.metricLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>参考强度</Text>
           </View>
           <View style={[styles.metricCol, { alignItems: "flex-end" }]}>
-            <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
               {recTss}
             </Text>
-            <Text style={[styles.metricLbl, { color: colors.textMuted }]}>建议负荷</Text>
+            <Text style={[styles.metricLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>建议负荷</Text>
           </View>
         </View>
         <View style={[styles.subBox, { backgroundColor: colors.surfaceAlt }]}>
@@ -263,23 +263,23 @@ export function WorkoutHeroCard({
 
       <View style={[styles.metricStrip, { borderBottomColor: colors.border }]}>
         <View style={styles.metricCol}>
-          <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
             {formatDistanceKm(workout.target_distance_m).replace(" 公里", "")}
             <Text style={[styles.unit, { color: colors.textMuted }]}> 公里</Text>
           </Text>
-          <Text style={[styles.metricLbl, { color: colors.textMuted }]}>目标距离</Text>
+          <Text style={[styles.metricLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>目标距离</Text>
         </View>
-        <View style={[styles.metricCol, { flex: 1.25 }]}>
-          <Text style={[styles.metricNum, { color: colors.textPrimary, fontSize: 19 }]} numberOfLines={1}>
+        <View style={[styles.metricCol, { alignItems: "center" }]}>
+          <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
             {formatDuration(workout.target_duration_s)}
           </Text>
-          <Text style={[styles.metricLbl, { color: colors.textMuted }]}>预计时长</Text>
+          <Text style={[styles.metricLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>预计时长</Text>
         </View>
         <View style={[styles.metricCol, { alignItems: "flex-end" }]}>
-          <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.metricNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
             {workout.target_tss ? Math.round(workout.target_tss) : "--"}
           </Text>
-          <Text style={[styles.metricLbl, { color: colors.textMuted }]}>目标负荷</Text>
+          <Text style={[styles.metricLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>目标负荷</Text>
         </View>
       </View>
 
@@ -342,16 +342,16 @@ const styles = StyleSheet.create({
   workoutTitle: { fontSize: 19, fontWeight: "700", letterSpacing: -0.3, marginTop: 4 },
   metricStrip: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "flex-start",
     marginTop: 14,
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 6,
+    gap: 8,
   },
   metricCol: { flex: 1, minWidth: 0 },
-  metricNum: { fontSize: 22, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
-  unit: { fontSize: 12, fontWeight: "400" },
-  metricLbl: { fontSize: 11, marginTop: 3 },
+  metricNum: { fontSize: 20, lineHeight: 24, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  unit: { fontSize: 11, fontWeight: "400" },
+  metricLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
   tempoVis: {
     flexDirection: "row",
     alignItems: "flex-end",

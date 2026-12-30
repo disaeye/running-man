@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   rpeRow: { flexDirection: "row", gap: 8, paddingTop: 4 },
-  bigVal: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  bigVal: { fontSize: 18, lineHeight: 22, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   unit: { fontSize: 11, fontWeight: "400" },
   stackBar: { height: 7, borderRadius: 4, flexDirection: "row", overflow: "hidden", marginTop: 5, gap: 1 },
-  caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"] },
+  caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"], includeFontPadding: false },
 });

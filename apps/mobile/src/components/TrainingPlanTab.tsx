@@ -69,7 +69,7 @@ export function TrainingPlanTab({
 
       <View style={[styles.weekBox, { backgroundColor: colors.surfaceAlt }]}>
         <View style={styles.weekCell}>
-          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} maxFontSizeMultiplier={1.15} style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700", includeFontPadding: false }]}>
             {activePlan.week_actual_distance_km !== null && activePlan.week_actual_distance_km !== undefined
               ? `${activePlan.week_actual_distance_km.toFixed(1)}`
               : "0.0"}
@@ -81,7 +81,7 @@ export function TrainingPlanTab({
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周跑量</Text>
         </View>
         <View style={styles.weekCell}>
-          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} maxFontSizeMultiplier={1.15} style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700", includeFontPadding: false }]}>
             {activePlan.week_actual_tss !== null && activePlan.week_actual_tss !== undefined
               ? `${Math.round(activePlan.week_actual_tss)}`
               : "0"}
@@ -93,7 +93,7 @@ export function TrainingPlanTab({
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>本周负荷</Text>
         </View>
         <View style={styles.weekCell}>
-          <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} maxFontSizeMultiplier={1.15} style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700", includeFontPadding: false }]}>
             {activePlan.target_runs ?? "--"} 跑 / {activePlan.target_strength ?? "--"} 力
           </Text>
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>周课次安排</Text>
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   weekBox: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 6, marginTop: 12 },
-  weekCell: { flex: 1, alignItems: "center" },
+  weekCell: { flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 2 },
   railWrap: { marginTop: 18, position: "relative" },
   railLine: { position: "absolute", left: 16, right: 16, top: 6, height: 2 },
   railNodes: { flexDirection: "row", justifyContent: "space-between" },
