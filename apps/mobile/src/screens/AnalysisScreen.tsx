@@ -50,17 +50,11 @@ export function AnalysisScreen() {
         />
       </View>
 
-      <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
-          {dimTab === "performance" ? "基于近期完赛与阈值推算" : "统计窗口"}
-        </Text>
-        {dimTab === "performance" ? (
-          <View style={[styles.staticBadge, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.staticBadgeText, { color: colors.textMuted }]} numberOfLines={1}>
-              全周期模型
-            </Text>
-          </View>
-        ) : (
+      {dimTab !== "performance" ? (
+        <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
+            统计窗口
+          </Text>
           <View style={styles.rangeWrap}>
             <SegmentedControl
               compact
@@ -73,8 +67,8 @@ export function AnalysisScreen() {
               ]}
             />
           </View>
-        )}
-      </View>
+        </View>
+      ) : null}
 
       <ScrollView
         scrollEnabled={!scrubbing}
@@ -118,7 +112,5 @@ const styles = StyleSheet.create({
   },
   subBarLabel: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
   rangeWrap: { width: 168 },
-  staticBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
-  staticBadgeText: { fontSize: 11, fontWeight: "600", includeFontPadding: false },
   scroll: { padding: 16, gap: 14, paddingBottom: 32 },
 });

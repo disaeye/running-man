@@ -16,7 +16,7 @@ import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
 import { PressableScale } from "../components/motion/PressableScale";
 import { LogRaceResultSheet } from "../components/LogRaceResultSheet";
-import { apiJson } from "../services/api-client";
+import { apiJson, fetchWithCache } from "../services/api-client";
 import { formatClockTime } from "../core/format";
 import {
   DISTANCE_LABELS,
@@ -29,15 +29,18 @@ export function PassportScreen() {
   const { showToast } = useToast();
   const [passport, setPassport] = useState<MarathonPassportResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const loadPassport = useCallback(async () => {
-    setLoading(true);
+  const loadPassport = useCallback(async (forceNetwork = false) => {
     try {
-      const data = await apiJson<MarathonPassportResponse>("/passport");
-      setPassport(data);
+      const res = await fetchWithCache<MarathonPassportResponse>("marathon_passport", "/passport", {
+        forceNetwork,
+        onUpdate: (fresh) => setPassport(fresh),
+      });
+      setPassport(res.data);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "加载赛事护照失败", "error");
+      if (forceNetwork) showToast(err instanceof Error ? err.message : "加载赛事护照失败", "error");
     } finally {
       setLoading(false);
     }
@@ -58,7 +61,7 @@ export function PassportScreen() {
             try {
               await apiJson(`/race-results/${id}`, { method: "DELETE" });
               showToast("已删除该条完赛记录", "success");
-              await loadPassport();
+              await loadPassport(true);
             } catch (err) {
               showToast(err instanceof Error ? err.message : "删除失败", "error");
             }
@@ -72,7 +75,7 @@ export function PassportScreen() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadPassport()} />}
+        refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => { setPullRefreshing(true); void loadPassport(true).finally(() => setPullRefreshing(false)); }} tintColor={colors.accent} />}
       >
         <Card>
           <View style={styles.rowBetween}>

@@ -91,7 +91,7 @@ export function MeScreen() {
             </View>
             <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 3 }]} numberOfLines={1}>
               累计 {formatDistanceKm(lifetime?.total_distance_m, 0)} · {lifetime?.total_activities ?? 0} 次训练
-              {profile?.weight_kg ? ` · ${profile.weight_kg.toFixed(1)}公斤` : ""}
+              {profile?.weight_kg ? ` · ${profile.weight_kg.toFixed(1)} 公斤` : ""}
             </Text>
           </View>
           <PressableScale onPress={() => setProfileSheetOpen(true)} style={styles.inlineAction}>

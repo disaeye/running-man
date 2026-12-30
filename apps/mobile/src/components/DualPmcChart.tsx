@@ -178,7 +178,7 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
         <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{points[points.length - 1]?.date.slice(5) ?? ""}</Text>
       </View>
 
-      <Text style={[styles.subLabel, { color: colors.textMuted }]}>状态差（TSB）</Text>
+      <Text style={[styles.subLabel, { color: colors.textMuted }]}>状态差</Text>
       <View style={styles.barWrap}>
         <BarChart
           data={tsbBars}

@@ -312,15 +312,21 @@ export function resolveAbilityAnchorSlots(
   recentActs: readonly ActivitySummary[],
 ): readonly MetricSlot[] | null {
   const ab = summary?.ability;
-  if (ab?.vdot != null || ab?.threshold_pace_sec != null || ab?.vo2max != null) {
+  const wellnessVo2 =
+    [...(summary?.wellness_90d ?? [])].reverse().find((w) => w.vo2max != null && w.vo2max > 0)?.vo2max ?? null;
+  const realVo2 = ab?.vo2max ?? wellnessVo2;
+  const vo2Val = realVo2 ?? ab?.vdot ?? null;
+  const vo2Label = realVo2 != null ? "最大摄氧量" : vo2Val != null ? "估算摄氧量" : "最大摄氧量";
+
+  if (ab?.vdot != null || ab?.threshold_pace_sec != null || vo2Val != null) {
     return [
       {
-        value: ab.vdot != null ? ab.vdot.toFixed(1) : "--",
+        value: ab?.vdot != null ? ab.vdot.toFixed(1) : "--",
         label: `跑力${summary?.grade?.grade ? ` · ${summary.grade.grade}` : ""}`,
         tone: "none",
       },
-      { value: formatPaceSeconds(ab.threshold_pace_sec), label: "乳酸阈值配速", tone: "none" },
-      { value: ab.vo2max != null ? ab.vo2max.toFixed(1) : "--", label: "最大摄氧量", tone: "none" },
+      { value: formatPaceSeconds(ab?.threshold_pace_sec), label: "乳酸阈值配速", tone: "none" },
+      { value: vo2Val != null ? vo2Val.toFixed(1) : "--", label: vo2Label, tone: "none" },
     ];
   }
 

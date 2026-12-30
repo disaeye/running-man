@@ -132,6 +132,8 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
   const wellness90d = Array.isArray(o.wellness_90d) ? o.wellness_90d.map(normalizeWellnessEntry) : [];
   const latestWeight =
     [...wellness90d].reverse().find((w) => w.weight_kg !== null && w.weight_kg !== undefined)?.weight_kg ?? null;
+  const latestWellnessVo2 =
+    [...wellness90d].reverse().find((w) => w.vo2max !== null && w.vo2max !== undefined && w.vo2max > 0)?.vo2max ?? null;
   const activePlan = normalizeActivePlan(o.active_plan);
 
   const rawPred = o.prediction && typeof o.prediction === "object" ? asObj(o.prediction) : null;
@@ -202,11 +204,11 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
         }
       : undefined,
     ability:
-      o.ability || o.latest_vo2max
+      o.ability || o.latest_vo2max || latestWellnessVo2 !== null
         ? {
             vdot: asNum(ab.vdot),
             threshold_pace_sec: asNum(ab.threshold_pace_sec) ?? asNum(ab.threshold_pace_s_per_km),
-            vo2max: asNum(ab.vo2max) ?? asNum(latestVo2.value),
+            vo2max: asNum(ab.vo2max) ?? asNum(latestVo2.value) ?? latestWellnessVo2,
           }
         : undefined,
     wellness_90d: wellness90d,

@@ -9,6 +9,7 @@ import {
 import { resolveTodayState } from "./today-state";
 import { normalizeHomeSummary } from "./api-normalize";
 import type { ActivitySummary, HomeSummary } from "./types";
+import { dedupeThresholdHistory, mergeAbilityPoints } from "./ability-helpers";
 
 const SAMPLE_ACT: ActivitySummary = {
   id: "a1",
@@ -173,5 +174,51 @@ describe("isomorphic slot resolvers", () => {
     const left = resolveTodayBentoLeft({ today: "2026-12-29" }, [oldAct, SAMPLE_ACT], "2026-12-29");
     expect(left.heroValue).toBe("10.0");
     expect(left.badge?.text).toBe("1 次");
+  });
+
+  it("resolves VO2max from wellness_90d or VDOT fallback and merges ability trend points", () => {
+    const fromWellness = normalizeHomeSummary({
+      today: "2026-12-29",
+      ability: { vdot: 52.0, threshold_pace_sec: 265 },
+      wellness_90d: [
+        { day: "2026-12-10", vo2max: 54.0 },
+        { day: "2026-12-28", vo2max: 55.3 },
+      ],
+    });
+    expect(fromWellness.ability?.vo2max).toBe(55.3);
+    const slots = resolveAbilityAnchorSlots(fromWellness, []);
+    expect(slots?.[2]).toMatchObject({ value: "55.3", label: "最大摄氧量" });
+
+    const merged = mergeAbilityPoints([{ date: "2026-12-29", avgPace: 295 }], fromWellness);
+    expect(merged.filter((p) => (p.vo2max ?? 0) > 0)).toHaveLength(2);
+
+    const vdotOnly: HomeSummary = {
+      today: "2026-12-29",
+      ability: { vdot: 51.4, threshold_pace_sec: 270, vo2max: null },
+    };
+    const estSlots = resolveAbilityAnchorSlots(vdotOnly, []);
+    expect(estSlots?.[2]).toMatchObject({ value: "51.4", label: "估算摄氧量" });
+  });
+
+  it("deduplicates unchanged threshold history rows to keep only latest plus actual changes", () => {
+    const identical = [
+      { effective_from: "2026-10-01", lthr: 170, hr_max: 192, threshold_pace: 260 },
+      { effective_from: "2026-11-01", lthr: 170, hr_max: 192, threshold_pace: 260 },
+      { effective_from: "2026-12-01", lthr: 170, hr_max: 192, threshold_pace: 260 },
+    ];
+    const single = dedupeThresholdHistory(identical);
+    expect(single).toHaveLength(1);
+    expect(single[0]?.effective_from).toBe("2026-12-01");
+
+    const changed = [
+      { effective_from: "2026-09-01", lthr: 168, hr_max: 190, threshold_pace: 270 },
+      { effective_from: "2026-10-01", lthr: 168, hr_max: 190, threshold_pace: 270 },
+      { effective_from: "2026-11-01", lthr: 172, hr_max: 192, threshold_pace: 258 },
+      { effective_from: "2026-12-15", lthr: 172, hr_max: 192, threshold_pace: 258 },
+    ];
+    const res = dedupeThresholdHistory(changed);
+    expect(res).toHaveLength(2);
+    expect(res[0]?.effective_from).toBe("2026-12-15");
+    expect(res[1]?.effective_from).toBe("2026-09-01");
   });
 });

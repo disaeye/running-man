@@ -19,7 +19,7 @@ import { DatePickerField } from "../components/DatePickerField";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { KineticChainsView, type KineticChainAnalytics } from "../components/KineticChainsView";
-import { apiJson } from "../services/api-client";
+import { apiJson, fetchWithCache } from "../services/api-client";
 import { formatRunnerChain } from "../core/sport";
 
 interface TemplateExercise {
@@ -61,6 +61,7 @@ export function StrengthLogScreen() {
   const [templates, setTemplates] = useState<StrengthTemplate[]>([]);
   const [analytics, setAnalytics] = useState<KineticChainAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
 
   const [sessionName, setSessionName] = useState("跑者核心与下肢力量");
   const [sessionDate, setSessionDate] = useState(todayIso);
@@ -87,21 +88,26 @@ export function StrengthLogScreen() {
     );
   };
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const loadAll = useCallback(async (forceNetwork = false) => {
     try {
       const [tplRes, chainRes] = await Promise.all([
-        apiJson<{ templates: StrengthTemplate[] }>("/strength/templates"),
-        apiJson<KineticChainAnalytics>("/strength/analytics/kinetic-chains?days=28"),
+        fetchWithCache<{ templates: StrengthTemplate[] }>("strength_templates", "/strength/templates", {
+          forceNetwork,
+          onUpdate: (fresh) => setTemplates(fresh.templates ?? []),
+        }),
+        fetchWithCache<KineticChainAnalytics>("strength_chains_28", "/strength/analytics/kinetic-chains?days=28", {
+          forceNetwork,
+          onUpdate: (fresh) => setAnalytics(fresh),
+        }),
       ]);
-      const tpls = tplRes.templates ?? [];
+      const tpls = tplRes.data.templates ?? [];
       setTemplates(tpls);
-      setAnalytics(chainRes);
+      setAnalytics(chainRes.data);
       if (tpls.length > 0 && drafts.length === 0) {
         applyTemplate(tpls[0]);
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "加载力量模块失败", "error");
+      if (forceNetwork) showToast(err instanceof Error ? err.message : "加载力量模块失败", "error");
     } finally {
       setLoading(false);
     }
@@ -164,7 +170,7 @@ export function StrengthLogScreen() {
       });
       showToast(`已记录 ${res.total_sets} 组 / ${Math.round(res.total_volume_kg)} kg`, "success");
       setNotes("");
-      await Promise.all([refresh(), loadAll()]);
+      await Promise.all([refresh({ silent: true, force: true }), loadAll(true)]);
       setTab("chains");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "保存力量记录失败", "error");
@@ -177,7 +183,7 @@ export function StrengthLogScreen() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadAll()} />}
+        refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => { setPullRefreshing(true); void loadAll(true).finally(() => setPullRefreshing(false)); }} tintColor={colors.accent} />}
       >
         <SegmentedControl
           value={tab}

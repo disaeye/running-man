@@ -48,18 +48,37 @@ const LABEL_ZH: Record<string, string> = {
   cadence: "平均步频",
 };
 
+function isSleepKey(key: string): boolean {
+  const k = key.toLowerCase();
+  return k === "sleep_secs" || k === "sleep";
+}
+
 function localizeLabel(key: string, raw: string): string {
   return LABEL_ZH[key.toLowerCase()] ?? (raw.replace(/\s*(CTL|ATL|TSB|HRV|RHR)\s*/gi, "").trim() || raw);
 }
 
 function fmtVal(v: number | null | undefined, key?: string): string {
   if (v == null || !Number.isFinite(v)) return "--";
-  if (key && (key.toLowerCase() === "sleep_secs" || key.toLowerCase() === "sleep")) return formatSleepHours(v);
+  if (key && isSleepKey(key)) return formatSleepHours(v);
   return `${Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10}`;
 }
 
 function fmtUnit(unit: string): string {
   return UNIT_ZH[unit.trim().toLowerCase()] ?? unit;
+}
+
+function fmtMedianDelta(diff: number, key: string, unitZh: string): string {
+  if (isSleepKey(key)) {
+    const mins = Math.round(diff * 60);
+    if (mins === 0) return "与中位持平";
+    if (Math.abs(mins) < 60) return `较中位 ${mins > 0 ? `+${mins}` : mins} 分钟`;
+    const hrs = Math.round(diff * 10) / 10;
+    return `较中位 ${hrs > 0 ? `+${hrs}` : hrs} 小时`;
+  }
+  const rounded = Math.round(diff * 10) / 10;
+  if (rounded === 0) return "与中位持平";
+  const sign = rounded > 0 ? `+${rounded}` : `${rounded}`;
+  return unitZh ? `较中位 ${sign} ${unitZh}` : `较中位 ${sign}`;
 }
 
 export function PersonalCorridorCard({
@@ -74,7 +93,9 @@ export function PersonalCorridorCard({
   const [range, setRange] = useState<PersonalRangeResponse | null>(null);
 
   useEffect(() => {
-    void fetchWithCache<PersonalRangeResponse>(`personal_range_90_${todayIso}`, "/insights/personal-range?window_days=90")
+    void fetchWithCache<PersonalRangeResponse>(`personal_range_90_${todayIso}`, "/insights/personal-range?window_days=90", {
+      onUpdate: (fresh) => setRange(fresh ?? null),
+    })
       .then((r) => setRange(r.data ?? null))
       .catch(() => null);
   }, [todayIso, revision]);
@@ -82,7 +103,6 @@ export function PersonalCorridorCard({
   const allFigures = range?.figures ?? [];
   const validFigures = allFigures.filter((f) => !f.insufficient && f.value != null).slice(0, 4);
 
-  // Cold-start progress state: backend requires MIN_OBSERVATIONS = 5; show real observations/5 instead of vanishing
   if (validFigures.length === 0) {
     const partial = allFigures.filter((f) => (f.observations ?? 0) > 0 && f.value != null).slice(0, 3);
     if (partial.length === 0) return null;
@@ -103,7 +123,7 @@ export function PersonalCorridorCard({
               <View key={f.key} style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.rowVal, { color: colors.textPrimary, textAlign: "left" }]} numberOfLines={1}>
                   {fmtVal(f.value, f.key)}
-                  {u && f.key.toLowerCase() !== "sleep_secs" && f.key.toLowerCase() !== "sleep" ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
+                  {u && !isSleepKey(f.key) ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
                 </Text>
                 <Text style={[styles.subText, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
                   {localizeLabel(f.key, f.label)}
@@ -121,7 +141,7 @@ export function PersonalCorridorCard({
       <View style={styles.header}>
         <Text style={[TYPO.heading, { color: colors.textPrimary }]}>90 天个人生理基线</Text>
         <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-          {readinessScore != null ? `准备度 ${readinessScore}` : "亮带为个人常规区"}
+          {readinessScore != null ? `准备度 ${readinessScore} 分` : "亮带为个人常规区"}
         </Text>
       </View>
 
@@ -131,8 +151,9 @@ export function PersonalCorridorCard({
           const isEdge = pct <= 15 || pct >= 85;
           const dotColor = isEdge ? colors.warning : colors.success;
           const u = fmtUnit(fig.unit);
+          const rangeUnit = isSleepKey(fig.key) ? " 小时" : u ? ` ${u}` : "";
           const diffFromMed =
-            fig.value != null && fig.median != null ? Math.round((fig.value - fig.median) * 10) / 10 : null;
+            fig.value != null && fig.median != null ? fig.value - fig.median : null;
           return (
             <View
               key={fig.key}
@@ -155,16 +176,16 @@ export function PersonalCorridorCard({
                 </View>
                 <Text style={[styles.rowVal, { color: colors.textPrimary }]} numberOfLines={1}>
                   {fmtVal(fig.value, fig.key)}
-                  {u && fig.key.toLowerCase() !== "sleep_secs" && fig.key.toLowerCase() !== "sleep" ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
+                  {u && !isSleepKey(fig.key) ? <Text style={[styles.rowUnit, { color: colors.textMuted }]}> {u}</Text> : null}
                 </Text>
               </View>
               <View style={styles.rowSub}>
-                <Text style={[styles.subText, { color: colors.textMuted }]}>
-                  常规 {fmtVal(fig.minimum)}–{fmtVal(fig.maximum)} · 中位 {fmtVal(fig.median)}
+                <Text style={[styles.subText, { color: colors.textMuted }]} numberOfLines={1}>
+                  常规 {fmtVal(fig.minimum)}–{fmtVal(fig.maximum)}{rangeUnit} · 中位 {fmtVal(fig.median)}
                 </Text>
                 {diffFromMed != null ? (
-                  <Text style={[styles.subText, { color: colors.textMuted }]}>
-                    较中位 {diffFromMed > 0 ? `+${diffFromMed}` : diffFromMed}
+                  <Text style={[styles.subText, { color: colors.textMuted }]} numberOfLines={1}>
+                    {fmtMedianDelta(diffFromMed, fig.key, u)}
                   </Text>
                 ) : null}
               </View>
@@ -189,8 +210,8 @@ const styles = StyleSheet.create({
   band: { position: "absolute", left: "20%", right: "20%", top: 0, bottom: 0, borderRadius: 3 },
   midTick: { position: "absolute", left: "50%", top: -2, bottom: -2, width: 1.5, marginLeft: -0.75 },
   dot: { position: "absolute", top: -2, width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 1.5 },
-  rowVal: { width: 82, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  rowVal: { width: 86, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   rowUnit: { fontSize: 11, fontWeight: "400" },
-  rowSub: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
+  rowSub: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4, gap: 8 },
   subText: { fontSize: 11, fontVariant: ["tabular-nums"] },
 });

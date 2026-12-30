@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { HomeSummary } from "../core/types";
 import { normalizeHomeSummary } from "../core/api-normalize";
+import { addDaysIso, localTodayIso } from "../core/format";
 import { clearAllCache, listPendingMutations, readCache } from "../storage/db";
 import {
   clearMemoryCache,
@@ -36,6 +37,20 @@ interface AppDataContextValue {
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 
+function prewarmCoreEndpoints(todayIso: string): void {
+  const actFrom = addDaysIso(todayIso, -90);
+  const targets: readonly [string, string][] = [
+    ["insights_zones", "/insights/zones"],
+    ["athlete_thresholds", "/athletes/me/thresholds"],
+    ["insights_ability_series", "/insights/ability"],
+    ["activities_recent", `/activities?from=${actFrom}&to=${todayIso}`],
+    [`personal_range_90_${todayIso}`, "/insights/personal-range?window_days=90"],
+  ];
+  for (const [key, path] of targets) {
+    void fetchWithCache(key, path).catch(() => undefined);
+  }
+}
+
 export function AppDataProvider({ children }: { readonly children: React.ReactNode }) {
   const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,6 +62,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const hasHydratedRef = useRef(false);
 
   const refresh = useCallback(async (opts: RefreshOptions = {}) => {
     const silent = opts.silent ?? false;
@@ -55,14 +71,19 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     setError(null);
     try {
       await flushPendingMutations();
-      if (force) clearMemoryCache();
+      // Only wipe memory cache on explicit user-initiated refresh, never on silent boot.
+      if (force && !silent) clearMemoryCache();
       const result = await fetchWithCache<HomeSummary>("home_summary", "/home/summary", {
         forceNetwork: force,
       });
-      setSummary(normalizeHomeSummary(result.data));
+      const normalized = normalizeHomeSummary(result.data);
+      setSummary(normalized);
       setFromCache(result.fromCache);
       setLastUpdatedAt(result.updatedAt);
-      setRevision((r) => r + 1);
+      if (!silent || !hasHydratedRef.current) {
+        setRevision((r) => r + 1);
+      }
+      hasHydratedRef.current = true;
       setAuthRequired(false);
     } catch (err) {
       if (err instanceof MobileApiError && err.status === 401) {
@@ -81,6 +102,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
   const signOut = useCallback(async () => {
     await logoutAccount();
     await clearAllCache().catch(() => undefined);
+    hasHydratedRef.current = false;
     setSummary(null);
     setFromCache(false);
     setLastUpdatedAt(null);
@@ -100,16 +122,24 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
 
   useEffect(() => {
     let active = true;
+    let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
     void (async () => {
       const cached = await readCache<HomeSummary>("home_summary").catch(() => null);
       if (active && cached) {
-        setSummary(normalizeHomeSummary(cached.data));
+        const normalized = normalizeHomeSummary(cached.data);
+        setSummary(normalized);
         setFromCache(true);
         setLastUpdatedAt(cached.updatedAt);
+        hasHydratedRef.current = true;
         setLoading(false);
+        prewarmTimer = setTimeout(() => {
+          if (active) prewarmCoreEndpoints(normalized.today || localTodayIso());
+        }, 350);
       }
-      // Silent background refresh on startup: never triggers pull-to-refresh or dual spinners.
       await refresh({ silent: true, force: true });
+      if (active && !prewarmTimer) {
+        prewarmCoreEndpoints(localTodayIso());
+      }
     })();
     const updateTimer = setTimeout(() => {
       void checkUpdateSilent();
@@ -117,6 +147,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     return () => {
       active = false;
       clearTimeout(updateTimer);
+      if (prewarmTimer) clearTimeout(prewarmTimer);
     };
   }, [refresh, checkUpdateSilent]);
 

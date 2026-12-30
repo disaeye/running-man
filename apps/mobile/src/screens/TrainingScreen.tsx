@@ -43,7 +43,7 @@ export function TrainingScreen() {
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [sportFilter, setSportFilter] = useState<SportFilter>("all");
   const [visibleLimit, setVisibleLimit] = useState(25);
-  const [loading, setLoading] = useState(false);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
 
@@ -60,29 +60,38 @@ export function TrainingScreen() {
     }
   }, [summary?.today]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (forceNetwork = false) => {
     try {
       const bounds = monthBoundsIso(visibleMonthIso);
       const fromEv = addDaysIso(bounds.from, -7);
       const toEv = addDaysIso(bounds.to, 7);
       const actFrom = addDaysIso(todayIso, -90);
       const [evRes, actRes] = await Promise.all([
-        fetchWithCache<CalendarEvent[]>(`calendar_m_${visibleMonthIso.slice(0, 7)}`, `/calendar?from=${fromEv}&to=${toEv}`),
-        fetchWithCache<ActivitySummary[]>("activities_recent", `/activities?from=${actFrom}&to=${todayIso}`),
+        fetchWithCache<CalendarEvent[]>(`calendar_m_${visibleMonthIso.slice(0, 7)}`, `/calendar?from=${fromEv}&to=${toEv}`, {
+          forceNetwork,
+          onUpdate: (fresh) => setEvents((fresh ?? []).map(normalizeCalendarEvent)),
+        }),
+        fetchWithCache<ActivitySummary[]>("activities_recent", `/activities?from=${actFrom}&to=${todayIso}`, {
+          forceNetwork,
+          onUpdate: (fresh) => setActivities((fresh ?? []).map(normalizeActivity)),
+        }),
       ]);
       setEvents((evRes.data ?? []).map(normalizeCalendarEvent));
       setActivities((actRes.data ?? []).map(normalizeActivity));
     } catch {
       // Cached fallback
-    } finally {
-      setLoading(false);
     }
   }, [visibleMonthIso, todayIso, revision]);
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
   }, [loadData]);
+
+  const handlePullRefresh = () => {
+    if (pullRefreshing) return;
+    setPullRefreshing(true);
+    void Promise.all([refresh({ silent: true, force: true }), loadData(true)]).finally(() => setPullRefreshing(false));
+  };
 
   const handleSelectDay = (iso: string) => {
     setSelectedDay(iso);
@@ -103,7 +112,7 @@ export function TrainingScreen() {
               await mutateOrQueue("DELETE", `/calendar/${eventId}`);
               setEvents((prev) => prev.filter((e) => e.id !== eventId));
               showToast("已删除该节计划", "success");
-              void refresh();
+              void refresh({ silent: true, force: true });
             } catch (err) {
               showToast(err instanceof Error ? err.message : "删除失败", "error");
             }
@@ -123,7 +132,7 @@ export function TrainingScreen() {
     setDetecting(true);
     try {
       await apiJson("/plan/adjustments/detect", { method: "POST", body: JSON.stringify({ event_id: targetEventId }) });
-      await refresh();
+      await refresh({ silent: true, force: true });
       showToast("已完成负荷与恢复检测", "success");
       navigation.navigate("PlanAdjustments");
     } catch (err) {
@@ -196,7 +205,7 @@ export function TrainingScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.scroll}
           refreshControl={
-            <RefreshControl refreshing={loading} onRefresh={() => void Promise.all([refresh(), loadData()])} tintColor={colors.accent} />
+            <RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />
           }
           onEndReachedThreshold={0.4}
           onEndReached={() => {
@@ -256,7 +265,7 @@ export function TrainingScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={() => void Promise.all([refresh(), loadData()])} tintColor={colors.accent} />
+          <RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />
         }
       >
             <TrainingCalendarTab
@@ -338,8 +347,8 @@ export function TrainingScreen() {
       </ScrollView>
       )}
 
-      <AddWorkoutSheet visible={addOpen} onClose={() => setAddOpen(false)} dateIso={selectedDay} onCreated={() => void Promise.all([refresh(), loadData()])} />
-      <PlanGenerateSheet visible={genOpen} onClose={() => setGenOpen(false)} goals={summary?.goals ?? []} onGenerated={() => void Promise.all([refresh(), loadData()])} />
+      <AddWorkoutSheet visible={addOpen} onClose={() => setAddOpen(false)} dateIso={selectedDay} onCreated={() => void Promise.all([refresh({ silent: true, force: true }), loadData(true)])} />
+      <PlanGenerateSheet visible={genOpen} onClose={() => setGenOpen(false)} goals={summary?.goals ?? []} onGenerated={() => void Promise.all([refresh({ silent: true, force: true }), loadData(true)])} />
     </View>
   );
 }

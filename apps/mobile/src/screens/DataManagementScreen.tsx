@@ -39,7 +39,7 @@ export function DataManagementScreen() {
   const [coverage, setCoverage] = useState<SourceCoverage | null>(null);
   const [activeJob, setActiveJob] = useState<SyncJob | null>(null);
   const [runs, setRuns] = useState<SyncRun[]>([]);
-  const [loadingPage, setLoadingPage] = useState(false);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [startingSync, setStartingSync] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
 
@@ -59,7 +59,6 @@ export function DataManagementScreen() {
   }, []);
 
   const loadTelemetry = useCallback(async () => {
-    setLoadingPage(true);
     try {
       const [integRes, covRes, curJobRes, runsRes] = await Promise.all([
         apiJson<IntegrationDetail>("/integrations/intervals_icu").catch(() => null),
@@ -72,8 +71,8 @@ export function DataManagementScreen() {
       if (covRes) setCoverage(covRes);
       if (curJobRes) setActiveJob(curJobRes);
       setRuns(Array.isArray(runsRes) ? runsRes.slice(0, 6) : []);
-    } finally {
-      if (mountedRef.current) setLoadingPage(false);
+    } catch {
+      // silent fallback
     }
   }, []);
 
@@ -208,8 +207,8 @@ export function DataManagementScreen() {
       contentContainerStyle={styles.scroll}
       refreshControl={
         <RefreshControl
-          refreshing={loadingPage}
-          onRefresh={() => void Promise.all([loadTelemetry(), loadStats(), refresh()])}
+          refreshing={pullRefreshing}
+          onRefresh={() => { setPullRefreshing(true); void Promise.all([loadTelemetry(), loadStats(), refresh({ silent: true, force: true })]).finally(() => { if (mountedRef.current) setPullRefreshing(false); }); }}
           tintColor={colors.accent}
         />
       }

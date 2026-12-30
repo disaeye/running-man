@@ -9,7 +9,7 @@ import {
 import { getApiBaseUrl, getAuthCookie, setAuthCookie, setSavedEmail } from "../storage/preferences";
 import type { PendingMutation } from "../core/types";
 
-const DEFAULT_TTL_MS = 30_000;
+const DEFAULT_TTL_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 12_000;
 
 interface MemCacheEntry {
@@ -135,28 +135,23 @@ export async function logoutAccount(): Promise<void> {
   }
 }
 
-export interface FetchCacheOptions {
+export interface FetchCacheOptions<T = unknown> {
   readonly forceNetwork?: boolean;
   readonly ttlMs?: number;
+  readonly onUpdate?: (fresh: T) => void;
 }
 
-export async function fetchWithCache<T>(
+function startNetworkFetch<T>(
   cacheKey: string,
   path: string,
-  options: FetchCacheOptions = {},
+  onUpdate?: (fresh: T) => void,
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
-  const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
-  const now = Date.now();
-
-  if (!options.forceNetwork) {
-    const hit = MEM_CACHE.get(cacheKey);
-    if (hit && now - hit.updatedAt < ttlMs) {
-      return { data: hit.data as T, fromCache: false, updatedAt: hit.updatedAt };
+  const existing = IN_FLIGHT.get(cacheKey);
+  if (existing) {
+    if (onUpdate) {
+      void existing.then((res) => onUpdate(res.data as T)).catch(() => undefined);
     }
-    const pending = IN_FLIGHT.get(cacheKey);
-    if (pending) {
-      return pending as Promise<{ data: T; fromCache: boolean; updatedAt: number }>;
-    }
+    return existing as Promise<{ data: T; fromCache: boolean; updatedAt: number }>;
   }
 
   const req = (async () => {
@@ -165,13 +160,14 @@ export async function fetchWithCache<T>(
       const ts = Date.now();
       MEM_CACHE.set(cacheKey, { data: fresh, updatedAt: ts });
       void writeCache(cacheKey, fresh).catch(() => undefined);
+      onUpdate?.(fresh);
       return { data: fresh, fromCache: false, updatedAt: ts };
     } catch (error) {
       const mem = MEM_CACHE.get(cacheKey);
       if (mem) {
         return { data: mem.data as T, fromCache: true, updatedAt: mem.updatedAt };
       }
-      const cached = await readCache<T>(cacheKey);
+      const cached = await readCache<T>(cacheKey).catch(() => null);
       if (cached) {
         MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
         return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
@@ -184,6 +180,39 @@ export async function fetchWithCache<T>(
 
   IN_FLIGHT.set(cacheKey, req);
   return req;
+}
+
+export async function fetchWithCache<T>(
+  cacheKey: string,
+  path: string,
+  options: FetchCacheOptions<T> = {},
+): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
+  const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
+  const now = Date.now();
+
+  if (!options.forceNetwork) {
+    const hit = MEM_CACHE.get(cacheKey);
+    if (hit) {
+      if (now - hit.updatedAt < ttlMs) {
+        return { data: hit.data as T, fromCache: false, updatedAt: hit.updatedAt };
+      }
+      // Stale-while-revalidate: return memory snapshot immediately and refresh silently.
+      void startNetworkFetch<T>(cacheKey, path, options.onUpdate).catch(() => undefined);
+      return { data: hit.data as T, fromCache: true, updatedAt: hit.updatedAt };
+    }
+
+    // Cold memory cache: read local SQLite first so page opens are instant without blocking spinners.
+    const cached = await readCache<T>(cacheKey).catch(() => null);
+    if (cached) {
+      MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+      if (now - cached.updatedAt >= ttlMs) {
+        void startNetworkFetch<T>(cacheKey, path, options.onUpdate).catch(() => undefined);
+      }
+      return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
+    }
+  }
+
+  return startNetworkFetch<T>(cacheKey, path, options.onUpdate);
 }
 
 export async function mutateOrQueue(

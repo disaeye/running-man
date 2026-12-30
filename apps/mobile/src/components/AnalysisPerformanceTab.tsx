@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
+import { SegmentedControl } from "./motion/SegmentedControl";
 import { AbilityTrendCard } from "./AbilityTrendCard";
 import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
@@ -46,13 +47,18 @@ export function AnalysisPerformanceTab({
   const { revision } = useAppData();
   const [zones, setZones] = useState<ZonesResponse | null>(null);
   const [recentActs, setRecentActs] = useState<ActivitySummary[]>([]);
+  const [zoneMode, setZoneMode] = useState<"hr" | "pace">("hr");
 
   useEffect(() => {
-    void fetchWithCache<ZonesResponse>("insights_zones", "/insights/zones")
+    void fetchWithCache<ZonesResponse>("insights_zones", "/insights/zones", {
+      onUpdate: (fresh) => setZones(fresh ?? null),
+    })
       .then((res) => setZones(res.data ?? null))
       .catch(() => null);
     const toIso = summary?.today ?? localTodayIso();
-    void fetchWithCache<ActivitySummary[]>("perf_acts_28", `/activities?from=${addDaysIso(toIso, -28)}&to=${toIso}`)
+    void fetchWithCache<ActivitySummary[]>("perf_acts_28", `/activities?from=${addDaysIso(toIso, -28)}&to=${toIso}`, {
+      onUpdate: (fresh) => setRecentActs(Array.isArray(fresh) ? fresh.map(normalizeActivity) : []),
+    })
       .then((res) => setRecentActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
       .catch(() => setRecentActs([]));
   }, [summary?.today, revision]);
@@ -62,6 +68,14 @@ export function AnalysisPerformanceTab({
   const hrZones = zones?.hr_zones ?? [];
   const paceZones = zones?.pace_zones ?? [];
   const primaryGoal = summary?.goals?.find((g) => g.status !== "completed" && g.target_date) ?? summary?.goals?.[0];
+
+  const activeZoneMode: "hr" | "pace" =
+    zoneMode === "hr" && hrZones.length === 0 && paceZones.length > 0
+      ? "pace"
+      : zoneMode === "pace" && paceZones.length === 0 && hrZones.length > 0
+        ? "hr"
+        : zoneMode;
+  const activeZones = (activeZoneMode === "hr" ? hrZones : paceZones).slice(0, 5);
 
   if (!anchorSlots && predictions.length === 0 && hrZones.length === 0 && paceZones.length === 0) {
     return (
@@ -80,8 +94,20 @@ export function AnalysisPerformanceTab({
       {anchorSlots ? (
         <View style={[styles.anchorStrip, { borderBottomColor: colors.border }]}>
           {anchorSlots.map((sl, idx) => (
-            <View key={sl.label} style={[styles.anchorCol, idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined]}>
-              <Text style={[styles.anchorNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.74} maxFontSizeMultiplier={1.15}>
+            <View
+              key={sl.label}
+              style={[
+                styles.anchorCol,
+                idx === 1 ? { alignItems: "center" } : idx === 2 ? { alignItems: "flex-end" } : undefined,
+              ]}
+            >
+              <Text
+                style={[styles.anchorNum, { color: colors.textPrimary }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.74}
+                maxFontSizeMultiplier={1.15}
+              >
                 {sl.value}
                 {sl.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
               </Text>
@@ -93,7 +119,7 @@ export function AnalysisPerformanceTab({
         </View>
       ) : null}
 
-      <AbilityTrendCard onScrubChange={onScrubChange} />
+      <AbilityTrendCard summary={summary} onScrubChange={onScrubChange} />
 
       {predictions.length > 0 ? (
         <View>
@@ -115,13 +141,24 @@ export function AnalysisPerformanceTab({
                   : null;
               return (
                 <Card key={`${p.distance_label}-${idx}`} style={styles.predTile}>
-                  <Text style={[styles.predDist, { color: colors.textMuted }]}>{p.distance_label}</Text>
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.predDist, { color: colors.textMuted }]}>{p.distance_label}</Text>
+                    {deltaSec != null ? (
+                      <Text
+                        style={[
+                          styles.predDelta,
+                          { color: deltaSec <= 0 ? colors.success : colors.warning },
+                        ]}
+                      >
+                        距目标 {formatDeltaSec(deltaSec)}
+                      </Text>
+                    ) : null}
+                  </View>
                   <Text style={[styles.predTime, { color: isGoalMatch ? colors.accent : colors.textPrimary }]}>
                     {formatClockTime(p.predicted_time_s)}
                   </Text>
                   <Text style={[styles.predPace, { color: colors.textMuted }]} numberOfLines={1}>
-                    {p.pace_s_per_km ? `配速 ${formatPaceSeconds(p.pace_s_per_km)}` : "--"}
-                    {deltaSec != null ? ` · 距目标 ${formatDeltaSec(deltaSec)}` : ""}
+                    {p.pace_s_per_km ? `均速 ${formatPaceSeconds(p.pace_s_per_km)}` : "--"}
                   </Text>
                 </Card>
               );
@@ -130,43 +167,48 @@ export function AnalysisPerformanceTab({
         </View>
       ) : null}
 
-      {hrZones.length > 0 || paceZones.length > 0 ? (
+      {activeZones.length > 0 ? (
         <Card>
-          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
-            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>心率与配速区间</Text>
-            {zones?.hr_scheme_label ? <Text style={[TYPO.sm, { color: colors.textMuted }]}>{zones.hr_scheme_label}</Text> : null}
-          </View>
-          {hrZones.slice(0, 5).map((z, idx) => (
-            <View
-              key={`hr-${idx}`}
-              style={[
-                styles.zoneRow,
-                { borderBottomColor: colors.border, borderBottomWidth: idx === Math.min(hrZones.length, 5) - 1 ? 0 : StyleSheet.hairlineWidth },
-              ]}
-            >
-              <View style={[styles.dot, { backgroundColor: ZONE_COLORS[idx % ZONE_COLORS.length] }]} />
-              <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]}>
-                {z.zone}区 {z.name ?? ""}
-              </Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
-                {z.min_value ?? "--"}–{z.max_value ?? "--"} 次/分
-              </Text>
+          <View style={[styles.rowBetween, { marginBottom: 10 }]}>
+            <View>
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练区间</Text>
+              {zones?.hr_scheme_label && activeZoneMode === "hr" ? (
+                <Text style={[styles.zoneSub, { color: colors.textMuted }]}>{zones.hr_scheme_label}</Text>
+              ) : null}
             </View>
-          ))}
-          {paceZones.slice(0, 5).map((z, idx) => (
+            {hrZones.length > 0 && paceZones.length > 0 ? (
+              <View style={styles.zoneSegWrap}>
+                <SegmentedControl
+                  compact
+                  value={activeZoneMode}
+                  onChange={setZoneMode}
+                  options={[
+                    { value: "hr", label: "心率" },
+                    { value: "pace", label: "配速" },
+                  ]}
+                />
+              </View>
+            ) : null}
+          </View>
+          {activeZones.map((z, idx) => (
             <View
-              key={`pace-${idx}`}
+              key={`${activeZoneMode}-${idx}`}
               style={[
                 styles.zoneRow,
-                { borderBottomColor: colors.border, borderBottomWidth: idx === Math.min(paceZones.length, 5) - 1 ? 0 : StyleSheet.hairlineWidth },
+                {
+                  borderBottomColor: colors.border,
+                  borderBottomWidth: idx === activeZones.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                },
               ]}
             >
               <View style={[styles.dot, { backgroundColor: ZONE_COLORS[idx % ZONE_COLORS.length] }]} />
-              <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]}>
-                配速 {z.zone}区 {z.name ?? ""}
+              <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+                {z.zone}区{z.name ? ` · ${z.name}` : ""}
               </Text>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
-                {formatPaceSeconds(z.min_value)}–{formatPaceSeconds(z.max_value)}
+                {activeZoneMode === "hr"
+                  ? `${z.min_value ?? "--"}–${z.max_value ?? "--"} 次/分`
+                  : `${formatPaceSeconds(z.min_value)}–${formatPaceSeconds(z.max_value)}`}
               </Text>
             </View>
           ))}
@@ -182,16 +224,19 @@ const styles = StyleSheet.create({
   stack: { gap: 14 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  anchorStrip: { flexDirection: "row", paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+  anchorStrip: { flexDirection: "row", paddingTop: 2, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
   anchorCol: { flex: 1, minWidth: 0 },
-  anchorNum: { fontSize: 21, lineHeight: 25, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  anchorNum: { fontSize: 22, lineHeight: 26, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
   unitInline: { fontSize: 11, fontWeight: "400" },
-  anchorLbl: { fontSize: 11, marginTop: 3, includeFontPadding: false },
+  anchorLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
   predGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   predTile: { flexBasis: "46%", flexGrow: 1, minWidth: 0, padding: 14, gap: 4 },
-  predDist: { fontSize: 12, includeFontPadding: false },
+  predDist: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
+  predDelta: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"], includeFontPadding: false },
   predTime: { fontSize: 20, lineHeight: 24, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
   predPace: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
+  zoneSub: { fontSize: 11, marginTop: 2, includeFontPadding: false },
+  zoneSegWrap: { width: 116 },
+  zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });
