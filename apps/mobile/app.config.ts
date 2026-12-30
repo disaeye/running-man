@@ -37,6 +37,7 @@ const config: ExpoConfig = {
     "expo-asset",
     "expo-sqlite",
     "expo-secure-store",
+    "@maplibre/maplibre-react-native",
   ],
   extra: {
     appVersion,

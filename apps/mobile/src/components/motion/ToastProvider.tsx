@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import React, { createContext, useCallback, useContext, useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Toast, { type ToastConfig, type ToastConfigParams } from "react-native-toast-message";
 import { CheckCircle2, Info, AlertCircle } from "lucide-react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 
@@ -15,70 +16,47 @@ const ToastContext = createContext<ToastContextValue>({ showToast: () => undefin
 export function ToastProvider({ children }: { readonly children: React.ReactNode }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
-  const translateY = useRef(new Animated.Value(-80)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = useCallback(
-    (message: string, tone: ToastTone = "success") => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      setToast({ message, tone });
-      translateY.setValue(-40);
-      opacity.setValue(0);
-      Animated.parallel([
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, speed: 26, bounciness: 6 }),
-        Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: true }),
-      ]).start();
+  const showToast = useCallback((message: string, tone: ToastTone = "success") => {
+    Toast.show({
+      type: tone,
+      text1: message,
+      position: "top",
+      visibilityTime: 2200,
+      topOffset: Math.max(insets.top + 8, 16),
+    });
+  }, [insets.top]);
 
-      timerRef.current = setTimeout(() => {
-        Animated.parallel([
-          Animated.timing(translateY, { toValue: -36, duration: 180, useNativeDriver: true }),
-          Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }),
-        ]).start(({ finished }) => {
-          if (finished) setToast(null);
-        });
-      }, 2200);
-    },
-    [opacity, translateY],
-  );
-
-  const toneColor =
-    toast?.tone === "error"
-      ? colors.danger
-      : toast?.tone === "info"
-        ? colors.accent
-        : colors.success;
+  const toastConfig: ToastConfig = useMemo(() => {
+    const renderPill = (tone: ToastTone) => (params: ToastConfigParams<unknown>) => {
+      const toneColor =
+        tone === "error" ? colors.danger : tone === "info" ? colors.accent : colors.success;
+      return (
+        <View style={[styles.pill, { backgroundColor: colors.surface, borderColor: toneColor }]}>
+          {tone === "error" ? (
+            <AlertCircle size={15} color={toneColor} />
+          ) : tone === "info" ? (
+            <Info size={15} color={toneColor} />
+          ) : (
+            <CheckCircle2 size={15} color={toneColor} />
+          )}
+          <Text style={[styles.text, { color: colors.textPrimary }]} numberOfLines={2}>
+            {params.text1}
+          </Text>
+        </View>
+      );
+    };
+    return {
+      success: renderPill("success"),
+      info: renderPill("info"),
+      error: renderPill("error"),
+    };
+  }, [colors]);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {toast ? (
-        <View pointerEvents="none" style={[styles.wrap, { top: Math.max(insets.top + 8, 16) }]}>
-          <Animated.View
-            style={[
-              styles.pill,
-              {
-                backgroundColor: colors.surface,
-                borderColor: toneColor,
-                opacity,
-                transform: [{ translateY }],
-              },
-            ]}
-          >
-            {toast.tone === "error" ? (
-              <AlertCircle size={15} color={toneColor} />
-            ) : toast.tone === "info" ? (
-              <Info size={15} color={toneColor} />
-            ) : (
-              <CheckCircle2 size={15} color={toneColor} />
-            )}
-            <Text style={[styles.text, { color: colors.textPrimary }]} numberOfLines={2}>
-              {toast.message}
-            </Text>
-          </Animated.View>
-        </View>
-      ) : null}
+      <Toast config={toastConfig} />
     </ToastContext.Provider>
   );
 }
@@ -88,13 +66,6 @@ export function useToast(): ToastContextValue {
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    alignItems: "center",
-    zIndex: 999,
-  },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -103,6 +74,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 999,
     borderWidth: 1,
+    maxWidth: "90%",
     shadowColor: "#000",
     shadowOpacity: 0.25,
     shadowRadius: 10,

@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+
 export function formatDistanceKm(meters?: number | null, digits = 1): string {
   if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) return "--";
   return `${(meters / 1000).toFixed(digits)} 公里`;
@@ -52,18 +54,17 @@ export function formatSleepHours(hours?: number | null, secs?: number | null): s
 
 export function daysUntil(targetDate?: string | null, fromDate?: string): number | null {
   if (!targetDate) return null;
-  const base = fromDate ? new Date(`${fromDate}T00:00:00`) : new Date();
-  const target = new Date(`${targetDate.slice(0, 10)}T00:00:00`);
-  if (Number.isNaN(base.getTime()) || Number.isNaN(target.getTime())) return null;
-  const diffMs = target.getTime() - new Date(base.toDateString()).getTime();
-  return Math.ceil(diffMs / 86_400_000);
+  const base = fromDate ? dayjs(fromDate.slice(0, 10)).startOf("day") : dayjs().startOf("day");
+  const target = dayjs(targetDate.slice(0, 10)).startOf("day");
+  if (!base.isValid() || !target.isValid()) return null;
+  return target.diff(base, "day");
 }
 
 export function formatChineseDate(isoDate?: string | null): string {
-  const d = isoDate ? new Date(`${isoDate.slice(0, 10)}T00:00:00`) : new Date();
-  if (Number.isNaN(d.getTime())) return isoDate ?? "";
+  const d = isoDate ? dayjs(isoDate.slice(0, 10)) : dayjs();
+  if (!d.isValid()) return isoDate ?? "";
   const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-  return `${d.getMonth() + 1}月${d.getDate()}日 · ${weekdays[d.getDay()]}`;
+  return `${d.month() + 1}月${d.date()}日 · ${weekdays[d.day()]}`;
 }
 
 export function formatFileSizeMb(bytes: number): string {
@@ -72,34 +73,32 @@ export function formatFileSizeMb(bytes: number): string {
 }
 
 export function formatLocalIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayjs(d).format("YYYY-MM-DD");
 }
 
 export function localTodayIso(): string {
-  return formatLocalIso(new Date());
+  return dayjs().format("YYYY-MM-DD");
 }
 
 export function addDaysIso(baseIso: string, delta: number): string {
-  const [y, m, d] = baseIso.slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return baseIso;
-  const dt = new Date(Date.UTC(y, m - 1, d + delta));
-  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+  const parsed = dayjs(baseIso.slice(0, 10));
+  if (!parsed.isValid()) return baseIso;
+  return parsed.add(delta, "day").format("YYYY-MM-DD");
 }
 
 export function startOfWeekIso(baseIso: string): string {
-  const [y, m, d] = baseIso.slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return baseIso;
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const parsed = dayjs(baseIso.slice(0, 10));
+  if (!parsed.isValid()) return baseIso;
+  const dow = parsed.day();
   const offset = dow === 0 ? -6 : 1 - dow;
-  return addDaysIso(baseIso, offset);
+  return parsed.add(offset, "day").format("YYYY-MM-DD");
 }
 
 export function monthBoundsIso(iso: string): { readonly from: string; readonly to: string } {
-  const [y, m] = iso.slice(0, 10).split("-").map(Number);
-  if (!y || !m) return { from: iso, to: iso };
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const parsed = dayjs(iso.slice(0, 10));
+  if (!parsed.isValid()) return { from: iso, to: iso };
   return {
-    from: `${y}-${String(m).padStart(2, "0")}-01`,
-    to: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`,
+    from: parsed.startOf("month").format("YYYY-MM-DD"),
+    to: parsed.endOf("month").format("YYYY-MM-DD"),
   };
 }

@@ -1,3 +1,4 @@
+import { DatePickerField } from "../components/DatePickerField";
 import React, { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -199,13 +200,7 @@ export function GoalsScreen() {
           placeholderTextColor={colors.textMuted}
           style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
         />
-        <TextInput
-          value={targetDate}
-          onChangeText={setTargetDate}
-          placeholder="比赛日期 YYYY-MM-DD（选择届数自动填充）"
-          placeholderTextColor={colors.textMuted}
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-        />
+        <DatePickerField value={targetDate} onChange={setTargetDate} placeholder="选择比赛日期（选届数自动填充）" />
         <View style={styles.presetRow}>
           {DISTANCE_PRESETS.map((p) => {
             const active = distanceKm === p.km;

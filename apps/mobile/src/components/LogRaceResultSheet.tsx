@@ -4,6 +4,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { useToast } from "./motion/ToastProvider";
 import { BottomSheet } from "./motion/BottomSheet";
+import { DatePickerField } from "./DatePickerField";
 import { PressableScale } from "./motion/PressableScale";
 import { SegmentedControl } from "./motion/SegmentedControl";
 import { MarathonPicker, type MarathonSelection } from "./MarathonPicker";
@@ -180,13 +181,7 @@ export function LogRaceResultSheet({ visible, onClose, onSaved, initialData }: P
             );
           })}
         </View>
-        <TextInput
-          value={raceDate}
-          onChangeText={setRaceDate}
-          placeholder="完赛日期 YYYY-MM-DD（如 2025-11-30）"
-          placeholderTextColor={colors.textMuted}
-          style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-        />
+        <DatePickerField value={raceDate} onChange={setRaceDate} placeholder="选择完赛日期" />
         <TextInput
           value={netTimeStr}
           onChangeText={setNetTimeStr}

@@ -1,3 +1,4 @@
+import { DatePickerField } from "./DatePickerField";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
@@ -99,13 +100,7 @@ export function GoalMilestonesCard({ goalId }: { readonly goalId: string }) {
             style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
           />
           <View style={styles.formRow}>
-            <TextInput
-              value={targetDate}
-              onChangeText={setTargetDate}
-              placeholder="目标日期 YYYY-MM-DD（可选）"
-              placeholderTextColor={colors.textMuted}
-              style={[styles.input, { flex: 1, color: colors.textPrimary, borderColor: colors.border }]}
-            />
+            <DatePickerField value={targetDate} onChange={setTargetDate} placeholder="目标日期（可选）" allowClear style={{ flex: 1 }} />
             <Pressable
               onPress={() => void handleAdd()}
               disabled={saving || !title.trim()}

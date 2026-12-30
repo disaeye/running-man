@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Markdown from "react-native-markdown-display";
 import { RotateCcw, Send } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useCoach } from "../context/CoachContext";
@@ -36,6 +37,44 @@ export function CoachDrawer() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+
+  const markdownStyles = useMemo(
+    () => ({
+      body: { color: colors.textPrimary, fontSize: 14, lineHeight: 20 },
+      paragraph: { marginTop: 0, marginBottom: 6 },
+      strong: { color: colors.textPrimary, fontWeight: "700" as const },
+      heading1: { color: colors.textPrimary, fontSize: 16, fontWeight: "700" as const, marginBottom: 6 },
+      heading2: { color: colors.textPrimary, fontSize: 15, fontWeight: "700" as const, marginBottom: 4 },
+      heading3: { color: colors.textPrimary, fontSize: 14, fontWeight: "700" as const, marginBottom: 4 },
+      bullet_list: { marginBottom: 6 },
+      ordered_list: { marginBottom: 6 },
+      list_item: { marginBottom: 3 },
+      code_inline: {
+        backgroundColor: colors.surface,
+        color: colors.accent,
+        paddingHorizontal: 4,
+        borderRadius: 4,
+        fontSize: 13,
+      },
+      fence: {
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        borderWidth: 1,
+        borderRadius: 8,
+        padding: 8,
+        color: colors.textSecondary,
+        fontSize: 12,
+      },
+      blockquote: {
+        backgroundColor: colors.surface,
+        borderLeftColor: colors.accent,
+        borderLeftWidth: 3,
+        paddingLeft: 8,
+        marginVertical: 4,
+      },
+    }),
+    [colors],
+  );
 
   useEffect(() => {
     if (open && (messages.length > 0 || sending)) {
@@ -101,7 +140,7 @@ export function CoachDrawer() {
         {messages.length > 0 ? (
           <View style={styles.toolbar}>
             <View style={[styles.ctxTag, { backgroundColor: colors.accentSoft }]}>
-                            <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "600" }}>
+              <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "600" }}>
                 已保持本次对话上下文
               </Text>
             </View>
@@ -145,15 +184,13 @@ export function CoachDrawer() {
                   : { alignSelf: "flex-start", backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderWidth: 1 },
               ]}
             >
-              <Text
-                style={{
-                  color: m.role === "user" ? colors.onAccent : colors.textPrimary,
-                  fontSize: 14,
-                  lineHeight: 20,
-                }}
-              >
-                {m.content}
-              </Text>
+              {m.role === "user" ? (
+                <Text style={{ color: colors.onAccent, fontSize: 14, lineHeight: 20 }}>
+                  {m.content}
+                </Text>
+              ) : (
+                <Markdown style={markdownStyles}>{m.content}</Markdown>
+              )}
               {m.draftId ? (
                 <View style={styles.draftRow}>
                   <Pressable

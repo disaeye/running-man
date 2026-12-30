@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
-import { PanResponder, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
+import React, { useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { BarChart, LineChart, type DataSet, type barDataItem, type lineDataItem } from "react-native-gifted-charts";
 import { useTheme } from "../theme/ThemeProvider";
 
 export interface PmcPoint {
@@ -17,236 +17,210 @@ interface DualPmcChartProps {
   readonly onScrubChange?: (scrubbing: boolean) => void;
 }
 
-function niceIntBounds(lo: number, hi: number): { min: number; mid: number; max: number } {
-  const span = Math.max(10, hi - lo);
-  const step = span <= 20 ? 5 : span <= 40 ? 10 : 15;
-  const min = Math.floor(lo / step) * step;
-  const max = Math.ceil(hi / step) * step;
-  return { min, mid: Math.round((min + max) / 2), max: max <= min ? min + step * 2 : max };
-}
-
-export function DualPmcChart({ points, acwr, onScrubChange }: DualPmcChartProps) {
+export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
   const { colors } = useTheme();
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [scrubbing, setScrubbing] = useState(false);
-  const [width, setWidth] = useState(310);
+  const [chartWidth, setChartWidth] = useState(300);
 
-  const lastActualIdx = useMemo(() => {
-    let idx = points.length - 1;
+  const lastActual = useMemo(() => {
     for (let i = points.length - 1; i >= 0; i--) {
-      if (!points[i]?.projected) {
-        idx = i;
-        break;
-      }
+      if (!points[i]?.projected) return points[i];
     }
-    return Math.max(0, idx);
+    return points[points.length - 1];
   }, [points]);
 
-  const padL = 34;
-  const padR = 10;
-  const topH = 114;
-  const gapH = 10;
-  const botH = 66;
-  const totalH = topH + gapH + botH;
-  const plotW = Math.max(80, width - padL - padR);
+  const { lineDataSet, topMax, tsbBars, tsbAbsMax } = useMemo(() => {
+    if (points.length === 0) {
+      return { lineDataSet: [] as DataSet[], topMax: 100, tsbBars: [] as barDataItem[], tsbAbsMax: 20 };
+    }
+    const maxLoad = Math.max(20, ...points.flatMap((p) => [p.ctl, p.atl]));
+    const topCeiling = Math.ceil((maxLoad * 1.12) / 10) * 10;
+    const ctlItems: lineDataItem[] = points.map((p) => ({
+      value: Math.max(0, p.ctl),
+    }));
+    const atlItems: lineDataItem[] = points.map((p) => ({
+      value: Math.max(0, p.atl),
+    }));
 
-  const widthRef = useRef(width);
-  widthRef.current = width;
-  const lenRef = useRef(points.length);
-  lenRef.current = points.length;
+    const maxTsb = Math.max(15, ...points.map((p) => Math.abs(p.tsb)));
+    const tsbCeil = Math.ceil(maxTsb / 5) * 5;
+    const bars: barDataItem[] = points.map((p) => ({
+      value: p.tsb,
+      frontColor: p.projected
+        ? colors.textMuted
+        : p.tsb >= 5
+          ? colors.success
+          : p.tsb >= -15
+            ? colors.accent
+            : colors.danger,
+    }));
 
-  const updateIdx = (locationX: number) => {
-    const count = lenRef.current;
-    if (count <= 1) return;
-    const pw = Math.max(80, widthRef.current - padL - padR);
-    const ratio = Math.max(0, Math.min(1, (locationX - padL) / pw));
-    setActiveIndex(Math.round(ratio * (count - 1)));
-  };
+    const ds: DataSet[] = [
+      {
+        data: ctlItems,
+        color: colors.accent,
+        thickness: 2.3,
+        curved: true,
+        hideDataPoints: true,
+        startFillColor: colors.accent,
+        endFillColor: colors.surface,
+        startOpacity: 0.2,
+        endOpacity: 0.01,
+      },
+      {
+        data: atlItems,
+        color: colors.warning,
+        thickness: 1.8,
+        curved: true,
+        hideDataPoints: true,
+        startFillColor: "transparent",
+        endFillColor: "transparent",
+        startOpacity: 0,
+        endOpacity: 0,
+      },
+    ];
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 4,
-        onPanResponderGrant: (e) => {
-          setScrubbing(true);
-          onScrubChange?.(true);
-          updateIdx(e.nativeEvent.locationX);
-        },
-        onPanResponderMove: (e) => updateIdx(e.nativeEvent.locationX),
-        onPanResponderRelease: () => {
-          setScrubbing(false);
-          onScrubChange?.(false);
-        },
-        onPanResponderTerminate: () => {
-          setScrubbing(false);
-          onScrubChange?.(false);
-        },
-      }),
-    [onScrubChange],
-  );
+    return { lineDataSet: ds, topMax: topCeiling, tsbBars: bars, tsbAbsMax: tsbCeil };
+  }, [points, colors]);
 
   if (points.length === 0) {
     return (
-      <View style={[styles.empty, { backgroundColor: colors.surfaceAlt }]}>
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>暂无负荷历史数据</Text>
+      <View style={styles.empty}>
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>暂无体能与疲劳曲线数据</Text>
       </View>
     );
   }
 
-  const inspectIdx = activeIndex ?? lastActualIdx;
-  const cur = points[inspectIdx] ?? points[points.length - 1]!;
-  const curRatio = cur.ctl > 0 ? cur.atl / cur.ctl : acwr ?? null;
-  const ratioColor =
-    curRatio == null ? colors.textMuted : curRatio > 1.3 ? colors.danger : curRatio > 1.15 ? colors.warning : colors.success;
-  const tsbColor = cur.tsb >= 0 ? colors.success : cur.tsb >= -15 ? colors.warning : colors.danger;
-
-  const ctlAtlVals = points.flatMap((p) => [p.ctl, p.atl]);
-  const topBounds = niceIntBounds(Math.min(...ctlAtlVals), Math.max(...ctlAtlVals));
-  const topSpan = topBounds.max - topBounds.min || 1;
-
-  const tsbVals = points.map((p) => p.tsb);
-  const tsbAbsMax = Math.max(15, Math.ceil(Math.max(...tsbVals.map((v) => Math.abs(v))) / 5) * 5);
-
-  const xAt = (i: number) => (points.length <= 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW);
-  const yTop = (v: number) => 10 + ((topBounds.max - v) / topSpan) * (topH - 18);
-  const yBot = (v: number) => topH + gapH + 6 + ((tsbAbsMax - v) / (tsbAbsMax * 2)) * (botH - 24);
-  const yZero = yBot(0);
-
-  const actualPts = points.slice(0, lastActualIdx + 1);
-  const projPts = points.slice(lastActualIdx);
-
-  const toPath = (arr: readonly PmcPoint[], offset: number, key: "ctl" | "atl") =>
-    arr.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(offset + i).toFixed(1)},${yTop(p[key]).toFixed(1)}`).join(" ");
-
-  const barW = Math.max(3, Math.min(10, plotW / Math.max(1, points.length) - 2.5));
-  const activeX = xAt(inspectIdx);
-  const midIdx = Math.floor((points.length - 1) / 2);
+  const innerW = Math.max(180, chartWidth - 44);
+  const barSlot = Math.max(2, Math.floor((innerW - 12) / Math.max(1, tsbBars.length)));
+  const barWidth = Math.max(2, Math.min(10, barSlot - 2));
+  const barSpacing = Math.max(1, barSlot - barWidth);
 
   return (
-    <View>
-      <View style={styles.metaRow}>
-        <Text style={[styles.dateText, { color: scrubbing ? colors.accent : colors.textMuted }]}>
-          {cur.date.slice(5)}
-          {cur.projected ? " · 计划推演" : ""}
-        </Text>
-        <Text style={[styles.ratioText, { color: ratioColor }]}>
-          负荷比 {curRatio != null ? curRatio.toFixed(2) : "--"}
-        </Text>
-      </View>
-
-      <View style={styles.scrubGrid}>
-        <View style={styles.scrubCol}>
-          <View style={styles.kRow}>
+    <View
+      style={styles.wrap}
+      onLayout={(e) => {
+        const w = Math.floor(e.nativeEvent.layout.width);
+        if (w > 160 && w !== chartWidth) setChartWidth(w);
+      }}
+    >
+      <View style={styles.headerRow}>
+        <View style={styles.legendGroup}>
+          <View style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: colors.accent }]} />
-            <Text style={[styles.kLabel, { color: colors.textMuted }]}>体能</Text>
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>体能</Text>
+            <Text style={[styles.val, { color: colors.textPrimary }]}>{Math.round(lastActual?.ctl ?? 0)}</Text>
           </View>
-          <Text style={[styles.vNum, { color: colors.textPrimary }]} numberOfLines={1}>
-            {cur.ctl.toFixed(1)}
-          </Text>
-        </View>
-        <View style={styles.scrubCol}>
-          <View style={styles.kRow}>
-            <View style={[styles.dot, { backgroundColor: colors.info }]} />
-            <Text style={[styles.kLabel, { color: colors.textMuted }]}>疲劳</Text>
+          <View style={styles.legendItem}>
+            <View style={[styles.dot, { backgroundColor: colors.warning }]} />
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>疲劳</Text>
+            <Text style={[styles.val, { color: colors.textPrimary }]}>{Math.round(lastActual?.atl ?? 0)}</Text>
           </View>
-          <Text style={[styles.vNum, { color: colors.textPrimary }]} numberOfLines={1}>
-            {cur.atl.toFixed(1)}
-          </Text>
-        </View>
-        <View style={styles.scrubCol}>
-          <View style={styles.kRow}>
-            <View style={[styles.dot, { backgroundColor: tsbColor }]} />
-            <Text style={[styles.kLabel, { color: colors.textMuted }]}>状态</Text>
+          <View style={styles.legendItem}>
+            <View style={[styles.dot, { backgroundColor: (lastActual?.tsb ?? 0) >= 0 ? colors.success : colors.danger }]} />
+            <Text style={{ color: colors.textMuted, fontSize: 11 }}>状态</Text>
+            <Text style={[styles.val, { color: colors.textPrimary }]}>
+              {(lastActual?.tsb ?? 0) > 0 ? `+${Math.round(lastActual?.tsb ?? 0)}` : Math.round(lastActual?.tsb ?? 0)}
+            </Text>
           </View>
-          <Text style={[styles.vNum, { color: tsbColor }]} numberOfLines={1}>
-            {cur.tsb > 0 ? `+${cur.tsb.toFixed(1)}` : cur.tsb.toFixed(1)}
-          </Text>
         </View>
+        {typeof acwr === "number" && Number.isFinite(acwr) ? (
+          <Text style={[styles.acwr, { color: acwr > 1.3 ? colors.warning : colors.textMuted }]}>
+            负荷比 {acwr.toFixed(2)}
+          </Text>
+        ) : null}
       </View>
 
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...panResponder.panHandlers}>
-        <Svg width={width} height={totalH}>
-          {[topBounds.max, topBounds.mid, topBounds.min].map((t, i) => (
-            <React.Fragment key={`t-${i}`}>
-              <Line x1={padL} y1={yTop(t)} x2={width - padR} y2={yTop(t)} stroke={colors.border} strokeWidth={0.8} />
-              <SvgText x={padL - 6} y={yTop(t) + 3.5} fontSize={10} fill={colors.textMuted} textAnchor="end">
-                {t}
-              </SvgText>
-            </React.Fragment>
-          ))}
+      <LineChart
+        dataSet={lineDataSet}
+        areaChart={false}
+        height={118}
+        width={innerW}
+        adjustToWidth
+        disableScroll
+        maxValue={topMax}
+        noOfSections={3}
+        yAxisLabelWidth={32}
+        yAxisTextStyle={{ color: colors.textMuted, fontSize: 10 }}
+        xAxisLabelsHeight={0}
+        rulesColor={colors.border}
+        rulesType="dashed"
+        yAxisColor="transparent"
+        xAxisColor={colors.border}
+        initialSpacing={6}
+        endSpacing={6}
+        pointerConfig={{
+          pointerStripHeight: 118,
+          pointerStripColor: colors.borderStrong,
+          pointerStripWidth: 1,
+          pointerColor: colors.accent,
+          radius: 4,
+          pointerLabelWidth: 120,
+          pointerLabelHeight: 46,
+          autoAdjustPointerLabelPosition: true,
+          pointerLabelComponent: (items: lineDataItem[]) => {
+            const ctl = items[0]?.value;
+            const atl = items[1]?.value;
+            if (typeof ctl !== "number") return null;
+            return (
+              <View style={[styles.tooltip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Text style={[styles.tooltipVal, { color: colors.textPrimary }]}>
+                  体能 {Math.round(ctl)} · 疲劳 {typeof atl === "number" ? Math.round(atl) : "--"}
+                </Text>
+              </View>
+            );
+          },
+        }}
+      />
 
-          <Path d={toPath(actualPts, 0, "atl")} fill="none" stroke={colors.info} strokeWidth={1.6} strokeLinejoin="round" />
-          <Path d={toPath(actualPts, 0, "ctl")} fill="none" stroke={colors.accent} strokeWidth={2} strokeLinejoin="round" />
-
-          {projPts.length > 1 ? (
-            <>
-              <Path d={toPath(projPts, lastActualIdx, "atl")} fill="none" stroke={colors.info} strokeWidth={1.4} strokeDasharray="3 3" opacity={0.75} />
-              <Path d={toPath(projPts, lastActualIdx, "ctl")} fill="none" stroke={colors.accent} strokeWidth={1.6} strokeDasharray="3 3" opacity={0.8} />
-            </>
-          ) : null}
-
-          <Rect
-            x={padL}
-            y={yBot(Math.min(tsbAbsMax, 5))}
-            width={plotW}
-            height={Math.max(2, yBot(Math.max(-tsbAbsMax, -10)) - yBot(Math.min(tsbAbsMax, 5)))}
-            fill={colors.successSoft}
-            opacity={0.45}
-          />
-          <Line x1={padL} y1={yZero} x2={width - padR} y2={yZero} stroke={colors.borderStrong} strokeWidth={0.9} />
-          <SvgText x={padL - 6} y={yZero + 3.5} fontSize={10} fill={colors.textMuted} textAnchor="end">
-            0
-          </SvgText>
-          <SvgText x={padL - 6} y={yBot(-tsbAbsMax) + 3.5} fontSize={10} fill={colors.textMuted} textAnchor="end">
-            {-tsbAbsMax}
-          </SvgText>
-
-          {points.map((p, i) => {
-            const yv = yBot(p.tsb);
-            const top = Math.min(yZero, yv);
-            const h = Math.max(1.8, Math.abs(yv - yZero));
-            const col = p.tsb >= 0 ? colors.success : p.tsb >= -15 ? colors.warning : colors.danger;
-            const op = i === inspectIdx ? 1 : p.projected ? 0.35 : 0.65;
-            return <Rect key={`b-${i}`} x={xAt(i) - barW / 2} y={top} width={barW} height={h} rx={1.5} fill={col} opacity={op} />;
-          })}
-
-          <Line
-            x1={activeX}
-            y1={8}
-            x2={activeX}
-            y2={totalH - 18}
-            stroke={scrubbing ? colors.accent : colors.borderStrong}
-            strokeDasharray={scrubbing ? undefined : "2 3"}
-            strokeWidth={scrubbing ? 1.2 : 0.9}
-          />
-          <Circle cx={activeX} cy={yTop(cur.atl)} r={3.5} fill={colors.info} stroke={colors.bg} strokeWidth={1.4} />
-          <Circle cx={activeX} cy={yTop(cur.ctl)} r={4} fill={colors.accent} stroke={colors.bg} strokeWidth={1.4} />
-
-          <SvgText x={padL} y={totalH - 4} fontSize={10} fill={colors.textMuted} textAnchor="start">
-            {points[0]?.date.slice(5)}
-          </SvgText>
-          <SvgText x={xAt(midIdx)} y={totalH - 4} fontSize={10} fill={colors.textMuted} textAnchor="middle">
-            {points[midIdx]?.date.slice(5)}
-          </SvgText>
-          <SvgText x={width - padR} y={totalH - 4} fontSize={10} fill={colors.textMuted} textAnchor="end">
-            {points[points.length - 1]?.date.slice(5)}
-          </SvgText>
-        </Svg>
+      <View style={styles.xAxisRow}>
+        <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{points[0]?.date.slice(5) ?? ""}</Text>
+        <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{points[Math.floor((points.length - 1) / 2)]?.date.slice(5) ?? ""}</Text>
+        <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{points[points.length - 1]?.date.slice(5) ?? ""}</Text>
       </View>
+
+      <Text style={[styles.subLabel, { color: colors.textMuted }]}>状态差（TSB）</Text>
+      <BarChart
+        data={tsbBars}
+        height={64}
+        width={innerW}
+        disableScroll
+        barWidth={barWidth}
+        spacing={barSpacing}
+        initialSpacing={4}
+        maxValue={tsbAbsMax}
+        mostNegativeValue={-tsbAbsMax}
+        noOfSections={2}
+        noOfSectionsBelowXAxis={2}
+        yAxisLabelWidth={32}
+        yAxisTextStyle={{ color: colors.textMuted, fontSize: 9 }}
+        rulesColor={colors.border}
+        rulesType="dashed"
+        yAxisColor="transparent"
+        xAxisColor={colors.borderStrong}
+        barBorderRadius={2}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: { height: 180, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  metaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  dateText: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  ratioText: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  scrubGrid: { flexDirection: "row", gap: 8, marginBottom: 10 },
-  scrubCol: { flex: 1, minWidth: 0 },
-  kRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  kLabel: { fontSize: 11, fontWeight: "500" },
-  vNum: { fontSize: 20, fontWeight: "700", marginTop: 2, letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
+  wrap: { width: "100%", overflow: "hidden" },
+  empty: { height: 140, alignItems: "center", justifyContent: "center" },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 6 },
+  legendGroup: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
+  val: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  acwr: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  subLabel: { fontSize: 10, fontWeight: "600", marginTop: 10, marginBottom: 4 },
+  tooltip: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  tooltipVal: { fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  xAxisRow: { flexDirection: "row", justifyContent: "space-between", paddingLeft: 36, paddingRight: 4, marginTop: 4 },
+  xAxisLbl: { fontSize: 10, fontVariant: ["tabular-nums"] },
 });

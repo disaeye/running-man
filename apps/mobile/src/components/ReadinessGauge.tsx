@@ -1,9 +1,7 @@
-import React, { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { PieChart } from "react-native-gifted-charts";
 import { useTheme } from "../theme/ThemeProvider";
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 interface ReadinessGaugeProps {
   readonly score: number | null | undefined;
@@ -15,31 +13,7 @@ export function ReadinessGauge({ score, label, variant = "default" }: ReadinessG
   const { colors } = useTheme();
   const valid = typeof score === "number" && Number.isFinite(score);
   const clamped = valid ? Math.max(0, Math.min(100, Math.round(score))) : 0;
-
   const compact = variant === "compact";
-  const boxSize = compact ? 74 : 144;
-  const radius = compact ? 29 : 58;
-  const strokeWidth = compact ? 6.5 : 10;
-  const center = boxSize / 2;
-  const circumference = 2 * Math.PI * radius;
-  const arcRatio = 0.75;
-  const arcLength = circumference * arcRatio;
-
-  const progress = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(progress, {
-      toValue: valid ? clamped / 100 : 0,
-      duration: 620,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [clamped, valid, progress]);
-
-  const animatedOffset = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [arcLength, 0],
-  });
 
   const ringColor = !valid
     ? colors.textMuted
@@ -59,40 +33,35 @@ export function ReadinessGauge({ score, label, variant = "default" }: ReadinessG
           ? "适度控制"
           : "优先恢复");
 
+  const radius = compact ? 27 : 64;
+  const innerRadius = compact ? 21 : 52;
+  const fillVal = valid ? Math.max(clamped, 0.5) : 0.5;
+  const remainVal = Math.max(0.5, 100 - fillVal);
+  const holeBg = compact ? colors.bg : colors.surface;
+
   return (
-    <View style={[styles.wrap, { width: boxSize, height: compact ? 68 : 124 }]}>
-      <Svg width={boxSize} height={boxSize} viewBox={`0 0 ${boxSize} ${boxSize}`}>
-        <Circle
-          cx={center}
-          cy={center}
-          r={radius}
-          stroke={colors.surfaceAlt}
-          strokeWidth={strokeWidth}
-          fill="none"
-          strokeDasharray={`${arcLength} ${circumference}`}
-          strokeLinecap="round"
-          transform={`rotate(135 ${center} ${center})`}
-        />
-        <AnimatedCircle
-          cx={center}
-          cy={center}
-          r={radius}
-          stroke={ringColor}
-          strokeWidth={strokeWidth}
-          fill="none"
-          strokeDasharray={`${arcLength} ${circumference}`}
-          strokeDashoffset={animatedOffset}
-          strokeLinecap="round"
-          transform={`rotate(135 ${center} ${center})`}
-        />
-      </Svg>
-      <View style={[styles.center, { top: compact ? 21 : 38 }]}>
-        <Text style={[compact ? styles.compactScore : styles.score, { color: colors.textPrimary }]}>
-          {valid ? `${clamped}` : "--"}
-          {!compact ? <Text style={[styles.denom, { color: colors.textMuted }]}> / 100</Text> : null}
-        </Text>
-        {!compact ? <Text style={[styles.label, { color: ringColor }]}>{statusText}</Text> : null}
-      </View>
+    <View style={[styles.wrap, { width: radius * 2 + 4, height: radius + 10 }]}>
+      <PieChart
+        donut
+        semiCircle
+        radius={radius}
+        innerRadius={innerRadius}
+        innerCircleColor={holeBg}
+        backgroundColor="transparent"
+        data={[
+          { value: fillVal, color: valid ? ringColor : colors.surfaceAlt },
+          { value: remainVal, color: colors.surfaceAlt },
+        ]}
+        centerLabelComponent={() => (
+          <View style={[styles.center, { marginTop: compact ? 2 : 10 }]}>
+            <Text style={[compact ? styles.compactScore : styles.score, { color: colors.textPrimary }]}>
+              {valid ? `${clamped}` : "--"}
+              {!compact ? <Text style={[styles.denom, { color: colors.textMuted }]}> / 100</Text> : null}
+            </Text>
+            {!compact ? <Text style={[styles.label, { color: ringColor }]}>{statusText}</Text> : null}
+          </View>
+        )}
+      />
     </View>
   );
 }
@@ -101,29 +70,28 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
   },
   center: {
-    position: "absolute",
     alignItems: "center",
+    justifyContent: "center",
   },
   score: {
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
   compactScore: {
-    fontSize: 20,
+    fontSize: 15,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
   },
   denom: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
   },
   label: {
-    marginTop: 4,
-    fontSize: 13,
+    marginTop: 2,
+    fontSize: 12,
     fontWeight: "600",
   },
 });

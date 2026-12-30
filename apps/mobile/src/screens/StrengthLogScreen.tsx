@@ -16,6 +16,7 @@ import { localTodayIso } from "../core/format";
 import { useAppData } from "../context/AppDataContext";
 import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
+import { DatePickerField } from "../components/DatePickerField";
 import { PressableScale } from "../components/motion/PressableScale";
 import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { KineticChainsView, type KineticChainAnalytics } from "../components/KineticChainsView";
@@ -236,13 +237,7 @@ export function StrengthLogScreen() {
                 style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
               />
               <View style={styles.threeCol}>
-                <TextInput
-                  value={sessionDate}
-                  onChangeText={setSessionDate}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor={colors.textMuted}
-                  style={[styles.input, { flex: 1.5, color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
-                />
+                <DatePickerField value={sessionDate} onChange={setSessionDate} placeholder="日期" style={{ flex: 1.6 }} />
                 <TextInput
                   value={durationMin}
                   onChangeText={setDurationMin}

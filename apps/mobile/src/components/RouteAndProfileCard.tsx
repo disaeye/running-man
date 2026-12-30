@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Polyline } from "react-native-svg";
 import { Activity, Map } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
@@ -10,6 +9,7 @@ import { SparkChart } from "./SparkChart";
 import { SegmentedControl } from "./motion/SegmentedControl";
 import { fetchWithCache } from "../services/api-client";
 import { decodePolyline } from "../core/polyline";
+import { RouteMapView } from "./RouteMapView";
 
 interface StreamPoint {
   readonly sample_time: string;
@@ -97,35 +97,10 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
     })();
   }, [activityId]);
 
-  const routeSvg = useMemo(() => {
+  const routePts = useMemo(() => {
     if (!summaryPolyline) return null;
     const pts = decodePolyline(summaryPolyline);
-    if (pts.length < 2) return null;
-    const lats = pts.map((p) => p[0]);
-    const lngs = pts.map((p) => p[1]);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-    const spanLat = Math.max(maxLat - minLat, 1e-5);
-    const spanLng = Math.max(maxLng - minLng, 1e-5);
-    const w = 300;
-    const h = 136;
-    const pad = 14;
-    const scale = Math.min((w - pad * 2) / spanLng, (h - pad * 2) / spanLat);
-    const offsetX = (w - spanLng * scale) / 2;
-    const offsetY = (h - spanLat * scale) / 2;
-    const mapped = pts.map(([la, ln]) => [
-      offsetX + (ln - minLng) * scale,
-      h - (offsetY + (la - minLat) * scale),
-    ]);
-    return {
-      width: w,
-      height: h,
-      pointsAttr: mapped.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
-      start: mapped[0]!,
-      end: mapped[mapped.length - 1]!,
-    };
+    return pts.length >= 2 ? pts : null;
   }, [summaryPolyline]);
 
   const availableOptions = ([
@@ -145,7 +120,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   const meta = channelMeta[activeChannel];
   const cls = classification?.session_classification;
 
-  if (!routeSvg && availableOptions.length === 0 && !cls?.display_name) return null;
+  if (!routePts && availableOptions.length === 0 && !cls?.display_name) return null;
 
   return (
     <>
@@ -179,28 +154,15 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
         </Card>
       ) : null}
 
-      {routeSvg ? (
+      {routePts ? (
         <Card>
           <View style={styles.headerRow}>
             <Map size={16} color={colors.accent} />
             <Text style={[TYPO.heading, { color: colors.textPrimary }]}>运动轨迹</Text>
           </View>
-          <View style={[styles.mapBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-            <Svg width="100%" height={140} viewBox={`0 0 ${routeSvg.width} ${routeSvg.height}`}>
-              <Polyline
-                points={routeSvg.pointsAttr}
-                fill="none"
-                stroke={colors.accent}
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <Circle cx={routeSvg.start[0]} cy={routeSvg.start[1]} r="4.5" fill={colors.success} />
-              <Circle cx={routeSvg.end[0]} cy={routeSvg.end[1]} r="4.5" fill={colors.danger} />
-            </Svg>
-          </View>
+          <RouteMapView latLngPts={routePts} height={210} />
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 6 }]}>
-            绿点起点 · 红点终点
+            绿点起点 · 红点终点 · 支持双指缩放与拖动
           </Text>
         </Card>
       ) : null}

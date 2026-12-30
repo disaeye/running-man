@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronRight, Plus, Trash2 } from "lucide-react-native";
@@ -166,14 +166,75 @@ export function TrainingScreen() {
         </PressableScale>
       </View>
 
+      {subTab === "log" ? (
+        <FlatList
+          data={filteredActivities.slice(0, visibleLimit)}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.scroll}
+          refreshControl={
+            <RefreshControl refreshing={loading} onRefresh={() => void Promise.all([refresh(), loadData()])} tintColor={colors.accent} />
+          }
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (filteredActivities.length > visibleLimit) {
+              setVisibleLimit((prev) => prev + 25);
+            }
+          }}
+          ListHeaderComponent={
+            <View style={{ gap: 12 }}>
+              <TrainingStatsStrip todayIso={todayIso} />
+              <SegmentedControl
+                value={sportFilter}
+                onChange={(val) => {
+                  setSportFilter(val);
+                  setVisibleLimit(25);
+                }}
+                options={[
+                  { value: "all", label: "全部" },
+                  { value: "run", label: "跑步" },
+                  { value: "strength", label: "力量" },
+                ]}
+              />
+            </View>
+          }
+          ListEmptyComponent={
+            <Card>
+              <Text style={{ color: colors.textMuted, fontSize: 13 }}>暂无匹配的运动记录</Text>
+            </Card>
+          }
+          renderItem={({ item: act, index: idx }) => (
+            <PressableScale
+              onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
+              style={[
+                styles.logRow,
+                {
+                  borderBottomColor: colors.border,
+                  borderBottomWidth: idx === Math.min(filteredActivities.length, visibleLimit) - 1 ? 0 : StyleSheet.hairlineWidth,
+                },
+              ]}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.logTitleRow}>
+                  <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {act.name || act.sport_type || "训练记录"}
+                  </Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11 }}>{getSportTag(act.sport_type)}</Text>
+                </View>
+                <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 3, fontVariant: ["tabular-nums"] }}>
+                  {(act.start_time ?? "").slice(0, 10)} · {formatActivityCardMeta(act)}
+                </Text>
+              </View>
+              <ChevronRight size={15} color={colors.textMuted} />
+            </PressableScale>
+          )}
+        />
+      ) : (
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={() => void Promise.all([refresh(), loadData()])} tintColor={colors.accent} />
         }
       >
-        {subTab === "schedule" ? (
-          <>
             <TrainingCalendarTab
               mode={calMode}
               selectedDay={selectedDay}
@@ -249,66 +310,8 @@ export function TrainingScreen() {
                 <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 13 }}>按目标定制周期计划</Text>
               </PressableScale>
             ) : null}
-          </>
-        ) : (
-          <>
-            <TrainingStatsStrip todayIso={todayIso} />
-            <SegmentedControl
-              value={sportFilter}
-              onChange={(val) => {
-                setSportFilter(val);
-                setVisibleLimit(25);
-              }}
-              options={[
-                { value: "all", label: "全部" },
-                { value: "run", label: "跑步" },
-                { value: "strength", label: "力量" },
-              ]}
-            />
-            {filteredActivities.length === 0 ? (
-              <Card>
-                <Text style={{ color: colors.textMuted, fontSize: 13 }}>暂无匹配的运动记录</Text>
-              </Card>
-            ) : (
-              <View>
-                {filteredActivities.slice(0, visibleLimit).map((act, idx) => (
-                  <PressableScale
-                    key={act.id}
-                    onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
-                    style={[
-                      styles.logRow,
-                      { borderBottomColor: colors.border, borderBottomWidth: idx === Math.min(filteredActivities.length, visibleLimit) - 1 ? 0 : StyleSheet.hairlineWidth },
-                    ]}
-                  >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={styles.logTitleRow}>
-                        <Text style={[styles.itemTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                          {act.name || act.sport_type || "训练记录"}
-                        </Text>
-                        <Text style={{ color: colors.textMuted, fontSize: 11 }}>{getSportTag(act.sport_type)}</Text>
-                      </View>
-                      <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 3, fontVariant: ["tabular-nums"] }}>
-                        {(act.start_time ?? "").slice(0, 10)} · {formatActivityCardMeta(act)}
-                      </Text>
-                    </View>
-                    <ChevronRight size={15} color={colors.textMuted} />
-                  </PressableScale>
-                ))}
-              </View>
-            )}
-            {filteredActivities.length > visibleLimit ? (
-              <PressableScale
-                onPress={() => setVisibleLimit((prev) => prev + 25)}
-                style={[styles.loadMoreBtn, { backgroundColor: colors.surface }]}
-              >
-                <Text style={{ color: colors.textSecondary, fontWeight: "600", fontSize: 13 }}>
-                  加载更多（剩余 {filteredActivities.length - visibleLimit} 条）
-                </Text>
-              </PressableScale>
-            ) : null}
-          </>
-        )}
       </ScrollView>
+      )}
 
       <AddWorkoutSheet visible={addOpen} onClose={() => setAddOpen(false)} dateIso={selectedDay} onCreated={() => void Promise.all([refresh(), loadData()])} />
       <PlanGenerateSheet visible={genOpen} onClose={() => setGenOpen(false)} goals={summary?.goals ?? []} onGenerated={() => void Promise.all([refresh(), loadData()])} />
