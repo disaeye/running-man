@@ -73,6 +73,26 @@ const MOCK_SLEEP = {
     { date: "2026-12-26", total_sleep_s: 27600, deep_sleep_s: 6100, rem_sleep_s: 6200, light_sleep_s: 15300, sleep_score: 86 },
     { date: "2026-12-27", total_sleep_s: 25800, deep_sleep_s: 4800, rem_sleep_s: 5400, light_sleep_s: 15600, sleep_score: 79 },
     { date: "2026-12-28", total_sleep_s: 27120, deep_sleep_s: 6000, rem_sleep_s: 6300, light_sleep_s: 14820, sleep_score: 88 },
+    {
+      date: "2026-12-29", total_sleep_s: 26700, deep_sleep_s: 6000, rem_sleep_s: 6300, light_sleep_s: 14400, awake_sleep_s: 900,
+      sleep_score: 89, avg_sleeping_hr: 47, sleep_source: "health_connect",
+      sleep_start: "2026-12-28T23:10:00+08:00", sleep_end: "2026-12-29T06:50:00+08:00",
+      sleep_stages: [
+        { stage: "light", start: "2026-12-28T23:10:00+08:00", end: "2026-12-28T23:35:00+08:00" },
+        { stage: "deep", start: "2026-12-28T23:35:00+08:00", end: "2026-12-29T00:35:00+08:00" },
+        { stage: "light", start: "2026-12-29T00:35:00+08:00", end: "2026-12-29T01:15:00+08:00" },
+        { stage: "rem", start: "2026-12-29T01:15:00+08:00", end: "2026-12-29T01:55:00+08:00" },
+        { stage: "awake", start: "2026-12-29T01:55:00+08:00", end: "2026-12-29T02:05:00+08:00" },
+        { stage: "light", start: "2026-12-29T02:05:00+08:00", end: "2026-12-29T02:55:00+08:00" },
+        { stage: "deep", start: "2026-12-29T02:55:00+08:00", end: "2026-12-29T03:35:00+08:00" },
+        { stage: "light", start: "2026-12-29T03:35:00+08:00", end: "2026-12-29T04:20:00+08:00" },
+        { stage: "rem", start: "2026-12-29T04:20:00+08:00", end: "2026-12-29T05:05:00+08:00" },
+        { stage: "light", start: "2026-12-29T05:05:00+08:00", end: "2026-12-29T06:00:00+08:00" },
+        { stage: "rem", start: "2026-12-29T06:00:00+08:00", end: "2026-12-29T06:20:00+08:00" },
+        { stage: "light", start: "2026-12-29T06:20:00+08:00", end: "2026-12-29T06:45:00+08:00" },
+        { stage: "awake", start: "2026-12-29T06:45:00+08:00", end: "2026-12-29T06:50:00+08:00" },
+      ],
+    },
   ],
 };
 

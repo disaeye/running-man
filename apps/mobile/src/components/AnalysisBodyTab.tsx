@@ -6,24 +6,10 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { SparkChart } from "./SparkChart";
 import { PersonalCorridorCard } from "./PersonalCorridorCard";
+import { SleepArchitectureCard, type SleepNightItem } from "./SleepArchitectureCard";
 import { fetchWithCache } from "../services/api-client";
 import { normalizeActivity } from "../core/api-normalize";
-import type { ActivitySummary, HomeSummary, SleepStageSegment } from "../core/types";
-
-interface SleepNight {
-  readonly date: string;
-  readonly total_sleep_s?: number | null;
-  readonly deep_sleep_s?: number | null;
-  readonly rem_sleep_s?: number | null;
-  readonly light_sleep_s?: number | null;
-  readonly awake_sleep_s?: number | null;
-  readonly sleep_score?: number | null;
-  readonly avg_sleeping_hr?: number | null;
-  readonly sleep_start?: string | null;
-  readonly sleep_end?: string | null;
-  readonly sleep_stages?: readonly SleepStageSegment[] | null;
-  readonly sleep_source?: string | null;
-}
+import type { ActivitySummary, HomeSummary } from "../core/types";
 
 interface SleepAnalysisRes {
   readonly aggregates?: {
@@ -31,35 +17,18 @@ interface SleepAnalysisRes {
     readonly sleep_debt_7d?: number | null;
     readonly consistency_score?: number | null;
   };
-  readonly nights?: readonly SleepNight[];
+  readonly nights?: readonly SleepNightItem[];
 }
 
 const SLEEP_TARGET_SECS = 7 * 3600;
 
-function hasSleepData(n: SleepNight): boolean {
+function hasSleepData(n: SleepNightItem): boolean {
   return (
     (n.total_sleep_s ?? 0) > 0 ||
     (n.deep_sleep_s ?? 0) > 0 ||
     (n.rem_sleep_s ?? 0) > 0 ||
     (n.light_sleep_s ?? 0) > 0
   );
-}
-
-function fmtClockRange(startIso?: string | null, endIso?: string | null): string | null {
-  if (!startIso || !endIso) return null;
-  const s = new Date(startIso);
-  const e = new Date(endIso);
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return null;
-  const fmt = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return `${fmt(s)}–${fmt(e)}`;
-}
-
-function fmtSleepShort(sec: number | null | undefined): string {
-  if (sec == null || !Number.isFinite(sec) || sec <= 0) return "--";
-  const mins = Math.round(sec / 60);
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return `${h}小时${String(m).padStart(2, "0")}分`;
 }
 
 export function AnalysisBodyTab({
@@ -101,14 +70,14 @@ export function AnalysisBodyTab({
     return ranged.length > 0 ? ranged : all.slice(-rangeDays);
   }, [summary?.wellness_90d, fromIso, toIso, rangeDays]);
 
-  const mergedNights = useMemo<SleepNight[]>(() => {
-    const byDate = new Map<string, SleepNight>();
+  const mergedNights = useMemo<SleepNightItem[]>(() => {
+    const byDate = new Map<string, SleepNightItem>();
     for (const n of sleep?.nights ?? []) {
       if (n.date && hasSleepData(n)) byDate.set(n.date, n);
     }
     for (const w of wellnessSlice) {
       if (!w.day) continue;
-      const fromSummary: SleepNight = {
+      const fromSummary: SleepNightItem = {
         date: w.day,
         total_sleep_s: w.sleep_secs,
         deep_sleep_s: w.deep_sleep_s,
@@ -161,9 +130,7 @@ export function AnalysisBodyTab({
   const hasHrvOrRhr = wellnessSlice.some((w) => w.hrv != null || w.hrv_sdnn != null || w.resting_hr != null);
   const weightPoints = wellnessSlice.filter((w) => w.weight_kg != null);
   const latestWeight = weightPoints[weightPoints.length - 1]?.weight_kg ?? summary?.profile?.weight_kg ?? null;
-  const recentNights = mergedNights.slice(-5);
-  const hasTodaySleep = mergedNights.some((n) => n.date === toIso);
-  const hasWearable = recentNights.length > 0 || hasHrvOrRhr;
+  const hasWearable = mergedNights.length > 0 || hasHrvOrRhr;
 
   const rpeStats = useMemo(() => {
     const rated = recentActs.filter((a) => a.rpe != null && a.rpe > 0);
@@ -191,7 +158,6 @@ export function AnalysisBodyTab({
     <View style={styles.stack}>
       <PersonalCorridorCard todayIso={toIso} readinessScore={summary?.coach_context?.readiness?.score} />
 
-      {/* When no wearable data at all, collapse 3 empty cards into 1 real RPE recovery card or single sync card */}
       {!hasWearable ? (
         <Card>
           <View style={[styles.rowBetween, { marginBottom: 8 }]}>
@@ -226,78 +192,13 @@ export function AnalysisBodyTab({
         </Card>
       ) : (
         <>
-          {recentNights.length > 0 ? (
-            <Card>
-              <View style={[styles.rowBetween, { marginBottom: 12 }]}>
-                <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠结构</Text>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-                  均睡 {fmtSleepShort(sleepAgg.avg_total_sleep_7d)}
-                  {sleepAgg.sleep_debt_7d != null ? ` · 债 ${(sleepAgg.sleep_debt_7d / 3600).toFixed(1)}时` : ""}
-                </Text>
-              </View>
-              <View style={{ gap: 10 }}>
-                {recentNights.map((n) => {
-                  const deep = n.deep_sleep_s ?? 0;
-                  const rem = n.rem_sleep_s ?? 0;
-                  const light = n.light_sleep_s ?? 0;
-                  const hasStages = deep > 0 || rem > 0 || light > 0;
-                  const stageSum = deep + rem + light;
-                  const totalSec = n.total_sleep_s ?? (stageSum > 0 ? stageSum : null);
-                  const denom = Math.max(1, hasStages && stageSum > 0 ? stageSum : (totalSec ?? 0));
-                  const deepPct = hasStages ? Math.round((deep / denom) * 100) : 0;
-                  const remPct = hasStages ? Math.round((rem / denom) * 100) : 0;
-                  const lightPct = hasStages ? Math.max(0, 100 - deepPct - remPct) : 0;
-                  const durPct = Math.min(100, Math.round(((totalSec ?? 0) / 28800) * 100));
-                  const timeline = n.sleep_stages && n.sleep_stages.length > 0 ? n.sleep_stages : null;
-                  const clockRange = fmtClockRange(n.sleep_start, n.sleep_end);
-                  return (
-                    <View key={n.date}>
-                      <View style={styles.rowBetween}>
-                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]} numberOfLines={1}>
-                          {n.date.slice(5)}{n.date === toIso ? " · 今" : ""}{clockRange ? ` · ${clockRange}` : ""}
-                        </Text>
-                        <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
-                          {fmtSleepShort(totalSec)}
-                          {n.sleep_score != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · {Math.round(n.sleep_score)} 分</Text> : null}
-                          {n.avg_sleeping_hr != null ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · 睡心 {Math.round(n.avg_sleeping_hr)}</Text> : null}
-                        </Text>
-                      </View>
-                      <View style={[styles.stackBar, { backgroundColor: colors.surfaceAlt, gap: timeline ? 0 : 1 }]}>
-                        {timeline ? (
-                          timeline.map((seg, sIdx) => {
-                            const bg =
-                              seg.stage === "deep"
-                                ? "#818CF8"
-                                : seg.stage === "rem"
-                                  ? colors.info
-                                  : seg.stage === "awake"
-                                    ? colors.warning
-                                    : "#333842";
-                            return <View key={sIdx} style={{ flex: Math.max(1, seg.duration_s), backgroundColor: bg }} />;
-                          })
-                        ) : hasStages ? (
-                          <>
-                            {deepPct > 0 ? <View style={{ width: `${deepPct}%`, backgroundColor: "#818CF8" }} /> : null}
-                            {remPct > 0 ? <View style={{ width: `${remPct}%`, backgroundColor: colors.info }} /> : null}
-                            {lightPct > 0 ? <View style={{ width: `${lightPct}%`, backgroundColor: "#333842" }} /> : null}
-                          </>
-                        ) : (
-                          <View style={{ width: `${durPct}%`, backgroundColor: colors.info }} />
-                        )}
-                      </View>
-                    </View>
-                  );
-                })}
-                <Text style={[styles.caption, { color: colors.textMuted }]}>
-                  {recentNights.some((n) => (n.sleep_stages?.length ?? 0) > 0)
-                    ? "时序睡眠图：紫 深睡 · 蓝 快速眼动 · 灰 浅睡 · 橙 清醒"
-                    : recentNights.some((n) => (n.deep_sleep_s ?? 0) > 0 || (n.rem_sleep_s ?? 0) > 0 || (n.light_sleep_s ?? 0) > 0)
-                      ? "紫 深睡 · 蓝 快速眼动 · 灰 浅睡"
-                    : "蓝色条为当日睡眠时长（对比 8 小时参考线）"}
-                  {!hasTodaySleep ? " · 今日睡眠待同步" : ""}
-                </Text>
-              </View>
-            </Card>
+          {mergedNights.length > 0 ? (
+            <SleepArchitectureCard
+              nights={mergedNights}
+              todayIso={toIso}
+              avgSleep7d={sleepAgg.avg_total_sleep_7d}
+              sleepDebt7d={sleepAgg.sleep_debt_7d}
+            />
           ) : null}
 
           {hasHrvOrRhr ? (
@@ -317,7 +218,6 @@ export function AnalysisBodyTab({
         </>
       )}
 
-      {/* Weight slot: >= 2 points -> 7d MA chart; 1 point / profile weight -> compact 1-row card; 0 -> hidden */}
       {weightPoints.length >= 2 ? (
         <Card>
           <View style={[styles.rowBetween, { marginBottom: 6 }]}>
@@ -367,6 +267,5 @@ const styles = StyleSheet.create({
   rpeRow: { flexDirection: "row", gap: 8, paddingTop: 4 },
   bigVal: { fontSize: 18, lineHeight: 22, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   unit: { fontSize: 11, fontWeight: "400" },
-  stackBar: { height: 7, borderRadius: 4, flexDirection: "row", overflow: "hidden", marginTop: 5, gap: 1 },
   caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"], includeFontPadding: false },
 });
