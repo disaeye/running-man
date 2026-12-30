@@ -26,7 +26,7 @@ import {
 } from "../core/slot-resolvers";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
-import { daysUntil, formatChineseDate, formatClockTime } from "../core/format";
+import { addDaysIso, daysUntil, formatChineseDate, formatClockTime, localTodayIso } from "../core/format";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
@@ -64,22 +64,18 @@ export function TodayScreen() {
   const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
   const spinAnim = useRef(new Animated.Value(0)).current;
 
-  const todayIso = summary?.today ?? new Date().toISOString().slice(0, 10);
+  const todayIso = summary?.today ?? localTodayIso();
 
   useEffect(() => {
-    const d = new Date(`${todayIso}T00:00:00`);
-    d.setDate(d.getDate() - 7);
-    const fromIso = d.toISOString().slice(0, 10);
-    const next1 = new Date(`${todayIso}T00:00:00`);
-    next1.setDate(next1.getDate() + 1);
-    const next7 = new Date(`${todayIso}T00:00:00`);
-    next7.setDate(next7.getDate() + 7);
+    const fromIso = addDaysIso(todayIso, -7);
+    const next1Iso = addDaysIso(todayIso, 1);
+    const next7Iso = addDaysIso(todayIso, 7);
     void fetchWithCache<ActivitySummary[]>("today_week_acts", `/activities?from=${fromIso}&to=${todayIso}`)
       .then((res) => setWeekActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
       .catch(() => null);
     void fetchWithCache<CalendarEvent[]>(
       "today_upcoming_events",
-      `/calendar?from=${next1.toISOString().slice(0, 10)}&to=${next7.toISOString().slice(0, 10)}`,
+      `/calendar?from=${next1Iso}&to=${next7Iso}`,
     )
       .then((res) => setUpcomingEvents(Array.isArray(res.data) ? res.data.map(normalizeCalendarEvent) : []))
       .catch(() => null);

@@ -7,6 +7,7 @@ import { AnalysisPerformanceTab } from "../components/AnalysisPerformanceTab";
 import { AnalysisLoadTab } from "../components/AnalysisLoadTab";
 import { AnalysisStrengthTab } from "../components/AnalysisStrengthTab";
 import { AnalysisBodyTab } from "../components/AnalysisBodyTab";
+import { addDaysIso, localTodayIso } from "../core/format";
 
 type DimensionTab = "load" | "performance" | "body" | "strength";
 type RangeKey = "14" | "28" | "90";
@@ -21,10 +22,8 @@ export function AnalysisScreen() {
 
   const rangeDays = Number(rangeKey) as 14 | 28 | 90;
   const { fromIso, toIso } = useMemo(() => {
-    const to = summary?.today ?? new Date().toISOString().slice(0, 10);
-    const d = new Date(`${to}T00:00:00`);
-    d.setDate(d.getDate() - rangeDays);
-    return { fromIso: d.toISOString().slice(0, 10), toIso: to };
+    const to = summary?.today ?? localTodayIso();
+    return { fromIso: addDaysIso(to, -rangeDays), toIso: to };
   }, [rangeDays, summary?.today]);
 
   return (

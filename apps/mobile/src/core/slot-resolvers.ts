@@ -1,5 +1,5 @@
 import type { ActivitySummary, CalendarEvent, HomeSummary } from "./types";
-import { daysUntil, formatClockTime, formatDuration, formatPaceFromSpeed, formatPaceSeconds, formatSleepHours } from "./format";
+import { addDaysIso, daysUntil, formatClockTime, formatDuration, formatPaceFromSpeed, formatPaceSeconds, formatSleepHours, startOfWeekIso } from "./format";
 
 export type SlotTone = "good" | "warn" | "bad" | "neutral" | "none";
 
@@ -147,10 +147,7 @@ export function resolveTodayBentoLeft(
 
   // Tier A: Weekly goal is configured -> Mon..Sun actual vs planned
   if (weekTargetKm != null && weekTargetKm > 0) {
-    const base = new Date(`${todayIso}T00:00:00`);
-    const dow = (base.getDay() + 6) % 7;
-    const mon = new Date(base);
-    mon.setDate(base.getDate() - dow);
+    const monIso = startOfWeekIso(todayIso);
     const lbls = ["一", "二", "三", "四", "五", "六", "日"];
     const actualByDay = new Map<string, number>();
     for (const a of weekActs) {
@@ -164,9 +161,7 @@ export function resolveTodayBentoLeft(
       }
     }
     const raw = lbls.map((lbl, idx) => {
-      const d = new Date(mon);
-      d.setDate(mon.getDate() + idx);
-      const iso = d.toISOString().slice(0, 10);
+      const iso = addDaysIso(monIso, idx);
       return { lbl, actual: actualByDay.get(iso) ?? 0, plan: planByDay.get(iso) ?? 0, isToday: iso === todayIso };
     });
     const maxKm = Math.max(10, ...raw.map((x) => Math.max(x.actual, x.plan)));
@@ -180,7 +175,6 @@ export function resolveTodayBentoLeft(
   }
 
   // Tier B: No weekly goal -> rolling 7 days actual bars ending today
-  const base = new Date(`${todayIso}T00:00:00`);
   const dayNames = ["日", "一", "二", "三", "四", "五", "六"];
   const actualByDay = new Map<string, number>();
   for (const a of weekActs) {
@@ -188,10 +182,10 @@ export function resolveTodayBentoLeft(
     actualByDay.set(d, (actualByDay.get(d) ?? 0) + (a.distance_m ?? 0) / 1000);
   }
   const raw = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(base);
-    d.setDate(base.getDate() - (6 - i));
-    const iso = d.toISOString().slice(0, 10);
-    return { lbl: i === 6 ? "今" : dayNames[d.getDay()]!, actual: actualByDay.get(iso) ?? 0, plan: 0, isToday: i === 6 };
+    const iso = addDaysIso(todayIso, -(6 - i));
+    const [y, m, dd] = iso.split("-").map(Number);
+    const dow = new Date(Date.UTC(y!, m! - 1, dd!)).getUTCDay();
+    return { lbl: i === 6 ? "今" : dayNames[dow]!, actual: actualByDay.get(iso) ?? 0, plan: 0, isToday: i === 6 };
   });
   const maxKm = Math.max(8, ...raw.map((x) => x.actual));
   const total7d = raw.reduce((s, r) => s + r.actual, 0);

@@ -10,11 +10,7 @@ import { PressableScale } from "./motion/PressableScale";
 import { mutateOrQueue } from "../services/api-client";
 import type { CalendarEvent, PlanAdjustment } from "../core/types";
 
-function addDaysIso(baseIso: string, delta: number): string {
-  const d = new Date(`${baseIso}T00:00:00`);
-  d.setDate(d.getDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
+import { addDaysIso } from "../core/format";
 
 interface AdjustTodaySheetProps {
   readonly visible: boolean;

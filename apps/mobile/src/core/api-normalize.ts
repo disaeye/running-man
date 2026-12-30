@@ -1,3 +1,4 @@
+import { localTodayIso } from "./format";
 import type {
   ActivityLap,
   ActivitySummary,
@@ -178,7 +179,7 @@ export function normalizeHomeSummary(raw: unknown): HomeSummary {
 
   return {
     ...(o as unknown as HomeSummary),
-    today: asStr(o.today) ?? new Date().toISOString().slice(0, 10),
+    today: asStr(o.today) ?? localTodayIso(),
     profile: o.profile
       ? {
           id: asStr(p.id) ?? undefined,

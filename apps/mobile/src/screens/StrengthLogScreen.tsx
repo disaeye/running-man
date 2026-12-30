@@ -12,6 +12,7 @@ import {
 import { CheckCircle2, Dumbbell, Trash2 } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
+import { localTodayIso } from "../core/format";
 import { useAppData } from "../context/AppDataContext";
 import { useToast } from "../components/motion/ToastProvider";
 import { Card } from "../components/Card";
@@ -55,7 +56,7 @@ export function StrengthLogScreen() {
   const { summary, refresh } = useAppData();
   const { showToast } = useToast();
 
-  const todayIso = summary?.today || new Date().toISOString().slice(0, 10);
+  const todayIso = summary?.today || localTodayIso();
   const [tab, setTab] = useState<"log" | "chains">("log");
   const [templates, setTemplates] = useState<StrengthTemplate[]>([]);
   const [analytics, setAnalytics] = useState<KineticChainAnalytics | null>(null);

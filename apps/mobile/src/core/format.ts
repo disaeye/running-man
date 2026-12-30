@@ -70,3 +70,36 @@ export function formatFileSizeMb(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export function formatLocalIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function localTodayIso(): string {
+  return formatLocalIso(new Date());
+}
+
+export function addDaysIso(baseIso: string, delta: number): string {
+  const [y, m, d] = baseIso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return baseIso;
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function startOfWeekIso(baseIso: string): string {
+  const [y, m, d] = baseIso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return baseIso;
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const offset = dow === 0 ? -6 : 1 - dow;
+  return addDaysIso(baseIso, offset);
+}
+
+export function monthBoundsIso(iso: string): { readonly from: string; readonly to: string } {
+  const [y, m] = iso.slice(0, 10).split("-").map(Number);
+  if (!y || !m) return { from: iso, to: iso };
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    from: `${y}-${String(m).padStart(2, "0")}-01`,
+    to: `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`,
+  };
+}

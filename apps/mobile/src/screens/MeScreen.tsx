@@ -13,7 +13,7 @@ import { BottomSheet } from "../components/motion/BottomSheet";
 import { ProfileEditSheet } from "../components/ProfileEditSheet";
 import { TaperReadinessCard } from "../components/TaperReadinessCard";
 import { apiJson } from "../services/api-client";
-import { formatClockTime, formatDistanceKm, formatPaceSeconds } from "../core/format";
+import { formatClockTime, formatDistanceKm, formatPaceSeconds, localTodayIso } from "../core/format";
 import { resolveMeSpotlight } from "../core/slot-resolvers";
 import type { RootStackParamList } from "../navigation/types";
 
@@ -277,7 +277,7 @@ export function MeScreen() {
         </View>
       </BottomSheet>
 
-      <ProfileEditSheet visible={profileSheetOpen} onClose={() => setProfileSheetOpen(false)} profile={profile} todayIso={summary?.today || new Date().toISOString().slice(0, 10)} onSaved={() => void refresh()} />
+      <ProfileEditSheet visible={profileSheetOpen} onClose={() => setProfileSheetOpen(false)} profile={profile} todayIso={summary?.today || localTodayIso()} onSaved={() => void refresh()} />
     </View>
   );
 }

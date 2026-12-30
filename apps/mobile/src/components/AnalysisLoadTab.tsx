@@ -7,7 +7,7 @@ import { Card } from "./Card";
 import { DualPmcChart, type PmcPoint as DualPmcPoint } from "./DualPmcChart";
 import { Intensity28dCard, PlanQualityCard } from "./AnalysisInsightsCards";
 import { fetchWithCache } from "../services/api-client";
-import { formatPaceSeconds } from "../core/format";
+import { addDaysIso, formatPaceSeconds } from "../core/format";
 import type { HomeSummary, PmcPoint } from "../core/types";
 
 interface WeeklyProgressItem {
@@ -70,11 +70,8 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     const projected: DualPmcPoint[] = [];
     let ctl = last.ctl;
     let atl = last.atl;
-    const baseDate = new Date(`${last.date}T00:00:00`);
     for (let i = 1; i <= 7; i++) {
-      const nextDate = new Date(baseDate);
-      nextDate.setDate(baseDate.getDate() + i);
-      const iso = nextDate.toISOString().slice(0, 10);
+      const iso = addDaysIso(last.date, i);
       const plannedLoad = upcomingByDate.get(iso) ?? (i % 3 === 0 ? 0 : 48);
       ctl = ctl + (plannedLoad - ctl) / 42;
       atl = atl + (plannedLoad - atl) / 7;

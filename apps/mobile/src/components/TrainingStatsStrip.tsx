@@ -6,6 +6,7 @@ import { SegmentedControl } from "./motion/SegmentedControl";
 import { fetchWithCache } from "../services/api-client";
 import { useAppData } from "../context/AppDataContext";
 import { getSportTag } from "../core/sport";
+import { addDaysIso } from "../core/format";
 
 interface SportStatsBucket {
   readonly sport: string;
@@ -31,16 +32,13 @@ export function TrainingStatsStrip({ todayIso }: { readonly todayIso: string }) 
   const [stats, setStats] = useState<ActivityStatsResponse | null>(null);
 
   const range = useMemo(() => {
-    const base = new Date(`${todayIso}T00:00:00`);
     let from: string;
     if (win === "month") {
       from = `${todayIso.slice(0, 7)}-01`;
     } else if (win === "year") {
       from = `${todayIso.slice(0, 4)}-01-01`;
     } else {
-      const d = new Date(base);
-      d.setDate(d.getDate() - 90);
-      from = d.toISOString().slice(0, 10);
+      from = addDaysIso(todayIso, -90);
     }
     return { from, to: todayIso };
   }, [win, todayIso]);

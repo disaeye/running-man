@@ -8,7 +8,7 @@ import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
 import { normalizeActivity } from "../core/api-normalize";
 import { useAppData } from "../context/AppDataContext";
-import { formatClockTime, formatPaceSeconds } from "../core/format";
+import { addDaysIso, formatClockTime, formatPaceSeconds, localTodayIso } from "../core/format";
 import { resolveAbilityAnchorSlots } from "../core/slot-resolvers";
 import type { ActivitySummary, HomeSummary } from "../core/types";
 
@@ -51,10 +51,8 @@ export function AnalysisPerformanceTab({
     void fetchWithCache<ZonesResponse>("insights_zones", "/insights/zones")
       .then((res) => setZones(res.data ?? null))
       .catch(() => null);
-    const toIso = summary?.today ?? new Date().toISOString().slice(0, 10);
-    const d = new Date(`${toIso}T00:00:00`);
-    d.setDate(d.getDate() - 28);
-    void fetchWithCache<ActivitySummary[]>("perf_acts_28", `/activities?from=${d.toISOString().slice(0, 10)}&to=${toIso}`)
+    const toIso = summary?.today ?? localTodayIso();
+    void fetchWithCache<ActivitySummary[]>("perf_acts_28", `/activities?from=${addDaysIso(toIso, -28)}&to=${toIso}`)
       .then((res) => setRecentActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
       .catch(() => setRecentActs([]));
   }, [summary?.today, revision]);
