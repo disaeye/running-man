@@ -179,3 +179,26 @@ async def test_sync_wellness_converts_minute_sleep_stages_to_seconds() -> None:
     assert params[columns.index("deep_sleep_s")] == 5400
     assert params[columns.index("rem_sleep_s")] == 6300
     assert params[columns.index("light_sleep_s")] == 15300
+
+
+async def test_sync_wellness_matches_prefixed_or_underscored_sleep_stage_keys() -> None:
+    connection = FakeConnection()
+    client = FakeIntervalsClient(
+        [
+            {
+                "id": "2026-06-17",
+                "sleepSecs": 28800,
+                "HealthSync_Deep_Sleep": 5400,
+                "Sleep_REM_Duration": 6600,
+                "Light_Sleep_Sec": 16800,
+            }
+        ]
+    )
+
+    await sync_wellness("athlete-1", client, connection, "2026-06-17", "2026-06-17")
+    query = connection.cursor_instance.query
+    params = connection.cursor_instance.params
+    columns = [c.strip() for c in query.split("(", 2)[1].split(")")[0].split(",")]
+    assert params[columns.index("deep_sleep_s")] == 5400
+    assert params[columns.index("rem_sleep_s")] == 6600
+    assert params[columns.index("light_sleep_s")] == 16800

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from typing import cast
 
@@ -167,7 +168,21 @@ def _sleep_stage_multiplier(stage_vals: list[float], sleep_secs: object) -> floa
     return 1.0
 
 
-def _first_nonneg_float(record: Mapping[str, object], keys: tuple[str, ...]) -> float | None:
+_SLEEP_STAGE_PATTERNS: tuple[tuple[str, ...], ...] = (
+    ("deepsleep", "sleepdeep"),
+    ("remsleep", "sleeprem"),
+    ("lightsleep", "sleeplight", "coresleep", "sleepcore"),
+    ("awaketime", "awakesleep", "sleepawake"),
+)
+
+
+def _norm_key(key: str) -> str:
+    return re.sub(r"[^a-z]", "", key.lower())
+
+
+def _first_nonneg_float(
+    record: Mapping[str, object], keys: tuple[str, ...], patterns: tuple[str, ...]
+) -> float | None:
     for key in keys:
         candidate = record.get(key)
         if candidate is None:
@@ -175,6 +190,14 @@ def _first_nonneg_float(record: Mapping[str, object], keys: tuple[str, ...]) -> 
         parsed = _to_float(candidate)
         if parsed is not None and parsed >= 0:
             return parsed
+    for key, candidate in record.items():
+        if candidate is None or key in _METADATA_KEYS:
+            continue
+        nk = _norm_key(key)
+        if any(pat in nk for pat in patterns):
+            parsed = _to_float(candidate)
+            if parsed is not None and parsed >= 0:
+                return parsed
     return None
 
 
@@ -182,7 +205,10 @@ def _extract_sleep_stages(
     record: Mapping[str, object], sleep_secs: object
 ) -> list[int | None]:
     """Extract Deep/REM/Light/Awake sleep durations in seconds (auto-detecting s/min/h)."""
-    raw = [_first_nonneg_float(record, keys) for _col, keys in _SLEEP_STAGE_KEYS]
+    raw = [
+        _first_nonneg_float(record, keys, patterns)
+        for (_col, keys), patterns in zip(_SLEEP_STAGE_KEYS, _SLEEP_STAGE_PATTERNS, strict=True)
+    ]
     stage_vals = [v for v in raw[:3] if v is not None and v > 0]
     multiplier = _sleep_stage_multiplier(stage_vals, sleep_secs)
     return [round(v * multiplier) if v is not None else None for v in raw]

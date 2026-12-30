@@ -55,6 +55,7 @@ from infrastructure.repositories.sync_jobs_types import (
 from infrastructure.repositories.wellness import last_wellness_day
 
 INCREMENTAL_WELLNESS_DAYS = 90
+WELLNESS_LOOKBACK_DAYS = 14
 
 __all__ = ["SyncCancelledError", "run_phases"]
 
@@ -244,7 +245,19 @@ async def _run_wellness_phase(
         newest = min(job_window_end(job), today)
     else:
         stored = last_wellness_day(conn, athlete_id)
-        oldest = stored if stored is not None else today - timedelta(days=INCREMENTAL_WELLNESS_DAYS)
+        lookback = today - timedelta(days=WELLNESS_LOOKBACK_DAYS)
+        with conn.cursor() as cur:
+            _ = cur.execute(
+                "SELECT 1 FROM health_wellness WHERE athlete_id = %s "
+                "AND (deep_sleep_s IS NOT NULL OR rem_sleep_s IS NOT NULL "
+                "OR light_sleep_s IS NOT NULL) LIMIT 1",
+                (athlete_id,),
+            )
+            has_stages = cur.fetchone() is not None
+        if stored is None or not has_stages:
+            oldest = today - timedelta(days=INCREMENTAL_WELLNESS_DAYS)
+        else:
+            oldest = min(stored, lookback)
         if job.get("window_start") is not None:
             oldest = min(oldest, job_window_start(job))
         newest = today
