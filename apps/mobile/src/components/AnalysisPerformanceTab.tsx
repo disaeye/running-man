@@ -80,10 +80,9 @@ export function AnalysisPerformanceTab({
   if (!anchorSlots && predictions.length === 0 && hrZones.length === 0 && paceZones.length === 0) {
     return (
       <Card>
-        <Text style={[TYPO.sm, { color: colors.textMuted }]}>跑步能力评估</Text>
-        <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 6 }]}>尚无跑步能力样本</Text>
+        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>尚无跑步能力样本</Text>
         <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6, lineHeight: 20 }]}>
-          同步跑步活动后，自动测算你的跑力等级、乳酸阈值配速、心率区间与各距离完赛预测。
+          同步跑步记录后，自动测算跑力、乳酸阈值配速、心率区间与各距离完赛预测。
         </Text>
       </Card>
     );
@@ -122,58 +121,64 @@ export function AnalysisPerformanceTab({
       <AbilityTrendCard summary={summary} onScrubChange={onScrubChange} />
 
       {predictions.length > 0 ? (
-        <View>
-          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
-            <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>比赛成绩预测</Text>
+        <View style={styles.section}>
+          <View style={[styles.rowBetween, { marginBottom: 6 }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>成绩预测</Text>
             {summary?.prediction?.confidence ? (
-              <Text style={[TYPO.sm, { color: colors.textMuted }]}>置信度 {summary.prediction.confidence}</Text>
+              <Text style={[styles.meta, { color: colors.textMuted }]}>置信度 {summary.prediction.confidence}</Text>
             ) : null}
           </View>
-          <View style={styles.predGrid}>
-            {predictions.slice(0, 4).map((p, idx) => {
-              const isGoalMatch =
-                primaryGoal?.target_time_s != null &&
-                primaryGoal.distance_m != null &&
-                Math.abs((p.distance_m ?? 0) - primaryGoal.distance_m) < 1500;
-              const deltaSec =
-                isGoalMatch && p.predicted_time_s != null && primaryGoal?.target_time_s != null
-                  ? p.predicted_time_s - primaryGoal.target_time_s
-                  : null;
-              return (
-                <Card key={`${p.distance_label}-${idx}`} style={styles.predTile}>
-                  <View style={styles.rowBetween}>
-                    <Text style={[styles.predDist, { color: colors.textMuted }]}>{p.distance_label}</Text>
-                    {deltaSec != null ? (
-                      <Text
-                        style={[
-                          styles.predDelta,
-                          { color: deltaSec <= 0 ? colors.success : colors.warning },
-                        ]}
-                      >
-                        距目标 {formatDeltaSec(deltaSec)}
-                      </Text>
-                    ) : null}
-                  </View>
+          {predictions.slice(0, 4).map((p, idx) => {
+            const isGoalMatch =
+              primaryGoal?.target_time_s != null &&
+              primaryGoal.distance_m != null &&
+              Math.abs((p.distance_m ?? 0) - primaryGoal.distance_m) < 1500;
+            const deltaSec =
+              isGoalMatch && p.predicted_time_s != null && primaryGoal?.target_time_s != null
+                ? p.predicted_time_s - primaryGoal.target_time_s
+                : null;
+            return (
+              <View
+                key={`${p.distance_label}-${idx}`}
+                style={[
+                  styles.predRow,
+                  {
+                    borderBottomColor: colors.border,
+                    borderBottomWidth: idx === Math.min(predictions.length, 4) - 1 ? 0 : StyleSheet.hairlineWidth,
+                  },
+                ]}
+              >
+                <View style={styles.predLeft}>
+                  <Text style={[TYPO.body, { color: isGoalMatch ? colors.accent : colors.textPrimary, fontWeight: isGoalMatch ? "700" : "500" }]}>
+                    {p.distance_label}
+                  </Text>
+                  {deltaSec != null ? (
+                    <Text style={[styles.predDelta, { color: deltaSec <= 0 ? colors.success : colors.warning }]}>
+                      距目标 {formatDeltaSec(deltaSec)}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.predRight}>
+                  <Text style={[styles.predPace, { color: colors.textMuted }]}>
+                    {p.pace_s_per_km ? formatPaceSeconds(p.pace_s_per_km) : "--"}
+                  </Text>
                   <Text style={[styles.predTime, { color: isGoalMatch ? colors.accent : colors.textPrimary }]}>
                     {formatClockTime(p.predicted_time_s)}
                   </Text>
-                  <Text style={[styles.predPace, { color: colors.textMuted }]} numberOfLines={1}>
-                    {p.pace_s_per_km ? `均速 ${formatPaceSeconds(p.pace_s_per_km)}` : "--"}
-                  </Text>
-                </Card>
-              );
-            })}
-          </View>
+                </View>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 
       {activeZones.length > 0 ? (
-        <Card>
-          <View style={[styles.rowBetween, { marginBottom: 10 }]}>
+        <View style={[styles.section, { paddingTop: 18, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
+          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
             <View>
-              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>训练区间</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>训练区间</Text>
               {zones?.hr_scheme_label && activeZoneMode === "hr" ? (
-                <Text style={[styles.zoneSub, { color: colors.textMuted }]}>{zones.hr_scheme_label}</Text>
+                <Text style={[styles.meta, { color: colors.textMuted, marginTop: 2 }]}>{zones.hr_scheme_label}</Text>
               ) : null}
             </View>
             {hrZones.length > 0 && paceZones.length > 0 ? (
@@ -212,7 +217,7 @@ export function AnalysisPerformanceTab({
               </Text>
             </View>
           ))}
-        </Card>
+        </View>
       ) : null}
 
       <ThresholdHistoryCard />
@@ -221,22 +226,24 @@ export function AnalysisPerformanceTab({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 14 },
+  stack: { gap: 20 },
+  section: {},
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  anchorStrip: { flexDirection: "row", paddingTop: 2, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+  anchorStrip: { flexDirection: "row", paddingTop: 4, paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
   anchorCol: { flex: 1, minWidth: 0 },
-  anchorNum: { fontSize: 22, lineHeight: 26, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  anchorNum: { fontSize: 25, lineHeight: 29, fontWeight: "700", letterSpacing: -0.6, fontVariant: ["tabular-nums"], includeFontPadding: false },
   unitInline: { fontSize: 11, fontWeight: "400" },
   anchorLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
-  predGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  predTile: { flexBasis: "46%", flexGrow: 1, minWidth: 0, padding: 14, gap: 4 },
-  predDist: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
-  predDelta: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"], includeFontPadding: false },
-  predTime: { fontSize: 20, lineHeight: 24, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  predPace: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  zoneSub: { fontSize: 11, marginTop: 2, includeFontPadding: false },
+  predRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, gap: 10 },
+  predLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 },
+  predDelta: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  predRight: { flexDirection: "row", alignItems: "baseline", gap: 14 },
+  predPace: { fontSize: 12, fontVariant: ["tabular-nums"] },
+  predTime: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, minWidth: 74, textAlign: "right", fontVariant: ["tabular-nums"] },
   zoneSegWrap: { width: 116 },
-  zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9 },
+  zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });

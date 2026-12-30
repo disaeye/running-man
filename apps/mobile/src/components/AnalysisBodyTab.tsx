@@ -53,12 +53,14 @@ export function AnalysisBodyTab({
     void fetchWithCache<SleepAnalysisRes>(
       `sleep_${rangeDays}_${toIso}`,
       `/wellness/sleep?from=${fromIso}&to=${toIso}`,
+      { onUpdate: (fresh) => setSleep(fresh ?? null) },
     )
       .then((res) => setSleep(res.data ?? null))
       .catch(() => setSleep(null));
     void fetchWithCache<ActivitySummary[]>(
       `body_acts_${rangeDays}_${toIso}`,
       `/activities?from=${fromIso}&to=${toIso}`,
+      { onUpdate: (fresh) => setRecentActs(Array.isArray(fresh) ? fresh.map(normalizeActivity) : []) },
     )
       .then((res) => setRecentActs(Array.isArray(res.data) ? res.data.map(normalizeActivity) : []))
       .catch(() => setRecentActs([]));
@@ -162,9 +164,9 @@ export function AnalysisBodyTab({
         <Card>
           <View style={[styles.rowBetween, { marginBottom: 8 }]}>
             <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-              {rpeStats ? "主观体感恢复" : "暂未检测到穿戴生理数据"}
+              {rpeStats ? "主观体感恢复" : "暂未同步穿戴数据"}
             </Text>
-            {rpeStats ? <Text style={[TYPO.sm, { color: colors.textMuted }]}>来自跑后记录</Text> : null}
+            {rpeStats ? <Text style={[TYPO.sm, { color: colors.textMuted }]}>跑后打分</Text> : null}
           </View>
           {rpeStats ? (
             <View style={styles.rpeRow}>
@@ -176,18 +178,18 @@ export function AnalysisBodyTab({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.bigVal, { color: colors.textPrimary }]}>{rpeStats.label}</Text>
-                <Text style={[styles.caption, { color: colors.textMuted }]}>体感负荷</Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>整体状态</Text>
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
                 <Text style={[styles.bigVal, { color: colors.textPrimary }]}>
                   {rpeStats.count}<Text style={[styles.unit, { color: colors.textMuted }]}> 次</Text>
                 </Text>
-                <Text style={[styles.caption, { color: colors.textMuted }]}>已打分课次</Text>
+                <Text style={[styles.caption, { color: colors.textMuted }]}>已记录课次</Text>
               </View>
             </View>
           ) : null}
           <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: rpeStats ? 12 : 0, lineHeight: 18 }]}>
-            同步手表睡眠、心率变异或静息心率后，这里将自动展开每晚睡眠结构与 90 天个人基线走廊。
+            连接手表同步睡眠、心率变异或静息心率后，这里会呈现每晚睡眠结构与 90 天基线。
           </Text>
         </Card>
       ) : (
@@ -202,8 +204,8 @@ export function AnalysisBodyTab({
           ) : null}
 
           {hasHrvOrRhr ? (
-            <Card>
-              <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 8 }]}>心率变异与静息心率</Text>
+            <View style={[styles.section, { borderTopColor: colors.border }]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginBottom: 10 }]}>心率变异与静息心率</Text>
               <SparkChart
                 onScrubChange={onScrubChange}
                 height={150}
@@ -213,15 +215,15 @@ export function AnalysisBodyTab({
                   { name: "静息心率", color: colors.info, values: wellnessSlice.map((w) => w.resting_hr) },
                 ]}
               />
-            </Card>
+            </View>
           ) : null}
         </>
       )}
 
       {weightPoints.length >= 2 ? (
-        <Card>
-          <View style={[styles.rowBetween, { marginBottom: 6 }]}>
-            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>体重趋势（7日均线）</Text>
+        <View style={[styles.section, { borderTopColor: colors.border }]}>
+          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>体重趋势（7日均线）</Text>
             <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
               {latestWeight != null ? latestWeight.toFixed(1) : "--"}
               <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "400" }}> 公斤</Text>
@@ -242,30 +244,32 @@ export function AnalysisBodyTab({
               近 {rangeDays} 天日均步数 {avgSteps.toLocaleString()} 步
             </Text>
           ) : null}
-        </Card>
+        </View>
       ) : latestWeight != null ? (
-        <Card style={{ paddingVertical: 13 }}>
+        <View style={[styles.section, { borderTopColor: colors.border }]}>
           <View style={styles.rowBetween}>
             <View>
               <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>当前体重</Text>
-              <Text style={[styles.caption, { color: colors.textMuted }]}>记录第 2 次后自动生成 7 日均线</Text>
+              <Text style={[styles.caption, { color: colors.textMuted }]}>再记录 1 次即可绘制趋势线</Text>
             </View>
             <Text style={[styles.bigVal, { color: colors.textPrimary }]}>
               {latestWeight.toFixed(1)}<Text style={[styles.unit, { color: colors.textMuted }]}> 公斤</Text>
             </Text>
           </View>
-        </Card>
+        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
+  stack: { gap: 20 },
+  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   rpeRow: { flexDirection: "row", gap: 8, paddingTop: 4 },
-  bigVal: { fontSize: 18, lineHeight: 22, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  bigVal: { fontSize: 19, lineHeight: 23, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   unit: { fontSize: 11, fontWeight: "400" },
   caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"], includeFontPadding: false },
 });

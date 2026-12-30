@@ -2,19 +2,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
-import { SectionHeader, StatusPill } from "./UiPrimitives";
 import { fetchWithCache } from "../services/api-client";
 import { useAppData } from "../context/AppDataContext";
 import { formatPaceSeconds } from "../core/format";
-
 import { dedupeThresholdHistory, type ThresholdHistoryEntry } from "../core/ability-helpers";
 
 function formatSourceLabel(source?: string | null): string {
   if (source === "manual") return "手动校准";
   if (source === "auto") return "自动推算";
   if (source === "intervals_icu" || source === "intervals") return "同步校准";
-  return source ? "系统记录" : "基准记录";
+  return "基准";
 }
 
 function describeChange(curr: ThresholdHistoryEntry, prev?: ThresholdHistoryEntry): string | null {
@@ -51,17 +48,17 @@ export function ThresholdHistoryCard() {
   const deduped = useMemo(() => dedupeThresholdHistory(entries), [entries]);
   if (deduped.length === 0) return null;
 
-  // When no historical changes exist, show a clean single-row baseline card instead of a redundant log.
   if (deduped.length === 1) {
     const latest = deduped[0]!;
     return (
-      <Card>
-        <SectionHeader
-          title="当前生理阈值"
-          subtitle={`更新于 ${latest.effective_from.slice(0, 10)} · 暂无历史变更`}
-          right={<StatusPill label={formatSourceLabel(latest.source)} tone="neutral" />}
-        />
-        <View style={[styles.baseGrid, { borderTopColor: colors.border }]}>
+      <View style={[styles.section, { borderTopColor: colors.border }]}>
+        <View style={styles.header}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>当前生理阈值</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>
+            {latest.effective_from.slice(0, 10)} · {formatSourceLabel(latest.source)}
+          </Text>
+        </View>
+        <View style={styles.baseGrid}>
           <View style={styles.baseCol}>
             <Text style={[styles.baseVal, { color: colors.textPrimary }]} numberOfLines={1}>
               {latest.threshold_pace ? formatPaceSeconds(latest.threshold_pace) : "--"}
@@ -83,95 +80,71 @@ export function ThresholdHistoryCard() {
             <Text style={[styles.baseLbl, { color: colors.textMuted }]}>最大心率</Text>
           </View>
         </View>
-      </Card>
+      </View>
     );
   }
 
   return (
-    <Card>
-      <SectionHeader
-        title="阈值变更记录"
-        subtitle="仅保留最新与发生变化的校准节点"
-        right={<StatusPill label={`${deduped.length} 个节点`} tone="info" />}
-      />
-
-      <View style={{ gap: 8 }}>
-        {deduped.map((row, idx) => {
-          const isLatest = idx === 0;
-          const changeText = describeChange(row, deduped[idx + 1]);
-          return (
-            <View
-              key={`${row.effective_from}-${idx}`}
-              style={[
-                styles.row,
-                {
-                  backgroundColor: colors.surfaceAlt,
-                  borderColor: isLatest ? colors.accentSoft : "transparent",
-                  borderWidth: isLatest ? 1 : 0,
-                },
-              ]}
-            >
-              <View style={styles.leftCol}>
-                <View style={styles.dateLine}>
-                  <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-                    {row.effective_from.slice(0, 10)}
-                  </Text>
-                  {isLatest ? (
-                    <View style={[styles.latestTag, { backgroundColor: colors.accentSoft }]}>
-                      <Text style={{ color: colors.accent, fontSize: 10, fontWeight: "700" }}>最新</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
-                  {changeText ?? formatSourceLabel(row.source)}
-                </Text>
-              </View>
-              <View style={styles.metrics}>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
-                  阈值配速 {row.threshold_pace ? formatPaceSeconds(row.threshold_pace) : "--"}
-                </Text>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                  阈值心率 {row.lthr ?? "--"} · 最大心率 {row.hr_max ?? "--"}
-                  {row.resting_hr ? ` · 静息 ${row.resting_hr}` : ""}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
+    <View style={[styles.section, { borderTopColor: colors.border }]}>
+      <View style={styles.header}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>阈值变更</Text>
+        <Text style={[styles.meta, { color: colors.textMuted }]}>{deduped.length} 次记录</Text>
       </View>
-    </Card>
+
+      {deduped.map((row, idx) => {
+        const isLatest = idx === 0;
+        const changeText = describeChange(row, deduped[idx + 1]);
+        return (
+          <View
+            key={`${row.effective_from}-${idx}`}
+            style={[
+              styles.row,
+              {
+                borderBottomColor: colors.border,
+                borderBottomWidth: idx === deduped.length - 1 ? 0 : StyleSheet.hairlineWidth,
+              },
+            ]}
+          >
+            <View style={styles.leftCol}>
+              <View style={styles.dateLine}>
+                <Text style={[TYPO.sm, styles.tabular, { color: isLatest ? colors.accent : colors.textPrimary, fontWeight: "700" }]}>
+                  {row.effective_from.slice(0, 10)}
+                </Text>
+                {isLatest ? <Text style={{ color: colors.accent, fontSize: 10, fontWeight: "700" }}>最新</Text> : null}
+              </View>
+              <Text style={[styles.meta, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
+                {changeText ?? formatSourceLabel(row.source)}
+              </Text>
+            </View>
+            <View style={styles.metrics}>
+              <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+                阈值配速 {row.threshold_pace ? formatPaceSeconds(row.threshold_pace) : "--"}
+              </Text>
+              <Text style={[styles.meta, { color: colors.textSecondary, marginTop: 2 }]}>
+                阈值心率 {row.lthr ?? "--"} · 最大心率 {row.hr_max ?? "--"}
+                {row.resting_hr ? ` · 静息 ${row.resting_hr}` : ""}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  baseGrid: {
-    flexDirection: "row",
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 8,
-  },
+  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
+  baseGrid: { flexDirection: "row", paddingTop: 4, gap: 8 },
   baseCol: { flex: 1, minWidth: 0 },
-  baseVal: {
-    fontSize: 17,
-    lineHeight: 21,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-    includeFontPadding: false,
-  },
-  baseLbl: { fontSize: 11, marginTop: 3, includeFontPadding: false },
+  baseVal: { fontSize: 19, lineHeight: 23, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  baseLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
   unit: { fontSize: 11, fontWeight: "400" },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 10,
-  },
-  leftCol: { minWidth: 104, maxWidth: 132 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 11, gap: 10 },
+  leftCol: { minWidth: 100, maxWidth: 132 },
   dateLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  latestTag: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 5 },
-  metrics: { flex: 1, alignItems: "flex-end", gap: 2 },
+  metrics: { flex: 1, alignItems: "flex-end" },
   tabular: { fontVariant: ["tabular-nums"] },
 });

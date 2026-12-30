@@ -2,15 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
-import { SectionHeader, StatusPill } from "./UiPrimitives";
 import { SegmentedControl } from "./motion/SegmentedControl";
 import { SparkChart } from "./SparkChart";
 import { fetchWithCache } from "../services/api-client";
 import { useAppData } from "../context/AppDataContext";
 import { formatPaceSeconds } from "../core/format";
 import type { HomeSummary } from "../core/types";
-
 import { mergeAbilityPoints, type AbilityPoint } from "../core/ability-helpers";
 
 type MetricKey = "vo2max" | "pace";
@@ -46,22 +43,17 @@ export function AbilityTrendCard({
     const singleDate = vo2Points[vo2Points.length - 1]?.date ?? null;
     if (singleVo2 == null) return null;
     return (
-      <Card>
-        <SectionHeader
-          title="最大摄氧量"
-          subtitle={singleDate ? `最近采样 ${singleDate.slice(5)}` : "近期同步记录"}
-          right={<StatusPill label="单次采样" tone="neutral" />}
-        />
-        <View style={styles.singleRow}>
-          <Text style={[styles.singleVal, { color: colors.textPrimary }]}>
-            {singleVo2.toFixed(1)}
-            <Text style={[styles.singleUnit, { color: colors.textMuted }]}> 毫升/公斤/分</Text>
-          </Text>
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 4 }]}>
-            累计 2 次以上有效采样后自动绘制演进曲线
-          </Text>
+      <View style={[styles.section, { borderBottomColor: colors.border }]}>
+        <View style={styles.rowBetween}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>最大摄氧量</Text>
+          {singleDate ? <Text style={[styles.meta, { color: colors.textMuted }]}>{singleDate.slice(5)}</Text> : null}
         </View>
-      </Card>
+        <Text style={[styles.singleVal, { color: colors.textPrimary }]}>
+          {singleVo2.toFixed(1)}
+          <Text style={[styles.singleUnit, { color: colors.textMuted }]}> 毫升/公斤/分</Text>
+        </Text>
+        <Text style={[styles.meta, { color: colors.textMuted, marginTop: 4 }]}>再同步 1 次即可绘制趋势线</Text>
+      </View>
     );
   }
 
@@ -80,52 +72,66 @@ export function AbilityTrendCard({
       : null;
 
   return (
-    <Card>
-      <SectionHeader
-        title={activeMetric === "vo2max" ? "最大摄氧量趋势" : "跑步均速趋势"}
-        subtitle={`近 ${activePoints.length} 次有效采样`}
-        right={deltaLabel ? <StatusPill label={deltaLabel} tone={improved ? "success" : "neutral"} /> : null}
-      />
-
-      {hasVo2Series && hasPaceSeries ? (
-        <View style={styles.segWrap}>
-          <SegmentedControl
-            compact
-            value={activeMetric}
-            onChange={setMetric}
-            options={[
-              { value: "vo2max", label: "最大摄氧量" },
-              { value: "pace", label: "均速趋势" },
-            ]}
-          />
+    <View style={[styles.section, { borderBottomColor: colors.border }]}>
+      <View style={styles.rowBetween}>
+        <View style={styles.titleCluster}>
+          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
+            {activeMetric === "vo2max" ? "最大摄氧量" : "跑步均速"}
+          </Text>
+          {deltaLabel ? (
+            <Text style={[styles.deltaText, { color: improved ? colors.success : colors.textMuted }]}>
+              {deltaLabel}
+            </Text>
+          ) : null}
         </View>
-      ) : null}
+        {hasVo2Series && hasPaceSeries ? (
+          <View style={styles.segWrap}>
+            <SegmentedControl
+              compact
+              value={activeMetric}
+              onChange={setMetric}
+              options={[
+                { value: "vo2max", label: "摄氧量" },
+                { value: "pace", label: "均速" },
+              ]}
+            />
+          </View>
+        ) : null}
+      </View>
 
-      <SparkChart
-        onScrubChange={onScrubChange}
-        invertY={activeMetric === "pace"}
-        formatValue={activeMetric === "pace" ? (v) => formatPaceSeconds(v) : (v) => v.toFixed(1)}
-        labels={activePoints.map((p) => p.date.slice(5))}
-        series={[
-          {
-            name: activeMetric === "vo2max" ? "最大摄氧量" : "均速",
-            color: activeMetric === "vo2max" ? colors.accent : colors.info,
-            values,
-          },
-        ]}
-      />
-    </Card>
+      <View style={{ marginTop: 10 }}>
+        <SparkChart
+          onScrubChange={onScrubChange}
+          invertY={activeMetric === "pace"}
+          formatValue={activeMetric === "pace" ? (v) => formatPaceSeconds(v) : (v) => v.toFixed(1)}
+          labels={activePoints.map((p) => p.date.slice(5))}
+          series={[
+            {
+              name: activeMetric === "vo2max" ? "最大摄氧量" : "均速",
+              color: activeMetric === "vo2max" ? colors.accent : colors.info,
+              values,
+            },
+          ]}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  segWrap: { marginBottom: 10 },
-  singleRow: { paddingTop: 2 },
+  section: { paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  titleCluster: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  sectionTitle: { fontSize: 12, fontWeight: "600" },
+  deltaText: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  segWrap: { width: 124 },
+  meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   singleVal: {
-    fontSize: 24,
-    lineHeight: 28,
+    fontSize: 26,
+    lineHeight: 30,
     fontWeight: "700",
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
+    marginTop: 6,
     fontVariant: ["tabular-nums"],
     includeFontPadding: false,
   },

@@ -2,15 +2,14 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
 import type { HomeSummary, PlanQuality28d } from "../core/types";
 
 const ZONE_META = [
-  { key: "Z1", label: "1区 恢复", color: "#64748B" },
-  { key: "Z2", label: "2区 有氧", color: "#22C55E" },
-  { key: "Z3", label: "3区 节奏", color: "#3B82F6" },
-  { key: "Z4", label: "4区 阈值", color: "#F59E0B" },
-  { key: "Z5", label: "5区 间歇", color: "#EF4444" },
+  { key: "Z1", label: "1区 · 恢复", color: "#64748B" },
+  { key: "Z2", label: "2区 · 有氧", color: "#22C55E" },
+  { key: "Z3", label: "3区 · 节奏", color: "#3B82F6" },
+  { key: "Z4", label: "4区 · 阈值", color: "#F59E0B" },
+  { key: "Z5", label: "5区 · 间歇", color: "#EF4444" },
 ];
 
 function formatHoursShort(sec: number): string {
@@ -33,55 +32,50 @@ export function PlanQualityCard({ quality }: { readonly quality: PlanQuality28d 
         : colors.warning;
 
   return (
-    <Card>
+    <View style={[styles.section, { borderTopColor: colors.border }]}>
       <View style={styles.rowBetween}>
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>近 28 天训练质量</Text>
-        <View style={[styles.gradeBadge, { backgroundColor: colors.surfaceAlt, borderColor: scoreColor }]}>
-          <Text style={[TYPO.sm, styles.tabular, { color: scoreColor, fontWeight: "700" }]}>
-            {quality.grade ? `${quality.grade} · ` : ""}
-            {quality.score !== null && quality.score !== undefined ? `${Math.round(quality.score)} 分` : "--"}
-          </Text>
-        </View>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>近 28 天训练质量</Text>
+        <Text style={[styles.scoreInline, { color: scoreColor }]}>
+          {quality.grade ? `${quality.grade} · ` : ""}
+          {quality.score !== null && quality.score !== undefined ? `${Math.round(quality.score)} 分` : "--"}
+        </Text>
       </View>
 
       <View style={styles.kpiRow}>
         <View style={styles.kpiCell}>
-          <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
+          <Text style={[styles.kpiVal, { color: colors.textPrimary }]}>
             {quality.weekly_tss !== null && quality.weekly_tss !== undefined
               ? `${Math.round(quality.weekly_tss)}`
               : "--"}
-            {quality.target_tss ? ` / ${Math.round(quality.target_tss)}` : ""}
+            {quality.target_tss ? <Text style={[styles.kpiDim, { color: colors.textMuted }]}> / {Math.round(quality.target_tss)}</Text> : null}
           </Text>
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>周均 / 目标负荷</Text>
+          <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>周均 / 目标负荷</Text>
         </View>
         <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
-        <View style={styles.kpiCell}>
-          <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-            {quality.key_sessions_completed ?? 0} / {quality.key_sessions_total ?? 0}
+        <View style={[styles.kpiCell, { alignItems: "flex-end" }]}>
+          <Text style={[styles.kpiVal, { color: colors.textPrimary }]}>
+            {quality.key_sessions_completed ?? 0}
+            <Text style={[styles.kpiDim, { color: colors.textMuted }]}> / {quality.key_sessions_total ?? 0}</Text>
           </Text>
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>关键主课完成</Text>
+          <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>关键主课完成</Text>
         </View>
       </View>
 
       {quality.message ? (
-        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 10 }]}>{quality.message}</Text>
+        <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 12, lineHeight: 19 }]}>{quality.message}</Text>
       ) : null}
 
       {(quality.strengths?.length || quality.risks?.length) ? (
-        <View style={styles.tagWrap}>
+        <View style={styles.noteList}>
           {(quality.strengths ?? []).slice(0, 2).map((s, idx) => (
-            <View key={`s-${idx}`} style={[styles.tag, { backgroundColor: "rgba(34, 197, 94, 0.14)" }]}>
-              <Text style={[TYPO.sm, { color: colors.success }]}>• {s}</Text>
-            </View>
+            <Text key={`s-${idx}`} style={[styles.noteItem, { color: colors.success }]}>+ {s}</Text>
           ))}
           {(quality.risks ?? []).slice(0, 2).map((r, idx) => (
-            <View key={`r-${idx}`} style={[styles.tag, { backgroundColor: "rgba(245, 158, 11, 0.14)" }]}>
-              <Text style={[TYPO.sm, { color: colors.warning }]}>! {r}</Text>
-            </View>
+            <Text key={`r-${idx}`} style={[styles.noteItem, { color: colors.warning }]}>! {r}</Text>
           ))}
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -114,11 +108,11 @@ export function Intensity28dCard({
           : distType ?? null;
 
   return (
-    <Card>
+    <View>
       <View style={styles.rowBetween}>
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>28 天强度分布</Text>
-        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-          {distLabel ? `${distLabel} · ` : ""}总计 {formatHoursShort(grandTotal)}
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>28 天强度分布</Text>
+        <Text style={[styles.meta, { color: colors.textMuted }]}>
+          {distLabel ? `${distLabel} · ` : ""}{formatHoursShort(grandTotal)}
         </Text>
       </View>
 
@@ -154,21 +148,27 @@ export function Intensity28dCard({
           );
         })}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  gradeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
-  kpiRow: { flexDirection: "row", alignItems: "center", marginTop: 12 },
-  kpiCell: { flex: 1, alignItems: "center" },
-  vDivider: { width: StyleSheet.hairlineWidth, height: 30 },
-  tagWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
-  tag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  stackBar: { flexDirection: "row", height: 10, borderRadius: 999, overflow: "hidden", marginTop: 12 },
-  zoneList: { marginTop: 12, gap: 6 },
+  scoreInline: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  kpiRow: { flexDirection: "row", alignItems: "center", marginTop: 12, gap: 14 },
+  kpiCell: { flex: 1 },
+  kpiVal: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  kpiDim: { fontSize: 14, fontWeight: "400" },
+  kpiLbl: { fontSize: 11, marginTop: 3 },
+  vDivider: { width: StyleSheet.hairlineWidth, height: 32 },
+  noteList: { marginTop: 10, gap: 4 },
+  noteItem: { fontSize: 12, lineHeight: 18 },
+  stackBar: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", marginTop: 12 },
+  zoneList: { marginTop: 12, gap: 8 },
   zoneItem: { flexDirection: "row", alignItems: "center" },
-  zoneDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
+  zoneDot: { width: 6, height: 6, borderRadius: 3, marginRight: 8 },
 });

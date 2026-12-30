@@ -42,7 +42,7 @@ export function PostWorkoutHeroCard({
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       <Text style={[TYPO.sm, { color: colors.textMuted, marginBottom: 10 }]}>
-        记录主观体感 {activeRpe ? `(${activeRpe}/10)` : "· 轻触即存"}
+        跑后体感 {activeRpe ? `${activeRpe}/10` : "· 点选记录"}
       </Text>
       <View style={styles.rpeStrip}>
         {[3, 4, 5, 6, 7, 8, 9].map((v) => {
@@ -166,8 +166,8 @@ export function WorkoutHeroCard({
     if (!hasAnyHistory && !recommendation?.duration_min && !recommendation?.target_tss) {
       return (
         <Card variant="hero">
-          <Text style={[TYPO.sm, { color: colors.textMuted }]}>开始你的训练仪表盘</Text>
-          <Text style={[styles.workoutTitle, { color: colors.textPrimary }]}>同步数据，生成专属训练看板</Text>
+          <Text style={[TYPO.sm, { color: colors.textMuted }]}>开始记录</Text>
+          <Text style={[styles.workoutTitle, { color: colors.textPrimary }]}>同步第一次跑步记录</Text>
           <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>{primaryHint}</Text>
           <PressableScale onPress={onOpenCalendar} style={[styles.primaryBtn, { backgroundColor: colors.accent, marginTop: 14 }]}>
             <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>查看日程或记录训练</Text>
@@ -327,7 +327,7 @@ export function WorkoutHeroCard({
 
       <PressableScale onPress={() => onOpenDetail(workout)} style={[styles.primaryBtn, { backgroundColor: colors.accent, marginTop: 14 }]}>
         <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>
-          {blocks.length > 0 ? "查看完整处方" : "查看课表详情"}
+          {blocks.length > 0 ? "查看课表分段" : "查看课表详情"}
         </Text>
       </PressableScale>
     </Card>
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   metricCol: { flex: 1, minWidth: 0 },
-  metricNum: { fontSize: 20, lineHeight: 24, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  metricNum: { fontSize: 22, lineHeight: 26, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
   unit: { fontSize: 11, fontWeight: "400" },
   metricLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
   tempoVis: {

@@ -32,7 +32,9 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
   const [weekly, setWeekly] = useState<WeeklyProgressItem[]>([]);
 
   useEffect(() => {
-    void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}_${toIso}`, `/pmc?from=${fromIso}&to=${toIso}`)
+    void fetchWithCache<PmcPoint[]>(`pmc_${rangeDays}_${toIso}`, `/pmc?from=${fromIso}&to=${toIso}`, {
+      onUpdate: (fresh) => setPmcPoints(fresh ?? []),
+    })
       .then((res) => setPmcPoints(res.data ?? []))
       .catch(() => {
         if (summary?.pmc_14d) setPmcPoints([...summary.pmc_14d]);
@@ -40,6 +42,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     void fetchWithCache<WeeklyProgressItem[]>(
       `weekly_progress_${rangeDays}_${toIso}`,
       `/insights/weekly-progress?from=${fromIso}&to=${toIso}`,
+      { onUpdate: (fresh) => setWeekly(Array.isArray(fresh) ? fresh : []) },
     )
       .then((res) => setWeekly(Array.isArray(res.data) ? res.data : []))
       .catch(() => setWeekly([]));
@@ -53,7 +56,6 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     [pmcData],
   );
 
-  // Build synchronized Dual-PMC points; only append 7-day forward projection when >= 3 real days exist
   const dualPoints = useMemo<DualPmcPoint[]>(() => {
     const base: DualPmcPoint[] = pmcData
       .filter((p) => p.ctl != null && p.atl != null && p.tsb != null)
@@ -98,14 +100,12 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     ...recentWeeks.map((w) => Math.max((w.actual_distance_m ?? 0) / 1000, (w.planned_distance_m ?? 0) / 1000)),
   );
 
-  // Tier C: Brand-new 0-data account -> single clean onboarding card
   if (actualCount === 0 && recentWeeks.length === 0) {
     return (
       <Card>
-        <Text style={[TYPO.sm, { color: colors.textMuted }]}>训练负荷模型</Text>
-        <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 6 }]}>暂无训练负荷记录</Text>
+        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>暂无训练负荷记录</Text>
         <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6, lineHeight: 20 }]}>
-          同步至少 1 次跑步或骑行后，这里将自动呈现每日负荷、体能疲劳走势与 28 天强度分布。
+          同步跑步或骑行记录后，自动呈现体能疲劳走势与 28 天强度分布。
         </Text>
       </Card>
     );
@@ -117,62 +117,60 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
         <DualPmcChart points={dualPoints} acwr={recentLoad?.acwr} onScrubChange={onScrubChange} />
         {actualCount > 0 && actualCount < 3 ? (
           <Text style={[styles.coldHint, { color: colors.textMuted }]}>
-            已采集 {actualCount} 天 · 积累 3 天以上数据后开启未来 7 天趋势预测
+            已采集 {actualCount} 天，满 3 天后自动预测未来 7 天走势
           </Text>
         ) : null}
       </Card>
 
-      <View style={styles.bentoRow}>
-        <Card style={styles.bentoTile}>
-          <Text style={[TYPO.sm, { color: colors.textMuted }]}>7日累计负荷</Text>
-          <Text style={[styles.bentoNum, { color: colors.textPrimary }]}>
+      {/* Borderless 2-Column Load KPI Strip */}
+      <View style={[styles.kpiStrip, { borderBottomColor: colors.border }]}>
+        <View style={styles.kpiCol}>
+          <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>7日负荷</Text>
+          <Text style={[styles.kpiNum, { color: colors.textPrimary }]}>
             {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
           </Text>
-          <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
+          <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
             28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 90天{" "}
             {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
           </Text>
-        </Card>
-
+        </View>
+        <View style={[styles.vDiv, { backgroundColor: colors.border }]} />
         {weeklyCtlRamp != null ? (
-          <Card style={styles.bentoTile}>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>体能周增幅</Text>
+          <View style={[styles.kpiCol, { alignItems: "flex-end" }]}>
+            <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>体能周增幅</Text>
             <Text
               style={[
-                styles.bentoNum,
-                {
-                  color:
-                    weeklyCtlRamp > 6 ? colors.warning : weeklyCtlRamp >= 0 ? colors.success : colors.textPrimary,
-                },
+                styles.kpiNum,
+                { color: weeklyCtlRamp > 6 ? colors.warning : weeklyCtlRamp >= 0 ? colors.success : colors.textPrimary },
               ]}
             >
               {`${weeklyCtlRamp > 0 ? "+" : ""}${weeklyCtlRamp.toFixed(1)}`}
               <Text style={[styles.unitInline, { color: colors.textMuted }]}> /周</Text>
             </Text>
-            <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
+            <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
               安全增速 +2 ~ +5
             </Text>
-          </Card>
+          </View>
         ) : (
-          <Card style={styles.bentoTile}>
-            <Text style={[TYPO.sm, { color: colors.textMuted }]}>近期累计跑量</Text>
-            <Text style={[styles.bentoNum, { color: colors.textPrimary }]}>
+          <View style={[styles.kpiCol, { alignItems: "flex-end" }]}>
+            <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>近期跑量</Text>
+            <Text style={[styles.kpiNum, { color: colors.textPrimary }]}>
               {(recentTotalKm || (summary?.coach_context?.recent_load?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0)).toFixed(1)}
               <Text style={[styles.unitInline, { color: colors.textMuted }]}> 公里</Text>
             </Text>
-            <Text style={[styles.bentoSub, { color: colors.textMuted }]} numberOfLines={1}>
-              积累 8 天后显示体能增速
+            <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
+              满 8 天显示体能增速
             </Text>
-          </Card>
+          </View>
         )}
       </View>
 
       <Intensity28dCard points={summary?.intensity_28d} />
 
       {recentWeeks.length > 0 ? (
-        <Card>
-          <Text style={[TYPO.heading, { color: colors.textPrimary, marginBottom: 12 }]}>每周跑量与完成度</Text>
-          <View style={{ gap: 11 }}>
+        <View style={[styles.section, { borderTopColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginBottom: 12 }]}>每周跑量</Text>
+          <View style={{ gap: 12 }}>
             {recentWeeks.map((w) => {
               const actualKm = (w.actual_distance_m ?? 0) / 1000;
               const plannedKm = (w.planned_distance_m ?? 0) / 1000;
@@ -196,7 +194,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
               );
             })}
           </View>
-        </Card>
+        </View>
       ) : null}
 
       <PlanQualityCard quality={summary?.plan_quality_28d} />
@@ -205,15 +203,19 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
+  stack: { gap: 20 },
+  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   coldHint: { fontSize: 11, textAlign: "center", marginTop: 6 },
-  bentoRow: { flexDirection: "row", gap: 10 },
-  bentoTile: { flex: 1, minWidth: 0, padding: 14, gap: 4 },
-  bentoNum: { fontSize: 21, lineHeight: 25, fontWeight: "700", letterSpacing: -0.4, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  bentoSub: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  kpiStrip: { flexDirection: "row", alignItems: "center", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 14 },
+  kpiCol: { flex: 1, minWidth: 0, gap: 3 },
+  vDiv: { width: StyleSheet.hairlineWidth, height: 42 },
+  kpiLbl: { fontSize: 11, includeFontPadding: false },
+  kpiNum: { fontSize: 24, lineHeight: 28, fontWeight: "700", letterSpacing: -0.5, fontVariant: ["tabular-nums"], includeFontPadding: false },
+  kpiSub: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
   unitInline: { fontSize: 12, fontWeight: "400" },
-  barTrack: { height: 6, borderRadius: 3, overflow: "hidden", marginTop: 5 },
+  barTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginTop: 6 },
   barFill: { height: "100%", borderRadius: 3 },
 });

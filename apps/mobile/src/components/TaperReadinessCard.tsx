@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
-import { SectionHeader, StatStrip, StatusPill } from "./UiPrimitives";
 import { fetchWithCache } from "../services/api-client";
 import { useAppData } from "../context/AppDataContext";
 
@@ -16,7 +14,6 @@ interface TaperResponse {
 
 export function TaperReadinessCard({
   raceDate,
-  goalName,
 }: {
   readonly raceDate?: string | null;
   readonly goalName?: string | null;
@@ -30,6 +27,7 @@ export function TaperReadinessCard({
     void fetchWithCache<TaperResponse>(
       `insights_taper_${raceDate}`,
       `/insights/taper?race_date=${encodeURIComponent(raceDate)}`,
+      { onUpdate: (fresh) => setTaper(fresh ?? null) },
     )
       .then((r) => setTaper(r.data ?? null))
       .catch(() => null);
@@ -39,30 +37,66 @@ export function TaperReadinessCard({
     return null;
   }
 
-  const tone = taper.freshness_ok ? "success" : "warning";
+  const accentColor = taper.freshness_ok ? colors.success : colors.warning;
   const pct = Math.round(Math.abs(taper.recommended_reduction_pct));
 
   return (
-    <Card variant="tinted" tone={tone}>
-      <SectionHeader
-        title={taper.is_tapering ? "赛前减量期监控" : "赛前状态预警"}
-        subtitle={goalName ? `${goalName} · ${raceDate}` : raceDate ?? ""}
-        right={<StatusPill label={taper.freshness_ok ? "状态新鲜" : "疲劳偏高"} tone={tone} />}
-      />
-      <StatStrip
-        items={[
-          { label: "距开赛", value: `${taper.days_to_race} 天`, valueColor: colors.accent },
-          { label: "建议减量", value: pct > 0 ? `-${pct}%` : "维持", valueColor: colors.textPrimary },
-          { label: "阶段", value: taper.is_tapering ? "减量期" : "赛前冲刺" },
-        ]}
-      />
-      <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 10 }]}>
+    <View style={[styles.wrap, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+      <View style={styles.header}>
+        <View style={styles.titleRow}>
+          <View style={[styles.dot, { backgroundColor: accentColor }]} />
+          <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "600" }]}>
+            {taper.is_tapering ? "赛前减量期" : "赛前冲刺期"}
+          </Text>
+        </View>
+        <Text style={[TYPO.sm, { color: accentColor, fontWeight: "600" }]}>
+          {taper.freshness_ok ? "状态不错" : "疲劳偏高"}
+        </Text>
+      </View>
+
+      <View style={styles.metrics}>
+        <View style={styles.col}>
+          <Text style={[styles.val, { color: colors.accent }]}>
+            {taper.days_to_race}
+            <Text style={[styles.unit, { color: colors.textMuted }]}> 天</Text>
+          </Text>
+          <Text style={[styles.lbl, { color: colors.textMuted }]}>距开赛</Text>
+        </View>
+        <View style={[styles.col, { alignItems: "center" }]}>
+          <Text style={[styles.val, { color: colors.textPrimary }]}>
+            {pct > 0 ? `-${pct}%` : "维持"}
+          </Text>
+          <Text style={[styles.lbl, { color: colors.textMuted }]}>建议跑量</Text>
+        </View>
+        <View style={[styles.col, { alignItems: "flex-end" }]}>
+          <Text style={[styles.val, { color: colors.textPrimary }]}>
+            {taper.is_tapering ? "减量激活" : "保持强度"}
+          </Text>
+          <Text style={[styles.lbl, { color: colors.textMuted }]}>当前策略</Text>
+        </View>
+      </View>
+
+      <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 10 }]}>
         {taper.freshness_ok
-          ? "新鲜度达标，保持短距离激活即可"
-          : "疲劳偏高，建议按比例减量并优先恢复"}
+          ? "体能在线，保持短距离节奏激活即可。"
+          : "疲劳略高，建议按比例减量并优先睡眠恢复。"}
       </Text>
-    </Card>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({});
+const styles = StyleSheet.create({
+  wrap: {
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  metrics: { flexDirection: "row", gap: 8 },
+  col: { flex: 1, minWidth: 0 },
+  val: { fontSize: 18, lineHeight: 22, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  unit: { fontSize: 11, fontWeight: "400" },
+  lbl: { fontSize: 11, marginTop: 3, includeFontPadding: false },
+});

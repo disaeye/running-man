@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
-import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
 import { fetchWithCache } from "../services/api-client";
 import { formatSleepHours } from "../core/format";
 
@@ -108,10 +106,10 @@ export function PersonalCorridorCard({
     if (partial.length === 0) return null;
     const maxObs = Math.min(5, Math.max(...partial.map((f) => f.observations ?? 0)));
     return (
-      <Card>
+      <View style={[styles.section, { borderBottomColor: colors.border }]}>
         <View style={styles.header}>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>个人生理基线建立中</Text>
-          <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>已采集 {maxObs}/5 天</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>个人基线建立中</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>{maxObs} / 5 天</Text>
         </View>
         <View style={[styles.progTrack, { backgroundColor: colors.surfaceAlt }]}>
           <View style={[styles.progFill, { width: `${Math.round((maxObs / 5) * 100)}%`, backgroundColor: colors.accent }]} />
@@ -132,17 +130,17 @@ export function PersonalCorridorCard({
             );
           })}
         </View>
-      </Card>
+      </View>
     );
   }
 
   return (
-    <Card>
+    <View style={[styles.section, { borderBottomColor: colors.border }]}>
       <View style={styles.header}>
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>90 天个人生理基线</Text>
-        <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
-          {readinessScore != null ? `准备度 ${readinessScore} 分` : "亮带为个人常规区"}
-        </Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>90 天个人基线</Text>
+        {readinessScore != null ? (
+          <Text style={[styles.meta, { color: colors.textMuted }]}>准备度 {readinessScore} 分</Text>
+        ) : null}
       </View>
 
       <View>
@@ -172,7 +170,7 @@ export function PersonalCorridorCard({
                 <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
                   <View style={[styles.band, { backgroundColor: colors.borderStrong }]} />
                   <View style={[styles.midTick, { backgroundColor: colors.textMuted }]} />
-                  <View style={[styles.dot, { left: `${pct}%`, backgroundColor: dotColor, borderColor: colors.surface }]} />
+                  <View style={[styles.dot, { left: `${pct}%`, backgroundColor: dotColor, borderColor: colors.bg }]} />
                 </View>
                 <Text style={[styles.rowVal, { color: colors.textPrimary }]} numberOfLines={1}>
                   {fmtVal(fig.value, fig.key)}
@@ -193,24 +191,26 @@ export function PersonalCorridorCard({
           );
         })}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 },
-  tabular: { fontVariant: ["tabular-nums"] },
-  progTrack: { height: 6, borderRadius: 3, overflow: "hidden", marginVertical: 8 },
+  section: { paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 },
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
+  progTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginVertical: 8 },
   progFill: { height: "100%", borderRadius: 3 },
   partialRow: { flexDirection: "row", gap: 10, marginTop: 4 },
-  rowWrap: { paddingVertical: 11 },
+  rowWrap: { paddingVertical: 12 },
   rowMain: { flexDirection: "row", alignItems: "center", gap: 10 },
   rowLabel: { width: 62, fontSize: 13, fontWeight: "500" },
   track: { flex: 1, height: 6, borderRadius: 3, position: "relative" },
   band: { position: "absolute", left: "20%", right: "20%", top: 0, bottom: 0, borderRadius: 3 },
   midTick: { position: "absolute", left: "50%", top: -2, bottom: -2, width: 1.5, marginLeft: -0.75 },
   dot: { position: "absolute", top: -2, width: 10, height: 10, borderRadius: 5, marginLeft: -5, borderWidth: 1.5 },
-  rowVal: { width: 86, textAlign: "right", fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
+  rowVal: { width: 86, textAlign: "right", fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   rowUnit: { fontSize: 11, fontWeight: "400" },
   rowSub: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4, gap: 8 },
   subText: { fontSize: 11, fontVariant: ["tabular-nums"] },
