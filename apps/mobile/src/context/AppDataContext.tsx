@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus } from "react-native";
 import type { HomeSummary } from "../core/types";
 import { normalizeHomeSummary } from "../core/api-normalize";
 import { addDaysIso, localTodayIso } from "../core/format";
-import { clearAllCache, listPendingMutations, readCache } from "../storage/db";
+import { clearAllCache, listPendingMutations } from "../storage/db";
 import {
   apiJson,
   clearMemoryCache,
@@ -11,6 +11,7 @@ import {
   flushPendingMutations,
   logoutAccount,
   MobileApiError,
+  readVersionedCache,
 } from "../services/api-client";
 import { syncHealthConnectSilently } from "../services/health-connect";
 import { checkForAppUpdate } from "../services/apk-updater";
@@ -20,6 +21,8 @@ export interface SyncAllResult {
   readonly hcSyncedDays: number;
   readonly hcSleepDays: number;
   readonly icuQueued: boolean;
+  readonly refreshOk: boolean;
+  readonly errorMessage?: string | null;
 }
 
 interface RefreshOptions {
@@ -38,7 +41,7 @@ interface AppDataContextValue {
   readonly authRequired: boolean;
   readonly error: string | null;
   readonly updateInfo: UpdateCheckResult | null;
-  readonly refresh: (opts?: RefreshOptions) => Promise<void>;
+  readonly refresh: (opts?: RefreshOptions) => Promise<boolean>;
   readonly syncAllSources: () => Promise<SyncAllResult>;
   readonly checkUpdateSilent: () => Promise<void>;
   readonly setAuthRequired: (v: boolean) => void;
@@ -73,12 +76,14 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
   const [error, setError] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const hasHydratedRef = useRef(false);
+  const lastErrorRef = useRef<string | null>(null);
 
-  const refresh = useCallback(async (opts: RefreshOptions = {}) => {
+  const refresh = useCallback(async (opts: RefreshOptions = {}): Promise<boolean> => {
     const silent = opts.silent ?? false;
     const force = opts.force ?? !silent;
     if (!silent) setRefreshing(true);
     setError(null);
+    lastErrorRef.current = null;
     try {
       await flushPendingMutations();
       if (force) clearMemoryCache();
@@ -94,12 +99,16 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       }
       hasHydratedRef.current = true;
       setAuthRequired(false);
+      return true;
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "同步失败，请稍后重试";
+      lastErrorRef.current = msg;
       if (err instanceof MobileApiError && err.status === 401) {
         setAuthRequired(true);
       } else if (!silent) {
-        setError(err instanceof Error ? err.message : "同步失败，请稍后重试");
+        setError(msg);
       }
+      return false;
     } finally {
       const pending = await listPendingMutations().catch(() => []);
       setPendingCount(pending.length);
@@ -132,11 +141,13 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
         .then(() => true)
         .catch(() => false),
     ]);
-    await refresh({ silent: true, force: true });
+    const refreshOk = await refresh({ silent: true, force: true });
     return {
       hcSyncedDays: hcRes?.synced_days ?? 0,
       hcSleepDays: hcRes?.sleep_days ?? 0,
       icuQueued: icuOk,
+      refreshOk,
+      errorMessage: refreshOk ? null : lastErrorRef.current,
     };
   }, [refresh]);
 
@@ -175,7 +186,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     let active = true;
     let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
     void (async () => {
-      const cached = await readCache<HomeSummary>("home_summary").catch(() => null);
+      const cached = await readVersionedCache<HomeSummary>("home_summary").catch(() => null);
       if (active && cached) {
         const normalized = normalizeHomeSummary(cached.data);
         setSummary(normalized);
@@ -183,16 +194,13 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
         setLastUpdatedAt(cached.updatedAt);
         hasHydratedRef.current = true;
         setLoading(false);
-        prewarmTimer = setTimeout(() => {
-          if (active) prewarmCoreEndpoints(normalized.today || localTodayIso());
-        }, 350);
       }
-      await refresh({ silent: true, force: true });
-      if (active) {
+      const ok = await refresh({ silent: true, force: true });
+      if (active && ok) {
         void runSilentHcAutoSync(0);
-      }
-      if (active && !prewarmTimer) {
-        prewarmCoreEndpoints(localTodayIso());
+        prewarmTimer = setTimeout(() => {
+          if (active) prewarmCoreEndpoints(localTodayIso());
+        }, 400);
       }
     })();
     const updateTimer = setTimeout(() => {

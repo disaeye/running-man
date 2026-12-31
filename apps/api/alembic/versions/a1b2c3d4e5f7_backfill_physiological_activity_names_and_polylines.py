@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Sequence
+from datetime import timedelta
 
 import sqlalchemy as sa
 from alembic import op
@@ -33,12 +34,18 @@ def _backfill_names(conn: sa.Connection) -> None:
                    a.elevation_gain_m, a.is_race, a.raw_data,
                    intensity.value AS intensity_factor,
                    tss.value AS tss,
-                   ath.threshold_pace AS athlete_threshold_pace,
-                   ath.lthr AS athlete_lthr,
-                   ath.hr_max AS athlete_hr_max,
+                   ath_t.threshold_pace AS athlete_threshold_pace,
+                   ath_t.lthr AS athlete_lthr,
+                   ath_t.hr_max AS athlete_hr_max,
                    sc.classification AS session_classification
             FROM activity_summary AS a
-            JOIN athletes AS ath ON ath.id = a.athlete_id
+            LEFT JOIN LATERAL (
+                SELECT threshold_pace, lthr, hr_max
+                FROM athlete_thresholds
+                WHERE athlete_id = a.athlete_id
+                ORDER BY effective_from DESC
+                LIMIT 1
+            ) AS ath_t ON TRUE
             LEFT JOIN session_classifications AS sc
               ON sc.athlete_id = a.athlete_id AND sc.activity_id = a.activity_id
             LEFT JOIN current_activity_facts AS intensity
@@ -116,24 +123,28 @@ def _backfill_polylines(conn: sa.Connection) -> None:
         if not starts:
             continue
         act_ids = [str(item["activity_id"]) for item in items]
+        min_start = min(starts)
+        max_end = max(starts) + timedelta(hours=24)
         pts = conn.execute(
             sa.text(
                 """
-                SELECT activity_id, lat, lon
+                SELECT DISTINCT ON (activity_id, sample_time) activity_id, lat, lon
                 FROM activity_streams
                 WHERE athlete_id = :athlete_id
                   AND activity_id = ANY(:act_ids)
                   AND sample_time >= :min_start
+                  AND sample_time <= :max_end
                   AND lat BETWEEN -90 AND 90
                   AND lon BETWEEN -180 AND 180
                   AND (abs(lat) > 0.0001 OR abs(lon) > 0.0001)
-                ORDER BY activity_id, sample_time
+                ORDER BY activity_id, sample_time, metric_type
                 """
             ),
             {
                 "athlete_id": athlete_id,
                 "act_ids": act_ids,
-                "min_start": min(starts),
+                "min_start": min_start,
+                "max_end": max_end,
             },
         ).mappings().all()
 
