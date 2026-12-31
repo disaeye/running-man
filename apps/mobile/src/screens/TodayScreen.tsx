@@ -36,7 +36,7 @@ export function TodayScreen() {
   const { openCoach } = useCoach();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
-  const { summary, fromCache, pendingCount, revision, refresh } = useAppData();
+  const { summary, fromCache, pendingCount, revision, refresh, syncAllSources } = useAppData();
 
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [buttonSyncing, setButtonSyncing] = useState(false);
@@ -89,8 +89,15 @@ export function TodayScreen() {
     if (pullRefreshing || buttonSyncing) return;
     setter(true);
     try {
-      await refresh({ silent: true, force: true });
-      showToast("数据已同步", "success");
+      const res = await syncAllSources();
+      if (res.hcSyncedDays > 0) {
+        const sleepTxt = res.hcSleepDays > 0 ? `（含 ${res.hcSleepDays} 晚睡眠）` : "";
+        showToast(`已同步健康连接 ${res.hcSyncedDays} 天${sleepTxt}并刷新数据`, "success");
+      } else if (res.icuQueued) {
+        showToast("已触发云端同步并刷新最新数据", "success");
+      } else {
+        showToast("已刷新最新数据", "success");
+      }
     } finally {
       setter(false);
     }
