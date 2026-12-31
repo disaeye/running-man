@@ -7,6 +7,7 @@ import { ActionButton, StatusPill } from "./UiPrimitives";
 import { WorkoutProfileChart } from "./WorkoutProfileChart";
 import { PressableScale } from "./motion/PressableScale";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { getActivityDisplayTitle } from "../core/sport";
 import type { ActivitySummary, CalendarEvent, HomeSummary } from "../core/types";
 
 interface PostWorkoutHeroCardProps {
@@ -27,7 +28,7 @@ export function PostWorkoutHeroCard({ activity, activeRpe, onSelectRpe, onOpenDe
         <ActionButton label="复盘详情" variant="ghost" size="sm" onPress={onOpenDetail} />
       </View>
       <Text style={[TYPO.title, styles.titleBlock, { color: colors.textPrimary }]} numberOfLines={2}>
-        {activity.name || activity.sport_type || "今日已完成"}
+        {getActivityDisplayTitle(activity)}
       </Text>
 
       <View style={[styles.postMetricGrid, { backgroundColor: colors.surfaceAlt }]}>
