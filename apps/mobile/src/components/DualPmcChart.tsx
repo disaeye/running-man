@@ -33,7 +33,7 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
       return { lineDataSet: [] as DataSet[], topMax: 100, tsbBars: [] as barDataItem[], tsbAbsMax: 20 };
     }
     const maxLoad = Math.max(20, ...points.flatMap((p) => [p.ctl, p.atl]));
-    const topCeiling = Math.ceil((maxLoad * 1.12) / 10) * 10;
+    const topCeiling = Math.ceil((maxLoad * 1.15) / 20) * 20;
     const ctlItems: lineDataItem[] = points.map((p) => ({
       value: Math.max(0, p.ctl),
     }));
@@ -42,26 +42,26 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
     }));
 
     const maxTsb = Math.max(15, ...points.map((p) => Math.abs(p.tsb)));
-    const tsbCeil = Math.ceil(maxTsb / 5) * 5;
+    const tsbCeil = Math.ceil(maxTsb / 10) * 10;
     const bars: barDataItem[] = points.map((p) => ({
       value: p.tsb,
       frontColor: p.projected
         ? colors.textMuted
-        : p.tsb >= 5
+        : p.tsb >= 0
           ? colors.success
           : p.tsb >= -15
-            ? colors.accent
+            ? colors.warning
             : colors.danger,
     }));
 
     const ds: DataSet[] = [
       {
         data: ctlItems,
-        color: colors.accent,
+        color: colors.info,
         thickness: 2.3,
         curved: true,
         hideDataPoints: true,
-        startFillColor: colors.accent,
+        startFillColor: colors.info,
         endFillColor: colors.surface,
         startOpacity: 0.2,
         endOpacity: 0.01,
@@ -103,30 +103,45 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
         if (w > 160 && w !== chartWidth) setChartWidth(w);
       }}
     >
-      <View style={styles.headerRow}>
+      <View style={styles.headerStack}>
         <View style={styles.legendGroup}>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.accent }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>长期体能</Text>
+            <View style={[styles.dot, { backgroundColor: colors.info }]} />
+            <Text style={{ color: colors.textSecondary, fontSize: 11 }}>长期体能</Text>
             <Text style={[styles.val, { color: colors.textPrimary }]}>{Math.round(lastActual?.ctl ?? 0)}</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: colors.warning }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>短期疲劳</Text>
+            <Text style={{ color: colors.textSecondary, fontSize: 11 }}>短期疲劳</Text>
             <Text style={[styles.val, { color: colors.textPrimary }]}>{Math.round(lastActual?.atl ?? 0)}</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: (lastActual?.tsb ?? 0) >= 0 ? colors.success : colors.accent }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>新鲜度</Text>
+            <View
+              style={[
+                styles.dot,
+                {
+                  backgroundColor:
+                    (lastActual?.tsb ?? 0) >= 0
+                      ? colors.success
+                      : (lastActual?.tsb ?? 0) >= -15
+                        ? colors.warning
+                        : colors.danger,
+                },
+              ]}
+            />
+            <Text style={{ color: colors.textSecondary, fontSize: 11 }}>新鲜度</Text>
             <Text style={[styles.val, { color: colors.textPrimary }]}>
               {(lastActual?.tsb ?? 0) > 0 ? `+${Math.round(lastActual?.tsb ?? 0)}` : Math.round(lastActual?.tsb ?? 0)}
             </Text>
           </View>
         </View>
         {typeof acwr === "number" && Number.isFinite(acwr) ? (
-          <Text style={[styles.acwr, { color: acwr > 1.3 ? colors.danger : acwr > 1.15 ? colors.warning : colors.success }]}>
-            负荷比 {acwr.toFixed(2)}{acwr > 1.3 ? " 偏高" : acwr > 1.15 ? " 注意" : " 安全"}
-          </Text>
+          <View style={styles.acwrRow}>
+            <Text style={[styles.acwrLabel, { color: colors.textMuted }]}>负荷安全比</Text>
+            <Text style={[styles.acwr, { color: acwr > 1.3 ? colors.danger : acwr > 1.15 ? colors.warning : colors.success }]}>
+              {acwr.toFixed(2)}{acwr > 1.3 ? " · 偏高" : acwr > 1.15 ? " · 注意" : " · 安全"}
+            </Text>
+          </View>
         ) : null}
       </View>
 
@@ -138,7 +153,7 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
         adjustToWidth
         disableScroll
         maxValue={topMax}
-        noOfSections={3}
+        noOfSections={4}
         yAxisLabelWidth={32}
         yAxisTextStyle={{ color: colors.textMuted, fontSize: 10 }}
         xAxisLabelsHeight={0}
@@ -179,17 +194,19 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
       </View>
 
       <View style={styles.headerRow}>
-        <Text style={[styles.subLabel, { color: colors.textMuted }]}>训练新鲜度（体能 − 疲劳）</Text>
-        <View style={styles.legendGroup}>
-          <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.accent }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 10 }}>历史</Text>
+        <Text style={[styles.subLabel, { color: colors.textSecondary }]}>训练新鲜度（体能 − 疲劳）</Text>
+        {points.some((p) => p.projected) ? (
+          <View style={styles.legendGroup}>
+            <View style={styles.legendItem}>
+              <View style={[styles.dot, { backgroundColor: colors.success }]} />
+              <Text style={{ color: colors.textMuted, fontSize: 10 }}>历史</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.dot, { backgroundColor: colors.textMuted }]} />
+              <Text style={{ color: colors.textMuted, fontSize: 10 }}>未来7天预测</Text>
+            </View>
           </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors.textMuted }]} />
-            <Text style={{ color: colors.textMuted, fontSize: 10 }}>未来7天预测</Text>
-          </View>
-        </View>
+        ) : null}
       </View>
       <View style={styles.barWrap}>
         <BarChart
@@ -220,6 +237,9 @@ export function DualPmcChart({ points, acwr }: DualPmcChartProps) {
 const styles = StyleSheet.create({
   wrap: { width: "100%", overflow: "hidden" },
   empty: { height: 140, alignItems: "center", justifyContent: "center" },
+  headerStack: { gap: 6, marginBottom: 10 },
+  acwrRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  acwrLabel: { fontSize: 11 },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 6 },
   legendGroup: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },

@@ -67,11 +67,30 @@ const READINESS_LEVEL_MAP: Record<string, { label: string; band: string }> = {
 
 const ACTION_LABEL_MAP: Record<string, string> = {
   proceed: "按计划执行",
-  train: "按计划训练",
+  follow_plan: "按计划执行",
+  train: "自由训练",
   modify: "建议微调强度",
   easy_only: "建议降级为轻松有氧",
+  recover: "建议轻度恢复跑",
   recovery: "建议轻度恢复跑",
   rest: "建议主动休息",
+};
+
+const WORKOUT_TYPE_LABEL_MAP: Record<string, string> = {
+  endurance: "有氧耐力跑",
+  easy: "轻松有氧跑",
+  recovery: "恢复跑",
+  quality: "强度质量课",
+  threshold: "乳酸阈值跑",
+  tempo: "节奏跑",
+  interval: "间歇跑",
+  repetition: "速度间歇",
+  long: "长距离有氧",
+  marathon: "马拉松配速跑",
+  rest: "主动休息",
+  strength: "力量训练",
+  workout: "计划训练",
+  run: "跑步训练",
 };
 
 const DISTANCE_LABEL_MAP: Record<string, string> = {
@@ -197,9 +216,18 @@ export function normalizeActivePlan(raw: unknown): HomeSummary["active_plan"] {
       })
     : undefined;
 
+  const goalName = asStr(ap.goal_name) ?? asStr(ap.goal_title);
+  const currentPhase = asStr(ap.current_phase);
+  const hasGoalId = asStr(ap.goal_id) !== null || asNum(ap.goal_id) !== null;
+  const hasPhases = Boolean(phases && phases.length > 0);
+  const plannedTss = asNum(ap.week_planned_tss);
+  if (!hasGoalId && !goalName && !currentPhase && !hasPhases && targetDistanceKm === null && (plannedTss === null || plannedTss <= 0) && sessions.length === 0) {
+    return null;
+  }
+
   return {
-    goal_name: asStr(ap.goal_name) ?? asStr(ap.goal_title),
-    current_phase: asStr(ap.current_phase),
+    goal_name: goalName,
+    current_phase: currentPhase,
     week_index: asNum(ap.week_index) ?? asNum(ap.phase_week_number),
     total_weeks: asNum(ap.total_weeks) ?? asNum(ap.phase_total_weeks),
     target_distance_km: targetDistanceKm,
@@ -233,15 +261,24 @@ export function normalizeCoachContext(
   const levelInfo = level ? READINESS_LEVEL_MAP[level.toLowerCase()] : undefined;
 
   const action = asStr(rec.action);
+  const actionKey = action?.toLowerCase() ?? "";
   const workoutType = asStr(rec.workout_type);
-  const durationMin = asNum(rec.duration_min);
-  const actionLabel = action ? ACTION_LABEL_MAP[action.toLowerCase()] ?? action : null;
-  const derivedHeadline =
-    asStr(rec.headline) ??
-    ([actionLabel, workoutType, durationMin ? `${Math.round(durationMin)} 分钟` : null]
-      .filter(Boolean)
-      .join(" · ") ||
-      null);
+  const workoutTypeLabel = workoutType
+    ? WORKOUT_TYPE_LABEL_MAP[workoutType.toLowerCase()] ?? workoutType
+    : null;
+  const rawDurationMin = asNum(rec.duration_min);
+  const durationMin =
+    rawDurationMin !== null && rawDurationMin > 0 && actionKey !== "rest" && actionKey !== "follow_plan"
+      ? Math.max(actionKey === "recover" || actionKey === "recovery" ? 25 : 30, Math.round(rawDurationMin))
+      : rawDurationMin;
+  const actionLabel = action ? ACTION_LABEL_MAP[actionKey] ?? action : null;
+  const headlineParts =
+    actionKey === "train" || actionKey === "recover" || actionKey === "recovery"
+      ? [workoutTypeLabel ?? actionLabel, durationMin ? `${Math.round(durationMin)} 分钟` : null]
+      : actionKey === "rest"
+        ? [actionLabel]
+        : [actionLabel, workoutTypeLabel, durationMin ? `${Math.round(durationMin)} 分钟` : null];
+  const derivedHeadline = asStr(rec.headline) ?? (headlineParts.filter(Boolean).join(" · ") || null);
 
   const rdSleep = extractReading(readings.sleep_secs);
   const rdHrv = extractReading(readings.hrv);
@@ -331,7 +368,7 @@ export function normalizeCoachContext(
           duration_min: durationMin,
           target_tss: asNum(rec.target_tss),
           headline: derivedHeadline,
-          rationale: asStr(rec.rationale) ?? asStr(rec.reason),
+          rationale: (asStr(rec.rationale) ?? asStr(rec.reason))?.replace(/\bTSS\b/gi, "负荷") ?? null,
           pace_targets: asStrArray(rec.pace_targets),
           risks: asStrArray(rec.risks),
         }

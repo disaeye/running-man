@@ -368,3 +368,48 @@ def test_readiness_response_contracts_validate_diagnosis_and_hrv_trend() -> None
     )
     assert coach_resp.diagnosis is not None
     assert coach_resp.hrv_trend is not None
+
+
+def test_sleep_factor_caps_chronically_short_sleep() -> None:
+    """4.9h sleep against a 4.8h 7-day average must still score as negative recovery."""
+    target = date(2026, 12, 31)
+    short_wellness = [
+        {"day": target - timedelta(days=d), "sleep_secs": int(4.8 * 3600)} for d in range(1, 8)
+    ] + [{"day": target, "sleep_secs": int(4.9 * 3600)}]
+    res_short = compute_readiness(target, short_wellness, [])
+    sleep_f = next(f for f in res_short["factors"] if f["name"] == "sleep")
+    assert sleep_f["score"] <= 44
+    assert sleep_f["impact"] == "negative"
+
+    mid_wellness = [
+        {"day": target - timedelta(days=d), "sleep_secs": int(5.5 * 3600)} for d in range(0, 8)
+    ]
+    res_mid = compute_readiness(target, mid_wellness, [])
+    sleep_mid = next(f for f in res_mid["factors"] if f["name"] == "sleep")
+    assert 45 <= sleep_mid["score"] <= 62
+    assert sleep_mid["impact"] == "neutral"
+
+
+def test_unplanned_recommendation_enforces_realistic_min_duration_and_chinese_load() -> None:
+    """Low-CTL unplanned runs must keep >= 30/25 min duration floor and use 负荷 instead of TSS."""
+    mod = compute_recommendation(
+        {"score": 72, "level": "moderate", "factors": [], "recommendation": "ok", "max_intensity": "moderate"},
+        [],
+        167.0,
+        0.0,
+        3,
+        TrainingContext(chronic_ctl=13.5),
+    )
+    assert mod["duration_min"] >= 30
+    assert "TSS" not in str(mod["reason"])
+    assert "负荷" in str(mod["reason"])
+
+    rec = compute_recommendation(
+        {"score": 52, "level": "recovery", "factors": [], "recommendation": "easy", "max_intensity": "low"},
+        [],
+        0.0,
+        0.0,
+        3,
+        TrainingContext(chronic_ctl=13.5),
+    )
+    assert rec["duration_min"] >= 25

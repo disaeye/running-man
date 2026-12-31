@@ -128,14 +128,28 @@ def _sleep_factor(target_day: date, by_day: dict[date, Row]) -> tuple[Factor, fl
     baseline = _baseline(target_day, by_day, "sleep_secs")
     if sleep_secs is None or baseline is None:
         return _factor("sleep", 50, "neutral", "睡眠数据不足"), 0.0
+    hours = sleep_secs / 3600.0
     ratio = sleep_secs / max(baseline, 1)
-    score = _clamp(round(50 + (ratio - 0.85) * 160))
+    rel_score = _clamp(round(50 + (ratio - 0.85) * 160))
+    # Absolute physiological sleep ceiling: chronically short sleep (e.g. 4.9h vs 4.8h 7d avg)
+    # must never be scored as positive recovery merely because it matches a fatigued baseline.
+    if hours < 5.0:
+        cap = round(20 + max(hours - 3.0, 0.0) / 2.0 * 24)
+        score = min(rel_score, cap)
+    elif hours < 6.0:
+        cap = round(45 + (hours - 5.0) * 17)
+        score = min(rel_score, cap)
+    elif hours < 6.8:
+        cap = round(62 + (hours - 6.0) / 0.8 * 16)
+        score = min(rel_score, cap)
+    else:
+        score = rel_score
     return (
         _factor(
             "sleep",
             score,
             _impact(score),
-            f"睡眠 {sleep_secs / 3600:.1f}h，7日均值 {baseline / 3600:.1f}h",
+            f"睡眠 {hours:.1f}h，7日均值 {baseline / 3600:.1f}h",
         ),
         READINESS_WEIGHT_SLEEP,
     )

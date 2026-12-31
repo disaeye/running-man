@@ -99,7 +99,7 @@ export function PersonalCorridorCard({
   }, [todayIso, revision]);
 
   const allFigures = range?.figures ?? [];
-  const physioOnly = allFigures.filter((f) => !["ctl", "atl", "tsb"].includes(f.key.toLowerCase()));
+  const physioOnly = allFigures.filter((f) => ["hrv", "resting_hr", "rhr", "sleep", "sleep_secs", "weight"].includes(f.key.toLowerCase()));
   const validFigures = physioOnly.filter((f) => !f.insufficient && f.value != null).slice(0, 4);
 
   if (validFigures.length === 0) {
@@ -147,8 +147,14 @@ export function PersonalCorridorCard({
       <View>
         {validFigures.map((fig, idx) => {
           const pct = Math.max(4, Math.min(96, Math.round(fig.percent ?? 50)));
-          const isEdge = pct <= 15 || pct >= 85;
-          const dotColor = isEdge ? colors.warning : colors.success;
+          const keyLow = fig.key.toLowerCase();
+          const isWarn =
+            keyLow === "hrv" || keyLow === "sleep" || keyLow === "sleep_secs"
+              ? pct <= 15
+              : keyLow === "resting_hr" || keyLow === "rhr"
+                ? pct >= 85
+                : pct <= 15 || pct >= 85;
+          const dotColor = isWarn ? colors.warning : colors.success;
           const u = fmtUnit(fig.unit);
           const rangeUnit = isSleepKey(fig.key) ? " 小时" : u ? ` ${u}` : "";
           const diffFromMed =

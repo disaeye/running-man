@@ -69,12 +69,13 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
       const load = ev.target_tss ?? (ev.target_duration_s ? Math.round((ev.target_duration_s / 60) * 1.1) : 55);
       upcomingByDate.set(d, (upcomingByDate.get(d) ?? 0) + load);
     }
+    if (upcomingByDate.size === 0) return base;
     const projected: DualPmcPoint[] = [];
     let ctl = last.ctl;
     let atl = last.atl;
     for (let i = 1; i <= 7; i++) {
       const iso = addDaysIso(last.date, i);
-      const plannedLoad = upcomingByDate.get(iso) ?? (i % 3 === 0 ? 0 : 48);
+      const plannedLoad = upcomingByDate.get(iso) ?? 0;
       ctl = ctl + (plannedLoad - ctl) / 42;
       atl = atl + (plannedLoad - atl) / 7;
       projected.push({ date: iso, ctl, atl, tsb: ctl - atl, projected: true });

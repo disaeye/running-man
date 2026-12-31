@@ -27,6 +27,16 @@ interface ZonesResponse {
 }
 
 const ZONE_COLORS = ["#64748B", "#60A5FA", "#30D158", "#FF5A1F", "#FF453A"];
+const HR_ZONE_NAMES = ["恢复", "有氧", "节奏", "阈值", "极限"];
+
+function formatHrRange(minVal: number | null | undefined, maxVal: number | null | undefined): string {
+  const hasMin = typeof minVal === "number" && Number.isFinite(minVal) && minVal > 0;
+  const hasMax = typeof maxVal === "number" && Number.isFinite(maxVal) && maxVal > 0;
+  if (!hasMin && hasMax) return `< ${Math.round(maxVal + 1)} 次/分`;
+  if (hasMin && !hasMax) return `≥ ${Math.round(minVal)} 次/分`;
+  if (hasMin && hasMax) return `${Math.round(minVal)}–${Math.round(maxVal)} 次/分`;
+  return "--";
+}
 
 function formatDeltaSec(diffSec: number): string {
   const abs = Math.abs(Math.round(diffSec));
@@ -201,28 +211,35 @@ export function AnalysisPerformanceTab({
               </View>
             ) : null}
           </View>
-          {activeZones.map((z, idx) => (
-            <View
-              key={`${activeZoneMode}-${idx}`}
-              style={[
-                styles.zoneRow,
-                {
-                  borderBottomColor: colors.border,
-                  borderBottomWidth: idx === activeZones.length - 1 ? 0 : StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
-              <View style={[styles.dot, { backgroundColor: ZONE_COLORS[idx % ZONE_COLORS.length] }]} />
-              <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
-                {z.zone}区{z.name ? ` · ${z.name}` : ""}
-              </Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
-                {activeZoneMode === "hr"
-                  ? `${z.min_value ?? "--"}–${z.max_value ?? "--"} 次/分`
-                  : `${formatPaceSeconds(z.min_value)}–${formatPaceSeconds(z.max_value)}`}
-              </Text>
-            </View>
-          ))}
+          {activeZones.map((z, idx) => {
+            const rawName = (z.name ?? "").trim();
+            const zoneName =
+              activeZoneMode === "hr" && (!rawName || /^z\d+$/i.test(rawName))
+                ? HR_ZONE_NAMES[idx] ?? ""
+                : rawName;
+            return (
+              <View
+                key={`${activeZoneMode}-${idx}`}
+                style={[
+                  styles.zoneRow,
+                  {
+                    borderBottomColor: colors.border,
+                    borderBottomWidth: idx === activeZones.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                  },
+                ]}
+              >
+                <View style={[styles.dot, { backgroundColor: ZONE_COLORS[idx % ZONE_COLORS.length] }]} />
+                <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+                  {z.zone}区{zoneName ? ` · ${zoneName}` : ""}
+                </Text>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
+                  {activeZoneMode === "hr"
+                    ? formatHrRange(z.min_value, z.max_value)
+                    : `${formatPaceSeconds(z.min_value)}–${formatPaceSeconds(z.max_value)}`}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 

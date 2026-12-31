@@ -4,29 +4,26 @@ import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { CompositeNavigationProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { ChevronRight, CloudOff, MessageSquare, RefreshCw } from "lucide-react-native";
+import { CloudOff, MessageSquare, RefreshCw } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
-import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
 import { useReducedMotion } from "../components/motion/useReducedMotion";
 import { PressableScale } from "../components/motion/PressableScale";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
 import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
 import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
+import { TodayFooterStrips } from "../components/TodayFooterStrips";
 import { resolveTodayState } from "../core/today-state";
 import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
-import { addDaysIso, daysUntil, formatChineseDate, formatClockTime, localTodayIso } from "../core/format";
+import { addDaysIso, daysUntil, formatChineseDate, localTodayIso } from "../core/format";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
-const REASON_MAP: Record<string, string> = { fatigue: "疲劳偏高，建议查看后续课表微调", hrv_low: "心率变异偏低，建议降低近期强度", sleep: "睡眠不足，建议调整恢复节奏", illness: "身体状态欠佳，建议暂缓高强度课表", overload: "近期负荷增速偏快，建议微调跑量" };
-const formatAdjustReason = (r?: string | null) =>
-  r ? REASON_MAP[r.trim().toLowerCase()] ?? r : "查看并确认后续课表调整";
 
 type TodayNav = CompositeNavigationProp<BottomTabNavigationProp<MainTabParamList, "Today">, NativeStackNavigationProp<RootStackParamList>>;
 
@@ -112,6 +109,11 @@ export function TodayScreen() {
   const warnShoe = useMemo(() => {
     return (summary?.shoes ?? []).find((s) => !s.retired && (s.distance_m ?? 0) / Math.max(1, s.max_distance_m ?? 800_000) >= 0.85);
   }, [summary?.shoes]);
+
+  const latestWeekAct = useMemo(() => {
+    if (weekActs.length === 0) return null;
+    return [...weekActs].sort((a, b) => (b.start_time ?? "").localeCompare(a.start_time ?? ""))[0] ?? null;
+  }, [weekActs]);
 
   const stripSlots = useMemo(() => resolveTodayStripSlots(summary, weekActs), [summary, weekActs]);
   const bentoLeft = useMemo(() => resolveTodayBentoLeft(summary, weekActs, todayIso), [summary, weekActs, todayIso]);
@@ -325,46 +327,19 @@ export function TodayScreen() {
           </View>
         </PressableScale>
 
-        {/* Race Countdown Poster Strip */}
-        {primaryGoal && raceCountdown != null ? (
-          <PressableScale onPress={() => navigation.navigate("Goals")} style={[styles.raceStrip, { borderBottomColor: colors.border }]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.kicker, { color: colors.textMuted }]}>目标赛事</Text>
-              <Text style={[styles.raceName, { color: colors.textPrimary }]} numberOfLines={1}>{primaryGoal.name}</Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
-                {primaryGoal.target_time_s ? `目标 ${formatClockTime(primaryGoal.target_time_s)}` : primaryGoal.target_date}
-                {goalPred?.predicted_time_s ? ` · 预测 ${formatClockTime(goalPred.predicted_time_s)}` : ""}
-              </Text>
-            </View>
-            <View style={styles.raceCdRight}>
-              <Text style={[styles.raceCdNum, { color: colors.accent }]}>{Math.max(0, raceCountdown)}</Text>
-              <Text style={[styles.kicker, { color: colors.textMuted }]}>天</Text>
-            </View>
-          </PressableScale>
-        ) : null}
-
-        {pendingAdjustments.length > 0 ? (
-          <PressableScale onPress={() => setDiffOpen(true)} style={[styles.alertRow, { borderBottomColor: colors.border }]}>
-            <View style={[styles.alertBar, { backgroundColor: colors.warning }]} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[TYPO.sm, { color: colors.warning, fontWeight: "600" }]}>{pendingAdjustments.length} 条课表微调待确认</Text>
-              <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>{formatAdjustReason(pendingAdjustments[0]?.reason)}</Text>
-            </View>
-            <ChevronRight size={15} color={colors.textMuted} />
-          </PressableScale>
-        ) : null}
-
-        {warnShoe ? (
-          <PressableScale onPress={() => navigation.navigate("Me", { focus: "shoes" })} style={styles.alertRow}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "500" }]} numberOfLines={1}>跑鞋里程提醒 · {warnShoe.name}</Text>
-              <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 2 }]}>
-                已跑 {Math.round((warnShoe.distance_m ?? 0) / 1000)} / {Math.round((warnShoe.max_distance_m ?? 800_000) / 1000)} 公里
-              </Text>
-            </View>
-            <ChevronRight size={15} color={colors.textMuted} />
-          </PressableScale>
-        ) : null}
+        <TodayFooterStrips
+          primaryGoal={primaryGoal}
+          raceCountdown={raceCountdown}
+          goalPredTimeS={goalPred?.predicted_time_s}
+          recentActivity={recentActivity}
+          latestWeekAct={latestWeekAct}
+          pendingAdjustments={pendingAdjustments}
+          warnShoe={warnShoe ?? null}
+          onOpenGoals={() => navigation.navigate("Goals")}
+          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "训练详情" })}
+          onOpenAdjustments={() => setDiffOpen(true)}
+          onOpenShoes={() => navigation.navigate("Me", { focus: "shoes" })}
+        />
       </ScrollView>
 
       <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={todayIso} />
@@ -401,7 +376,6 @@ const styles = StyleSheet.create({
   recInlineLbl: { fontSize: 11 },
   recInlineVal: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   unitSm: { fontSize: 11, fontWeight: "400" },
-  tabular: { fontVariant: ["tabular-nums"] },
   kicker: { fontSize: 11, fontWeight: "600", letterSpacing: 0.3 },
   volumeBand: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingBottom: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 16 },
   volumeLeft: { minWidth: 112 },
@@ -418,10 +392,4 @@ const styles = StyleSheet.create({
   formHero: { fontSize: 30, lineHeight: 34, fontWeight: "700", letterSpacing: -0.8, fontVariant: ["tabular-nums"], includeFontPadding: false },
   formBadge: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
   formRight: { alignItems: "flex-end", gap: 6 },
-  raceStrip: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
-  raceName: { fontSize: 17, fontWeight: "700", letterSpacing: -0.3, marginTop: 3 },
-  raceCdRight: { flexDirection: "row", alignItems: "baseline", gap: 3 },
-  raceCdNum: { fontSize: 34, lineHeight: 38, fontWeight: "700", letterSpacing: -1.2, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  alertRow: { flexDirection: "row", alignItems: "center", paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10 },
-  alertBar: { width: 3, height: 28, borderRadius: 1.5 },
 });

@@ -39,7 +39,8 @@ export function AbilityTrendCard({
   const hasPaceSeries = pacePoints.length >= 2;
 
   if (!hasVo2Series && !hasPaceSeries) {
-    const singleVo2 = vo2Points[vo2Points.length - 1]?.vo2max ?? summary?.ability?.vo2max ?? null;
+    // Avoid duplicating VDOT from the hero anchor when no real VO2max measurement exists.
+    const singleVo2 = summary?.ability?.vo2max ?? null;
     const singleDate = vo2Points[vo2Points.length - 1]?.date ?? null;
     if (singleVo2 == null) return null;
     return (

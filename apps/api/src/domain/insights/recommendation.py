@@ -228,15 +228,15 @@ def _reason(score: int, planned: Row | None, completed: float, planned_week: flo
 
     if planned_week:
         return (
-            f"今天{state}；本周已完成 {completed:.0f} / {planned_week:.0f} TSS，"
+            f"今天{state}；本周已完成 {completed:.0f} / {planned_week:.0f} 负荷，"
             "没有具体课表，按状态自行安排即可。"
         )
     if completed:
         # Distinguish "no plan" from "no training": an athlete who has run 176
-        # TSS this week but scheduled nothing should not read "本周还没有安排"
+        # load this week but scheduled nothing should not read "本周还没有安排"
         # as "you have not trained".
         return (
-            f"今天{state}；本周已完成 {completed:.0f} TSS，但没有排定课表，"
+            f"今天{state}；本周已完成 {completed:.0f} 负荷，但没有排定课表，"
             "按状态自行安排即可。"
         )
     return f"今天{state}；本周还没有训练，也没有排定课表。"
@@ -254,7 +254,8 @@ def _duration(score: int, target_tss: int, planned: Row | None = None) -> int:
             return max(1, min(180, round(scaled)))
     intensity = _SESSION_IF.get(level, 0.7)
     minutes = target_tss * 60.0 / (100.0 * intensity * intensity)
-    return max(15, min(180, round(minutes)))
+    min_floor = 30 if level in ("high", "moderate") else 25 if level == "recovery" else 0
+    return max(min_floor, min(180, round(minutes)))
 
 
 # Typical intensity factor of a session at each readiness level.

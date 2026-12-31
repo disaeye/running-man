@@ -115,9 +115,10 @@ async def get_personal_range(
             observations = numeric_values(wellness, "resting_hr")
             current = latest_value(wellness, "resting_hr")
         elif key == "sleep_secs":
-            observations = [value / 3600 for value in numeric_values(wellness, "sleep_secs")]
+            raw_sleep = [v for v in numeric_values(wellness, "sleep_secs") if v >= 7200]
+            observations = [value / 3600 for value in raw_sleep]
             latest = latest_value(wellness, "sleep_secs")
-            current = latest / 3600 if latest is not None else None
+            current = latest / 3600 if latest is not None and latest >= 7200 else None
         else:
             observations = running_cadence_values(activities)
             current = latest_running_cadence(activities)

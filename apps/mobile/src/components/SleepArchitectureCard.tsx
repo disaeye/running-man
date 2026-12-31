@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Line, Rect } from "react-native-svg";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
 import { PressableScale } from "./motion/PressableScale";
 import type { SleepStageSegment } from "../core/types";
 
@@ -148,40 +147,38 @@ export function SleepArchitectureCard({
     { key: "deep", sec: deep, pct: deepPct },
     { key: "rem", sec: rem, pct: remPct },
     { key: "light", sec: light, pct: lightPct },
-    { key: "awake", sec: awake, pct: awakePct },
+    ...(awake > 0 ? [{ key: "awake" as StageKey, sec: awake, pct: awakePct }] : []),
   ];
 
   return (
-    <Card>
-      <View style={[styles.rowBetween, { marginBottom: 10 }]}>
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>睡眠结构</Text>
+    <View style={[styles.section, { borderTopColor: colors.border }]}>
+      <View style={[styles.rowBetween, { marginBottom: 12 }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>睡眠结构</Text>
         <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
           均睡 {fmtDuration(avgSleep7d)}
           {sleepDebt7d != null ? (sleepDebt7d < -600 ? ` · 近7天欠睡 ${Math.abs(sleepDebt7d / 3600).toFixed(1)}时` : sleepDebt7d > 600 ? ` · 盈余 +${(sleepDebt7d / 3600).toFixed(1)}时` : " · 睡眠充足") : ""}
         </Text>
       </View>
 
-      {/* Date selector pills for recent nights */}
-      <View style={styles.pillRow}>
+      {/* Flat editorial date strip for recent nights */}
+      <View style={[styles.pillRow, { borderBottomColor: colors.border }]}>
         {recent.map((n) => {
           const active = n.date === selected.date;
           const nTotal = n.total_sleep_s ?? ((n.deep_sleep_s ?? 0) + (n.rem_sleep_s ?? 0) + (n.light_sleep_s ?? 0));
           return (
-            <PressableScale scaleTo={0.94}
+            <PressableScale
+              scaleTo={0.96}
               key={n.date}
               onPress={() => setSelectedDate(n.date)}
               style={[
-                styles.datePill,
-                {
-                  backgroundColor: active ? colors.accent : colors.surfaceAlt,
-                  borderColor: active ? colors.accent : colors.border,
-                },
+                styles.dateTab,
+                { borderBottomColor: active ? colors.accent : "transparent" },
               ]}
             >
-              <Text style={[styles.pillDate, { color: active ? "#FFFFFF" : colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.pillDate, { color: active ? colors.textPrimary : colors.textMuted }]} numberOfLines={1}>
                 {n.date === todayIso ? "今日" : n.date.slice(5)}
               </Text>
-              <Text style={[styles.pillVal, styles.tabular, { color: active ? "rgba(255,255,255,0.9)" : colors.textMuted }]}>
+              <Text style={[styles.pillVal, styles.tabular, { color: active ? colors.accent : colors.textMuted }]}>
                 {fmtHoursCompact(nTotal)}
               </Text>
             </PressableScale>
@@ -216,7 +213,7 @@ export function SleepArchitectureCard({
 
       {/* Visualization: 4-lane stepped hypnogram > proportional stacked bar > 8h duration bar */}
       {hypnogram ? (
-        <View style={[styles.chartBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+        <View style={styles.chartBox}>
           <View style={styles.hypnoRow}>
             <View style={styles.yAxis}>
               {STAGE_ORDER.map((k) => (
@@ -307,25 +304,24 @@ export function SleepArchitectureCard({
         </View>
       )}
 
-      {/* 2x2 Stage breakdown grid */}
+      {/* Borderless inline stage readout row */}
       {hasStages ? (
-        <View style={styles.stageGrid}>
+        <View style={styles.stageRow}>
           {stageCards.map((item) => {
             const meta = STAGE_META[item.key];
             return (
-              <View
-                key={item.key}
-                style={[styles.stageCell, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
-              >
+              <View key={item.key} style={styles.stageItem}>
                 <View style={styles.stageCellHeader}>
                   <View style={[styles.dot, { backgroundColor: meta.color }]} />
-                  <Text style={[styles.stageName, { color: colors.textSecondary }]}>{meta.label}</Text>
-                  <Text style={[styles.stagePct, styles.tabular, { color: colors.textMuted }]}>
-                    {item.sec > 0 ? `${item.pct}%` : "--"}
+                  <Text style={[styles.stageName, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {meta.label}
                   </Text>
                 </View>
-                <Text style={[styles.stageVal, styles.tabular, { color: colors.textPrimary }]}>
+                <Text style={[styles.stageVal, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>
                   {fmtDuration(item.sec)}
+                </Text>
+                <Text style={[styles.stagePct, styles.tabular, { color: colors.textMuted }]}>
+                  {item.sec > 0 ? `${item.pct}%` : "--"}
                 </Text>
               </View>
             );
@@ -334,11 +330,11 @@ export function SleepArchitectureCard({
       ) : null}
 
       {!hasToday ? (
-        <Text style={[styles.caption, { color: colors.textMuted, marginTop: 8 }]}>
+        <Text style={[styles.caption, { color: colors.textMuted, marginTop: 10 }]}>
           今日睡眠待同步，以上展示最近已入库夜晚
         </Text>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -346,20 +342,21 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  pillRow: { flexDirection: "row", gap: 6 },
-  datePill: {
+  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  pillRow: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth },
+  dateTab: {
     flex: 1,
     paddingVertical: 6,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-    borderWidth: 1,
+    paddingBottom: 8,
+    borderBottomWidth: 2,
     alignItems: "center",
     gap: 2,
   },
   pillDate: { fontSize: 11, fontWeight: "600", includeFontPadding: false },
   pillVal: { fontSize: 10, includeFontPadding: false },
-  heroDuration: { fontSize: 22, lineHeight: 26, fontWeight: "700", includeFontPadding: false },
-  chartBox: { borderRadius: 12, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 10 },
+  heroDuration: { fontSize: 28, lineHeight: 32, fontWeight: "700", letterSpacing: -0.8, includeFontPadding: false },
+  chartBox: { paddingVertical: 8 },
   hypnoRow: { flexDirection: "row", alignItems: "center" },
   yAxis: { width: 32, height: CHART_H, justifyContent: "space-between" },
   yLabelCell: { height: LANE_H, justifyContent: "center" },
@@ -373,20 +370,12 @@ const styles = StyleSheet.create({
   },
   xAxisSimple: { flexDirection: "row", justifyContent: "space-between", marginTop: 5 },
   xTick: { fontSize: 10, includeFontPadding: false },
-  fallbackBar: { height: 14, borderRadius: 7, flexDirection: "row", overflow: "hidden", gap: 2 },
-  stageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  stageCell: {
-    width: "48%",
-    flexGrow: 1,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    gap: 4,
-  },
-  stageCellHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  stageName: { fontSize: 12, fontWeight: "500", flex: 1, includeFontPadding: false },
+  fallbackBar: { height: 10, borderRadius: 5, flexDirection: "row", overflow: "hidden", gap: 2 },
+  stageRow: { flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 14 },
+  stageItem: { flex: 1, minWidth: 0, gap: 3 },
+  stageCellHeader: { flexDirection: "row", alignItems: "center", gap: 5 },
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
+  stageName: { fontSize: 11, fontWeight: "500", includeFontPadding: false },
   stagePct: { fontSize: 11, includeFontPadding: false },
   stageVal: { fontSize: 15, fontWeight: "700", includeFontPadding: false },
 });
