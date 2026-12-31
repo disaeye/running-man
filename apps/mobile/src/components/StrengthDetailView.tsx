@@ -1,3 +1,4 @@
+import { getActivityDisplayTitle } from "../core/sport";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Dumbbell, Flame, HeartPulse, Info } from "lucide-react-native";
@@ -38,7 +39,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
           ) : null}
         </View>
         <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 6 }]}>
-          {session?.name || detail?.name || fallbackTitle || "力量训练详情"}
+          {detail ? getActivityDisplayTitle(detail) : session?.name || fallbackTitle || "力量训练"}
         </Text>
         <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
           {(session?.start_time ?? detail?.start_time ?? "").slice(0, 16).replace("T", " ")}

@@ -10,6 +10,7 @@ import { getApiBaseUrl, getAuthCookie, setAuthCookie, setSavedEmail } from "../s
 import type { PendingMutation } from "../core/types";
 
 const DEFAULT_TTL_MS = 120_000;
+const CACHE_SCHEMA_VERSION = "v2_physio_";
 const REQUEST_TIMEOUT_MS = 12_000;
 
 interface MemCacheEntry {
@@ -146,7 +147,7 @@ function startNetworkFetch<T>(
   path: string,
   onUpdate?: (fresh: T) => void,
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
-  const existing = IN_FLIGHT.get(cacheKey);
+  const existing = IN_FLIGHT.get(CACHE_SCHEMA_VERSION + cacheKey);
   if (existing) {
     if (onUpdate) {
       void existing.then((res) => onUpdate(res.data as T)).catch(() => undefined);
@@ -158,27 +159,27 @@ function startNetworkFetch<T>(
     try {
       const fresh = await apiJson<T>(path);
       const ts = Date.now();
-      MEM_CACHE.set(cacheKey, { data: fresh, updatedAt: ts });
-      void writeCache(cacheKey, fresh).catch(() => undefined);
+      MEM_CACHE.set(CACHE_SCHEMA_VERSION + cacheKey, { data: fresh, updatedAt: ts });
+      void writeCache(CACHE_SCHEMA_VERSION + cacheKey, fresh).catch(() => undefined);
       onUpdate?.(fresh);
       return { data: fresh, fromCache: false, updatedAt: ts };
     } catch (error) {
-      const mem = MEM_CACHE.get(cacheKey);
+      const mem = MEM_CACHE.get(CACHE_SCHEMA_VERSION + cacheKey);
       if (mem) {
         return { data: mem.data as T, fromCache: true, updatedAt: mem.updatedAt };
       }
-      const cached = await readCache<T>(cacheKey).catch(() => null);
+      const cached = await readCache<T>(CACHE_SCHEMA_VERSION + cacheKey).catch(() => null);
       if (cached) {
-        MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+        MEM_CACHE.set(CACHE_SCHEMA_VERSION + cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
         return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
       }
       throw error;
     } finally {
-      IN_FLIGHT.delete(cacheKey);
+      IN_FLIGHT.delete(CACHE_SCHEMA_VERSION + cacheKey);
     }
   })();
 
-  IN_FLIGHT.set(cacheKey, req);
+  IN_FLIGHT.set(CACHE_SCHEMA_VERSION + cacheKey, req);
   return req;
 }
 
@@ -191,7 +192,7 @@ export async function fetchWithCache<T>(
   const now = Date.now();
 
   if (!options.forceNetwork) {
-    const hit = MEM_CACHE.get(cacheKey);
+    const hit = MEM_CACHE.get(CACHE_SCHEMA_VERSION + cacheKey);
     if (hit) {
       if (now - hit.updatedAt < ttlMs) {
         return { data: hit.data as T, fromCache: false, updatedAt: hit.updatedAt };
@@ -202,9 +203,9 @@ export async function fetchWithCache<T>(
     }
 
     // Cold memory cache: read local SQLite first so page opens are instant without blocking spinners.
-    const cached = await readCache<T>(cacheKey).catch(() => null);
+    const cached = await readCache<T>(CACHE_SCHEMA_VERSION + cacheKey).catch(() => null);
     if (cached) {
-      MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+      MEM_CACHE.set(CACHE_SCHEMA_VERSION + cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
       if (now - cached.updatedAt >= ttlMs) {
         void startNetworkFetch<T>(cacheKey, path, options.onUpdate).catch(() => undefined);
       }

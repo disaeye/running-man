@@ -399,7 +399,7 @@ export function ActivityDetailScreen() {
         <PressableScale
           onPress={() =>
             openCoach({
-              contextLabel: `${isStrength ? "力量复盘" : "跑步复盘"}: ${detail?.name || activityId}`,
+              contextLabel: `${isStrength ? "力量复盘" : "跑步复盘"}: ${detail ? getActivityDisplayTitle(detail) : activityId}`,
               initialPrompts: isStrength
                 ? ["评估这次力量训练的动作安排和负荷是否合理", "结合我接下来的跑步课表，下肢恢复需要注意什么？"]
                 : ["分析这次训练的配速稳定性、心率区间分布和心率漂移", "结合这次负荷，明天是否需要调整恢复？"],
