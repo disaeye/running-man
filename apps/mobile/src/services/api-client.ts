@@ -10,7 +10,22 @@ import { getApiBaseUrl, getAuthCookie, setAuthCookie, setSavedEmail } from "../s
 import type { PendingMutation } from "../core/types";
 
 const DEFAULT_TTL_MS = 120_000;
-const REQUEST_TIMEOUT_MS = 12_000;
+const CACHE_SCHEMA_VERSION = "v2_physio_";
+const REQUEST_TIMEOUT_MS = 18_000;
+const SYNC_TIMEOUT_MS = 60_000;
+const MAX_MUTATION_RETRIES = 5;
+
+export function versionedCacheKey(cacheKey: string): string {
+  return CACHE_SCHEMA_VERSION + cacheKey;
+}
+
+export async function readVersionedCache<T>(
+  cacheKey: string,
+): Promise<{ data: T; updatedAt: number } | null> {
+  const fresh = await readCache<T>(versionedCacheKey(cacheKey));
+  if (fresh) return fresh;
+  return readCache<T>(cacheKey);
+}
 
 interface MemCacheEntry {
   readonly data: unknown;
@@ -33,6 +48,15 @@ export class MobileApiError extends Error {
     super(message);
     this.name = "MobileApiError";
   }
+}
+
+function isAbortLikeError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return (
+    err.name === "AbortError" ||
+    err.message === "Aborted" ||
+    err.message.toLowerCase().includes("aborted")
+  );
 }
 
 function extractCookies(response: Response, existing: string | null): string | null {
@@ -71,8 +95,10 @@ export async function rawRequest(
     headers.Cookie = cookie;
   }
 
+  const isLongSync = path.includes("/sync");
+  const timeoutMs = isLongSync ? SYNC_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   const controller = !init.signal && typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   let response: Response;
   try {
@@ -82,6 +108,11 @@ export async function rawRequest(
       credentials: "include",
       signal: init.signal ?? controller?.signal,
     });
+  } catch (err) {
+    if (isAbortLikeError(err)) {
+      throw new MobileApiError(408, "请求超时，请检查网络连接后重试");
+    }
+    throw err;
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -91,7 +122,7 @@ export async function rawRequest(
     await setAuthCookie(nextCookie);
   }
 
-  if (response.status === 401 && allowRefresh && !path.startsWith("/auth/")) {
+  if (response.status === 401 && allowRefresh && cookie && !path.startsWith("/auth/")) {
     const refreshed = await rawRequest("/auth/refresh", { method: "POST" }, false);
     if (refreshed.ok) {
       return rawRequest(path, init, false);
@@ -146,7 +177,8 @@ function startNetworkFetch<T>(
   path: string,
   onUpdate?: (fresh: T) => void,
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
-  const existing = IN_FLIGHT.get(cacheKey);
+  const key = versionedCacheKey(cacheKey);
+  const existing = IN_FLIGHT.get(key);
   if (existing) {
     if (onUpdate) {
       void existing.then((res) => onUpdate(res.data as T)).catch(() => undefined);
@@ -158,27 +190,27 @@ function startNetworkFetch<T>(
     try {
       const fresh = await apiJson<T>(path);
       const ts = Date.now();
-      MEM_CACHE.set(cacheKey, { data: fresh, updatedAt: ts });
-      void writeCache(cacheKey, fresh).catch(() => undefined);
+      MEM_CACHE.set(key, { data: fresh, updatedAt: ts });
+      void writeCache(key, fresh).catch(() => undefined);
       onUpdate?.(fresh);
       return { data: fresh, fromCache: false, updatedAt: ts };
     } catch (error) {
-      const mem = MEM_CACHE.get(cacheKey);
+      const mem = MEM_CACHE.get(key);
       if (mem) {
         return { data: mem.data as T, fromCache: true, updatedAt: mem.updatedAt };
       }
-      const cached = await readCache<T>(cacheKey).catch(() => null);
+      const cached = await readCache<T>(key).catch(() => null);
       if (cached) {
-        MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+        MEM_CACHE.set(key, { data: cached.data, updatedAt: cached.updatedAt });
         return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
       }
       throw error;
     } finally {
-      IN_FLIGHT.delete(cacheKey);
+      IN_FLIGHT.delete(key);
     }
   })();
 
-  IN_FLIGHT.set(cacheKey, req);
+  IN_FLIGHT.set(key, req);
   return req;
 }
 
@@ -189,9 +221,10 @@ export async function fetchWithCache<T>(
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
   const now = Date.now();
+  const key = versionedCacheKey(cacheKey);
 
   if (!options.forceNetwork) {
-    const hit = MEM_CACHE.get(cacheKey);
+    const hit = MEM_CACHE.get(key);
     if (hit) {
       if (now - hit.updatedAt < ttlMs) {
         return { data: hit.data as T, fromCache: false, updatedAt: hit.updatedAt };
@@ -202,9 +235,9 @@ export async function fetchWithCache<T>(
     }
 
     // Cold memory cache: read local SQLite first so page opens are instant without blocking spinners.
-    const cached = await readCache<T>(cacheKey).catch(() => null);
+    const cached = await readCache<T>(key).catch(() => null);
     if (cached) {
-      MEM_CACHE.set(cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+      MEM_CACHE.set(key, { data: cached.data, updatedAt: cached.updatedAt });
       if (now - cached.updatedAt >= ttlMs) {
         void startNetworkFetch<T>(cacheKey, path, options.onUpdate).catch(() => undefined);
       }
@@ -236,10 +269,14 @@ export async function mutateOrQueue(
 }
 
 export async function flushPendingMutations(): Promise<{ flushed: number; remaining: number }> {
-  const pending = await listPendingMutations();
+  const pending = await listPendingMutations().catch(() => []);
   if (pending.length === 0) return { flushed: 0, remaining: 0 };
   let flushed = 0;
   for (const item of pending) {
+    if (item.retry_count >= MAX_MUTATION_RETRIES) {
+      await removeMutation(item.id).catch(() => undefined);
+      continue;
+    }
     try {
       await apiJson(item.endpoint, {
         method: item.method,
@@ -248,10 +285,20 @@ export async function flushPendingMutations(): Promise<{ flushed: number; remain
       await removeMutation(item.id);
       flushed += 1;
     } catch (error) {
+      if (
+        error instanceof MobileApiError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 401 &&
+        error.status !== 408
+      ) {
+        await removeMutation(item.id).catch(() => undefined);
+        continue;
+      }
       const msg = error instanceof Error ? error.message : String(error);
-      await markMutationError(item.id, msg);
+      await markMutationError(item.id, msg).catch(() => undefined);
     }
   }
-  const rest = await listPendingMutations();
+  const rest = await listPendingMutations().catch(() => []);
   return { flushed, remaining: rest.length };
 }

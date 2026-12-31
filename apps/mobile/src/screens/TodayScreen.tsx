@@ -18,6 +18,8 @@ import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionShe
 import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
 import { PostWorkoutHeroCard, RecoveryInlineGrid, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { TodayFooterStrips } from "../components/TodayFooterStrips";
+import { TodayWeekBarsCard } from "../components/TodayWeekBarsCard";
+import { getActivityDisplayTitle } from "../core/sport";
 import { resolveTodayState } from "../core/today-state";
 import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
@@ -34,7 +36,7 @@ export function TodayScreen() {
   const { openCoach } = useCoach();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
-  const { summary, fromCache, pendingCount, revision, refresh } = useAppData();
+  const { summary, fromCache, pendingCount, revision, refresh, syncAllSources } = useAppData();
 
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [buttonSyncing, setButtonSyncing] = useState(false);
@@ -87,8 +89,17 @@ export function TodayScreen() {
     if (pullRefreshing || buttonSyncing) return;
     setter(true);
     try {
-      await refresh({ silent: true, force: true });
-      showToast("数据已同步", "success");
+      const res = await syncAllSources();
+      if (!res.refreshOk) {
+        showToast(res.errorMessage || "同步失败，请检查网络连接后重试", "error");
+      } else if (res.hcSyncedDays > 0) {
+        const sleepTxt = res.hcSleepDays > 0 ? `（含 ${res.hcSleepDays} 晚睡眠）` : "";
+        showToast(`已同步健康连接 ${res.hcSyncedDays} 天${sleepTxt}并刷新数据`, "success");
+      } else if (res.icuQueued) {
+        showToast("已触发云端同步并刷新最新数据", "success");
+      } else {
+        showToast("已刷新最新数据", "success");
+      }
     } finally {
       setter(false);
     }
@@ -269,7 +280,7 @@ export function TodayScreen() {
             activity={recentActivity}
             activeRpe={activeRpe}
             onSelectRpe={(v) => void handleQuickRpe(v)}
-            onOpenDetail={() => navigation.navigate("ActivityDetail", { activityId: recentActivity.id, title: recentActivity.name ?? "今日活动" })}
+            onOpenDetail={() => navigation.navigate("ActivityDetail", { activityId: recentActivity.id, title: getActivityDisplayTitle(recentActivity) })}
           />
         ) : (
           <WorkoutHeroCard
@@ -289,6 +300,14 @@ export function TodayScreen() {
             onOpenStrength={() => navigation.navigate("StrengthLog")}
           />
         )}
+
+        <TodayWeekBarsCard
+          todayIso={todayIso}
+          weekActivities={weekActs}
+          onOpenActivity={(act) =>
+            navigation.navigate("ActivityDetail", { activityId: act.id, title: getActivityDisplayTitle(act) })
+          }
+        />
 
         {/* 3. Weekly volume & form — clean paired panels with distinct chart forms */}
         <Panel
@@ -373,7 +392,7 @@ export function TodayScreen() {
           pendingAdjustments={pendingAdjustments}
           warnShoe={warnShoe ?? null}
           onOpenGoals={() => navigation.navigate("Goals")}
-          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "训练详情" })}
+          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: getActivityDisplayTitle(act) })}
           onOpenAdjustments={() => setDiffOpen(true)}
           onOpenShoes={() => navigation.navigate("Me", { focus: "shoes" })}
         />

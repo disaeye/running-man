@@ -138,9 +138,9 @@ export function SleepArchitectureCard({
 
   const sourceLabel =
     selected.sleep_source === "health_connect"
-      ? "Health Connect"
+      ? "健康连接"
       : selected.sleep_source === "intervals_icu"
-        ? "Intervals.icu"
+        ? "训练同步"
         : null;
 
   const stageCards: Array<{ key: StageKey; sec: number; pct: number }> = [
@@ -304,25 +304,27 @@ export function SleepArchitectureCard({
         </View>
       )}
 
-      {/* Borderless inline stage readout row */}
+      {/* 2x2 wrapped stage grid (prevents horizontal squishing on narrow Android screens) */}
       {hasStages ? (
         <View style={styles.stageRow}>
           {stageCards.map((item) => {
             const meta = STAGE_META[item.key];
             return (
-              <View key={item.key} style={styles.stageItem}>
+              <View key={item.key} style={[styles.stageItem, { backgroundColor: colors.surfaceAlt }]}>
                 <View style={styles.stageCellHeader}>
                   <View style={[styles.dot, { backgroundColor: meta.color }]} />
                   <Text style={[styles.stageName, { color: colors.textSecondary }]} numberOfLines={1}>
                     {meta.label}
                   </Text>
                 </View>
-                <Text style={[styles.stageVal, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {fmtDuration(item.sec)}
-                </Text>
-                <Text style={[styles.stagePct, styles.tabular, { color: colors.textMuted }]}>
-                  {item.sec > 0 ? `${item.pct}%` : "--"}
-                </Text>
+                <View style={styles.stageValRow}>
+                  <Text style={[styles.stageVal, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {fmtDuration(item.sec)}
+                  </Text>
+                  <Text style={[styles.stagePct, styles.tabular, { color: colors.textMuted }]}>
+                    {item.sec > 0 ? `${item.pct}%` : "--"}
+                  </Text>
+                </View>
               </View>
             );
           })}
@@ -371,9 +373,10 @@ const styles = StyleSheet.create({
   xAxisSimple: { flexDirection: "row", justifyContent: "space-between", marginTop: 5 },
   xTick: { fontSize: 10, includeFontPadding: false },
   fallbackBar: { height: 10, borderRadius: 5, flexDirection: "row", overflow: "hidden", gap: 2 },
-  stageRow: { flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 14 },
-  stageItem: { flex: 1, minWidth: 0, gap: 3 },
-  stageCellHeader: { flexDirection: "row", alignItems: "center", gap: 5 },
+  stageRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
+  stageItem: { width: "48%", flexGrow: 1, minWidth: 132, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
+  stageCellHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+  stageValRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   stageName: { fontSize: 11, fontWeight: "500", includeFontPadding: false },
   stagePct: { fontSize: 11, includeFontPadding: false },
