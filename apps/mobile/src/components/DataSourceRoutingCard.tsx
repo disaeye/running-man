@@ -9,6 +9,7 @@ import { apiJson } from "../services/api-client";
 import {
   getHealthConnectStatus,
   openHealthConnectAppSettings,
+  syncHealthConnectSilently,
   syncHealthConnectToBackend,
   type HealthConnectAvailability,
 } from "../services/health-connect";
@@ -144,7 +145,11 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
         body: JSON.stringify(next),
       });
       if (res?.preferences) setPrefs(res.preferences);
-      showToast("主数据源策略已保存（缺失字段将由备用源自动补齐）", "success");
+      if (choice === "health_connect" || choice === "auto") {
+        await syncHealthConnectSilently(14).catch(() => null);
+      }
+      await Promise.all([loadConfig(), onSynced()]);
+      showToast("主数据源策略已生效并刷新数据", "success");
     } catch (err) {
       setPrefs(prefs);
       showToast(err instanceof Error ? err.message : "保存数据源策略失败", "error");
