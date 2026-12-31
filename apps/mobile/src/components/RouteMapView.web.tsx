@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Svg, { Circle, Polyline } from "react-native-svg";
 import * as maplibregl from "maplibre-gl";
 import { useTheme } from "../theme/ThemeProvider";
 import { buildOledMapStyle, buildRouteGeoData } from "../core/oledMapStyle";
@@ -9,6 +10,91 @@ interface RouteMapViewProps {
   readonly height?: number;
 }
 
+function SvgRouteFallback({
+  latLngPts,
+  height,
+  accent,
+  startColor,
+  endColor,
+  bg,
+}: {
+  readonly latLngPts: readonly (readonly [number, number])[];
+  readonly height: number;
+  readonly accent: string;
+  readonly startColor: string;
+  readonly endColor: string;
+  readonly bg: string;
+}) {
+  const [boxWidth, setBoxWidth] = useState(320);
+
+  const projected = useMemo(() => {
+    if (latLngPts.length < 2) return null;
+    let minLat = latLngPts[0]![0];
+    let maxLat = latLngPts[0]![0];
+    let minLon = latLngPts[0]![1];
+    let maxLon = latLngPts[0]![1];
+    for (const [lat, lon] of latLngPts) {
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+    }
+    const pad = 22;
+    const innerW = Math.max(40, boxWidth - pad * 2);
+    const innerH = Math.max(40, height - pad * 2);
+    const spanLon = Math.max(1e-6, maxLon - minLon);
+    const spanLat = Math.max(1e-6, maxLat - minLat);
+    const scale = Math.min(innerW / spanLon, innerH / spanLat);
+    const offsetX = pad + (innerW - spanLon * scale) / 2;
+    const offsetY = pad + (innerH - spanLat * scale) / 2;
+
+    const coords = latLngPts.map(([lat, lon]) => {
+      const x = offsetX + (lon - minLon) * scale;
+      const y = offsetY + (maxLat - lat) * scale;
+      return [x, y] as const;
+    });
+    return {
+      pointsStr: coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
+      start: coords[0]!,
+      end: coords[coords.length - 1]!,
+    };
+  }, [latLngPts, boxWidth, height]);
+
+  return (
+    <View
+      style={[styles.fallback, { backgroundColor: bg }]}
+      onLayout={(e) => {
+        const w = Math.floor(e.nativeEvent.layout.width);
+        if (w > 40 && w !== boxWidth) setBoxWidth(w);
+      }}
+    >
+      {projected ? (
+        <Svg width={boxWidth} height={height}>
+          <Polyline
+            points={projected.pointsStr}
+            fill="none"
+            stroke={accent}
+            strokeOpacity={0.22}
+            strokeWidth={9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Polyline
+            points={projected.pointsStr}
+            fill="none"
+            stroke={accent}
+            strokeWidth={3.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Circle cx={projected.start[0]} cy={projected.start[1]} r={5.5} fill={startColor} stroke={bg} strokeWidth={2} />
+          <Circle cx={projected.end[0]} cy={projected.end[1]} r={5.5} fill={endColor} stroke={bg} strokeWidth={2} />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
 export function RouteMapView({ latLngPts, height = 210 }: RouteMapViewProps) {
   const { colors, isDark } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -16,6 +102,7 @@ export function RouteMapView({ latLngPts, height = 210 }: RouteMapViewProps) {
 
   const route = useMemo(() => buildRouteGeoData(latLngPts), [latLngPts]);
   const mapStyle = useMemo(() => buildOledMapStyle(isDark), [isDark]);
+  const bg = isDark ? "#080A0F" : "#F3F5F8";
 
   useEffect(() => {
     const el = containerRef.current;
@@ -28,6 +115,10 @@ export function RouteMapView({ latLngPts, height = 210 }: RouteMapViewProps) {
         center: [...route.center] as [number, number],
         zoom: 12,
         attributionControl: false,
+      });
+
+      map.on("error", () => {
+        // Keep map interactive if vector tiles fail, or fall back on WebGL failure.
       });
 
       map.on("load", () => {
@@ -69,7 +160,7 @@ export function RouteMapView({ latLngPts, height = 210 }: RouteMapViewProps) {
           paint: {
             "circle-radius": 5.5,
             "circle-stroke-width": 2,
-            "circle-stroke-color": isDark ? "#090A0D" : "#FFFFFF",
+            "circle-stroke-color": bg,
             "circle-color": ["match", ["get", "role"], "start", colors.success, colors.danger],
           },
         });
@@ -88,16 +179,21 @@ export function RouteMapView({ latLngPts, height = 210 }: RouteMapViewProps) {
     return () => {
       map?.remove();
     };
-  }, [route, mapStyle, colors.accent, colors.success, colors.danger, isDark]);
+  }, [route, mapStyle, colors.accent, colors.success, colors.danger, bg]);
 
   if (!route) return null;
 
   return (
-    <View style={[styles.wrap, { height, backgroundColor: isDark ? "#090A0D" : "#F3F5F8", borderColor: colors.border }]}>
+    <View style={[styles.wrap, { height, backgroundColor: bg, borderColor: colors.border }]}>
       {webglError ? (
-        <View style={styles.fallback}>
-          <Text style={{ color: colors.textMuted, fontSize: 12 }}>OLED 矢量地图（需 WebGL 环境）</Text>
-        </View>
+        <SvgRouteFallback
+          latLngPts={latLngPts}
+          height={height}
+          accent={colors.accent}
+          startColor={colors.success}
+          endColor={colors.danger}
+          bg={bg}
+        />
       ) : (
         <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
       )}

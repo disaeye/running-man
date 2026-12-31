@@ -4,14 +4,6 @@ import { TYPO } from "../theme/tokens";
 import { Panel } from "./UiPrimitives";
 import type { HomeSummary, PlanQuality28d } from "../core/types";
 
-const ZONE_META = [
-  { key: "Z1", label: "1区 · 恢复", color: "#64748B" },
-  { key: "Z2", label: "2区 · 有氧", color: "#22C55E" },
-  { key: "Z3", label: "3区 · 节奏", color: "#3B82F6" },
-  { key: "Z4", label: "4区 · 阈值", color: "#F59E0B" },
-  { key: "Z5", label: "5区 · 间歇", color: "#EF4444" },
-];
-
 function formatHoursShort(sec: number): string {
   const mins = Math.round(sec / 60);
   if (mins < 60) return `${mins}分`;
@@ -78,6 +70,14 @@ export function Intensity28dCard({ points }: { readonly points: HomeSummary["int
   const { colors } = useTheme();
   if (!points || points.length === 0) return null;
 
+  const zoneMeta = [
+    { key: "Z1", label: "1区 · 恢复", color: colors.zone1 },
+    { key: "Z2", label: "2区 · 有氧", color: colors.zone2 },
+    { key: "Z3", label: "3区 · 节奏", color: colors.zone3 },
+    { key: "Z4", label: "4区 · 阈值", color: colors.zone4 },
+    { key: "Z5", label: "5区 · 间歇", color: colors.zone5 },
+  ];
+
   const totals = [0, 0, 0, 0, 0];
   for (const pt of points) {
     const arr = pt.zone_seconds ?? [];
@@ -98,15 +98,15 @@ export function Intensity28dCard({ points }: { readonly points: HomeSummary["int
     <View>
       <View style={styles.summaryBandRow}>
         <View style={styles.summaryBand}>
-          <Text style={[TYPO.caption, { color: colors.textMuted }]}>低强度（Z1–Z2）</Text>
+          <Text style={[TYPO.caption, { color: colors.textMuted }]}>低强度（1–2区）</Text>
           <Text style={[TYPO.metric, { color: colors.textPrimary, marginTop: 2 }]}>{lowPct}%</Text>
         </View>
         <View style={styles.summaryBand}>
-          <Text style={[TYPO.caption, { color: colors.textMuted }]}>阈值（Z3）</Text>
+          <Text style={[TYPO.caption, { color: colors.textMuted }]}>节奏（3区）</Text>
           <Text style={[TYPO.metric, { color: colors.textPrimary, marginTop: 2 }]}>{midPct}%</Text>
         </View>
         <View style={styles.summaryBand}>
-          <Text style={[TYPO.caption, { color: colors.textMuted }]}>高强度（Z4–Z5）</Text>
+          <Text style={[TYPO.caption, { color: colors.textMuted }]}>高强度（4–5区）</Text>
           <Text style={[TYPO.metric, { color: colors.textPrimary, marginTop: 2 }]}>{highPct}%</Text>
         </View>
       </View>
@@ -115,7 +115,7 @@ export function Intensity28dCard({ points }: { readonly points: HomeSummary["int
         {totals.map((sec, idx) => {
           const pct = (sec / grandTotal) * 100;
           if (pct < 0.8) return null;
-          return <View key={ZONE_META[idx]!.key} style={{ width: `${pct}%`, height: "100%", backgroundColor: ZONE_META[idx]!.color }} />;
+          return <View key={zoneMeta[idx]!.key} style={{ width: `${pct}%`, height: "100%", backgroundColor: zoneMeta[idx]!.color }} />;
         })}
       </View>
 
@@ -123,9 +123,9 @@ export function Intensity28dCard({ points }: { readonly points: HomeSummary["int
         {totals.map((sec, idx) => {
           const pct = Math.round((sec / grandTotal) * 100);
           return (
-            <View key={ZONE_META[idx]!.key} style={styles.zoneItem}>
-              <View style={[styles.zoneDot, { backgroundColor: ZONE_META[idx]!.color }]} />
-              <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]}>{ZONE_META[idx]!.label}</Text>
+            <View key={zoneMeta[idx]!.key} style={styles.zoneItem}>
+              <View style={[styles.zoneDot, { backgroundColor: zoneMeta[idx]!.color }]} />
+              <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]}>{zoneMeta[idx]!.label}</Text>
               <Text style={[TYPO.caption, { color: colors.textMuted, width: 76, textAlign: "right" }]}>{formatHoursShort(sec)}</Text>
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700", width: 44, textAlign: "right" }]}>
                 {pct}%

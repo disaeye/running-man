@@ -7,7 +7,6 @@ import { Card } from "./Card";
 import type { ActivityAnalysis, ActivitySummary } from "../core/types";
 import { formatDuration } from "../core/format";
 
-const ZONE_COLORS = ["#64748B", "#22C55E", "#3B82F6", "#F59E0B", "#EF4444"] as const;
 const ZONE_NAMES = ["1区 恢复", "2区 有氧", "3区 节奏", "4区 阈值", "5区 无氧"] as const;
 
 interface Props {
@@ -17,6 +16,7 @@ interface Props {
 
 export function ActivityMetricsCards({ detail, analysis }: Props) {
   const { colors } = useTheme();
+  const zoneColors = [colors.zone1, colors.zone2, colors.zone3, colors.zone4, colors.zone5] as const;
   const sum = analysis?.summary;
   const bio = analysis?.biomechanics;
   const zones = (analysis?.zone_residence ?? []).filter((z) => z.seconds > 0 || z.pct > 0);
@@ -31,25 +31,25 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
   const loadCells: Array<{ label: string; value: string; tone?: string }> = [];
   if (tss !== null) loadCells.push({ label: "训练负荷", value: `${Math.round(tss)}` });
   if (intensityFactor !== null) {
-    loadCells.push({ label: "强度因子 IF", value: intensityFactor.toFixed(2) });
+    loadCells.push({ label: "强度系数", value: intensityFactor.toFixed(2) });
   }
   if (decoupling !== null) {
     const tone =
       Math.abs(decoupling) < 5 ? colors.success : Math.abs(decoupling) < 8 ? colors.warning : colors.danger;
-    loadCells.push({ label: "有氧解耦 (心率漂移)", value: `${decoupling > 0 ? "+" : ""}${decoupling.toFixed(1)}%`, tone });
+    loadCells.push({ label: "心率漂移", value: `${decoupling > 0 ? "+" : ""}${decoupling.toFixed(1)}%`, tone });
   }
-  if (paceVar !== null) loadCells.push({ label: "配速波动", value: `±${Math.round(paceVar)} s/km` });
-  if (np !== null) loadCells.push({ label: "标准化功率 NP", value: `${Math.round(np)} W` });
-  else if (detail?.avg_power) loadCells.push({ label: "平均功率", value: `${Math.round(detail.avg_power)} W` });
+  if (paceVar !== null) loadCells.push({ label: "配速波动", value: `±${Math.round(paceVar)} 秒/公里` });
+  if (np !== null) loadCells.push({ label: "标准功率", value: `${Math.round(np)} 瓦` });
+  else if (detail?.avg_power) loadCells.push({ label: "平均功率", value: `${Math.round(detail.avg_power)} 瓦` });
   if (detail?.aerobic_te !== null && detail?.aerobic_te !== undefined) {
     const ana = detail.anaerobic_te !== null && detail.anaerobic_te !== undefined ? ` / ${detail.anaerobic_te.toFixed(1)}` : "";
-    loadCells.push({ label: "有氧 / 无氧效益 TE", value: `${detail.aerobic_te.toFixed(1)}${ana}` });
+    loadCells.push({ label: "有氧 / 无氧效益", value: `${detail.aerobic_te.toFixed(1)}${ana}` });
   }
   if (detail?.trimp !== null && detail?.trimp !== undefined) {
-    loadCells.push({ label: "TRIMP 冲量", value: `${Math.round(detail.trimp)}` });
+    loadCells.push({ label: "训练冲量", value: `${Math.round(detail.trimp)}` });
   }
   if (detail?.calories !== null && detail?.calories !== undefined) {
-    loadCells.push({ label: "能量消耗", value: `${Math.round(detail.calories)} kcal` });
+    loadCells.push({ label: "能量消耗", value: `${Math.round(detail.calories)} 千卡` });
   }
 
   const cadence = bio?.avg_cadence_spm ?? detail?.avg_cadence ?? null;
@@ -59,11 +59,11 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
   const lr = bio?.avg_lr_balance_pct ?? detail?.avg_lr_balance_pct ?? null;
 
   const bioCells: Array<{ label: string; value: string }> = [];
-  if (cadence !== null) bioCells.push({ label: "平均步频", value: `${Math.round(cadence)} spm` });
-  if (stride !== null) bioCells.push({ label: "平均步幅", value: `${stride.toFixed(2)} m` });
+  if (cadence !== null) bioCells.push({ label: "平均步频", value: `${Math.round(cadence)} 步/分` });
+  if (stride !== null) bioCells.push({ label: "平均步幅", value: `${stride.toFixed(2)} 米` });
   if (gct !== null) bioCells.push({ label: "触地时间", value: `${Math.round(gct)} 毫秒` });
-  if (osc !== null) bioCells.push({ label: "垂直振幅", value: `${osc.toFixed(1)} cm` });
-  if (lr !== null) bioCells.push({ label: "左右触地平衡", value: `${lr.toFixed(1)}% L` });
+  if (osc !== null) bioCells.push({ label: "垂直振幅", value: `${osc.toFixed(1)} 厘米` });
+  if (lr !== null) bioCells.push({ label: "左右触地平衡", value: `${lr.toFixed(1)}% 左脚` });
 
   const hasWeather =
     weather &&
@@ -83,10 +83,12 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
           <View style={styles.metricGrid}>
             {loadCells.map((c) => (
               <View key={c.label} style={[styles.metricTile, { backgroundColor: colors.surfaceAlt }]}>
-                <Text style={[TYPO.heading, styles.tabular, { color: c.tone ?? colors.textPrimary }]}>
+                <Text style={[TYPO.heading, styles.tabular, { color: c.tone ?? colors.textPrimary }]} numberOfLines={1}>
                   {c.value}
                 </Text>
-                <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>{c.label}</Text>
+                <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
+                  {c.label}
+                </Text>
               </View>
             ))}
           </View>
@@ -102,14 +104,14 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
             </View>
             {analysis?.dominant_zone ? (
               <Text style={[TYPO.sm, { color: colors.accent, fontWeight: "700" }]}>
-                主导区间 Z{analysis.dominant_zone}
+                主导 {analysis.dominant_zone}区
               </Text>
             ) : null}
           </View>
           <View style={{ gap: 10, marginTop: 10 }}>
             {zones.map((z) => {
               const idx = Math.max(0, Math.min(4, z.zone - 1));
-              const barColor = ZONE_COLORS[idx];
+              const barColor = zoneColors[idx];
               const rangeText =
                 z.min_bpm != null && z.max_bpm != null
                   ? `${z.min_bpm}-${z.max_bpm}`
@@ -120,7 +122,7 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
                 <View key={z.zone} style={{ gap: 4 }}>
                   <View style={styles.rowBetween}>
                     <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
-                      {ZONE_NAMES[idx]} {rangeText ? `(${rangeText} bpm)` : ""}
+                      {ZONE_NAMES[idx]} {rangeText ? `(${rangeText} 次/分)` : ""}
                     </Text>
                     <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                       {formatDuration(z.seconds)} · {Math.round(z.pct)}%
@@ -150,8 +152,12 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
           <View style={styles.metricGrid}>
             {bioCells.map((c) => (
               <View key={c.label} style={[styles.metricTile, { backgroundColor: colors.surfaceAlt }]}>
-                <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>{c.value}</Text>
-                <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]}>{c.label}</Text>
+                <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {c.value}
+                </Text>
+                <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
+                  {c.label}
+                </Text>
               </View>
             ))}
           </View>
@@ -177,14 +183,14 @@ export function ActivityMetricsCards({ detail, analysis }: Props) {
             ) : null}
             {weather?.wind_speed != null ? (
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
-                风速 {weather.wind_speed.toFixed(1)} m/s
+                风速 {weather.wind_speed.toFixed(1)} 米/秒
                 {weather.headwind_pct != null ? ` · 逆风 ${Math.round(weather.headwind_pct)}%` : ""}
               </Text>
             ) : null}
             {weather?.clouds_pct != null ? (
               <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>
                 云量 {Math.round(weather.clouds_pct)}%
-                {weather.max_rain && weather.max_rain > 0 ? ` · 降水 ${weather.max_rain.toFixed(1)} mm` : ""}
+                {weather.max_rain && weather.max_rain > 0 ? ` · 降水 ${weather.max_rain.toFixed(1)} 毫米` : ""}
               </Text>
             ) : null}
             {detail?.device_name ? (
@@ -202,7 +208,7 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   metricGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  metricTile: { width: "48%", borderRadius: 10, padding: 10 },
+  metricTile: { width: "48%", flexGrow: 1, minWidth: 132, borderRadius: 10, padding: 10 },
   zoneTrack: { height: 7, borderRadius: 4, overflow: "hidden" },
   zoneFill: { height: "100%", borderRadius: 4 },
   envRow: { gap: 6, marginTop: 8 },
