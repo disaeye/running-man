@@ -11,8 +11,9 @@ import type { PendingMutation } from "../core/types";
 
 const DEFAULT_TTL_MS = 120_000;
 const CACHE_SCHEMA_VERSION = "v2_physio_";
-const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 18_000;
 const SYNC_TIMEOUT_MS = 60_000;
+const MAX_MUTATION_RETRIES = 5;
 
 export function versionedCacheKey(cacheKey: string): string {
   return CACHE_SCHEMA_VERSION + cacheKey;
@@ -21,7 +22,9 @@ export function versionedCacheKey(cacheKey: string): string {
 export async function readVersionedCache<T>(
   cacheKey: string,
 ): Promise<{ data: T; updatedAt: number } | null> {
-  return readCache<T>(versionedCacheKey(cacheKey));
+  const fresh = await readCache<T>(versionedCacheKey(cacheKey));
+  if (fresh) return fresh;
+  return readCache<T>(cacheKey);
 }
 
 interface MemCacheEntry {
@@ -119,7 +122,7 @@ export async function rawRequest(
     await setAuthCookie(nextCookie);
   }
 
-  if (response.status === 401 && allowRefresh && !path.startsWith("/auth/")) {
+  if (response.status === 401 && allowRefresh && cookie && !path.startsWith("/auth/")) {
     const refreshed = await rawRequest("/auth/refresh", { method: "POST" }, false);
     if (refreshed.ok) {
       return rawRequest(path, init, false);
@@ -266,10 +269,14 @@ export async function mutateOrQueue(
 }
 
 export async function flushPendingMutations(): Promise<{ flushed: number; remaining: number }> {
-  const pending = await listPendingMutations();
+  const pending = await listPendingMutations().catch(() => []);
   if (pending.length === 0) return { flushed: 0, remaining: 0 };
   let flushed = 0;
   for (const item of pending) {
+    if (item.retry_count >= MAX_MUTATION_RETRIES) {
+      await removeMutation(item.id).catch(() => undefined);
+      continue;
+    }
     try {
       await apiJson(item.endpoint, {
         method: item.method,
@@ -278,10 +285,20 @@ export async function flushPendingMutations(): Promise<{ flushed: number; remain
       await removeMutation(item.id);
       flushed += 1;
     } catch (error) {
+      if (
+        error instanceof MobileApiError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 401 &&
+        error.status !== 408
+      ) {
+        await removeMutation(item.id).catch(() => undefined);
+        continue;
+      }
       const msg = error instanceof Error ? error.message : String(error);
-      await markMutationError(item.id, msg);
+      await markMutationError(item.id, msg).catch(() => undefined);
     }
   }
-  const rest = await listPendingMutations();
+  const rest = await listPendingMutations().catch(() => []);
   return { flushed, remaining: rest.length };
 }
