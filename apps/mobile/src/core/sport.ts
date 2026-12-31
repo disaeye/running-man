@@ -144,19 +144,77 @@ export function computeStrengthSessionStats(session: StrengthSessionDetail | nul
 }
 
 
+function inferPhysiologicalRunTitle(act: ActivitySummary): string {
+  const distM = act.distance_m ?? 0;
+  const durS = act.moving_time_s ?? act.elapsed_time_s ?? 0;
+  const hr = act.average_heartrate ?? null;
+  const ifVal = act.intensity_factor ?? null;
+  const elev = act.total_elevation_gain ?? 0;
+  const sportLow = (act.sport_type || "").toLowerCase();
+
+  if (act.is_race) {
+    const raw = (act.name || "").trim();
+    if (/(马拉松|半马|全马|越野赛|锦标赛|公开赛|挑战赛)/.test(raw)) return raw;
+    if (distM >= 40_000) return "全程马拉松比赛";
+    if (distM >= 20_000) return "半程马拉松比赛";
+    if (distM >= 9_500) return "10公里比赛";
+    if (distM >= 4_800) return "5公里比赛";
+    return "正式比赛";
+  }
+
+  let zone = 2;
+  if (ifVal != null && ifVal > 0.2) {
+    zone = ifVal < 0.72 ? 1 : ifVal < 0.83 ? 2 : ifVal < 0.92 ? 3 : ifVal < 1.01 ? 4 : 5;
+  } else if (hr != null && hr >= 60) {
+    zone = hr < 135 ? 1 : hr < 152 ? 2 : hr < 165 ? 3 : hr < 176 ? 4 : 5;
+  }
+
+  const isLong = distM >= 14_000 || durS >= 4_800;
+  const isTrail = sportLow.includes("trail") || (distM >= 3_000 && elev >= 180 && elev / distM >= 0.015);
+  const isTreadmill = sportLow.includes("treadmill") || sportLow.includes("virtual") || sportLow.includes("indoor");
+  let title: string;
+  if (isTrail) {
+    title = isLong ? "长距离越野跑" : "爬坡耐力跑";
+  } else if (isLong) {
+    if (zone <= 2) {
+      const iso = (act.start_time || "").slice(0, 10);
+      const dt = iso.length === 10 ? new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) : null;
+      const isWeekend = dt != null && !Number.isNaN(dt.getTime()) && (dt.getDay() === 0 || dt.getDay() === 6);
+      title = isWeekend ? "周末长距离慢跑" : "长距离慢跑";
+    } else if (zone === 3) {
+      title = "长距离马拉松配速跑";
+    } else {
+      title = "高强度长距离跑";
+    }
+  } else if (zone === 1 || (zone === 2 && durS > 0 && durS <= 2_400 && hr != null && hr < 144)) {
+    title = "轻松恢复跑";
+  } else if (zone === 2) {
+    title = durS > 0 && durS <= 2_700 ? "有氧轻松跑" : "基础有氧跑";
+  } else if (zone === 3) {
+    title = "节奏跑";
+  } else if (zone === 4) {
+    title = "乳酸阈值跑";
+  } else {
+    title = "高强度跑";
+  }
+  return isTreadmill ? `室内${title}` : title;
+}
+
 export function getActivityDisplayTitle(act: ActivitySummary | null | undefined): string {
   if (!act) return "训练记录";
   const fromBackend = act.run_profile?.display_title?.trim();
   if (fromBackend) return fromBackend;
   if (isStrengthSport(act.sport_type)) {
     const raw = (act.name || "").trim();
-    if (!raw || /^(weighttraining|weight training|strength|workout|hiit|gym)$/i.test(raw)) {
+    if (!raw || /^(weighttraining|weight training|strength|workout|hiit|gym|morning|lunch|afternoon|evening)/i.test(raw)) {
       return "力量训练";
     }
     return raw;
   }
-  if (act.is_race) return act.name?.trim() || "正式比赛";
-  return act.name?.trim() || (isRunningSport(act.sport_type) ? "有氧跑步" : act.sport_type || "运动训练");
+  if (isRunningSport(act.sport_type)) {
+    return inferPhysiologicalRunTitle(act);
+  }
+  return act.name?.trim() || act.sport_type || "运动训练";
 }
 
 export function getActivityZoneBadge(act: ActivitySummary): { label: string; zone: number } {
