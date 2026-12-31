@@ -82,7 +82,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
             {avgHr ? (
               <View style={[styles.tile, { backgroundColor: colors.surfaceAlt }]}>
                 <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                  {Math.round(avgHr)} bpm
+                  {Math.round(avgHr)} 次/分
                 </Text>
                 <Text style={[TYPO.sm, { color: colors.textMuted }]}>平均心率</Text>
               </View>
@@ -90,7 +90,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
             {detail?.max_heartrate ? (
               <View style={[styles.tile, { backgroundColor: colors.surfaceAlt }]}>
                 <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                  {Math.round(detail.max_heartrate)} bpm
+                  {Math.round(detail.max_heartrate)} 次/分
                 </Text>
                 <Text style={[TYPO.sm, { color: colors.textMuted }]}>最高心率</Text>
               </View>
@@ -106,7 +106,7 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
             {detail?.calories ? (
               <View style={[styles.tile, { backgroundColor: colors.surfaceAlt }]}>
                 <Text style={[TYPO.heading, styles.tabular, { color: colors.textPrimary }]}>
-                  {Math.round(detail.calories)} kcal
+                  {Math.round(detail.calories)} 千卡
                 </Text>
                 <Text style={[TYPO.sm, { color: colors.textMuted }]}>能量消耗</Text>
               </View>
@@ -114,9 +114,9 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
             {stats.bestE1rmKg ? (
               <View style={[styles.tile, { backgroundColor: colors.surfaceAlt }]}>
                 <Text style={[TYPO.heading, styles.tabular, { color: colors.accent }]}>
-                  {stats.bestE1rmKg} kg
+                  {stats.bestE1rmKg} 公斤
                 </Text>
-                <Text style={[TYPO.sm, { color: colors.textMuted }]}>本场最高预估 1RM</Text>
+                <Text style={[TYPO.sm, { color: colors.textMuted }]}>本场预估最大力量</Text>
               </View>
             ) : null}
           </View>
@@ -165,8 +165,8 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
                             {st.is_per_side ? " (单侧)" : ""}
                           </Text>
                           {st.rpe ? (
-                            <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, width: 52 }]}>
-                              RPE {st.rpe}
+                            <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, width: 56 }]}>
+                              体感 {st.rpe}
                             </Text>
                           ) : null}
                           {st.estimated_1rm_kg ? (
@@ -174,10 +174,10 @@ export function StrengthDetailView({ detail, session, fallbackTitle }: Props) {
                               style={[
                                 TYPO.sm,
                                 styles.tabular,
-                                { color: colors.accent, width: 78, textAlign: "right", fontWeight: "600" },
+                                { color: colors.accent, width: 88, textAlign: "right", fontWeight: "600" },
                               ]}
                             >
-                              1RM {st.estimated_1rm_kg.toFixed(0)}kg
+                              最大 {st.estimated_1rm_kg.toFixed(0)}公斤
                             </Text>
                           ) : null}
                         </View>
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   metricGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  tile: { width: "48%", borderRadius: 10, padding: 10 },
+  tile: { width: "48%", flexGrow: 1, minWidth: 132, borderRadius: 10, padding: 10 },
   exerciseBox: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, padding: 10 },
   setRow: { flexDirection: "row", alignItems: "center" },
 });

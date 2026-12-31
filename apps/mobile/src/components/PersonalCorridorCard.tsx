@@ -109,7 +109,7 @@ export function PersonalCorridorCard({
     return (
       <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.header}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>个人基线建立中</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>个人基准建立中</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>{maxObs} / 5 天</Text>
         </View>
         <View style={[styles.progTrack, { backgroundColor: colors.surfaceAlt }]}>
@@ -138,9 +138,9 @@ export function PersonalCorridorCard({
   return (
     <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.header}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>固定 90 天生理基线</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>90天个人基准范围</Text>
         {readinessScore != null ? (
-          <Text style={[styles.meta, { color: colors.textMuted }]}>今日就绪度 {readinessScore} 分</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>今日状态 {readinessScore} 分</Text>
         ) : null}
       </View>
 
