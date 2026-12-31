@@ -35,6 +35,7 @@ interface ClassificationResponse {
 }
 
 type ChannelKey = "hr" | "pace" | "alt" | "cadence";
+type MapColorMode = "route" | "pace" | "hr";
 
 function downsample<T>(values: readonly T[], maxPoints = 36): T[] {
   if (values.length <= maxPoints) return [...values];
@@ -78,7 +79,7 @@ function extractStreamRoute(rows: readonly StreamPoint[]): [number, number][] {
     }
   }
 
-  if (directPts.length >= 2) return downsample(directPts, 400);
+  if (directPts.length >= 2) return downsample(directPts, 160);
 
   const pairedPts: [number, number][] = [];
   for (const [ts, lat] of latByTime.entries()) {
@@ -87,7 +88,28 @@ function extractStreamRoute(rows: readonly StreamPoint[]): [number, number][] {
       pairedPts.push([lat, lon as number]);
     }
   }
-  return pairedPts.length >= 2 ? downsample(pairedPts, 400) : [];
+  return pairedPts.length >= 2 ? downsample(pairedPts, 160) : [];
+}
+
+function buildSegmentColors(
+  values: readonly number[],
+  segCount: number,
+  palette: readonly [string, string, string, string, string],
+  invert: boolean,
+): string[] {
+  if (values.length < 2 || segCount <= 0) return [];
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+  const span = Math.max(1e-3, maxVal - minVal);
+  const out: string[] = [];
+  for (let i = 0; i < segCount; i++) {
+    const idx = Math.min(values.length - 1, Math.round((i / Math.max(1, segCount - 1)) * (values.length - 1)));
+    const rawRatio = (values[idx]! - minVal) / span;
+    const intensity = invert ? 1 - rawRatio : rawRatio;
+    const bucket = Math.min(4, Math.max(0, Math.floor(intensity * 5)));
+    out.push(palette[bucket]!);
+  }
+  return out;
 }
 
 interface Props {
@@ -101,6 +123,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   const [channels, setChannels] = useState<Partial<Record<ChannelKey, number[]>>>({});
   const [streamRoutePts, setStreamRoutePts] = useState<[number, number][]>([]);
   const [activeChannel, setActiveChannel] = useState<ChannelKey>("hr");
+  const [mapMode, setMapMode] = useState<MapColorMode>("route");
   const [classification, setClassification] = useState<ClassificationResponse | null>(null);
 
   useEffect(() => {
@@ -125,7 +148,7 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
         for (const p of rows) {
           const mt = (p.metric_type || "").toLowerCase();
           if (!Number.isFinite(p.value)) continue;
-          if (mt === "heartrate" || mt === "hr") hr.push(Math.round(p.value));
+          if (mt === "heart_rate" || mt === "heartrate" || mt === "hr") hr.push(Math.round(p.value));
           else if ((mt === "velocity_smooth" || mt === "speed") && p.value > 0.5) pace.push(Math.round(1000 / p.value));
           else if (mt === "altitude" || mt === "elevation") alt.push(Math.round(p.value));
           else if (mt === "cadence") cad.push(Math.round(p.value <= 130 ? p.value * 2 : p.value));
@@ -134,10 +157,10 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
           }
         }
         const next: Partial<Record<ChannelKey, number[]>> = {};
-        if (hr.length >= 4) next.hr = downsample(hr, 36);
-        if (pace.length >= 4) next.pace = downsample(pace, 36);
-        if (alt.length >= 4) next.alt = downsample(alt, 36);
-        if (cad.length >= 4) next.cadence = downsample(cad, 36);
+        if (hr.length >= 4) next.hr = downsample(hr, 48);
+        if (pace.length >= 4) next.pace = downsample(pace, 48);
+        if (alt.length >= 4) next.alt = downsample(alt, 48);
+        if (cad.length >= 4) next.cadence = downsample(cad, 48);
         setChannels(next);
         const firstKey = (["hr", "pace", "alt", "cadence"] as const).find((k) => next[k]?.length);
         if (firstKey) setActiveChannel(firstKey);
@@ -150,10 +173,35 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   const routePts = useMemo(() => {
     if (summaryPolyline) {
       const pts = decodePolyline(summaryPolyline);
-      if (pts.length >= 2) return pts;
+      if (pts.length >= 2) return pts.length > 160 ? downsample(pts, 160) : pts;
     }
     return streamRoutePts.length >= 2 ? streamRoutePts : null;
   }, [summaryPolyline, streamRoutePts]);
+
+  const mapModeOptions = useMemo(() => {
+    const opts: Array<{ value: MapColorMode; label: string }> = [{ value: "route", label: "纯路线" }];
+    if ((channels.pace?.length ?? 0) >= 4) opts.push({ value: "pace", label: "配速着色" });
+    if ((channels.hr?.length ?? 0) >= 4) opts.push({ value: "hr", label: "心率着色" });
+    return opts;
+  }, [channels.pace, channels.hr]);
+
+  const segmentColors = useMemo(() => {
+    if (!routePts || routePts.length < 2 || mapMode === "route") return null;
+    const palette: readonly [string, string, string, string, string] = [
+      colors.zone1,
+      colors.zone2,
+      colors.zone3,
+      colors.zone4,
+      colors.zone5,
+    ];
+    if (mapMode === "pace" && (channels.pace?.length ?? 0) >= 4) {
+      return buildSegmentColors(channels.pace!, routePts.length - 1, palette, true);
+    }
+    if (mapMode === "hr" && (channels.hr?.length ?? 0) >= 4) {
+      return buildSegmentColors(channels.hr!, routePts.length - 1, palette, false);
+    }
+    return null;
+  }, [routePts, mapMode, channels.pace, channels.hr, colors]);
 
   const availableOptions = ([
     { value: "hr" as const, label: "心率" },
@@ -208,14 +256,41 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
 
       {routePts ? (
         <Card>
-          <View style={styles.headerRow}>
-            <Map size={16} color={colors.accent} />
-            <Text style={[TYPO.heading, { color: colors.textPrimary }]}>运动轨迹</Text>
+          <View style={styles.rowBetween}>
+            <View style={styles.headerRow}>
+              <Map size={16} color={colors.accent} />
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>运动轨迹</Text>
+            </View>
           </View>
-          <RouteMapView latLngPts={routePts} height={210} />
-          <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 6 }]}>
-            绿点起点 · 红点终点 · 支持双指缩放与拖动
-          </Text>
+          {mapModeOptions.length > 1 ? (
+            <View style={{ marginTop: 8 }}>
+              <SegmentedControl
+                compact
+                value={mapMode}
+                onChange={setMapMode}
+                options={mapModeOptions}
+              />
+            </View>
+          ) : null}
+          <RouteMapView latLngPts={routePts} segmentColors={segmentColors} height={220} />
+          <View style={styles.mapLegendRow}>
+            <Text style={[TYPO.caption, { color: colors.textMuted }]}>
+              绿点起点 · 红点终点 · 支持缩放拖动
+            </Text>
+            {mapMode !== "route" ? (
+              <View style={styles.zoneScaleRow}>
+                <Text style={[TYPO.caption, { color: colors.textMuted }]}>
+                  {mapMode === "pace" ? "慢" : "低"}
+                </Text>
+                {[colors.zone1, colors.zone2, colors.zone3, colors.zone4, colors.zone5].map((c, idx) => (
+                  <View key={idx} style={[styles.zoneSwatch, { backgroundColor: c }]} />
+                ))}
+                <Text style={[TYPO.caption, { color: colors.textMuted }]}>
+                  {mapMode === "pace" ? "快" : "高"}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </Card>
       ) : null}
 
@@ -261,5 +336,7 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  mapBox: { marginTop: 10, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  mapLegendRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  zoneScaleRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  zoneSwatch: { width: 10, height: 5, borderRadius: 2 },
 });

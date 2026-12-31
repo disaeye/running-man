@@ -19,7 +19,7 @@ import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeLap } from "../core/api-normalize";
 import { isStrengthSport, type StrengthSessionDetail } from "../core/sport";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
-import { formatClockTime, formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { formatClockTime, formatDuration, formatPaceFromSpeed } from "../core/format";
 import type { DistanceCategory } from "../core/marathons";
 import type { RootStackParamList } from "../navigation/types";
 
@@ -141,6 +141,10 @@ export function ActivityDetailScreen() {
   const fastestLapIdx = analysis?.fastest_lap_index ?? null;
   const paceCurveValues = laps.map((l) => (l.average_speed && l.average_speed > 0 ? Math.round(1000 / l.average_speed) : null));
   const hasHeartRateSeries = laps.some((l) => l.average_heartrate != null);
+  const validSpeeds = laps.map((l) => l.average_speed ?? 0).filter((s) => s > 0);
+  const minSpeed = validSpeeds.length > 0 ? Math.min(...validSpeeds) : 0;
+  const maxSpeed = validSpeeds.length > 0 ? Math.max(...validSpeeds) : 1;
+  const speedSpan = Math.max(0.15, maxSpeed - minSpeed);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -248,13 +252,15 @@ export function ActivityDetailScreen() {
               <Panel title="分公里 / 分段明细" subtitle={`共 ${laps.length} 段`}>
                 <View style={[styles.lapHeader, { borderBottomColor: colors.border }]}>
                   <Text style={[TYPO.caption, styles.lapColNum, { color: colors.textMuted }]}>分段</Text>
-                  <Text style={[TYPO.caption, styles.lapColDist, { color: colors.textMuted }]}>距离</Text>
+                  <Text style={[TYPO.caption, styles.lapColBar, { color: colors.textMuted }]}>相对配速</Text>
                   <Text style={[TYPO.caption, styles.lapColPace, { color: colors.textMuted }]}>配速</Text>
                   <Text style={[TYPO.caption, styles.lapColHr, { color: colors.textMuted }]}>心率</Text>
                 </View>
                 {laps.slice(0, 30).map((lap, idx) => {
                   const lapNum = lap.lap_index ?? idx + 1;
                   const isFastest = fastestLapIdx !== null && lapNum === fastestLapIdx;
+                  const spd = lap.average_speed ?? 0;
+                  const barPct = spd > 0 ? Math.round(28 + ((spd - minSpeed) / speedSpan) * 72) : 10;
                   return (
                     <View
                       key={idx}
@@ -267,17 +273,27 @@ export function ActivityDetailScreen() {
                         },
                       ]}
                     >
-                      <Text style={[TYPO.caption, styles.lapColNum, { color: isFastest ? colors.accent : colors.textMuted, fontWeight: isFastest ? "700" : "400" }]}>
-                        #{lapNum}{isFastest ? " 最快" : ""}
+                      <Text style={[TYPO.caption, styles.lapColNum, { color: isFastest ? colors.accent : colors.textMuted, fontWeight: isFastest ? "700" : "500" }]}>
+                        #{lapNum}{isFastest ? " 快" : ""}
                       </Text>
-                      <Text style={[TYPO.caption, styles.lapColDist, { color: colors.textPrimary }]}>
-                        {formatDistanceKm(lap.distance_m, 2).replace(" 公里", "")}
-                      </Text>
-                      <Text style={[TYPO.caption, styles.lapColPace, { color: isFastest ? colors.accent : colors.textPrimary, fontWeight: isFastest ? "700" : "400" }]}>
+                      <View style={styles.lapColBar}>
+                        <View style={[styles.lapBarTrack, { backgroundColor: colors.surfaceAlt }]}>
+                          <View
+                            style={[
+                              styles.lapBarFill,
+                              {
+                                width: `${Math.max(10, Math.min(100, barPct))}%`,
+                                backgroundColor: isFastest ? colors.accent : colors.zone2,
+                              },
+                            ]}
+                          />
+                        </View>
+                      </View>
+                      <Text style={[TYPO.caption, styles.lapColPace, { color: isFastest ? colors.accent : colors.textPrimary, fontWeight: isFastest ? "700" : "500" }]}>
                         {formatPaceFromSpeed(lap.average_speed)}
                       </Text>
                       <Text style={[TYPO.caption, styles.lapColHr, { color: colors.textSecondary }]}>
-                        {lap.average_heartrate ? `${Math.round(lap.average_heartrate)}` : "未记录"}
+                        {lap.average_heartrate ? `${Math.round(lap.average_heartrate)}` : "--"}
                       </Text>
                     </View>
                   );
@@ -388,12 +404,14 @@ const styles = StyleSheet.create({
   secCell: { flex: 1, minWidth: 0 },
   quietActions: { flexDirection: "row", gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   quietBtn: { flex: 1, minHeight: 38, borderRadius: 9, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  lapHeader: { flexDirection: "row", paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  lapRow: { flexDirection: "row", alignItems: "center", minHeight: 38, borderRadius: 6 },
-  lapColNum: { flex: 1.3, fontVariant: ["tabular-nums"] },
-  lapColDist: { flex: 1, textAlign: "right" },
-  lapColPace: { flex: 1.1, textAlign: "right" },
-  lapColHr: { width: 44, textAlign: "right" },
+  lapHeader: { flexDirection: "row", alignItems: "center", paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+  lapRow: { flexDirection: "row", alignItems: "center", minHeight: 38, borderRadius: 6, paddingHorizontal: 4, gap: 8 },
+  lapColNum: { width: 46, fontVariant: ["tabular-nums"] },
+  lapColBar: { flex: 1 },
+  lapBarTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
+  lapBarFill: { height: "100%", borderRadius: 4 },
+  lapColPace: { width: 52, textAlign: "right", fontVariant: ["tabular-nums"] },
+  lapColHr: { width: 38, textAlign: "right", fontVariant: ["tabular-nums"] },
   rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   rpeBtn: { width: "18%", flexGrow: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   shoeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
