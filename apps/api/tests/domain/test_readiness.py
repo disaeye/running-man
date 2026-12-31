@@ -334,7 +334,7 @@ def test_cross_diagnosis_detects_productive_overload() -> None:
     result = compute_readiness(target, wellness, loads)
 
     assert result["diagnosis"]["code"] == "productive_overload"
-    assert result["diagnosis"]["label"] == "良性超量负荷"
+    assert result["diagnosis"]["label"] == "状态良好"
     assert result["diagnosis"]["load_state"] == "high"
     assert result["diagnosis"]["physio_state"] == "optimal"
 

@@ -16,6 +16,8 @@ interface StreamPoint {
   readonly metric_type: string;
   readonly value: number;
   readonly alt?: number | null;
+  readonly lat?: number | null;
+  readonly lon?: number | null;
 }
 
 interface ClassificationResponse {
@@ -34,14 +36,58 @@ interface ClassificationResponse {
 
 type ChannelKey = "hr" | "pace" | "alt" | "cadence";
 
-function downsample(values: number[], maxPoints = 36): number[] {
-  if (values.length <= maxPoints) return values;
+function downsample<T>(values: readonly T[], maxPoints = 36): T[] {
+  if (values.length <= maxPoints) return [...values];
   const step = (values.length - 1) / (maxPoints - 1);
-  const out: number[] = [];
+  const out: T[] = [];
   for (let i = 0; i < maxPoints; i++) {
     out.push(values[Math.round(i * step)]!);
   }
   return out;
+}
+
+function isValidCoord(lat: unknown, lon: unknown): lat is number {
+  return (
+    typeof lat === "number" &&
+    typeof lon === "number" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180 &&
+    (Math.abs(lat) > 0.0001 || Math.abs(lon) > 0.0001)
+  );
+}
+
+function extractStreamRoute(rows: readonly StreamPoint[]): [number, number][] {
+  const directPts: [number, number][] = [];
+  const latByTime = new globalThis.Map<string, number>();
+  const lonByTime = new globalThis.Map<string, number>();
+
+  for (const p of rows) {
+    if (isValidCoord(p.lat, p.lon)) {
+      const prev = directPts[directPts.length - 1];
+      if (!prev || Math.abs(prev[0] - p.lat) > 1e-6 || Math.abs(prev[1] - (p.lon as number)) > 1e-6) {
+        directPts.push([p.lat, p.lon as number]);
+      }
+    }
+    const mt = (p.metric_type || "").toLowerCase();
+    if (mt === "latitude" || mt === "lat") {
+      if (typeof p.value === "number" && Number.isFinite(p.value)) latByTime.set(p.sample_time, p.value);
+    } else if (mt === "longitude" || mt === "lon" || mt === "lng") {
+      if (typeof p.value === "number" && Number.isFinite(p.value)) lonByTime.set(p.sample_time, p.value);
+    }
+  }
+
+  if (directPts.length >= 2) return downsample(directPts, 400);
+
+  const pairedPts: [number, number][] = [];
+  for (const [ts, lat] of latByTime.entries()) {
+    const lon = lonByTime.get(ts);
+    if (isValidCoord(lat, lon)) {
+      pairedPts.push([lat, lon as number]);
+    }
+  }
+  return pairedPts.length >= 2 ? downsample(pairedPts, 400) : [];
 }
 
 interface Props {
@@ -53,6 +99,7 @@ interface Props {
 export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange }: Props) {
   const { colors } = useTheme();
   const [channels, setChannels] = useState<Partial<Record<ChannelKey, number[]>>>({});
+  const [streamRoutePts, setStreamRoutePts] = useState<[number, number][]>([]);
   const [activeChannel, setActiveChannel] = useState<ChannelKey>("hr");
   const [classification, setClassification] = useState<ClassificationResponse | null>(null);
 
@@ -68,6 +115,9 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
         ]);
         if (clsRes?.data) setClassification(clsRes.data);
         const rows = streamRes?.data ?? [];
+        const extractedRoute = extractStreamRoute(rows);
+        if (extractedRoute.length >= 2) setStreamRoutePts(extractedRoute);
+
         const hr: number[] = [];
         const pace: number[] = [];
         const alt: number[] = [];
@@ -98,10 +148,12 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   }, [activityId]);
 
   const routePts = useMemo(() => {
-    if (!summaryPolyline) return null;
-    const pts = decodePolyline(summaryPolyline);
-    return pts.length >= 2 ? pts : null;
-  }, [summaryPolyline]);
+    if (summaryPolyline) {
+      const pts = decodePolyline(summaryPolyline);
+      if (pts.length >= 2) return pts;
+    }
+    return streamRoutePts.length >= 2 ? streamRoutePts : null;
+  }, [summaryPolyline, streamRoutePts]);
 
   const availableOptions = ([
     { value: "hr" as const, label: "心率" },
@@ -113,9 +165,9 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
   const activeSeries = channels[activeChannel] ?? [];
   const channelMeta: Record<ChannelKey, { name: string; color: string; unit: string }> = {
     hr: { name: "心率", color: colors.danger, unit: " 次/分" },
-    pace: { name: "配速", color: colors.accent, unit: "/km" },
+    pace: { name: "配速", color: colors.accent, unit: " /公里" },
     alt: { name: "海拔", color: colors.success, unit: " 米" },
-    cadence: { name: "步频", color: colors.warning, unit: " spm" },
+    cadence: { name: "步频", color: colors.warning, unit: " 步/分" },
   };
   const meta = channelMeta[activeChannel];
   const cls = classification?.session_classification;

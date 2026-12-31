@@ -22,7 +22,7 @@ export function AnalysisScreen() {
   const { summary, refresh } = useAppData();
   const { openCoach } = useCoach();
   const [pullRefreshing, setPullRefreshing] = useState(false);
-  const [dimTab, setDimTab] = useState<AnalysisDimensionTab>(route.params?.tab ?? "performance");
+  const [dimTab, setDimTab] = useState<AnalysisDimensionTab>(route.params?.tab ?? "load");
   const [rangeKey, setRangeKey] = useState<RangeKey>("28");
   const [scrubbing, setScrubbing] = useState(false);
 
@@ -58,9 +58,9 @@ export function AnalysisScreen() {
           value={dimTab}
           onChange={setDimTab}
           options={[
-            { value: "performance", label: "能力" },
             { value: "load", label: "负荷" },
             { value: "body", label: "身体" },
+            { value: "performance", label: "能力" },
             { value: "strength", label: "力量" },
           ]}
         />
@@ -99,13 +99,13 @@ export function AnalysisScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-        {dimTab === "performance" ? <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} /> : null}
         {dimTab === "load" ? (
           <AnalysisLoadTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
         ) : null}
         {dimTab === "body" ? (
           <AnalysisBodyTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
         ) : null}
+        {dimTab === "performance" ? <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} /> : null}
         {dimTab === "strength" ? (
           <AnalysisStrengthTab fromIso={fromIso} toIso={toIso} rangeDays={rangeDays} />
         ) : null}
