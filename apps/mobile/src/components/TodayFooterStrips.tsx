@@ -6,6 +6,7 @@ import { Panel } from "./UiPrimitives";
 import { MiniRouteSvg } from "./MiniRouteSvg";
 import { PressableScale } from "./motion/PressableScale";
 import { formatClockTime, formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { getActivityDisplayTitle } from "../core/sport";
 import type { ActivitySummary, GoalItem, PlanAdjustment, ShoeItem } from "../core/types";
 
 const REASON_MAP: Record<string, string> = {
@@ -59,7 +60,7 @@ export function TodayFooterStrips({
               最近一次训练{latestWeekAct.start_time ? ` · ${latestWeekAct.start_time.slice(5, 10)}` : ""}
             </Text>
             <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 3 }]} numberOfLines={1}>
-              {latestWeekAct.name || "跑步训练"}
+              {getActivityDisplayTitle(latestWeekAct)}
             </Text>
             <Text style={[TYPO.caption, styles.tabular, { color: colors.textSecondary, marginTop: 4 }]} numberOfLines={1}>
               {[

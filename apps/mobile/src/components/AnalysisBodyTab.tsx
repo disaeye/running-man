@@ -6,6 +6,7 @@ import { TYPO } from "../theme/tokens";
 import { Panel } from "./UiPrimitives";
 import { SparkChart } from "./SparkChart";
 import { PersonalCorridorCard } from "./PersonalCorridorCard";
+import { BodyRecoveryTrendCard } from "./BodyRecoveryTrendCard";
 import { SleepArchitectureCard, type SleepNightItem } from "./SleepArchitectureCard";
 import { fetchWithCache } from "../services/api-client";
 import { normalizeActivity } from "../core/api-normalize";
@@ -183,6 +184,7 @@ export function AnalysisBodyTab({
 
   return (
     <View style={styles.stack}>
+      <BodyRecoveryTrendCard entries={wellnessSlice} onScrubChange={onScrubChange} />
       <PersonalCorridorCard todayIso={toIso} readinessScore={summary?.coach_context?.readiness?.score} />
 
       {!hasWearable ? (
