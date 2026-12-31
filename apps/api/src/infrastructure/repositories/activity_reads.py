@@ -68,13 +68,16 @@ def _attach_run_profile(row: dict[str, object]) -> None:
         temp_row = {**row, "raw_data": zone_raw}
     else:
         temp_row = row
-    row["run_profile"] = build_run_profile(
+    profile = build_run_profile(
         temp_row,
         classification_raw=cls_raw,
         threshold_pace=float(tp) if isinstance(tp, int | float) else None,
         lthr=float(lthr) if isinstance(lthr, int | float) else None,
         hr_max=float(hr_max) if isinstance(hr_max, int | float) else None,
     )
+    row["run_profile"] = profile
+    if profile.get("display_title"):
+        row["name"] = str(profile["display_title"])
 
 
 class ActivityReadRepo:

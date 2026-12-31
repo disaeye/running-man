@@ -392,7 +392,7 @@ export function TrainingScreen() {
                     key={item.key}
                     title={item.title}
                     subtitle={item.subtitle}
-                    onPress={() => navigation.navigate("ActivityDetail", { activityId: item.act.id, title: item.act.name ?? "活动详情" })}
+                    onPress={() => navigation.navigate("ActivityDetail", { activityId: item.act.id, title: getActivityDisplayTitle(item.act) })}
                     right={<StatusPill label="已完成" tone="success" />}
                     last={idx === dayItems.length - 1}
                   />

@@ -383,7 +383,7 @@ export function TodayScreen() {
           pendingAdjustments={pendingAdjustments}
           warnShoe={warnShoe ?? null}
           onOpenGoals={() => navigation.navigate("Goals")}
-          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "训练详情" })}
+          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: getActivityDisplayTitle(act) })}
           onOpenAdjustments={() => setDiffOpen(true)}
           onOpenShoes={() => navigation.navigate("Me", { focus: "shoes" })}
         />
