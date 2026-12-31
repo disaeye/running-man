@@ -90,7 +90,9 @@ export function TodayScreen() {
     setter(true);
     try {
       const res = await syncAllSources();
-      if (res.hcSyncedDays > 0) {
+      if (!res.refreshOk) {
+        showToast(res.errorMessage || "同步失败，请检查网络连接后重试", "error");
+      } else if (res.hcSyncedDays > 0) {
         const sleepTxt = res.hcSleepDays > 0 ? `（含 ${res.hcSleepDays} 晚睡眠）` : "";
         showToast(`已同步健康连接 ${res.hcSyncedDays} 天${sleepTxt}并刷新数据`, "success");
       } else if (res.icuQueued) {

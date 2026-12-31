@@ -91,9 +91,15 @@ async def _sync_activity_names_from_classifications(
             SELECT a.activity_id, a.start_time, a.sport, a.name, a.distance_m,
                    a.duration_s, a.avg_speed, a.avg_hr, a.elevation_gain_m,
                    a.is_race, a.raw_data,
-                   ath.threshold_pace, ath.lthr, ath.hr_max
+                   ath_t.threshold_pace, ath_t.lthr, ath_t.hr_max
             FROM activity_summary AS a
-            JOIN athletes AS ath ON ath.id = a.athlete_id
+            LEFT JOIN LATERAL (
+                SELECT threshold_pace, lthr, hr_max
+                FROM athlete_thresholds
+                WHERE athlete_id = a.athlete_id
+                ORDER BY effective_from DESC
+                LIMIT 1
+            ) AS ath_t ON TRUE
             WHERE a.athlete_id = %s AND a.activity_id = ANY(%s)
             """,
             (athlete_id, list(by_id.keys())),

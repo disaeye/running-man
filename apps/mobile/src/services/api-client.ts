@@ -11,7 +11,18 @@ import type { PendingMutation } from "../core/types";
 
 const DEFAULT_TTL_MS = 120_000;
 const CACHE_SCHEMA_VERSION = "v2_physio_";
-const REQUEST_TIMEOUT_MS = 12_000;
+const REQUEST_TIMEOUT_MS = 30_000;
+const SYNC_TIMEOUT_MS = 60_000;
+
+export function versionedCacheKey(cacheKey: string): string {
+  return CACHE_SCHEMA_VERSION + cacheKey;
+}
+
+export async function readVersionedCache<T>(
+  cacheKey: string,
+): Promise<{ data: T; updatedAt: number } | null> {
+  return readCache<T>(versionedCacheKey(cacheKey));
+}
 
 interface MemCacheEntry {
   readonly data: unknown;
@@ -34,6 +45,15 @@ export class MobileApiError extends Error {
     super(message);
     this.name = "MobileApiError";
   }
+}
+
+function isAbortLikeError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return (
+    err.name === "AbortError" ||
+    err.message === "Aborted" ||
+    err.message.toLowerCase().includes("aborted")
+  );
 }
 
 function extractCookies(response: Response, existing: string | null): string | null {
@@ -72,8 +92,10 @@ export async function rawRequest(
     headers.Cookie = cookie;
   }
 
+  const isLongSync = path.includes("/sync");
+  const timeoutMs = isLongSync ? SYNC_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   const controller = !init.signal && typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   let response: Response;
   try {
@@ -83,6 +105,11 @@ export async function rawRequest(
       credentials: "include",
       signal: init.signal ?? controller?.signal,
     });
+  } catch (err) {
+    if (isAbortLikeError(err)) {
+      throw new MobileApiError(408, "请求超时，请检查网络连接后重试");
+    }
+    throw err;
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -147,7 +174,8 @@ function startNetworkFetch<T>(
   path: string,
   onUpdate?: (fresh: T) => void,
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
-  const existing = IN_FLIGHT.get(CACHE_SCHEMA_VERSION + cacheKey);
+  const key = versionedCacheKey(cacheKey);
+  const existing = IN_FLIGHT.get(key);
   if (existing) {
     if (onUpdate) {
       void existing.then((res) => onUpdate(res.data as T)).catch(() => undefined);
@@ -159,27 +187,27 @@ function startNetworkFetch<T>(
     try {
       const fresh = await apiJson<T>(path);
       const ts = Date.now();
-      MEM_CACHE.set(CACHE_SCHEMA_VERSION + cacheKey, { data: fresh, updatedAt: ts });
-      void writeCache(CACHE_SCHEMA_VERSION + cacheKey, fresh).catch(() => undefined);
+      MEM_CACHE.set(key, { data: fresh, updatedAt: ts });
+      void writeCache(key, fresh).catch(() => undefined);
       onUpdate?.(fresh);
       return { data: fresh, fromCache: false, updatedAt: ts };
     } catch (error) {
-      const mem = MEM_CACHE.get(CACHE_SCHEMA_VERSION + cacheKey);
+      const mem = MEM_CACHE.get(key);
       if (mem) {
         return { data: mem.data as T, fromCache: true, updatedAt: mem.updatedAt };
       }
-      const cached = await readCache<T>(CACHE_SCHEMA_VERSION + cacheKey).catch(() => null);
+      const cached = await readCache<T>(key).catch(() => null);
       if (cached) {
-        MEM_CACHE.set(CACHE_SCHEMA_VERSION + cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+        MEM_CACHE.set(key, { data: cached.data, updatedAt: cached.updatedAt });
         return { data: cached.data, fromCache: true, updatedAt: cached.updatedAt };
       }
       throw error;
     } finally {
-      IN_FLIGHT.delete(CACHE_SCHEMA_VERSION + cacheKey);
+      IN_FLIGHT.delete(key);
     }
   })();
 
-  IN_FLIGHT.set(CACHE_SCHEMA_VERSION + cacheKey, req);
+  IN_FLIGHT.set(key, req);
   return req;
 }
 
@@ -190,9 +218,10 @@ export async function fetchWithCache<T>(
 ): Promise<{ data: T; fromCache: boolean; updatedAt: number }> {
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
   const now = Date.now();
+  const key = versionedCacheKey(cacheKey);
 
   if (!options.forceNetwork) {
-    const hit = MEM_CACHE.get(CACHE_SCHEMA_VERSION + cacheKey);
+    const hit = MEM_CACHE.get(key);
     if (hit) {
       if (now - hit.updatedAt < ttlMs) {
         return { data: hit.data as T, fromCache: false, updatedAt: hit.updatedAt };
@@ -203,9 +232,9 @@ export async function fetchWithCache<T>(
     }
 
     // Cold memory cache: read local SQLite first so page opens are instant without blocking spinners.
-    const cached = await readCache<T>(CACHE_SCHEMA_VERSION + cacheKey).catch(() => null);
+    const cached = await readCache<T>(key).catch(() => null);
     if (cached) {
-      MEM_CACHE.set(CACHE_SCHEMA_VERSION + cacheKey, { data: cached.data, updatedAt: cached.updatedAt });
+      MEM_CACHE.set(key, { data: cached.data, updatedAt: cached.updatedAt });
       if (now - cached.updatedAt >= ttlMs) {
         void startNetworkFetch<T>(cacheKey, path, options.onUpdate).catch(() => undefined);
       }
