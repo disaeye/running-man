@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { LineChart, type DataSet, type lineDataItem } from "react-native-gifted-charts";
+import Svg, { Circle, Line, Polyline, Rect } from "react-native-svg";
 import { useTheme } from "../theme/ThemeProvider";
 
 export interface ChartSeries {
@@ -23,6 +23,7 @@ interface SparkChartProps {
   readonly series: readonly ChartSeries[];
   readonly height?: number;
   readonly unit?: string;
+  /** Defaults to false: physiological data uses true linear segments, never spline-smoothed fake waves. */
   readonly smooth?: boolean;
   readonly invertY?: boolean;
   readonly minSpan?: number;
@@ -32,24 +33,27 @@ interface SparkChartProps {
   readonly onScrubChange?: (scrubbing: boolean) => void;
 }
 
+const Y_AXIS_W = 40;
+
 export function SparkChart({
   labels,
   series,
-  height = 148,
+  height = 150,
   unit = "",
-  smooth = true,
   invertY = false,
   minSpan,
   showPoints = false,
   formatValue,
   referenceBand,
+  onScrubChange,
 }: SparkChartProps) {
   const { colors } = useTheme();
-  const [chartWidth, setChartWidth] = useState(300);
+  const [chartWidth, setChartWidth] = useState(320);
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
   const fmt = (v: number) => (formatValue ? formatValue(v) : `${Math.round(v * 10) / 10}${unit}`);
 
-  const { dataSet, yMin, yMax, hasData } = useMemo(() => {
+  const model = useMemo(() => {
     const allNums: number[] = [];
     for (const s of series) {
       for (const v of s.values) {
@@ -60,7 +64,7 @@ export function SparkChart({
       allNums.push(referenceBand.min, referenceBand.max);
     }
     if (allNums.length === 0) {
-      return { dataSet: [] as DataSet[], yMin: 0, yMax: 100, hasData: false };
+      return { yMin: 0, yMax: 100, count: 0, hasData: false };
     }
     let lo = Math.min(...allNums);
     let hi = Math.max(...allNums);
@@ -69,43 +73,26 @@ export function SparkChart({
       lo = mid - minSpan / 2;
       hi = mid + minSpan / 2;
     }
-    const pad = Math.max((hi - lo) * 0.12, 1);
+    const pad = Math.max((hi - lo) * 0.14, 1);
     const minVal = Math.floor(lo - pad);
     const maxVal = Math.ceil(hi + pad);
     const count = Math.max(labels.length, ...series.map((s) => s.values.length));
+    return { yMin: minVal, yMax: maxVal, count, hasData: true };
+  }, [series, labels, minSpan, referenceBand]);
 
-    const ds: DataSet[] = series.map((s) => {
-      let lastKnown = (minVal + maxVal) / 2;
-      const items: lineDataItem[] = Array.from({ length: count }, (_, idx) => {
-        const raw = s.values[idx];
-        const valid = typeof raw === "number" && Number.isFinite(raw);
-        if (valid) lastKnown = raw;
-        const plotVal = valid ? (invertY ? maxVal + minVal - raw : raw) : invertY ? maxVal + minVal - lastKnown : lastKnown;
-        return {
-          value: plotVal - minVal,
-          hideDataPoint: !valid || (!showPoints && !s.scatterOnly),
-          dataPointColor: s.color,
-          dataPointRadius: s.scatterOnly ? 3.5 : 2.5,
-        };
-      });
-      return {
-        data: items,
-        color: s.color,
-        thickness: s.scatterOnly ? 0 : 2.2,
-        strokeDashArray: s.dashed ? [4, 4] : undefined,
-        curved: smooth && !s.scatterOnly,
-        hideDataPoints: !showPoints && !s.scatterOnly,
-        startFillColor: series.length === 1 ? s.color : undefined,
-        endFillColor: series.length === 1 ? colors.surface : undefined,
-        startOpacity: series.length === 1 ? 0.18 : 0,
-        endOpacity: 0.01,
-      };
-    });
+  const plotW = Math.max(40, chartWidth - Y_AXIS_W - 6);
+  const plotH = height - 14;
+  const range = Math.max(1, model.yMax - model.yMin);
 
-    return { dataSet: ds, yMin: minVal, yMax: maxVal, hasData: true };
-  }, [series, labels, minSpan, invertY, smooth, showPoints, referenceBand, colors.surface]);
+  const xFor = (idx: number) =>
+    model.count <= 1 ? Y_AXIS_W + plotW / 2 : Y_AXIS_W + (idx / (model.count - 1)) * plotW;
+  // Non-inverted: high value at top; inverted (e.g. pace s/km): low seconds (faster) at top.
+  const yOf = (val: number) => {
+    const t = Math.min(1, Math.max(0, (val - model.yMin) / range));
+    return invertY ? 6 + t * plotH : 6 + (1 - t) * plotH;
+  };
 
-  if (!hasData || dataSet.length === 0) {
+  if (!model.hasData || model.count === 0) {
     return (
       <View style={[styles.empty, { height }]}>
         <Text style={{ color: colors.textMuted, fontSize: 12 }}>暂无趋势数据</Text>
@@ -113,16 +100,20 @@ export function SparkChart({
     );
   }
 
-  const range = Math.max(1, yMax - yMin);
-  const yAxisLabels = [0, 0.33, 0.66, 1].map((t) => {
-    const raw = invertY ? yMax - range * t : yMin + range * t;
-    return formatValue ? formatValue(raw) : `${Math.round(raw)}`;
-  });
+  const yTicks = [0, 0.5, 1].map((t) => model.yMin + range * t);
 
-  const innerW = Math.max(150, chartWidth - 54);
-  const refPos = referenceBand
-    ? (invertY ? yMax + yMin - referenceBand.max : referenceBand.max) - yMin
-    : undefined;
+  const scrubTo = (locationX: number) => {
+    const ratio = (locationX - Y_AXIS_W) / plotW;
+    const idx = Math.round(Math.min(1, Math.max(0, ratio)) * (model.count - 1));
+    setActiveIdx(idx);
+  };
+  const endScrub = () => {
+    setActiveIdx(null);
+    onScrubChange?.(false);
+  };
+
+  const refY1 = referenceBand ? yOf(referenceBand.max) : 0;
+  const refY2 = referenceBand ? yOf(referenceBand.min) : 0;
 
   return (
     <View
@@ -136,74 +127,167 @@ export function SparkChart({
         {series.map((s) => {
           const validVals = s.values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
           const latest = validVals.length > 0 ? validVals[validVals.length - 1] : null;
+          const activeVal = activeIdx != null ? s.values[activeIdx] : null;
+          const displayVal = activeVal != null ? activeVal : latest;
           return (
             <View key={s.name} style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: s.color }]} />
+              <View style={[s.scatterOnly ? styles.dotRing : styles.dot, { backgroundColor: s.scatterOnly ? "transparent" : s.color, borderColor: s.color }]} />
               <Text style={{ color: colors.textMuted, fontSize: 11 }}>{s.name}</Text>
-              {latest !== null ? (
-                <Text style={[styles.latestVal, { color: colors.textPrimary }]}>{fmt(latest)}</Text>
+              {displayVal != null ? (
+                <Text style={[styles.latestVal, { color: colors.textPrimary }]}>{fmt(displayVal)}</Text>
               ) : null}
             </View>
           );
         })}
-        {referenceBand?.label ? (
-          <Text style={{ color: colors.textMuted, fontSize: 10, marginLeft: "auto" }}>
-            参考：{referenceBand.label}
-          </Text>
+      </View>
+
+      <View
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={(e) => {
+          onScrubChange?.(true);
+          scrubTo(e.nativeEvent.locationX);
+        }}
+        onResponderMove={(e) => scrubTo(e.nativeEvent.locationX)}
+        onResponderRelease={endScrub}
+        onResponderTerminate={endScrub}
+      >
+        <Svg width={chartWidth} height={height}>
+          {yTicks.map((tick, i) => {
+            const y = yOf(tick);
+            return (
+              <React.Fragment key={i}>
+                <Line x1={Y_AXIS_W} x2={Y_AXIS_W + plotW} y1={y} y2={y} stroke={colors.grid} strokeWidth={1} />
+              </React.Fragment>
+            );
+          })}
+
+          {referenceBand ? (
+            <>
+              <Rect
+                x={Y_AXIS_W}
+                y={refY1}
+                width={plotW}
+                height={Math.max(1, refY2 - refY1)}
+                fill={referenceBand.color ?? colors.successSoft}
+                opacity={0.7}
+              />
+              <Line x1={Y_AXIS_W} x2={Y_AXIS_W + plotW} y1={refY1} y2={refY1} stroke={colors.success} strokeOpacity={0.45} strokeWidth={1} />
+              <Line x1={Y_AXIS_W} x2={Y_AXIS_W + plotW} y1={refY2} y2={refY2} stroke={colors.success} strokeOpacity={0.45} strokeWidth={1} />
+            </>
+          ) : null}
+
+          <Line x1={Y_AXIS_W} x2={Y_AXIS_W + plotW} y1={6 + plotH} y2={6 + plotH} stroke={colors.borderStrong} strokeWidth={1} />
+
+          {series.map((s, si) => {
+            if (s.scatterOnly) {
+              return (
+                <React.Fragment key={s.name}>
+                  {s.values.map((v, idx) =>
+                    typeof v === "number" && Number.isFinite(v) ? (
+                      <Circle key={idx} cx={xFor(idx)} cy={yOf(v)} r={2.8} fill={s.color} opacity={0.55} />
+                    ) : null,
+                  )}
+                </React.Fragment>
+              );
+            }
+            // Build contiguous segments without bridging gaps with fake intermediate points
+            const segments: string[] = [];
+            let cur: string[] = [];
+            let lastIdx = -10;
+            s.values.forEach((v, idx) => {
+              if (typeof v !== "number" || !Number.isFinite(v)) {
+                if (cur.length > 1) segments.push(cur.join(" "));
+                cur = [];
+                lastIdx = -10;
+                return;
+              }
+              if (idx !== lastIdx + 1 && cur.length > 1) {
+                segments.push(cur.join(" "));
+                cur = [];
+              }
+              cur.push(`${xFor(idx).toFixed(1)},${yOf(v).toFixed(1)}`);
+              lastIdx = idx;
+            });
+            if (cur.length > 1) segments.push(cur.join(" "));
+
+            return (
+              <React.Fragment key={s.name}>
+                {segments.map((pts, pIdx) => (
+                  <Polyline
+                    key={pIdx}
+                    points={pts}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={si === 0 ? 2.2 : 1.8}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeDasharray={s.dashed ? "4,4" : undefined}
+                  />
+                ))}
+                {showPoints
+                  ? s.values.map((v, idx) =>
+                      typeof v === "number" && Number.isFinite(v) ? (
+                        <Circle key={idx} cx={xFor(idx)} cy={yOf(v)} r={2.5} fill={s.color} />
+                      ) : null,
+                    )
+                  : null}
+              </React.Fragment>
+            );
+          })}
+
+          {activeIdx != null ? (
+            <Line
+              x1={xFor(activeIdx)}
+              x2={xFor(activeIdx)}
+              y1={0}
+              y2={6 + plotH}
+              stroke={colors.accent}
+              strokeWidth={1.2}
+            />
+          ) : null}
+        </Svg>
+
+        {/* Y axis labels overlaid to guarantee exact vertical alignment */}
+        <View pointerEvents="none" style={[styles.yLabels, { height }]}>
+          {yTicks
+            .slice()
+            .reverse()
+            .map((tick, i) => (
+              <Text key={i} style={[styles.yLbl, { color: colors.textMuted, top: yOf(tick) - 7 }]}>
+                {formatValue ? formatValue(tick) : `${Math.round(tick)}`}
+              </Text>
+            ))}
+        </View>
+
+        {activeIdx != null ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.tooltip,
+              {
+                backgroundColor: colors.raised,
+                borderColor: colors.borderStrong,
+                left: Math.min(Math.max(0, xFor(activeIdx) - 68), chartWidth - 146),
+              },
+            ]}
+          >
+            <Text style={[styles.tooltipDate, { color: colors.textMuted }]}>
+              {labels[activeIdx] ?? `第 ${activeIdx + 1} 点`}
+            </Text>
+            {series.map((s) => {
+              const v = s.values[activeIdx];
+              if (v == null || typeof v !== "number") return null;
+              return (
+                <Text key={s.name} style={[styles.tooltipLine, { color: colors.textPrimary }]}>
+                  {s.name} <Text style={{ fontWeight: "700" }}>{fmt(v)}</Text>
+                </Text>
+              );
+            })}
+          </View>
         ) : null}
       </View>
 
-      <LineChart
-        dataSet={dataSet}
-        height={height}
-        width={innerW}
-        adjustToWidth
-        disableScroll
-        areaChart={series.length === 1 && !series[0]?.scatterOnly}
-        maxValue={range}
-        noOfSections={3}
-        yAxisLabelTexts={yAxisLabels}
-        yAxisLabelWidth={36}
-        yAxisTextStyle={{ color: colors.textMuted, fontSize: 10 }}
-        xAxisLabelsHeight={0}
-        rulesColor={colors.border}
-        rulesType="dashed"
-        yAxisColor="transparent"
-        xAxisColor={colors.border}
-        initialSpacing={6}
-        endSpacing={6}
-        showReferenceLine1={refPos !== undefined}
-        referenceLine1Position={refPos}
-        referenceLine1Config={{
-          color: referenceBand?.color ?? colors.success,
-          dashWidth: 4,
-          dashGap: 4,
-          thickness: 1,
-        }}
-        pointerConfig={{
-          pointerStripHeight: height,
-          pointerStripColor: colors.borderStrong,
-          pointerStripWidth: 1,
-          pointerColor: series[0]?.color ?? colors.accent,
-          radius: 4,
-          pointerLabelWidth: 116,
-          pointerLabelHeight: 42,
-          autoAdjustPointerLabelPosition: true,
-          pointerLabelComponent: (items: lineDataItem[]) => {
-            const first = items[0];
-            if (!first || typeof first.value !== "number") return null;
-            const raw = invertY ? yMax - first.value : first.value + yMin;
-            return (
-              <View style={[styles.tooltip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <Text style={[styles.tooltipVal, { color: colors.textPrimary }]}>{fmt(raw)}</Text>
-                {first.label ? (
-                  <Text style={{ color: colors.textMuted, fontSize: 10 }}>{first.label}</Text>
-                ) : null}
-              </View>
-            );
-          },
-        }}
-      />
       {labels.length > 0 ? (
         <View style={styles.xAxisRow}>
           <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{labels[0] ?? ""}</Text>
@@ -211,25 +295,27 @@ export function SparkChart({
           <Text style={[styles.xAxisLbl, { color: colors.textMuted }]}>{labels[labels.length - 1] ?? ""}</Text>
         </View>
       ) : null}
+      {referenceBand?.label ? (
+        <Text style={[styles.bandNote, { color: colors.textMuted }]}>色带：{referenceBand.label}</Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: "100%", overflow: "hidden" },
+  wrap: { width: "100%" },
   empty: { alignItems: "center", justifyContent: "center" },
-  legendRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 8 },
+  legendRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 10 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dot: { width: 7, height: 7, borderRadius: 3.5 },
-  latestVal: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  tooltip: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: "center",
-  },
-  tooltipVal: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  xAxisRow: { flexDirection: "row", justifyContent: "space-between", paddingLeft: 42, paddingRight: 4, marginTop: 4 },
+  dot: { width: 8, height: 8, borderRadius: 2 },
+  dotRing: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5 },
+  latestVal: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  yLabels: { position: "absolute", left: 0, top: 0, width: Y_AXIS_W },
+  yLbl: { position: "absolute", left: 0, fontSize: 10, fontVariant: ["tabular-nums"] },
+  tooltip: { position: "absolute", top: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8, borderWidth: 1, gap: 2, minWidth: 110 },
+  tooltipDate: { fontSize: 10, fontWeight: "600" },
+  tooltipLine: { fontSize: 11, fontVariant: ["tabular-nums"] },
+  xAxisRow: { flexDirection: "row", justifyContent: "space-between", paddingLeft: Y_AXIS_W + 4, marginTop: 2 },
   xAxisLbl: { fontSize: 10, fontVariant: ["tabular-nums"] },
+  bandNote: { fontSize: 10, marginTop: 4 },
 });
