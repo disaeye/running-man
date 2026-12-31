@@ -4,6 +4,7 @@ import type { HomeSummary } from "../core/types";
 import { normalizeHomeSummary } from "../core/api-normalize";
 import { addDaysIso, localTodayIso } from "../core/format";
 import { clearAllCache, listPendingMutations } from "../storage/db";
+import { getAuthCookie } from "../storage/preferences";
 import {
   apiJson,
   clearMemoryCache,
@@ -49,6 +50,7 @@ interface AppDataContextValue {
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
+const BOOT_WATCHDOG_MS = 12_000;
 
 function prewarmCoreEndpoints(todayIso: string): void {
   const actFrom = addDaysIso(todayIso, -90);
@@ -85,7 +87,6 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     setError(null);
     lastErrorRef.current = null;
     try {
-      await flushPendingMutations();
       if (force) clearMemoryCache();
       const result = await fetchWithCache<HomeSummary>("home_summary", "/home/summary", {
         forceNetwork: force,
@@ -99,13 +100,17 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       }
       hasHydratedRef.current = true;
       setAuthRequired(false);
+      // Flush offline mutations in background so they never stall initial loading.
+      void flushPendingMutations()
+        .then((res) => setPendingCount(res.remaining))
+        .catch(() => undefined);
       return true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "同步失败，请稍后重试";
       lastErrorRef.current = msg;
       if (err instanceof MobileApiError && err.status === 401) {
         setAuthRequired(true);
-      } else if (!silent) {
+      } else if (!silent || !hasHydratedRef.current) {
         setError(msg);
       }
       return false;
@@ -185,8 +190,19 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
   useEffect(() => {
     let active = true;
     let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
+    // Hard watchdog: never stay trapped on the boot spinner forever.
+    const watchdog = setTimeout(() => {
+      if (active && !hasHydratedRef.current) {
+        setError((prev) => prev || "连接服务器较慢，请检查网络或重新登录");
+        setLoading(false);
+      }
+    }, BOOT_WATCHDOG_MS);
+
     void (async () => {
-      const cached = await readVersionedCache<HomeSummary>("home_summary").catch(() => null);
+      const [cached, cookie] = await Promise.all([
+        readVersionedCache<HomeSummary>("home_summary").catch(() => null),
+        getAuthCookie().catch(() => null),
+      ]);
       if (active && cached) {
         const normalized = normalizeHomeSummary(cached.data);
         setSummary(normalized);
@@ -194,6 +210,14 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
         setLastUpdatedAt(cached.updatedAt);
         hasHydratedRef.current = true;
         setLoading(false);
+      }
+      // Fresh install / signed-out device: go straight to Login in 0ms instead of hanging on 401.
+      if (!cookie && !cached) {
+        if (active) {
+          setAuthRequired(true);
+          setLoading(false);
+        }
+        return;
       }
       const ok = await refresh({ silent: true, force: true });
       if (active && ok) {
@@ -208,6 +232,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     }, 1500);
     return () => {
       active = false;
+      clearTimeout(watchdog);
       clearTimeout(updateTimer);
       if (prewarmTimer) clearTimeout(prewarmTimer);
     };

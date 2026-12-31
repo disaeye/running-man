@@ -1,4 +1,5 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTheme } from "../theme/ThemeProvider";
@@ -44,20 +45,80 @@ function MainTabs() {
 
 export function RootNavigator() {
   const { colors } = useTheme();
-  const { loading, authRequired, summary } = useAppData();
+  const { loading, refreshing, authRequired, summary, error, refresh, setAuthRequired } = useAppData();
+  const [slowBoot, setSlowBoot] = useState(false);
 
-  if (loading && !summary) {
+  useEffect(() => {
+    if (!loading || summary) {
+      setSlowBoot(false);
+      return;
+    }
+    const t = setTimeout(() => setSlowBoot(true), 4000);
+    return () => clearTimeout(t);
+  }, [loading, summary]);
+
+  if (loading && !summary && !authRequired) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
+      <View style={[styles.center, { backgroundColor: colors.bg }]}>
         <ActivityIndicator size="large" color={colors.accent} />
         <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 12 }}>
-          正在加载训练数据...
+          {slowBoot ? "连接云端较慢，正在继续加载..." : "正在加载训练数据..."}
         </Text>
+        {slowBoot ? (
+          <View style={styles.actions}>
+            <Pressable
+              onPress={() => void refresh({ silent: false, force: true })}
+              style={[styles.primaryBtn, { backgroundColor: colors.accent }]}
+            >
+              <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: "700" }}>重新连接</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setAuthRequired(true)}
+              style={[styles.secondaryBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+            >
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "600" }}>
+                登录 / 检查服务地址
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     );
   }
 
   const mustLogin = authRequired && !summary;
+
+  if (!mustLogin && !summary && error) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.bg }]}>
+        <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "700" }}>
+          暂时无法加载训练数据
+        </Text>
+        <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 8, textAlign: "center" }}>
+          {error}
+        </Text>
+        <View style={styles.actions}>
+          <Pressable
+            disabled={refreshing}
+            onPress={() => void refresh({ silent: false, force: true })}
+            style={[styles.primaryBtn, { backgroundColor: colors.accent, opacity: refreshing ? 0.6 : 1 }]}
+          >
+            <Text style={{ color: colors.onAccent, fontSize: 13, fontWeight: "700" }}>
+              {refreshing ? "重试中..." : "重新加载"}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setAuthRequired(true)}
+            style={[styles.secondaryBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          >
+            <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "600" }}>
+              切换账号 / 服务地址
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <Stack.Navigator
@@ -91,3 +152,28 @@ export function RootNavigator() {
     </Stack.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 28,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 20,
+  },
+  primaryBtn: {
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  secondaryBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+});
