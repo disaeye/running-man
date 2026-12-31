@@ -22,6 +22,7 @@ WITH points AS (
     WHERE athlete_id = %s AND activity_id = ANY(%s)
       AND sample_time >= %s AND sample_time < %s
       AND lat BETWEEN -90 AND 90 AND lon BETWEEN -180 AND 180
+      AND (abs(lat) > 0.0001 OR abs(lon) > 0.0001)
     ORDER BY activity_id, sample_time, metric_type
 ), ranked AS (
     SELECT *, row_number() OVER (PARTITION BY activity_id ORDER BY sample_time) AS n,
@@ -37,7 +38,9 @@ ORDER BY activity_id, n
 async def _fill_routes_from_streams(
     cur: AsyncCursor[DictRow], athlete_id: UUID, rows: list[dict[str, object]],
 ) -> None:
-    missing = [row for row in rows if row.get("has_gps") and not row.get("summary_polyline")]
+    # Do not gate on has_gps: FIT streams synced after summary ingestion may carry
+    # lat/lon even when raw_data lacked a top-level 'latlng' key.
+    missing = [row for row in rows if not row.get("summary_polyline") and row.get("start_time")]
     if not missing:
         return
     keys = [str(row["activity_id"]) for row in missing]
@@ -50,6 +53,7 @@ async def _fill_routes_from_streams(
         points = routes[str(row["activity_id"])]
         if len(set(points)) >= _MIN_ROUTE_POINTS:
             row["summary_polyline"] = encode_polyline(points)
+            row["has_gps"] = True
 
 
 class ActivityReadRepo:
@@ -121,4 +125,8 @@ class ActivityReadRepo:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, activity_id))
             row = await cur.fetchone()
-            return dict(row) if row else None
+            if not row:
+                return None
+            item = dict(row)
+            await _fill_routes_from_streams(cur, athlete_id, [item])
+            return item
