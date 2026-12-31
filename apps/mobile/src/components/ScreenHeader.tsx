@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StatusBar, StyleSheet, Text, View } from "react-native";
 import { MessageSquare } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
@@ -18,12 +18,15 @@ export function ScreenHeader({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const topInset =
+    insets.top > 0 ? insets.top : Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0;
+
   return (
     <View
       style={[
         styles.wrap,
         {
-          paddingTop: insets.top + 4,
+          paddingTop: topInset + 6,
           backgroundColor: colors.bg,
           borderBottomColor: "transparent",
         },

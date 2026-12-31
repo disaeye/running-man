@@ -55,7 +55,7 @@ const DOMAIN_ROWS: readonly {
   {
     key: "recovery",
     title: "恢复生理指标",
-    hint: "HRV、静息心率、血氧与呼吸频率",
+    hint: "心率变异、静息心率、血氧与呼吸频率",
     options: [
       { value: "auto", label: "自动优选" },
       { value: "health_connect", label: "Health Connect" },
@@ -173,7 +173,7 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
           <Text style={[TYPO.sm, { color: statusColor, fontWeight: "700" }]}>{statusText}</Text>
         </View>
         <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 8, lineHeight: 18 }]}>
-          直读手机系统 Health Connect 中的睡眠分期时间轴、HRV、静息心率与体重，与 Intervals.icu 互补合并。
+          直读手机系统 Health Connect 中的睡眠分期时间轴、心率变异、静息心率与体重，与 Intervals.icu 互补合并。
         </Text>
         {hcProvider && (hcProvider.total_days ?? 0) > 0 ? (
           <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 6 }]}>

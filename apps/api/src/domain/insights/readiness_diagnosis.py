@@ -127,15 +127,15 @@ def compute_cross_diagnosis(
         return {
             "code": "functional_overreaching",
             "label": "真实过劳积累",
-            "summary": "近期训练负荷偏高，且 HRV/恢复指标同步承压，建议主动减量或降强度。",
+            "summary": "近期训练负荷偏高，心率变异与恢复指标同步承压，建议主动减量或降强度。",
             "load_state": load_state,
             "physio_state": physio_state,
         }
     if load_state == "high" and physio_state in ("optimal", "normal"):
         return {
             "code": "productive_overload",
-            "label": "良性超量负荷",
-            "summary": "训练负荷较高但 HRV 与生理恢复稳在基线内，身体适应良好，可按计划推进。",
+            "label": "状态良好",
+            "summary": "近期训练负荷较高，但心率变异与身体恢复稳在个人基准内，适应良好，可按计划推进。",
             "load_state": load_state,
             "physio_state": physio_state,
         }
@@ -143,7 +143,7 @@ def compute_cross_diagnosis(
         return {
             "code": "non_training_stress",
             "label": "隐性压力疲劳",
-            "summary": "近期跑量负荷并不高，但 HRV/静息心率或睡眠明显承压，优先恢复而非硬补课表。",
+            "summary": "近期跑量负荷并不高，但心率变异、静息心率或睡眠明显承压，优先恢复而非硬补课表。",
             "load_state": load_state,
             "physio_state": physio_state,
         }
@@ -151,7 +151,7 @@ def compute_cross_diagnosis(
         return {
             "code": "peak_ready",
             "label": "状态饱满",
-            "summary": "训练负荷可控且自主神经恢复充沛，适合安排高质量强度课或比赛。",
+            "summary": "训练负荷可控且恢复充沛，适合安排高质量强度课或比赛。",
             "load_state": load_state,
             "physio_state": physio_state,
         }

@@ -288,7 +288,7 @@ export function ActivityDetailScreen() {
         )}
 
         <Panel
-          title="主观体感 RPE"
+          title="主观体感"
           subtitle="记录本次训练的身体吃力程度"
           right={
             <Text style={[TYPO.caption, { color: rpeStatus === "保存失败" ? colors.danger : colors.textMuted }]}>
@@ -350,7 +350,7 @@ export function ActivityDetailScreen() {
               contextLabel: `${isStrength ? "力量复盘" : "跑步复盘"}: ${detail?.name || activityId}`,
               initialPrompts: isStrength
                 ? ["评估这次力量训练的动作安排和负荷是否合理", "结合我接下来的跑步课表，下肢恢复需要注意什么？"]
-                : ["分析这次训练的配速稳定性、心率区间分布和有氧解耦", "结合这次负荷，明天是否需要调整恢复？"],
+                : ["分析这次训练的配速稳定性、心率区间分布和心率漂移", "结合这次负荷，明天是否需要调整恢复？"],
             })
           }
           style={[styles.reviewBtn, { backgroundColor: colors.accent }]}
