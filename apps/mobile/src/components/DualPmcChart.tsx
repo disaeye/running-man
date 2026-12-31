@@ -107,8 +107,8 @@ export function DualPmcChart({ points, acwr, onScrubChange }: DualPmcChartProps)
     >
       <View style={styles.headerRow}>
         <View style={styles.legendGroup}>
-          <LegendDot color={colors.info} label="长期体能" value={`${Math.round(lastActual?.ctl ?? 0)}`} muted={colors.textSecondary} valueColor={colors.textPrimary} />
-          <LegendDot color={colors.warning} label="短期疲劳" value={`${Math.round(lastActual?.atl ?? 0)}`} muted={colors.textSecondary} valueColor={colors.textPrimary} />
+          <LegendDot color={colors.metricCtl} label="长期体能" value={`${Math.round(lastActual?.ctl ?? 0)}`} muted={colors.textSecondary} valueColor={colors.textPrimary} />
+          <LegendDot color={colors.metricAtl} label="短期疲劳" value={`${Math.round(lastActual?.atl ?? 0)}`} muted={colors.textSecondary} valueColor={colors.textPrimary} />
           <LegendDot color={tsbColor} label="新鲜度" value={`${(lastActual?.tsb ?? 0) > 0 ? "+" : ""}${Math.round(lastActual?.tsb ?? 0)}`} muted={colors.textSecondary} valueColor={tsbColor} />
         </View>
         {typeof acwr === "number" && Number.isFinite(acwr) ? (
@@ -162,8 +162,8 @@ export function DualPmcChart({ points, acwr, onScrubChange }: DualPmcChartProps)
             </>
           ) : null}
 
-          <Polyline points={ctlPoints} fill="none" stroke={colors.info} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
-          <Polyline points={atlPoints} fill="none" stroke={colors.warning} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <Polyline points={ctlPoints} fill="none" stroke={colors.metricCtl} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
+          <Polyline points={atlPoints} fill="none" stroke={colors.metricAtl} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
 
           {/* TSB bars aligned to the exact same x coordinates */}
           <Line x1={Y_W} x2={Y_W + plotW} y1={lineH + 8 + zeroY} y2={lineH + 8 + zeroY} stroke={colors.borderStrong} strokeWidth={1} />
@@ -188,8 +188,8 @@ export function DualPmcChart({ points, acwr, onScrubChange }: DualPmcChartProps)
           {activePoint != null && activeIdx != null ? (
             <>
               <Line x1={xFor(activeIdx)} x2={xFor(activeIdx)} y1={0} y2={lineH + barH + 8} stroke={colors.accent} strokeWidth={1.2} />
-              <Circle cx={xFor(activeIdx)} cy={yCtl(activePoint.ctl)} r={3.5} fill={colors.info} stroke={colors.surface} strokeWidth={1.5} />
-              <Circle cx={xFor(activeIdx)} cy={yCtl(activePoint.atl)} r={3.5} fill={colors.warning} stroke={colors.surface} strokeWidth={1.5} />
+              <Circle cx={xFor(activeIdx)} cy={yCtl(activePoint.ctl)} r={3.5} fill={colors.metricCtl} stroke={colors.surface} strokeWidth={1.5} />
+              <Circle cx={xFor(activeIdx)} cy={yCtl(activePoint.atl)} r={3.5} fill={colors.metricAtl} stroke={colors.surface} strokeWidth={1.5} />
             </>
           ) : null}
         </Svg>
@@ -243,6 +243,7 @@ export function DualPmcChart({ points, acwr, onScrubChange }: DualPmcChartProps)
         <View style={styles.tsbLegendItems}>
           <LegendSwatch color={colors.success} label="充沛" textColor={colors.textMuted} />
           <LegendSwatch color={colors.warning} label="疲劳积累" textColor={colors.textMuted} />
+          <LegendSwatch color={colors.danger} label="疲劳偏重" textColor={colors.textMuted} />
           {model.splitIdx > 0 ? <LegendSwatch color={colors.textMuted} label="预测" textColor={colors.textMuted} /> : null}
         </View>
       </View>

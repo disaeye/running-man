@@ -66,7 +66,7 @@ export function buildRouteGeoData(latLngPts: readonly (readonly [number, number]
  * Uses OpenFreeMap (OpenMapTiles schema, WGS-84, zero API key) with zero commercial POI clutter.
  */
 export function buildOledMapStyle(isDark: boolean) {
-  const bg = isDark ? "#090A0D" : "#F3F5F8";
+  const bg = isDark ? "#080A0F" : "#F3F5F8";
   const water = isDark ? "#0D1522" : "#DCE6F2";
   const park = isDark ? "#0E1612" : "#E3EDE6";
   const building = isDark ? "#12151D" : "#E6EAF0";

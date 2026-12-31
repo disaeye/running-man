@@ -85,6 +85,15 @@ class ActivityStatsResponse(BaseModel):
     by_sport: list[SportStatsBucket]
 
 
+class RunProfileSummary(BaseModel):
+    display_title: str
+    session_type: str | None = None
+    primary_stimulus: str | None = None
+    intensity_tier: Literal["recovery", "easy", "moderate", "hard", "race"] = "easy"
+    dominant_zone: int = 2
+    summary_note: str | None = None
+
+
 class ActivitySummary(BaseModel):
     activity_id: str
     start_time: datetime
@@ -130,6 +139,7 @@ class ActivitySummary(BaseModel):
     is_race: bool = False
     # 天气来源：intervals_icu 或 open_meteo_best_match。
     weather_source: str | None = None
+    run_profile: RunProfileSummary | None = None
 
 
 class RaceFlagResponse(BaseModel):

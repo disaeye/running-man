@@ -17,9 +17,9 @@ import { RouteAndProfileCard } from "../components/RouteAndProfileCard";
 import { LogRaceResultSheet } from "../components/LogRaceResultSheet";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeLap } from "../core/api-normalize";
-import { isStrengthSport, type StrengthSessionDetail } from "../core/sport";
+import { getActivityDisplayTitle, isStrengthSport, type StrengthSessionDetail } from "../core/sport";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
-import { formatClockTime, formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { formatClockTime, formatDuration, formatPaceFromSpeed } from "../core/format";
 import type { DistanceCategory } from "../core/marathons";
 import type { RootStackParamList } from "../navigation/types";
 
@@ -141,6 +141,10 @@ export function ActivityDetailScreen() {
   const fastestLapIdx = analysis?.fastest_lap_index ?? null;
   const paceCurveValues = laps.map((l) => (l.average_speed && l.average_speed > 0 ? Math.round(1000 / l.average_speed) : null));
   const hasHeartRateSeries = laps.some((l) => l.average_heartrate != null);
+  const validSpeeds = laps.map((l) => l.average_speed ?? 0).filter((s) => s > 0);
+  const minSpeed = validSpeeds.length > 0 ? Math.min(...validSpeeds) : 0;
+  const maxSpeed = validSpeeds.length > 0 ? Math.max(...validSpeeds) : 1;
+  const speedSpan = Math.max(0.15, maxSpeed - minSpeed);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -153,7 +157,7 @@ export function ActivityDetailScreen() {
               <View style={styles.heroTopRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[TYPO.title, { color: colors.textPrimary }]} numberOfLines={2}>
-                    {detail?.name || route.params.title || "活动详情"}
+                    {detail ? getActivityDisplayTitle(detail) : route.params.title || "训练详情"}
                   </Text>
                   <Text style={[TYPO.caption, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
                     {detail?.start_time?.slice(0, 16).replace("T", " ") ?? ""}
@@ -200,6 +204,42 @@ export function ActivityDetailScreen() {
                 </View>
               </View>
 
+              {detail?.run_profile?.summary_note ? (
+                <View style={[styles.noteBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                  <Text style={[TYPO.sm, { color: colors.textSecondary, lineHeight: 20 }]}>
+                    {detail.run_profile.summary_note}
+                  </Text>
+                </View>
+              ) : null}
+
+              {(analysis?.load_impact || (detail?.tss != null && detail.tss > 0)) ? (() => {
+                const ctlD = analysis?.load_impact?.ctl_delta ?? Math.round((detail!.tss! / 42) * 10) / 10;
+                const atlD = analysis?.load_impact?.atl_delta ?? Math.round((detail!.tss! / 7) * 10) / 10;
+                const tsbD = analysis?.load_impact?.tsb_delta ?? Math.round((ctlD - atlD) * 10) / 10;
+                return (
+                  <View style={[styles.impactRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                    <View style={styles.impactCell}>
+                      <Text style={[TYPO.caption, { color: colors.textMuted }]}>长期体能</Text>
+                      <Text style={[TYPO.sm, styles.tabular, { color: colors.metricCtl, fontWeight: "700", marginTop: 2 }]}>
+                        +{ctlD.toFixed(1)}
+                      </Text>
+                    </View>
+                    <View style={styles.impactCell}>
+                      <Text style={[TYPO.caption, { color: colors.textMuted }]}>短期疲劳</Text>
+                      <Text style={[TYPO.sm, styles.tabular, { color: colors.metricAtl, fontWeight: "700", marginTop: 2 }]}>
+                        +{atlD.toFixed(1)}
+                      </Text>
+                    </View>
+                    <View style={styles.impactCell}>
+                      <Text style={[TYPO.caption, { color: colors.textMuted }]}>即时状态</Text>
+                      <Text style={[TYPO.sm, styles.tabular, { color: tsbD >= 0 ? colors.success : colors.warning, fontWeight: "700", marginTop: 2 }]}>
+                        {tsbD >= 0 ? `+${tsbD.toFixed(1)}` : tsbD.toFixed(1)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })() : null}
+
               {/* Low-frequency actions moved to a quiet bottom row */}
               <View style={[styles.quietActions, { borderTopColor: colors.border }]}>
                 <PressableScale
@@ -227,7 +267,7 @@ export function ActivityDetailScreen() {
               </View>
             </Panel>
 
-            <RouteAndProfileCard activityId={activityId} summaryPolyline={detail?.summary_polyline} onScrubChange={setScrubbing} />
+            <RouteAndProfileCard activityId={activityId} summaryPolyline={detail?.summary_polyline} weather={detail?.weather} runProfile={detail?.run_profile} onScrubChange={setScrubbing} />
 
             <ActivityMetricsCards detail={detail} analysis={analysis} />
 
@@ -248,13 +288,15 @@ export function ActivityDetailScreen() {
               <Panel title="分公里 / 分段明细" subtitle={`共 ${laps.length} 段`}>
                 <View style={[styles.lapHeader, { borderBottomColor: colors.border }]}>
                   <Text style={[TYPO.caption, styles.lapColNum, { color: colors.textMuted }]}>分段</Text>
-                  <Text style={[TYPO.caption, styles.lapColDist, { color: colors.textMuted }]}>距离</Text>
+                  <Text style={[TYPO.caption, styles.lapColBar, { color: colors.textMuted }]}>相对配速</Text>
                   <Text style={[TYPO.caption, styles.lapColPace, { color: colors.textMuted }]}>配速</Text>
                   <Text style={[TYPO.caption, styles.lapColHr, { color: colors.textMuted }]}>心率</Text>
                 </View>
                 {laps.slice(0, 30).map((lap, idx) => {
                   const lapNum = lap.lap_index ?? idx + 1;
                   const isFastest = fastestLapIdx !== null && lapNum === fastestLapIdx;
+                  const spd = lap.average_speed ?? 0;
+                  const barPct = spd > 0 ? Math.round(28 + ((spd - minSpeed) / speedSpan) * 72) : 10;
                   return (
                     <View
                       key={idx}
@@ -267,17 +309,27 @@ export function ActivityDetailScreen() {
                         },
                       ]}
                     >
-                      <Text style={[TYPO.caption, styles.lapColNum, { color: isFastest ? colors.accent : colors.textMuted, fontWeight: isFastest ? "700" : "400" }]}>
-                        #{lapNum}{isFastest ? " 最快" : ""}
+                      <Text style={[TYPO.caption, styles.lapColNum, { color: isFastest ? colors.accent : colors.textMuted, fontWeight: isFastest ? "700" : "500" }]}>
+                        #{lapNum}{isFastest ? " 快" : ""}
                       </Text>
-                      <Text style={[TYPO.caption, styles.lapColDist, { color: colors.textPrimary }]}>
-                        {formatDistanceKm(lap.distance_m, 2).replace(" 公里", "")}
-                      </Text>
-                      <Text style={[TYPO.caption, styles.lapColPace, { color: isFastest ? colors.accent : colors.textPrimary, fontWeight: isFastest ? "700" : "400" }]}>
+                      <View style={styles.lapColBar}>
+                        <View style={[styles.lapBarTrack, { backgroundColor: colors.surfaceAlt }]}>
+                          <View
+                            style={[
+                              styles.lapBarFill,
+                              {
+                                width: `${Math.max(10, Math.min(100, barPct))}%`,
+                                backgroundColor: isFastest ? colors.accent : colors.zone2,
+                              },
+                            ]}
+                          />
+                        </View>
+                      </View>
+                      <Text style={[TYPO.caption, styles.lapColPace, { color: isFastest ? colors.accent : colors.textPrimary, fontWeight: isFastest ? "700" : "500" }]}>
                         {formatPaceFromSpeed(lap.average_speed)}
                       </Text>
                       <Text style={[TYPO.caption, styles.lapColHr, { color: colors.textSecondary }]}>
-                        {lap.average_heartrate ? `${Math.round(lap.average_heartrate)}` : "未记录"}
+                        {lap.average_heartrate ? `${Math.round(lap.average_heartrate)}` : "--"}
                       </Text>
                     </View>
                   );
@@ -288,7 +340,7 @@ export function ActivityDetailScreen() {
         )}
 
         <Panel
-          title="主观体感 RPE"
+          title="主观体感"
           subtitle="记录本次训练的身体吃力程度"
           right={
             <Text style={[TYPO.caption, { color: rpeStatus === "保存失败" ? colors.danger : colors.textMuted }]}>
@@ -347,10 +399,10 @@ export function ActivityDetailScreen() {
         <PressableScale
           onPress={() =>
             openCoach({
-              contextLabel: `${isStrength ? "力量复盘" : "跑步复盘"}: ${detail?.name || activityId}`,
+              contextLabel: `${isStrength ? "力量复盘" : "跑步复盘"}: ${detail ? getActivityDisplayTitle(detail) : activityId}`,
               initialPrompts: isStrength
                 ? ["评估这次力量训练的动作安排和负荷是否合理", "结合我接下来的跑步课表，下肢恢复需要注意什么？"]
-                : ["分析这次训练的配速稳定性、心率区间分布和有氧解耦", "结合这次负荷，明天是否需要调整恢复？"],
+                : ["分析这次训练的配速稳定性、心率区间分布和心率漂移", "结合这次负荷，明天是否需要调整恢复？"],
             })
           }
           style={[styles.reviewBtn, { backgroundColor: colors.accent }]}
@@ -385,15 +437,20 @@ const styles = StyleSheet.create({
   mainMetricCol: { flex: 1, minWidth: 0, alignItems: "center" },
   bigMetric: { fontSize: 22, lineHeight: 27, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   secondaryGrid: { flexDirection: "row", marginTop: 14, gap: 8 },
+  noteBox: { marginTop: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth },
+  impactRow: { marginTop: 10, flexDirection: "row", borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  impactCell: { flex: 1, alignItems: "center" },
   secCell: { flex: 1, minWidth: 0 },
   quietActions: { flexDirection: "row", gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   quietBtn: { flex: 1, minHeight: 38, borderRadius: 9, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
-  lapHeader: { flexDirection: "row", paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  lapRow: { flexDirection: "row", alignItems: "center", minHeight: 38, borderRadius: 6 },
-  lapColNum: { flex: 1.3, fontVariant: ["tabular-nums"] },
-  lapColDist: { flex: 1, textAlign: "right" },
-  lapColPace: { flex: 1.1, textAlign: "right" },
-  lapColHr: { width: 44, textAlign: "right" },
+  lapHeader: { flexDirection: "row", alignItems: "center", paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+  lapRow: { flexDirection: "row", alignItems: "center", minHeight: 38, borderRadius: 6, paddingHorizontal: 4, gap: 8 },
+  lapColNum: { width: 46, fontVariant: ["tabular-nums"] },
+  lapColBar: { flex: 1 },
+  lapBarTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
+  lapBarFill: { height: "100%", borderRadius: 4 },
+  lapColPace: { width: 52, textAlign: "right", fontVariant: ["tabular-nums"] },
+  lapColHr: { width: 38, textAlign: "right", fontVariant: ["tabular-nums"] },
   rpeRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   rpeBtn: { width: "18%", flexGrow: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   shoeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

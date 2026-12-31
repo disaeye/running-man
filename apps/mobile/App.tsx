@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeProvider";
 import { AppDataProvider } from "./src/context/AppDataContext";
@@ -33,7 +33,7 @@ function AppShell() {
 
   return (
     <>
-      <StatusBar style={isDark ? "light" : "dark"} />
+      <StatusBar style={isDark ? "light" : "dark"} translucent backgroundColor="transparent" />
       <NavigationContainer theme={navTheme}>
         <RootNavigator />
       </NavigationContainer>
@@ -45,7 +45,7 @@ function AppShell() {
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <ThemeProvider>
           <BottomSheetModalProvider>
             <ToastProvider>

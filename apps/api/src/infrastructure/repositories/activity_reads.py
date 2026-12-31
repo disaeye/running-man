@@ -6,6 +6,7 @@ from psycopg import AsyncCursor
 from psycopg.rows import DictRow
 
 from domain.time.partition_bounds import coarse_utc_bounds_for_activities
+from domain.run_classification.runner_naming import build_run_profile
 from infrastructure.db.pool import ConnectionContext, get_pool
 from infrastructure.polyline_encoder import encode_polyline
 
@@ -22,6 +23,7 @@ WITH points AS (
     WHERE athlete_id = %s AND activity_id = ANY(%s)
       AND sample_time >= %s AND sample_time < %s
       AND lat BETWEEN -90 AND 90 AND lon BETWEEN -180 AND 180
+      AND (abs(lat) > 0.0001 OR abs(lon) > 0.0001)
     ORDER BY activity_id, sample_time, metric_type
 ), ranked AS (
     SELECT *, row_number() OVER (PARTITION BY activity_id ORDER BY sample_time) AS n,
@@ -37,7 +39,9 @@ ORDER BY activity_id, n
 async def _fill_routes_from_streams(
     cur: AsyncCursor[DictRow], athlete_id: UUID, rows: list[dict[str, object]],
 ) -> None:
-    missing = [row for row in rows if row.get("has_gps") and not row.get("summary_polyline")]
+    # Do not gate on has_gps: FIT streams synced after summary ingestion may carry
+    # lat/lon even when raw_data lacked a top-level 'latlng' key.
+    missing = [row for row in rows if not row.get("summary_polyline") and row.get("start_time")]
     if not missing:
         return
     keys = [str(row["activity_id"]) for row in missing]
@@ -50,6 +54,30 @@ async def _fill_routes_from_streams(
         points = routes[str(row["activity_id"])]
         if len(set(points)) >= _MIN_ROUTE_POINTS:
             row["summary_polyline"] = encode_polyline(points)
+            row["has_gps"] = True
+
+
+
+def _attach_run_profile(row: dict[str, object]) -> None:
+    cls_raw = row.pop("_session_classification", None)
+    tp = row.pop("_athlete_threshold_pace", None)
+    lthr = row.pop("_athlete_lthr", None)
+    hr_max = row.pop("_athlete_hr_max", None)
+    zone_raw = row.pop("_raw_zone_hints", None)
+    if zone_raw is not None and "raw_data" not in row:
+        temp_row = {**row, "raw_data": zone_raw}
+    else:
+        temp_row = row
+    profile = build_run_profile(
+        temp_row,
+        classification_raw=cls_raw,
+        threshold_pace=float(tp) if isinstance(tp, int | float) else None,
+        lthr=float(lthr) if isinstance(lthr, int | float) else None,
+        hr_max=float(hr_max) if isinstance(hr_max, int | float) else None,
+    )
+    row["run_profile"] = profile
+    if profile.get("display_title"):
+        row["name"] = str(profile["display_title"])
 
 
 class ActivityReadRepo:
@@ -65,9 +93,30 @@ class ActivityReadRepo:
                a.name, a.rpe, a.trimp, a.aerobic_te, a.anaerobic_te,
                a.avg_stride_length_m, a.avg_lr_balance_pct, a.is_bookmarked,
                a.is_race, a.weather_source,
-               a.has_gps
+               a.has_gps,
+               ath_t.threshold_pace AS _athlete_threshold_pace,
+               ath_t.lthr AS _athlete_lthr,
+               ath_t.hr_max AS _athlete_hr_max,
+               sc.classification AS _session_classification,
+               jsonb_build_object(
+                   'icu_hr_zone_times', a.raw_data -> 'icu_hr_zone_times',
+                   'pace_zone_times', a.raw_data -> 'pace_zone_times',
+                   'gap_zone_times', a.raw_data -> 'gap_zone_times',
+                   'use_gap_zone_times', a.raw_data -> 'use_gap_zone_times',
+                   'icu_hr_zones', a.raw_data -> 'icu_hr_zones',
+                   'threshold_pace', a.raw_data -> 'threshold_pace'
+               ) AS _raw_zone_hints
         FROM activity_summary AS a
         JOIN athletes AS athlete ON athlete.id = a.athlete_id
+        LEFT JOIN LATERAL (
+            SELECT threshold_pace, lthr, hr_max
+            FROM athlete_thresholds
+            WHERE athlete_id = a.athlete_id
+            ORDER BY effective_from DESC
+            LIMIT 1
+        ) AS ath_t ON TRUE
+        LEFT JOIN session_classifications AS sc
+          ON sc.athlete_id = a.athlete_id AND sc.activity_id = a.activity_id
         LEFT JOIN current_activity_facts AS np
           ON np.athlete_id = a.athlete_id AND np.subject_key = a.activity_id
          AND np.metric_key = 'normalized_power'
@@ -86,6 +135,8 @@ class ActivityReadRepo:
             _ = await cur.execute(query, (athlete_id, start, end))
             rows = [dict(row) for row in await cur.fetchall()]
             await _fill_routes_from_streams(cur, athlete_id, rows)
+            for row in rows:
+                _attach_run_profile(row)
             return rows
 
     async def get_by_id(self, athlete_id: UUID, activity_id: str) -> dict[str, object] | None:
@@ -102,9 +153,22 @@ class ActivityReadRepo:
                a.weather_avg_temp, a.weather_min_temp, a.weather_max_temp,
                a.weather_feels_like, a.weather_wind_speed, a.weather_wind_gust,
                a.weather_wind_deg, a.weather_headwind_pct, a.weather_tailwind_pct,
-               a.weather_clouds_pct, a.weather_max_rain, a.weather_max_snow
+               a.weather_clouds_pct, a.weather_max_rain, a.weather_max_snow,
+               ath_t.threshold_pace AS _athlete_threshold_pace,
+               ath_t.lthr AS _athlete_lthr,
+               ath_t.hr_max AS _athlete_hr_max,
+               sc.classification AS _session_classification
         FROM activity_summary AS a
         JOIN athletes AS athlete ON athlete.id = a.athlete_id
+        LEFT JOIN LATERAL (
+            SELECT threshold_pace, lthr, hr_max
+            FROM athlete_thresholds
+            WHERE athlete_id = a.athlete_id
+            ORDER BY effective_from DESC
+            LIMIT 1
+        ) AS ath_t ON TRUE
+        LEFT JOIN session_classifications AS sc
+          ON sc.athlete_id = a.athlete_id AND sc.activity_id = a.activity_id
         LEFT JOIN current_activity_facts AS np
           ON np.athlete_id = a.athlete_id AND np.subject_key = a.activity_id
          AND np.metric_key = 'normalized_power'
@@ -121,4 +185,9 @@ class ActivityReadRepo:
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, activity_id))
             row = await cur.fetchone()
-            return dict(row) if row else None
+            if not row:
+                return None
+            item = dict(row)
+            await _fill_routes_from_streams(cur, athlete_id, [item])
+            _attach_run_profile(item)
+            return item
