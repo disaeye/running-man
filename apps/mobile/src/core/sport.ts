@@ -74,7 +74,7 @@ export function isRunningSport(sport?: string | null): boolean {
 
 export function getSportTag(sport?: string | null): string {
   if (isStrengthSport(sport)) return "力量";
-  if (isRunningSport(sport)) return "实跑";
+  if (isRunningSport(sport)) return "跑步";
   return sport || "运动";
 }
 
@@ -83,7 +83,7 @@ export function formatActivityCardMeta(act: ActivitySummary): string {
     const parts = [formatDuration(act.moving_time_s)];
     if (act.average_heartrate) parts.push(`均心率 ${Math.round(act.average_heartrate)} 次/分`);
     if (act.tss) parts.push(`负荷 ${Math.round(act.tss)}`);
-    else if (act.calories) parts.push(`${Math.round(act.calories)} kcal`);
+    else if (act.calories) parts.push(`${Math.round(act.calories)} 千卡`);
     if (act.rpe) parts.push(`体感 ${act.rpe}`);
     return parts.join(" · ");
   }
@@ -141,4 +141,33 @@ export function computeStrengthSessionStats(session: StrengthSessionDetail | nul
     totalVolumeKg: Math.round(totalVolumeKg),
     bestE1rmKg: bestE1rmKg !== null ? Math.round(bestE1rmKg * 10) / 10 : null,
   };
+}
+
+
+export function getActivityDisplayTitle(act: ActivitySummary | null | undefined): string {
+  if (!act) return "训练记录";
+  const fromBackend = act.run_profile?.display_title?.trim();
+  if (fromBackend) return fromBackend;
+  if (isStrengthSport(act.sport_type)) {
+    const raw = (act.name || "").trim();
+    if (!raw || /^(weighttraining|weight training|strength|workout|hiit|gym)$/i.test(raw)) {
+      return "力量训练";
+    }
+    return raw;
+  }
+  if (act.is_race) return act.name?.trim() || "正式比赛";
+  return act.name?.trim() || (isRunningSport(act.sport_type) ? "有氧跑步" : act.sport_type || "运动训练");
+}
+
+export function getActivityZoneBadge(act: ActivitySummary): { label: string; zone: number } {
+  if (isStrengthSport(act.sport_type)) return { label: "力", zone: 1 };
+  const z = Math.max(1, Math.min(5, Math.round(act.run_profile?.dominant_zone ?? 2)));
+  return { label: `Z${z}`, zone: z };
+}
+
+export function isHardWorkout(act: ActivitySummary): boolean {
+  if (isStrengthSport(act.sport_type)) return false;
+  const tier = act.run_profile?.intensity_tier;
+  if (tier) return tier === "hard" || tier === "moderate" || tier === "race";
+  return Boolean(act.is_race || (act.intensity_factor != null && act.intensity_factor >= 0.85));
 }
