@@ -25,6 +25,15 @@ export interface ActivityWeather {
   readonly max_snow?: number | null;
 }
 
+export interface RunProfileSummary {
+  readonly display_title: string;
+  readonly session_type?: string | null;
+  readonly primary_stimulus?: string | null;
+  readonly intensity_tier: "recovery" | "easy" | "moderate" | "hard" | "race";
+  readonly dominant_zone: number;
+  readonly summary_note?: string | null;
+}
+
 export interface ActivitySummary {
   readonly id: string;
   readonly name?: string | null;
@@ -56,6 +65,7 @@ export interface ActivitySummary {
   readonly rpe?: number | null;
   readonly workout_type?: string | null;
   readonly weather?: ActivityWeather | null;
+  readonly run_profile?: RunProfileSummary | null;
 }
 
 export interface ActivityLap {
@@ -106,6 +116,11 @@ export interface ActivityAnalysis {
     readonly execution_quality?: string | null;
   } | null;
   readonly insights?: readonly string[];
+  readonly load_impact?: {
+    readonly ctl_delta: number;
+    readonly atl_delta: number;
+    readonly tsb_delta: number;
+  } | null;
 }
 
 export interface CalendarEvent {

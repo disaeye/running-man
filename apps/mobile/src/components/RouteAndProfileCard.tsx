@@ -1,3 +1,4 @@
+import type { ActivityWeather, RunProfileSummary } from "../core/types";
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Activity, Map } from "lucide-react-native";
@@ -112,13 +113,36 @@ function buildSegmentColors(
   return out;
 }
 
+const STIMULUS_ZH: Record<string, string> = {
+  aerobic_base: "有氧基础",
+  aerobic_endurance: "有氧耐力",
+  lactate_threshold: "乳酸阈值",
+  vo2max: "最大摄氧",
+  speed_economy: "速度与跑姿经济性",
+  neuromuscular: "神经肌肉爆发",
+  pacing_skill: "配速控制",
+  race_specific: "比赛专项",
+  recovery: "主动恢复",
+};
+
+const PACING_ZH: Record<string, string> = {
+  steady: "匀速稳态",
+  progressive: "渐加速",
+  negative_split: "后程加速",
+  variable: "变速起伏",
+  intermittent: "间歇分段",
+  mixed: "混合节奏",
+};
+
 interface Props {
   readonly activityId: string;
   readonly summaryPolyline?: string | null;
+  readonly weather?: ActivityWeather | null;
+  readonly runProfile?: RunProfileSummary | null;
   readonly onScrubChange?: (scrubbing: boolean) => void;
 }
 
-export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange }: Props) {
+export function RouteAndProfileCard({ activityId, summaryPolyline, weather, runProfile, onScrubChange }: Props) {
   const { colors } = useTheme();
   const [channels, setChannels] = useState<Partial<Record<ChannelKey, number[]>>>({});
   const [streamRoutePts, setStreamRoutePts] = useState<[number, number][]>([]);
@@ -224,12 +248,14 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
 
   return (
     <>
-      {cls?.display_name ? (
+      {(cls?.display_name || runProfile?.display_title) ? (
         <Card variant="tinted" tone="accent">
           <View style={styles.rowBetween}>
             <View style={styles.headerRow}>
               <Activity size={15} color={colors.accent} />
-              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>{cls.display_name}</Text>
+              <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
+                {runProfile?.display_title || cls?.display_name}
+              </Text>
             </View>
             {classification?.quality?.grade ? (
               <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
@@ -239,14 +265,17 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
               </View>
             ) : null}
           </View>
-          {cls.display_line || classification?.quality?.summary ? (
+          {(classification?.quality?.summary || runProfile?.summary_note) ? (
             <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6 }]}>
-              {classification?.quality?.summary || cls.display_line}
+              {classification?.quality?.summary || runProfile?.summary_note}
             </Text>
           ) : null}
-          {(cls.primary_stimulus || cls.pacing_pattern) ? (
+          {(cls?.primary_stimulus || cls?.pacing_pattern) ? (
             <Text style={[TYPO.sm, { color: colors.textMuted, marginTop: 6 }]}>
-              {[cls.primary_stimulus ? `主刺激：${cls.primary_stimulus}` : null, cls.pacing_pattern ? `配速模式：${cls.pacing_pattern}` : null]
+              {[
+                cls?.primary_stimulus && STIMULUS_ZH[cls.primary_stimulus] ? `训练目的：${STIMULUS_ZH[cls.primary_stimulus]}` : null,
+                cls?.pacing_pattern && PACING_ZH[cls.pacing_pattern] ? `配速节奏：${PACING_ZH[cls.pacing_pattern]}` : null,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
@@ -261,6 +290,11 @@ export function RouteAndProfileCard({ activityId, summaryPolyline, onScrubChange
               <Map size={16} color={colors.accent} />
               <Text style={[TYPO.heading, { color: colors.textPrimary }]}>运动轨迹</Text>
             </View>
+            {weather?.avg_temp != null ? (
+              <Text style={[TYPO.caption, { color: colors.textMuted, fontWeight: "600" }]}>
+                {Math.round(weather.avg_temp)}°C{weather.wind_speed != null ? ` · 风速 ${weather.wind_speed.toFixed(1)}米/秒` : ""}
+              </Text>
+            ) : null}
           </View>
           {mapModeOptions.length > 1 ? (
             <View style={{ marginTop: 8 }}>

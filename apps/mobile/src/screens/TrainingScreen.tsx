@@ -29,7 +29,8 @@ import {
   monthBoundsIso,
   startOfWeekIso,
 } from "../core/format";
-import { formatActivityCardMeta, getSportTag, isStrengthSport } from "../core/sport";
+import { formatActivityCardMeta, getActivityDisplayTitle, isHardWorkout, isStrengthSport } from "../core/sport";
+import { SwipeableActivityCard } from "../components/SwipeableActivityCard";
 import type { MainTabParamList, RootStackParamList, TrainingCalMode, TrainingSubTab } from "../navigation/types";
 
 type SubTab = TrainingSubTab;
@@ -182,7 +183,7 @@ export function TrainingScreen() {
     const sport = (a.sport_type || "").toLowerCase();
     if (sportFilter === "run") return sport.includes("run");
     if (sportFilter === "strength") return isStrengthSport(a.sport_type);
-    if (sportFilter === "intensity") return isIntensityActivity(a);
+    if (sportFilter === "intensity") return isHardWorkout(a);
     return true;
   });
 
@@ -196,95 +197,50 @@ export function TrainingScreen() {
     })),
     ...dayActivities.map((act) => ({
       key: `act-${act.id}`,
-      title: act.name || act.sport_type || "已完成训练",
+      title: getActivityDisplayTitle(act),
       subtitle: formatActivityCardMeta(act),
       kind: "act" as const,
       act,
     })),
   ];
 
-  const renderActivityLogCard = ({ item: act }: { item: ActivitySummary }) => {
-    const isStrength = isStrengthSport(act.sport_type);
-    const highIntensity = isIntensityActivity(act);
-    const accentStripe = isStrength
-      ? colors.metricAtl
-      : highIntensity
-        ? colors.zone4
-        : colors.zone2;
-    const distKm = act.distance_m && act.distance_m > 0 ? `${(act.distance_m / 1000).toFixed(2)}` : null;
-    const pace = !isStrength && act.average_speed ? formatPaceFromSpeed(act.average_speed) : null;
-    const hrText = act.average_heartrate ? `${Math.round(act.average_heartrate)}` : null;
-    const loadText = act.tss != null ? `${Math.round(act.tss)}` : null;
+  const thisWeekStart = startOfWeekIso(todayIso);
+  const lastWeekStart = addDaysIso(thisWeekStart, -7);
+  const visibleActivities = filteredActivities.slice(0, visibleLimit);
+  const groupLabelFor = (iso: string): string => {
+    const d = iso.slice(0, 10);
+    if (d >= thisWeekStart) return "本周";
+    if (d >= lastWeekStart) return "上周";
+    return "更早";
+  };
 
+  const renderActivityLogCard = ({ item: act, index }: { item: ActivitySummary; index: number }) => {
+    const grp = groupLabelFor(act.start_time ?? "");
+    const prevGrp = index > 0 ? groupLabelFor(visibleActivities[index - 1]?.start_time ?? "") : null;
+    const showGroupHeader = grp !== prevGrp;
     return (
-      <PressableScale
-        scaleTo={0.985}
-        onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
-        style={[
-          styles.logCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={[styles.logStripe, { backgroundColor: accentStripe }]} />
-        <View style={styles.logCardBody}>
-          <View style={styles.logTopRow}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={styles.logMetaTags}>
-                <Text style={[TYPO.caption, styles.tabular, { color: colors.textMuted }]}>
-                  {(act.start_time ?? "").slice(0, 16).replace("T", " ")}
-                </Text>
-                <StatusPill
-                  label={act.is_race ? "正式比赛" : highIntensity ? "强度课" : getSportTag(act.sport_type)}
-                  tone={act.is_race ? "accent" : highIntensity ? "warning" : "neutral"}
-                />
-                {act.rpe != null ? (
-                  <Text style={[TYPO.caption, styles.tabular, { color: colors.textSecondary }]}>
-                    体感 {act.rpe}/10
-                  </Text>
-                ) : null}
-              </View>
-              <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 4 }]} numberOfLines={1}>
-                {act.name || act.sport_type || "训练记录"}
-              </Text>
-            </View>
-            {act.summary_polyline ? (
-              <MiniRouteSvg summaryPolyline={act.summary_polyline} width={70} height={52} strokeColor={accentStripe} />
-            ) : (
-              <ChevronRight size={16} color={colors.textMuted} />
-            )}
-          </View>
-
-          <View style={[styles.logMetricsRow, { borderTopColor: colors.border }]}>
-            {distKm ? (
-              <View style={styles.logMetricCell}>
-                <Text style={[styles.logMetricVal, { color: colors.textPrimary }]}>{distKm}</Text>
-                <Text style={[TYPO.caption, { color: colors.textMuted }]}>公里</Text>
-              </View>
-            ) : null}
-            <View style={styles.logMetricCell}>
-              <Text style={[styles.logMetricVal, { color: colors.textPrimary }]}>{formatDuration(act.moving_time_s)}</Text>
-              <Text style={[TYPO.caption, { color: colors.textMuted }]}>用时</Text>
-            </View>
-            {pace ? (
-              <View style={styles.logMetricCell}>
-                <Text style={[styles.logMetricVal, { color: colors.accent }]}>{pace}</Text>
-                <Text style={[TYPO.caption, { color: colors.textMuted }]}>配速</Text>
-              </View>
-            ) : null}
-            {hrText ? (
-              <View style={styles.logMetricCell}>
-                <Text style={[styles.logMetricVal, { color: colors.textPrimary }]}>{hrText}</Text>
-                <Text style={[TYPO.caption, { color: colors.textMuted }]}>均心率</Text>
-              </View>
-            ) : loadText ? (
-              <View style={styles.logMetricCell}>
-                <Text style={[styles.logMetricVal, { color: colors.textPrimary }]}>{loadText}</Text>
-                <Text style={[TYPO.caption, { color: colors.textMuted }]}>负荷</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      </PressableScale>
+      <View style={{ paddingHorizontal: 18 }}>
+        {showGroupHeader ? (
+          <Text style={[TYPO.caption, { color: colors.textMuted, fontWeight: "700", marginBottom: 6, marginTop: index === 0 ? 0 : 6 }]}>
+            {grp}
+          </Text>
+        ) : null}
+        <SwipeableActivityCard
+          activity={act}
+          onPress={(item) =>
+            navigation.navigate("ActivityDetail", { activityId: item.id, title: getActivityDisplayTitle(item) })
+          }
+          onAskCoach={(item) =>
+            openCoach({
+              contextLabel: `复盘：${getActivityDisplayTitle(item)}`,
+              initialPrompts: [
+                `帮我复盘 ${item.start_time?.slice(0, 10)} 这场${getActivityDisplayTitle(item)}的配速和心率表现`,
+                "这场训练对本周负荷影响大吗？明天建议怎么安排？",
+              ],
+            })
+          }
+        />
+      </View>
     );
   };
 
@@ -322,7 +278,7 @@ export function TrainingScreen() {
 
       {subTab === "log" ? (
         <FlatList
-          data={filteredActivities.slice(0, visibleLimit)}
+          data={visibleActivities}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.logContent}
           refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />}
@@ -389,7 +345,7 @@ export function TrainingScreen() {
             />
             <View style={[styles.weekSummaryBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.weekSummaryTxt, { color: colors.textSecondary }]}>
-                {isCurrentWeek ? "本周实跑" : "所选周实跑"}
+                {isCurrentWeek ? "本周跑量" : "所选周跑量"}
                 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}> {formatDistanceKm(weekDistanceM)}</Text>
                 {" · "}{formatDuration(weekDurationS)}
               </Text>

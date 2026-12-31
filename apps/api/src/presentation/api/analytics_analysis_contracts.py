@@ -139,6 +139,12 @@ class ActivityAnalysisSummaryResponse(AnalysisAnalyticsResponse):
     decoupling_pct: float | None
 
 
+class LoadImpactResponse(AnalysisAnalyticsResponse):
+    ctl_delta: float
+    atl_delta: float
+    tsb_delta: float
+
+
 class ActivityAnalysisResponse(AnalysisAnalyticsResponse):
     laps: list[ActivityAnalysisLapResponse]
     hr_zones: HrZoneTimesResponse
@@ -152,6 +158,7 @@ class ActivityAnalysisResponse(AnalysisAnalyticsResponse):
     dominant_zone: int | None = None
     # 跑步动力学矩阵。
     biomechanics: BiomechanicsResponse = Field(default_factory=BiomechanicsResponse)
+    load_impact: LoadImpactResponse | None = None
 
 
 class CoachFreshnessEntryResponse(AnalysisAnalyticsResponse):
