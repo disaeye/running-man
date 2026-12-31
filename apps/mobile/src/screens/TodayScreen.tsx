@@ -1,20 +1,22 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { CompositeNavigationProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CloudOff, MessageSquare, RefreshCw } from "lucide-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChevronRight, CloudOff, RefreshCw } from "lucide-react-native";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
 import { useToast } from "../components/motion/ToastProvider";
 import { useReducedMotion } from "../components/motion/useReducedMotion";
 import { PressableScale } from "../components/motion/PressableScale";
+import { ScreenHeader } from "../components/ScreenHeader";
+import { ActionButton, Panel, StatusPill } from "../components/UiPrimitives";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
 import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
-import { PostWorkoutHeroCard, WorkoutHeroCard } from "../components/TodayHeroCards";
+import { PostWorkoutHeroCard, RecoveryInlineGrid, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { TodayFooterStrips } from "../components/TodayFooterStrips";
 import { resolveTodayState } from "../core/today-state";
 import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
@@ -24,12 +26,10 @@ import { addDaysIso, daysUntil, formatChineseDate, localTodayIso } from "../core
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 import type { MainTabParamList, RootStackParamList } from "../navigation/types";
 
-
 type TodayNav = CompositeNavigationProp<BottomTabNavigationProp<MainTabParamList, "Today">, NativeStackNavigationProp<RootStackParamList>>;
 
 export function TodayScreen() {
   const navigation = useNavigation<TodayNav>();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { openCoach } = useCoach();
   const { showToast } = useToast();
@@ -76,8 +76,12 @@ export function TodayScreen() {
   const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const todayCtx = useMemo(() => resolveTodayState(summary), [summary]);
 
-  const toneColor = (t: SlotTone) =>
-    t === "good" ? colors.success : t === "warn" ? colors.warning : t === "bad" ? colors.danger : colors.textMuted;
+  const toneColor = (t: SlotTone) => {
+    if (t === "good") return colors.success;
+    if (t === "warn") return colors.warning;
+    if (t === "bad") return colors.danger;
+    return colors.textMuted;
+  };
 
   const runSync = async (setter: (v: boolean) => void) => {
     if (pullRefreshing || buttonSyncing) return;
@@ -121,7 +125,27 @@ export function TodayScreen() {
   const hasAnyHistory = weekActs.length > 0 || (summary?.pmc_14d?.length ?? 0) > 0 || (summary?.lifetime?.total_activities ?? 0) > 0;
 
   const readyScore = typeof readiness?.score === "number" ? Math.round(readiness.score) : null;
-  const readyColor = readyScore == null ? colors.textPrimary : readyScore >= 75 ? colors.success : readyScore >= 50 ? colors.warning : colors.danger;
+  let readyColor = colors.textPrimary;
+  let readyTone: "success" | "warning" | "danger" = "success";
+  if (readyScore != null) {
+    if (readyScore >= 75) {
+      readyColor = colors.success;
+      readyTone = "success";
+    } else if (readyScore >= 50) {
+      readyColor = colors.warning;
+      readyTone = "warning";
+    } else {
+      readyColor = colors.danger;
+      readyTone = "danger";
+    }
+  }
+
+  let bentoBadgeTone: "success" | "warning" | "danger" | "neutral" = "neutral";
+  if (bentoRight.badge?.tone === "good") bentoBadgeTone = "success";
+  else if (bentoRight.badge?.tone === "warn") bentoBadgeTone = "warning";
+  else if (bentoRight.badge?.tone === "bad") bentoBadgeTone = "danger";
+  const diagnosisLabel = readiness?.diagnosis?.label ?? readiness?.label ?? "状态评估";
+  const coachLine = recommendation?.rationale || todayCtx.primaryHint;
 
   const handleQuickRpe = async (rpe: number) => {
     if (!recentActivity) return;
@@ -180,71 +204,66 @@ export function TodayScreen() {
   };
 
   const activeRpe = recentActivity ? (rpeMap[recentActivity.id] ?? recentActivity.rpe ?? null) : null;
+  const planMatch = bentoLeft.heroUnit.match(/已跑\s*\/\s*(\d+)/);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <ScreenHeader
+        title={formatChineseDate(summary?.today)}
+        eyebrow={`${todayCtx.badgeLabel}${fromCache && pendingCount > 0 ? ` · 离线缓存 (${pendingCount} 待传)` : ""}`}
+        coachAction={{
+          onPress: () => openCoach({ contextLabel: `今日 (${todayCtx.badgeLabel})`, initialPrompts: todayCtx.promptSuggestions }),
+        }}
+        right={
+          <PressableScale
+            onPress={() => void runSync(setButtonSyncing)}
+            pressEffect="fade"
+            accessibilityRole="button"
+            accessibilityLabel="同步最新数据"
+            style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
+              {fromCache && pendingCount > 0 ? (
+                <CloudOff size={16} color={colors.warning} />
+              ) : (
+                <RefreshCw size={16} color={colors.textSecondary} />
+              )}
+            </Animated.View>
+          </PressableScale>
+        }
+      />
+
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 10 }]}
+        contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void runSync(setPullRefreshing)} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* Editorial Masthead */}
-        <View style={styles.masthead}>
-          <Text style={[styles.dateKicker, { color: colors.textMuted }]} numberOfLines={1}>
-            {formatChineseDate(summary?.today)} · {todayCtx.badgeLabel}
-          </Text>
-          <View style={styles.headerActions}>
-            <PressableScale hitSlop={8} onPress={() => void runSync(setButtonSyncing)} style={styles.quietBtn}>
-              <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
-                {fromCache && pendingCount > 0 ? <CloudOff size={16} color={colors.warning} strokeWidth={1.9} /> : <RefreshCw size={15} color={colors.textSecondary} strokeWidth={1.9} />}
-              </Animated.View>
+        {/* 1. Recovery conclusion band — text conclusion leads, score supports */}
+        <Panel
+          title="身体恢复状态"
+          right={
+            <PressableScale onPress={() => setAttributionOpen(true)} pressEffect="fade" style={styles.scoreChip}>
+              <View style={[styles.statusDot, { backgroundColor: readyColor }]} />
+              <Text style={[styles.scoreChipTxt, { color: colors.textPrimary }]}>{readyScore ?? "--"}</Text>
+              <Text style={[TYPO.caption, { color: colors.textMuted }]}>分</Text>
+              <ChevronRight size={14} color={colors.textMuted} />
             </PressableScale>
-            <PressableScale
-              hitSlop={8}
-              onPress={() => openCoach({ contextLabel: `今日 (${todayCtx.badgeLabel})`, initialPrompts: todayCtx.promptSuggestions })}
-              style={styles.quietBtn}
-            >
-              <MessageSquare size={15} color={colors.textSecondary} strokeWidth={1.9} />
-              <Text style={[styles.quietBtnTxt, { color: colors.textSecondary }]}>教练</Text>
-            </PressableScale>
+          }
+        >
+          <View style={styles.readinessSummary}>
+            <StatusPill label={diagnosisLabel} tone={readyTone} />
+            <Text style={[TYPO.sm, styles.readinessText, { color: colors.textPrimary }]} numberOfLines={2}>
+              {coachLine}
+            </Text>
           </View>
-        </View>
-
-        {/* Oversized Readiness & Recovery Focal Band */}
-        <PressableScale onPress={() => setAttributionOpen(true)}>
-          <View style={[styles.readyBand, { borderBottomColor: colors.border }]}>
-            <View style={styles.readyLeft}>
-              <View style={styles.readyScoreRow}>
-                <Text style={[styles.readyHeroNum, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {readyScore != null ? readyScore : "--"}
-                </Text>
-                <View style={[styles.readyDot, { backgroundColor: readyColor }]} />
-              </View>
-              <Text style={[styles.readyCaption, { color: colors.textMuted }]}>
-                {readiness?.diagnosis?.label
-                  ? `今日就绪度 · ${readiness.diagnosis.label} ›`
-                  : readiness?.label
-                    ? `今日就绪度 · ${readiness.label} ›`
-                    : "今日就绪度 ›"}
-              </Text>
+          {stripSlots ? (
+            <View style={{ marginTop: 10 }}>
+              <RecoveryInlineGrid slots={stripSlots} />
             </View>
-            {stripSlots ? (
-              <View style={styles.readyRight}>
-                {stripSlots.map((sl) => (
-                  <View key={sl.label} style={styles.recInlineRow}>
-                    <Text style={[styles.recInlineLbl, { color: colors.textMuted }]}>{sl.label}</Text>
-                    <Text style={[styles.recInlineVal, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {sl.value}
-                      {sl.unit ? <Text style={[styles.unitSm, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        </PressableScale>
+          ) : null}
+        </Panel>
 
-        {/* Primary Workout Sheet */}
+        {/* 2. Today's execution prescription — single visual anchor */}
         {recentActivity ? (
           <PostWorkoutHeroCard
             activity={recentActivity}
@@ -271,61 +290,79 @@ export function TodayScreen() {
           />
         )}
 
-        {/* Asymmetric Full-Width Weekly Volume Band (Replaces AI 50/50 Bento) */}
-        <PressableScale onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })}>
-          <View style={[styles.volumeBand, { borderBottomColor: colors.border }]}>
-            <View style={styles.volumeLeft}>
-              <Text style={[styles.kicker, { color: colors.textMuted }]}>{bentoLeft.title}</Text>
-              <Text style={[styles.volumeHero, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-                {bentoLeft.heroValue}
-              </Text>
-              <Text style={[styles.volumeSub, { color: colors.textMuted }]} numberOfLines={1}>
-                {bentoLeft.heroUnit}
-              </Text>
-            </View>
-            <View style={styles.wkBarsRow}>
-              {bentoLeft.bars.map((b, i) => {
-                const hAct = b.actual > 0 ? Math.max(5, Math.round((b.actual / b.maxKm) * 44)) : 0;
-                const hPlan = b.plan > 0 ? Math.max(5, Math.round((b.plan / b.maxKm) * 44)) : 0;
-                return (
-                  <View key={i} style={styles.wkBarCol}>
-                    <View style={styles.wkBarTrack}>
-                      {hAct > 0 ? <View style={[styles.wkBarSolid, { height: hAct, backgroundColor: colors.accent }]} /> : hPlan > 0 ? <View style={[styles.wkBarPlan, { height: hPlan, borderColor: b.isToday ? colors.accent : colors.borderStrong }]} /> : <View style={[styles.wkBarRest, { backgroundColor: colors.border }]} />}
-                    </View>
-                    <Text style={{ fontSize: 10, color: b.isToday ? colors.accent : colors.textMuted, fontWeight: b.isToday ? "700" : "400" }}>
-                      {b.lbl}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </PressableScale>
-
-        {/* Form & Fitness Ticker */}
-        <PressableScale onPress={() => navigation.navigate("Analysis", { tab: "load" })}>
-          <View style={[styles.formBand, { borderBottomColor: colors.border }]}>
+        {/* 3. Weekly volume & form — clean paired panels with distinct chart forms */}
+        <Panel
+          title={bentoLeft.title}
+          subtitle={bentoLeft.heroUnit}
+          right={
+            <PressableScale onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })} pressEffect="fade" style={styles.inlineLink}>
+              <Text style={[TYPO.caption, { color: colors.accent, fontWeight: "600" }]}>周历</Text>
+              <ChevronRight size={14} color={colors.accent} />
+            </PressableScale>
+          }
+        >
+          <View style={styles.weekSummaryRow}>
             <View>
-              <Text style={[styles.kicker, { color: colors.textMuted }]}>{bentoRight.title}</Text>
-              <View style={styles.formHeroRow}>
-                <Text style={[styles.formHero, { color: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone) }]}>
+              <Text style={[TYPO.metric, { color: colors.textPrimary }]}>
+                {bentoLeft.heroValue}
+                <Text style={[TYPO.caption, { color: colors.textMuted }]}> 公里</Text>
+              </Text>
+              {planMatch ? (
+                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 2 }]}>
+                  目标 {planMatch[1]} 公里 · 完成 {Math.min(100, Math.round((parseFloat(bentoLeft.heroValue) / Math.max(1, Number(planMatch[1]))) * 100))}%
+                </Text>
+              ) : null}
+            </View>
+            {bentoLeft.badge ? <StatusPill label={bentoLeft.badge.text} tone="neutral" /> : null}
+          </View>
+
+          <View style={styles.weekChart}>
+            {bentoLeft.bars.map((b, i) => {
+              const hAct = b.actual > 0 ? Math.max(6, Math.round((b.actual / b.maxKm) * 64)) : 0;
+              const hPlan = b.plan > 0 ? Math.max(6, Math.round((b.plan / b.maxKm) * 64)) : 0;
+              return (
+                <View key={i} style={styles.weekCol}>
+                  <View style={styles.weekBarTrack}>
+                    {b.actual > 0 ? (
+                      <View style={[styles.barSolid, { height: hAct, backgroundColor: b.isToday ? colors.accent : colors.textSecondary }]} />
+                    ) : b.plan > 0 ? (
+                      <View style={[styles.barPlan, { height: hPlan, borderColor: b.isToday ? colors.accent : colors.borderStrong }]} />
+                    ) : (
+                      <View style={[styles.barRest, { backgroundColor: colors.borderStrong }]} />
+                    )}
+                  </View>
+                  <Text style={[styles.weekLbl, { color: b.isToday ? colors.accent : colors.textMuted, fontWeight: b.isToday ? "700" : "400" }]}>
+                    {b.lbl}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
+          <View style={[styles.formDivider, { borderTopColor: colors.border }]}>
+            <PressableScale
+              onPress={() => navigation.navigate("Analysis", { tab: "load" })}
+              pressEffect="fade"
+              style={styles.formRow}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.formTitleRow}>
+                  <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>训练负荷与新鲜度</Text>
+                  {bentoRight.badge ? <StatusPill label={bentoRight.badge.text} tone={bentoBadgeTone} /> : null}
+                </View>
+                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 4 }]}>
+                  {bentoRight.rows.map(([k, v]) => `${k} ${v}`).join(" · ")}
+                </Text>
+              </View>
+              <View style={styles.formValRight}>
+                <Text style={[TYPO.metric, { color: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone) }]}>
                   {bentoRight.heroValue}
                 </Text>
-                {bentoRight.badge ? (
-                  <Text style={[styles.formBadge, { color: toneColor(bentoRight.badge.tone) }]}>{bentoRight.badge.text}</Text>
-                ) : null}
+                <ChevronRight size={15} color={colors.textMuted} />
               </View>
-            </View>
-            <View style={styles.formRight}>
-              {bentoRight.rows.map(([k, v]) => (
-                <View key={k} style={styles.recInlineRow}>
-                  <Text style={[styles.recInlineLbl, { color: colors.textMuted }]}>{k}</Text>
-                  <Text style={[styles.recInlineVal, { color: colors.textPrimary }]}>{v}</Text>
-                </View>
-              ))}
-            </View>
+            </PressableScale>
           </View>
-        </PressableScale>
+        </Panel>
 
         <TodayFooterStrips
           primaryGoal={primaryGoal}
@@ -340,6 +377,11 @@ export function TodayScreen() {
           onOpenAdjustments={() => setDiffOpen(true)}
           onOpenShoes={() => navigation.navigate("Me", { focus: "shoes" })}
         />
+
+        <View style={styles.footerActions}>
+          <ActionButton label="打开训练日历" variant="secondary" onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })} style={{ flex: 1 }} />
+          <ActionButton label="力量记录" variant="secondary" onPress={() => navigation.navigate("StrengthLog")} style={{ flex: 1 }} />
+        </View>
       </ScrollView>
 
       <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={todayIso} />
@@ -359,37 +401,26 @@ export function TodayScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingHorizontal: 18, paddingBottom: 40, gap: 20 },
-  masthead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  dateKicker: { fontSize: 12, fontWeight: "500", letterSpacing: 0.2 },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 16 },
-  quietBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 4 },
-  quietBtnTxt: { fontSize: 13, fontWeight: "600" },
-  readyBand: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 16 },
-  readyLeft: { gap: 2 },
-  readyScoreRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  readyHeroNum: { fontSize: 54, lineHeight: 58, fontWeight: "700", letterSpacing: -2.2, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  readyDot: { width: 8, height: 8, borderRadius: 4, marginTop: 10 },
-  readyCaption: { fontSize: 12, fontWeight: "500" },
-  readyRight: { flex: 1, gap: 6, alignItems: "flex-end", paddingBottom: 4 },
-  recInlineRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  recInlineLbl: { fontSize: 11 },
-  recInlineVal: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  unitSm: { fontSize: 11, fontWeight: "400" },
-  kicker: { fontSize: 11, fontWeight: "600", letterSpacing: 0.3 },
-  volumeBand: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingBottom: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 16 },
-  volumeLeft: { minWidth: 112 },
-  volumeHero: { fontSize: 40, lineHeight: 44, fontWeight: "700", letterSpacing: -1.4, marginTop: 4, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  volumeSub: { fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
-  wkBarsRow: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 4, maxWidth: 210 },
-  wkBarCol: { flex: 1, alignItems: "center", gap: 5 },
-  wkBarTrack: { height: 46, justifyContent: "flex-end", alignItems: "center" },
-  wkBarSolid: { width: 8, borderRadius: 2 },
-  wkBarPlan: { width: 8, borderRadius: 2, borderWidth: 1, borderStyle: "dashed" },
-  wkBarRest: { width: 6, height: 2, borderRadius: 1 },
-  formBand: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 20, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
-  formHeroRow: { flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 },
-  formHero: { fontSize: 30, lineHeight: 34, fontWeight: "700", letterSpacing: -0.8, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  formBadge: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  formRight: { alignItems: "flex-end", gap: 6 },
+  scroll: { paddingHorizontal: 18, paddingTop: 0, paddingBottom: 32, gap: 14 },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  scoreChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8 },
+  statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 2 },
+  scoreChipTxt: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  readinessSummary: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  readinessText: { flex: 1, minWidth: 0, fontWeight: "500" },
+  detailLink: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 10, alignSelf: "flex-start", minHeight: 28 },
+  inlineLink: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 32 },
+  weekSummaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  weekChart: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 14, height: 88, paddingHorizontal: 2 },
+  weekCol: { flex: 1, alignItems: "center", gap: 6 },
+  weekBarTrack: { height: 66, justifyContent: "flex-end", alignItems: "center" },
+  barSolid: { width: 16, borderRadius: 4 },
+  barPlan: { width: 16, borderRadius: 4, borderWidth: 1, borderStyle: "dashed" },
+  barRest: { width: 10, height: 2, borderRadius: 1 },
+  weekLbl: { fontSize: 11 },
+  formDivider: { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  formRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 },
+  formTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  formValRight: { flexDirection: "row", alignItems: "center", gap: 4 },
+  footerActions: { flexDirection: "row", gap: 10, marginTop: 2 },
 });

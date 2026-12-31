@@ -51,9 +51,9 @@ export function ThresholdHistoryCard() {
   if (deduped.length === 1) {
     const latest = deduped[0]!;
     return (
-      <View style={[styles.section, { borderTopColor: colors.border }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.header}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>当前生理阈值</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>当前生理阈值</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>
             {latest.effective_from.slice(0, 10)} · {formatSourceLabel(latest.source)}
           </Text>
@@ -85,9 +85,9 @@ export function ThresholdHistoryCard() {
   }
 
   return (
-    <View style={[styles.section, { borderTopColor: colors.border }]}>
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.header}>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>阈值变更</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>阈值变更</Text>
         <Text style={[styles.meta, { color: colors.textMuted }]}>{deduped.length} 次记录</Text>
       </View>
 
@@ -133,9 +133,9 @@ export function ThresholdHistoryCard() {
 }
 
 const styles = StyleSheet.create({
-  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  section: { borderRadius: 16, borderWidth: 1, padding: 16 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  sectionTitle: { fontSize: 17, fontWeight: "600" },
   meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   baseGrid: { flexDirection: "row", paddingTop: 4, gap: 8 },
   baseCol: { flex: 1, minWidth: 0 },

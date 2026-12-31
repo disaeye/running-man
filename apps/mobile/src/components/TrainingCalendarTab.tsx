@@ -5,6 +5,7 @@ import type { MarkingProps } from "react-native-calendars/src/calendar/day/marki
 import { useTheme } from "../theme/ThemeProvider";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
 
+
 LocaleConfig.locales.zh = {
   monthNames: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
   monthNamesShort: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
@@ -68,8 +69,8 @@ export function TrainingCalendarTab({
 
   const calendarTheme = useMemo(
     () => ({
-      backgroundColor: colors.bg,
-      calendarBackground: colors.bg,
+      backgroundColor: colors.surface,
+      calendarBackground: colors.surface,
       textSectionTitleColor: colors.textMuted,
       selectedDayBackgroundColor: colors.accent,
       selectedDayTextColor: colors.onAccent,
@@ -120,7 +121,7 @@ export function TrainingCalendarTab({
                 theme={calendarTheme}
                 allowShadow={false}
                 calendarWidth={calWidth}
-                style={{ width: calWidth }}
+                style={{ width: calWidth, backgroundColor: colors.surface, borderWidth: 0 }}
                 onDayPress={(d: DateData) => onSelectDay(d.dateString)}
               />
             </View>
@@ -147,7 +148,7 @@ export function TrainingCalendarTab({
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  wrap: { overflow: "hidden", borderRadius: 12 },
   measureWrap: { width: "100%" },
   provider: { flex: 0 },
   weekWrap: { minHeight: 74, justifyContent: "center" },

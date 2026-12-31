@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { useAppData } from "../context/AppDataContext";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
+import { Panel, StatusPill } from "./UiPrimitives";
 import { DualPmcChart, type PmcPoint as DualPmcPoint } from "./DualPmcChart";
 import { Intensity28dCard, PlanQualityCard } from "./AnalysisInsightsCards";
 import { fetchWithCache } from "../services/api-client";
@@ -63,7 +63,7 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
     if (base.length < 3) return base;
     const last = base[base.length - 1]!;
     const upcomingByDate = new Map<string, number>();
-    for (const ev of (summary?.today_events ?? [])) {
+    for (const ev of summary?.today_events ?? []) {
       const d = (ev.scheduled_date ?? "").slice(0, 10);
       if (!d) continue;
       const load = ev.target_tss ?? (ev.target_duration_s ? Math.round((ev.target_duration_s / 60) * 1.1) : 55);
@@ -103,119 +103,122 @@ export function AnalysisLoadTab({ summary, rangeDays, fromIso, toIso, onScrubCha
 
   if (actualCount === 0 && recentWeeks.length === 0) {
     return (
-      <Card>
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>暂无训练负荷记录</Text>
-        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6, lineHeight: 20 }]}>
+      <Panel title="训练负荷与恢复">
+        <Text style={[TYPO.body, { color: colors.textSecondary }]}>
           同步跑步或骑行记录后，自动呈现体能疲劳走势与 28 天强度分布。
         </Text>
-      </Card>
+      </Panel>
     );
   }
 
+  let rampTone: "neutral" | "warning" | "success" = "neutral";
+  let rampFg = colors.textPrimary;
+  if (weeklyCtlRamp != null) {
+    if (weeklyCtlRamp > 6) {
+      rampTone = "warning";
+      rampFg = colors.warning;
+    } else if (weeklyCtlRamp >= 0) {
+      rampTone = "success";
+      rampFg = colors.success;
+    }
+  }
+
+  const intensityItems = summary?.intensity_28d ?? [];
+  const lastIntensityType = intensityItems[intensityItems.length - 1]?.distribution_type;
+
   return (
     <View style={styles.stack}>
-      <Card variant="hero">
+      <Panel title="体能 · 疲劳 · 新鲜度" subtitle="曲线与柱状共用时间轴，拖动查看单日数值">
         <DualPmcChart points={dualPoints} acwr={recentLoad?.acwr} onScrubChange={onScrubChange} />
         {actualCount > 0 && actualCount < 3 ? (
-          <Text style={[styles.coldHint, { color: colors.textMuted }]}>
+          <Text style={[TYPO.caption, { color: colors.textMuted, textAlign: "center", marginTop: 8 }]}>
             已采集 {actualCount} 天，满 3 天后自动预测未来 7 天走势
           </Text>
         ) : null}
-      </Card>
+      </Panel>
 
-      <View style={[styles.kpiStrip, { borderBottomColor: colors.border }]}>
-        <View style={styles.kpiCol}>
-          <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>近7天总负荷</Text>
-          <Text style={[styles.kpiNum, { color: colors.textPrimary }]}>
-            {recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "--"}
-          </Text>
-          <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
-            近28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "--"} · 近90天{" "}
-            {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "--"}
-          </Text>
+      <Panel title="负荷增长速率">
+        <View style={styles.rampRow}>
+          <View style={styles.rampCol}>
+            <Text style={[TYPO.caption, { color: colors.textMuted }]}>近 7 天总负荷</Text>
+            <Text style={[TYPO.metric, { color: colors.textPrimary, marginTop: 4 }]}>{recentLoad?.d7_tss ? Math.round(recentLoad.d7_tss) : "未记录"}</Text>
+            <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 4 }]}>
+              近28天 {recentLoad?.d28_tss ? Math.round(recentLoad.d28_tss) : "未记录"} · 近90天 {recentLoad?.d90_tss ? Math.round(recentLoad.d90_tss) : "未记录"}
+            </Text>
+          </View>
+          <View style={[styles.vDiv, { backgroundColor: colors.border }]} />
+          <View style={[styles.rampCol, { alignItems: "flex-end" }]}>
+            {weeklyCtlRamp == null ? (
+              <>
+                <Text style={[TYPO.caption, { color: colors.textMuted }]}>近期跑量</Text>
+                <Text style={[TYPO.metric, { color: colors.textPrimary, marginTop: 4 }]}>
+                  {(recentTotalKm || (recentLoad?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0)).toFixed(1)}
+                  <Text style={[TYPO.caption, { color: colors.textMuted }]}> 公里</Text>
+                </Text>
+                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 4 }]}>满 8 天显示体能增速</Text>
+              </>
+            ) : (
+              <>
+                <StatusPill label="体能周增幅" tone={rampTone} />
+                <Text style={[TYPO.metric, { color: rampFg, marginTop: 8 }]}>
+                  {`${weeklyCtlRamp > 0 ? "+" : ""}${weeklyCtlRamp.toFixed(1)}`}
+                  <Text style={[TYPO.caption, { color: colors.textMuted }]}> /周</Text>
+                </Text>
+                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 4 }]}>安全区间 +2 ~ +5 /周</Text>
+              </>
+            )}
+          </View>
         </View>
-        <View style={[styles.vDiv, { backgroundColor: colors.border }]} />
-        {weeklyCtlRamp != null ? (
-          <View style={[styles.kpiCol, { alignItems: "flex-end" }]}>
-            <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>体能周增幅</Text>
-            <Text
-              style={[
-                styles.kpiNum,
-                { color: weeklyCtlRamp > 6 ? colors.warning : weeklyCtlRamp >= 0 ? colors.success : colors.textPrimary },
-              ]}
-            >
-              {`${weeklyCtlRamp > 0 ? "+" : ""}${weeklyCtlRamp.toFixed(1)}`}
-              <Text style={[styles.unitInline, { color: colors.textMuted }]}> /周</Text>
-            </Text>
-            <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
-              安全区间 +2 ~ +5 /周
-            </Text>
-          </View>
-        ) : (
-          <View style={[styles.kpiCol, { alignItems: "flex-end" }]}>
-            <Text style={[styles.kpiLbl, { color: colors.textMuted }]}>近期跑量</Text>
-            <Text style={[styles.kpiNum, { color: colors.textPrimary }]}>
-              {(recentTotalKm || (summary?.coach_context?.recent_load?.weekly_distance_km ?? summary?.active_plan?.week_actual_distance_km ?? 0)).toFixed(1)}
-              <Text style={[styles.unitInline, { color: colors.textMuted }]}> 公里</Text>
-            </Text>
-            <Text style={[styles.kpiSub, { color: colors.textMuted }]} numberOfLines={1}>
-              满 8 天显示体能增速
-            </Text>
-          </View>
-        )}
-      </View>
+      </Panel>
 
-      <Intensity28dCard points={summary?.intensity_28d} />
+      <Panel title="强度分布" subtitle={lastIntensityType === "polarized" ? "极化分布 · 有氧基础主导" : undefined}>
+        <Intensity28dCard points={summary?.intensity_28d} />
+      </Panel>
 
       {recentWeeks.length > 0 ? (
-        <View style={[styles.section, { borderTopColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginBottom: 12 }]}>每周跑量</Text>
+        <Panel title="周跑量与计划达成">
           <View style={{ gap: 12 }}>
             {recentWeeks.map((w) => {
               const actualKm = (w.actual_distance_m ?? 0) / 1000;
               const plannedKm = (w.planned_distance_m ?? 0) / 1000;
               const pct = Math.min(100, Math.round((actualKm / maxWeekKm) * 100));
+              const planPct = plannedKm > 0 ? Math.min(100, (plannedKm / maxWeekKm) * 100) : null;
               return (
                 <View key={w.week}>
-                  <View style={styles.rowBetween}>
-                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>{w.week}</Text>
-                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
+                  <View style={styles.weekRow}>
+                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary }]}>{w.week}</Text>
+                    <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                       {actualKm.toFixed(1)}
-                      <Text style={{ color: colors.textMuted, fontWeight: "400" }}>
-                        {plannedKm > 0 ? ` / ${plannedKm.toFixed(0)} 公里` : " 公里"}
-                        {w.avg_pace_s_per_km ? ` · ${formatPaceSeconds(w.avg_pace_s_per_km)}` : ""}
-                      </Text>
+                      {plannedKm <= 0 ? <Text> 公里</Text> : <Text style={{ color: colors.textMuted, fontWeight: "400" }}> / {plannedKm.toFixed(0)} 公里</Text>}
+                      {w.avg_pace_s_per_km ? <Text style={{ color: colors.textMuted, fontWeight: "400" }}> · {formatPaceSeconds(w.avg_pace_s_per_km)}</Text> : null}
                     </Text>
                   </View>
-                  <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
+                  <View style={[styles.barTrack, { backgroundColor: colors.track }]}>
+                    {planPct != null ? (
+                      <View style={[styles.planMarker, { left: `${planPct}%`, backgroundColor: colors.textMuted }]} />
+                    ) : null}
                     <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: colors.accent }]} />
                   </View>
                 </View>
               );
             })}
           </View>
-        </View>
+        </Panel>
       ) : null}
 
-      <PlanQualityCard quality={summary?.plan_quality_28d} />
+      {summary?.plan_quality_28d ? <PlanQualityCard quality={summary.plan_quality_28d} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 22 },
-  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
-  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  stack: { gap: 16 },
+  rampRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  rampCol: { flex: 1, minWidth: 0 },
+  vDiv: { width: StyleSheet.hairlineWidth, alignSelf: "stretch" },
+  weekRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
-  coldHint: { fontSize: 11, textAlign: "center", marginTop: 6 },
-  kpiStrip: { flexDirection: "row", alignItems: "center", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 14 },
-  kpiCol: { flex: 1, minWidth: 0, gap: 4 },
-  vDiv: { width: StyleSheet.hairlineWidth, height: 52 },
-  kpiLbl: { fontSize: 11, includeFontPadding: false },
-  kpiNum: { fontSize: 34, lineHeight: 38, fontWeight: "700", letterSpacing: -1.1, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  kpiSub: { fontSize: 11, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  unitInline: { fontSize: 12, fontWeight: "400" },
-  barTrack: { height: 4, borderRadius: 2, overflow: "hidden", marginTop: 6 },
-  barFill: { height: "100%", borderRadius: 2 },
+  barTrack: { height: 6, borderRadius: 3, overflow: "hidden", marginTop: 6, position: "relative" },
+  planMarker: { position: "absolute", top: 0, bottom: 0, width: 2, zIndex: 2, opacity: 0.8 },
+  barFill: { height: "100%", borderRadius: 3 },
 });

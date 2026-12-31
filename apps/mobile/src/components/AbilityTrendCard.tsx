@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { PressableScale } from "./motion/PressableScale";
+import { SegmentedControl } from "./motion/SegmentedControl";
 import { SparkChart } from "./SparkChart";
 import { fetchWithCache } from "../services/api-client";
 import { useAppData } from "../context/AppDataContext";
@@ -44,7 +44,7 @@ export function AbilityTrendCard({
     const singleDate = vo2Points[vo2Points.length - 1]?.date ?? null;
     if (singleVo2 == null) return null;
     return (
-      <View style={[styles.section, { borderBottomColor: colors.border }]}>
+      <View style={styles.section}>
         <View style={styles.rowBetween}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>最大摄氧量</Text>
           {singleDate ? <Text style={[styles.meta, { color: colors.textMuted }]}>{singleDate.slice(5)}</Text> : null}
@@ -73,31 +73,29 @@ export function AbilityTrendCard({
       : null;
 
   return (
-    <View style={[styles.section, { borderBottomColor: colors.border }]}>
+    <View style={styles.section}>
       <View style={styles.rowBetween}>
         <View style={styles.titleCluster}>
-          <Text style={[TYPO.heading, { color: colors.textPrimary }]}>
-            {activeMetric === "vo2max" ? "最大摄氧量" : "跑步均速"}
+          <Text style={[TYPO.body, { color: colors.textSecondary, fontWeight: "600" }]}>
+            {activeMetric === "vo2max" ? "最大摄氧量" : "平均配速"}
           </Text>
           {deltaLabel ? (
-            <Text style={[styles.deltaText, { color: improved ? colors.success : colors.textMuted }]}>
+            <Text style={[TYPO.caption, styles.deltaText, { color: improved ? colors.success : colors.textMuted }]}>
               {deltaLabel}
             </Text>
           ) : null}
         </View>
         {hasVo2Series && hasPaceSeries ? (
-          <View style={styles.slashSwitch}>
-            <PressableScale hitSlop={8} onPress={() => setMetric("vo2max")}>
-              <Text style={[styles.switchTxt, { color: activeMetric === "vo2max" ? colors.textPrimary : colors.textMuted, fontWeight: activeMetric === "vo2max" ? "700" : "400" }]}>
-                摄氧量
-              </Text>
-            </PressableScale>
-            <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text>
-            <PressableScale hitSlop={8} onPress={() => setMetric("pace")}>
-              <Text style={[styles.switchTxt, { color: activeMetric === "pace" ? colors.textPrimary : colors.textMuted, fontWeight: activeMetric === "pace" ? "700" : "400" }]}>
-                均速
-              </Text>
-            </PressableScale>
+          <View style={styles.segWrap}>
+            <SegmentedControl
+              compact
+              value={activeMetric}
+              onChange={setMetric}
+              options={[
+                { value: "vo2max", label: "摄氧量" },
+                { value: "pace", label: "配速" },
+              ]}
+            />
           </View>
         ) : null}
       </View>
@@ -122,13 +120,12 @@ export function AbilityTrendCard({
 }
 
 const styles = StyleSheet.create({
-  section: { paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  section: {},
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   titleCluster: { flexDirection: "row", alignItems: "baseline", gap: 8 },
   sectionTitle: { fontSize: 12, fontWeight: "600" },
   deltaText: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  slashSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
-  switchTxt: { fontSize: 12, includeFontPadding: false },
+  segWrap: { width: 142 },
   meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   singleVal: {
     fontSize: 32,

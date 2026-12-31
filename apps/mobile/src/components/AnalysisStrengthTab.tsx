@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
-import { PressableScale } from "./motion/PressableScale";
+import { ActionButton, Panel, StatStrip } from "./UiPrimitives";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/types";
@@ -98,15 +97,15 @@ export function AnalysisStrengthTab({
 
   const sortedMuscles = [...muscles].sort((a, b) => b.volume_kg - a.volume_kg).slice(0, 6);
   const maxMuscleVol = Math.max(1, ...sortedMuscles.map((m) => m.volume_kg));
-  const latestByExercise = new Map<string, { name: string; latest: number; first: number; date: string }>();
+  const latestByExercise = new Map<string, { name: string; latest: number; first: number }>();
   for (const row of [...e1rms].sort((a, b) => a.date.localeCompare(b.date))) {
     const key = row.exercise_id || row.name_cn || "ex";
     const prev = latestByExercise.get(key);
     latestByExercise.set(
       key,
       prev
-        ? { ...prev, latest: row.max_estimated_1rm_kg, date: row.date }
-        : { name: row.name_cn || row.exercise_id, first: row.max_estimated_1rm_kg, latest: row.max_estimated_1rm_kg, date: row.date },
+        ? { ...prev, latest: row.max_estimated_1rm_kg }
+        : { name: row.name_cn || row.exercise_id, first: row.max_estimated_1rm_kg, latest: row.max_estimated_1rm_kg },
     );
   }
   const topE1rms = Array.from(latestByExercise.values()).slice(0, 6);
@@ -120,47 +119,32 @@ export function AnalysisStrengthTab({
         ? `本周已跑 ${weekKm.toFixed(1)} 公里，建议每周补 1–2 次下肢与核心力量。`
         : "记录深蹲、硬拉或核心力量后，自动分析动力链平衡与肌群容量。";
     return (
-      <Card variant="hero">
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>近 {rangeDays} 天暂无力量记录</Text>
-        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 8, lineHeight: 20 }]}>{ctxMsg}</Text>
-        <PressableScale onPress={() => navigation.navigate("StrengthLog")} style={[styles.ctaBtn, { backgroundColor: colors.accent }]}>
-          <Text style={[TYPO.body, { color: colors.onAccent, fontWeight: "700" }]}>+ 记一次力量训练</Text>
-        </PressableScale>
-      </Card>
+      <Panel title={`近 ${rangeDays} 天暂无力量记录`}>
+        <Text style={[TYPO.body, { color: colors.textSecondary }]}>{ctxMsg}</Text>
+        <ActionButton label="记一次力量训练" variant="primary" onPress={() => navigation.navigate("StrengthLog")} style={{ marginTop: 14 }} />
+      </Panel>
     );
   }
 
   const chainColors = [colors.accent, colors.info, "#6B7280", colors.success];
-  const distColors = [colors.textPrimary, "#717886", "#3F4450", colors.accent];
-  const totalTons = chains?.total_volume_kg ? `${(chains.total_volume_kg / 1000).toFixed(1)}` : "--";
+  const distColors = [colors.accent, colors.textMuted, colors.textPrimary, colors.info];
+  const totalTons = chains?.total_volume_kg ? `${(chains.total_volume_kg / 1000).toFixed(1)}` : "未记录";
 
   return (
     <View style={styles.stack}>
-      <View style={[styles.anchorStrip, { borderBottomColor: colors.border }]}>
-        <View style={styles.anchorCol}>
-          <Text style={[styles.anchorNum, { color: colors.textPrimary }]}>{chains?.total_hard_sets ?? 0}</Text>
-          <Text style={[styles.anchorLbl, { color: colors.textMuted }]}>有效组</Text>
-        </View>
-        <View style={[styles.anchorCol, { alignItems: "center" }]}>
-          <Text style={[styles.anchorNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76} maxFontSizeMultiplier={1.15}>
-            {totalTons}
-            <Text style={[styles.unitInline, { color: colors.textMuted }]}> 吨</Text>
-          </Text>
-          <Text style={[styles.anchorLbl, { color: colors.textMuted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>总容量</Text>
-        </View>
-        <View style={[styles.anchorCol, { alignItems: "flex-end" }]}>
-          <Text style={[styles.anchorNum, { color: colors.textPrimary }]}>{sortedMuscles.length}</Text>
-          <Text style={[styles.anchorLbl, { color: colors.textMuted }]}>覆盖肌群</Text>
-        </View>
-      </View>
+      <Panel title="力量训练概览">
+        <StatStrip
+          items={[
+            { label: "有效组", value: `${chains?.total_hard_sets ?? 0}` },
+            { label: "总容量", value: totalTons === "未记录" ? totalTons : `${totalTons} 吨` },
+            { label: "覆盖肌群", value: `${sortedMuscles.length}` },
+          ]}
+        />
+      </Panel>
 
       {chains?.chains?.length ? (
-        <View>
-          <View style={styles.rowBetween}>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>动力链结构</Text>
-            <Text style={[styles.meta, { color: colors.textMuted }]}>有效组占比</Text>
-          </View>
-          <View style={styles.propBar}>
+        <Panel title="动力链结构" subtitle="按有效训练组数占比">
+          <View style={[styles.propBar, { backgroundColor: colors.track }]}>
             {chains.chains.map((c, i) => (
               <View key={c.chain || i} style={{ flex: Math.max(2, c.share_pct ?? 10), backgroundColor: chainColors[i % chainColors.length] }} />
             ))}
@@ -168,26 +152,25 @@ export function AnalysisStrengthTab({
           <View style={styles.propLegend}>
             {chains.chains.slice(0, 3).map((c, i) => (
               <View key={c.chain || i} style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.legNum, { color: colors.textPrimary }]} numberOfLines={1}>
+                <Text style={[TYPO.body, styles.legNum, { color: colors.textPrimary }]} numberOfLines={1}>
                   {Math.round(c.share_pct ?? 0)}%
                   <Text style={{ color: colors.textMuted, fontWeight: "400", fontSize: 11 }}> · {c.hard_sets ?? 0}组</Text>
                 </Text>
                 <View style={styles.legLabelRow}>
                   <View style={[styles.dot, { backgroundColor: chainColors[i % chainColors.length] }]} />
-                  <Text style={[styles.legLbl, { color: colors.textMuted }]} numberOfLines={1}>
+                  <Text style={[TYPO.caption, { color: colors.textMuted }]} numberOfLines={1}>
                     {(c.label || c.chain || "").replace(/（.*?）/g, "")}
                   </Text>
                 </View>
               </View>
             ))}
           </View>
-        </View>
+        </Panel>
       ) : null}
 
       {dist?.buckets?.length ? (
-        <View style={[styles.section, { borderTopColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>部位分布</Text>
-          <View style={styles.propBar}>
+        <Panel title="部位分布">
+          <View style={[styles.propBar, { backgroundColor: colors.track }]}>
             {dist.buckets.map((b, i) => (
               <View key={b.region} style={{ flex: Math.max(2, b.share_pct), backgroundColor: distColors[i % distColors.length] }} />
             ))}
@@ -195,28 +178,27 @@ export function AnalysisStrengthTab({
           <View style={styles.propLegend}>
             {dist.buckets.slice(0, 3).map((b, i) => (
               <View key={b.region} style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.legNum, { color: colors.textPrimary }]} numberOfLines={1}>
+                <Text style={[TYPO.body, styles.legNum, { color: colors.textPrimary }]} numberOfLines={1}>
                   {Math.round(b.share_pct)}%
                   <Text style={{ color: colors.textMuted, fontWeight: "400", fontSize: 11 }}> · {b.sets}组</Text>
                 </Text>
                 <View style={styles.legLabelRow}>
                   <View style={[styles.dot, { backgroundColor: distColors[i % distColors.length] }]} />
-                  <Text style={[styles.legLbl, { color: colors.textMuted }]} numberOfLines={1}>
+                  <Text style={[TYPO.caption, { color: colors.textMuted }]} numberOfLines={1}>
                     {REGION_ZH[b.region] ?? b.region}
                   </Text>
                 </View>
               </View>
             ))}
           </View>
-        </View>
+        </Panel>
       ) : null}
 
       {sortedMuscles.length > 0 ? (
-        <View style={[styles.section, { borderTopColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginBottom: 10 }]}>主要肌群容量</Text>
-          <View style={{ gap: 11 }}>
+        <Panel title="主要肌群容量" subtitle="按训练重量（吨/公斤）排序">
+          <View style={{ gap: 12 }}>
             {sortedMuscles.map((m) => {
-              const pct = Math.max(6, Math.round((m.volume_kg / maxMuscleVol) * 100));
+              const pct = Math.max(4, Math.round((m.volume_kg / maxMuscleVol) * 100));
               return (
                 <View key={m.muscle_group}>
                   <View style={styles.rowBetween}>
@@ -226,19 +208,18 @@ export function AnalysisStrengthTab({
                       <Text style={{ color: colors.textMuted, fontWeight: "400", fontSize: 11 }}> 公斤</Text>
                     </Text>
                   </View>
-                  <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
+                  <View style={[styles.barTrack, { backgroundColor: colors.track }]}>
                     <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: colors.accent }]} />
                   </View>
                 </View>
               );
             })}
           </View>
-        </View>
+        </Panel>
       ) : null}
 
       {topE1rms.length > 0 ? (
-        <View style={[styles.section, { borderTopColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginBottom: 6 }]}>估算最大力量</Text>
+        <Panel title="估算最大力量">
           {topE1rms.map((item, idx) => {
             const delta = item.latest - item.first;
             return (
@@ -250,46 +231,40 @@ export function AnalysisStrengthTab({
                 ]}
               >
                 <Text style={[TYPO.body, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>{item.name}</Text>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                <View style={styles.e1rmRight}>
                   <Text style={[TYPO.body, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                     {item.latest.toFixed(1)}
                     <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "400" }}> 公斤</Text>
                   </Text>
                   {Math.abs(delta) >= 0.5 ? (
-                    <Text style={[TYPO.sm, styles.tabular, { color: delta > 0 ? colors.success : colors.warning, fontWeight: "600" }]}>
-                      {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)}
-                    </Text>
+                    <View style={[styles.deltaPill, { backgroundColor: delta > 0 ? colors.successSoft : colors.warningSoft }]}>
+                      <Text style={[TYPO.label, { color: delta > 0 ? colors.success : colors.warning }]}>
+                        {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)}
+                      </Text>
+                    </View>
                   ) : null}
                 </View>
               </View>
             );
           })}
-        </View>
+        </Panel>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 20 },
-  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
-  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
-  meta: { fontSize: 11 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  stack: { gap: 16 },
   tabular: { fontVariant: ["tabular-nums"] },
-  ctaBtn: { marginTop: 14, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
-  anchorStrip: { flexDirection: "row", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
-  anchorCol: { flex: 1, minWidth: 0 },
-  anchorNum: { fontSize: 25, lineHeight: 29, fontWeight: "700", letterSpacing: -0.6, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  unitInline: { fontSize: 11, fontWeight: "400" },
-  anchorLbl: { fontSize: 11, marginTop: 4, includeFontPadding: false },
-  propBar: { flexDirection: "row", height: 7, borderRadius: 4, overflow: "hidden", gap: 2, marginTop: 10 },
-  propLegend: { flexDirection: "row", gap: 10, marginTop: 10 },
-  legNum: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  legLabelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 },
-  dot: { width: 5, height: 5, borderRadius: 2.5 },
-  legLbl: { fontSize: 11 },
-  barTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginTop: 5 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  propBar: { flexDirection: "row", height: 10, borderRadius: 5, overflow: "hidden", gap: 2 },
+  propLegend: { flexDirection: "row", gap: 10, marginTop: 12 },
+  legNum: { fontWeight: "700", fontVariant: ["tabular-nums"] },
+  legLabelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  barTrack: { height: 6, borderRadius: 3, overflow: "hidden", marginTop: 6 },
   barFill: { height: "100%", borderRadius: 3 },
-  e1rmRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 11, gap: 10 },
+  e1rmRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 48, gap: 10 },
+  e1rmRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  deltaPill: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
 });

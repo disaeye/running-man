@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
-import { PressableScale } from "./motion/PressableScale";
+import { Panel, StatStrip } from "./UiPrimitives";
+import { SegmentedControl } from "./motion/SegmentedControl";
 import { AbilityTrendCard } from "./AbilityTrendCard";
 import { ThresholdHistoryCard } from "./ThresholdHistoryCard";
 import { fetchWithCache } from "../services/api-client";
@@ -26,16 +26,16 @@ interface ZonesResponse {
   readonly pace_zones?: readonly ZoneItem[];
 }
 
-const ZONE_COLORS = ["#64748B", "#60A5FA", "#30D158", "#FF5A1F", "#FF453A"];
+const ZONE_COLORS = ["#64748B", "#38BDF8", "#F5A623", "#FF5A1F", "#FF453A"];
 const HR_ZONE_NAMES = ["恢复", "有氧", "节奏", "阈值", "极限"];
 
 function formatHrRange(minVal: number | null | undefined, maxVal: number | null | undefined): string {
   const hasMin = typeof minVal === "number" && Number.isFinite(minVal) && minVal > 0;
   const hasMax = typeof maxVal === "number" && Number.isFinite(maxVal) && maxVal > 0;
-  if (!hasMin && hasMax) return `< ${Math.round(maxVal + 1)} 次/分`;
-  if (hasMin && !hasMax) return `≥ ${Math.round(minVal)} 次/分`;
-  if (hasMin && hasMax) return `${Math.round(minVal)}–${Math.round(maxVal)} 次/分`;
-  return "--";
+  if (!hasMin && hasMax) return `< ${Math.round(maxVal + 1)}`;
+  if (hasMin && !hasMax) return `≥ ${Math.round(minVal)}`;
+  if (hasMin && hasMax) return `${Math.round(minVal)}–${Math.round(maxVal)}`;
+  return "未记录";
 }
 
 function formatDeltaSec(diffSec: number): string {
@@ -80,67 +80,45 @@ export function AnalysisPerformanceTab({
   const paceZones = zones?.pace_zones ?? [];
   const primaryGoal = summary?.goals?.find((g) => g.status !== "completed" && g.target_date) ?? summary?.goals?.[0];
 
-  const activeZoneMode: "hr" | "pace" =
-    zoneMode === "hr" && hrZones.length === 0 && paceZones.length > 0
-      ? "pace"
-      : zoneMode === "pace" && paceZones.length === 0 && hrZones.length > 0
-        ? "hr"
-        : zoneMode;
+  let activeZoneMode: "hr" | "pace" = zoneMode;
+  if (zoneMode === "hr" && hrZones.length === 0 && paceZones.length > 0) activeZoneMode = "pace";
+  if (zoneMode === "pace" && paceZones.length === 0 && hrZones.length > 0) activeZoneMode = "hr";
   const activeZones = (activeZoneMode === "hr" ? hrZones : paceZones).slice(0, 5);
 
   if (!anchorSlots && predictions.length === 0 && hrZones.length === 0 && paceZones.length === 0) {
     return (
-      <Card>
-        <Text style={[TYPO.heading, { color: colors.textPrimary }]}>尚无跑步能力样本</Text>
-        <Text style={[TYPO.body, { color: colors.textSecondary, marginTop: 6, lineHeight: 20 }]}>
+      <Panel title="跑力与区间">
+        <Text style={[TYPO.body, { color: colors.textSecondary }]}>
           同步跑步记录后，自动测算跑力、乳酸阈值配速、心率区间与各距离完赛预测。
         </Text>
-      </Card>
+      </Panel>
     );
   }
 
-  const primaryAnchor = anchorSlots?.[0] ?? null;
-  const sideAnchors = anchorSlots?.slice(1) ?? [];
-
   return (
     <View style={styles.stack}>
-      {/* Asymmetric Editorial Hero Anchor (Replaces Generic 3-Column Equal Strip) */}
-      {primaryAnchor ? (
-        <View style={[styles.heroAnchor, { borderBottomColor: colors.border }]}>
-          <View>
-            <Text style={[styles.heroNum, { color: colors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>
-              {primaryAnchor.value}
-              {primaryAnchor.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {primaryAnchor.unit}</Text> : null}
-            </Text>
-            <Text style={[styles.heroLbl, { color: colors.textMuted }]} numberOfLines={1}>
-              {primaryAnchor.label}
-            </Text>
-          </View>
-          {sideAnchors.length > 0 ? (
-            <View style={styles.sideAnchorCol}>
-              {sideAnchors.map((sl) => (
-                <View key={sl.label} style={styles.sideRow}>
-                  <Text style={[styles.sideLbl, { color: colors.textMuted }]}>{sl.label}</Text>
-                  <Text style={[styles.sideVal, { color: colors.textPrimary }]}>
-                    {sl.value}
-                    {sl.unit ? <Text style={[styles.unitInline, { color: colors.textMuted }]}> {sl.unit}</Text> : null}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
+      {anchorSlots ? (
+        <Panel title="核心能力" subtitle="基于近 28 天高质量训练样本综合测算">
+          <StatStrip
+            items={anchorSlots.map((s) => ({
+              label: s.label.split("·")[0]?.trim() ?? s.label,
+              value: s.value,
+              sub: s.label.includes("·") ? s.label.split("·")[1]?.trim() : undefined,
+            }))}
+          />
+        </Panel>
       ) : null}
 
-      <AbilityTrendCard summary={summary} onScrubChange={onScrubChange} />
+      <Panel title="能力趋势">
+        <AbilityTrendCard summary={summary} onScrubChange={onScrubChange} />
+      </Panel>
 
       {predictions.length > 0 ? (
-        <View style={styles.section}>
-          <View style={[styles.rowBetween, { marginBottom: 6 }]}>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>成绩预测</Text>
-            {summary?.prediction?.confidence ? (
-              <Text style={[styles.meta, { color: colors.textMuted }]}>置信度 {summary.prediction.confidence}</Text>
-            ) : null}
+        <Panel title="成绩预测" right={summary?.prediction?.confidence ? <Text style={[TYPO.caption, { color: colors.textMuted }]}>置信度 {summary.prediction.confidence}</Text> : undefined}>
+          <View style={styles.tableHead}>
+            <Text style={[TYPO.caption, styles.colDist, { color: colors.textMuted }]}>距离</Text>
+            <Text style={[TYPO.caption, styles.colPace, { color: colors.textMuted }]}>平均配速</Text>
+            <Text style={[TYPO.caption, styles.colTime, { color: colors.textMuted }]}>预测用时</Text>
           </View>
           {predictions.slice(0, 4).map((p, idx) => {
             const isGoalMatch =
@@ -151,96 +129,90 @@ export function AnalysisPerformanceTab({
               isGoalMatch && p.predicted_time_s != null && primaryGoal?.target_time_s != null
                 ? p.predicted_time_s - primaryGoal.target_time_s
                 : null;
+            const rowBg = isGoalMatch ? colors.accentSoft : "transparent";
             return (
               <View
                 key={`${p.distance_label}-${idx}`}
                 style={[
                   styles.predRow,
                   {
+                    backgroundColor: rowBg,
                     borderBottomColor: colors.border,
                     borderBottomWidth: idx === Math.min(predictions.length, 4) - 1 ? 0 : StyleSheet.hairlineWidth,
                   },
                 ]}
               >
-                <View style={styles.predLeft}>
+                <View style={[styles.colDist, { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }]}>
                   <Text style={[TYPO.body, { color: isGoalMatch ? colors.accent : colors.textPrimary, fontWeight: isGoalMatch ? "700" : "500" }]}>
                     {p.distance_label}
                   </Text>
                   {deltaSec != null ? (
-                    <Text style={[styles.predDelta, { color: deltaSec <= 0 ? colors.success : colors.warning }]}>
+                    <Text style={[TYPO.label, { color: deltaSec <= 0 ? colors.success : colors.warning }]} numberOfLines={1}>
                       {formatDeltaSec(deltaSec)}
                     </Text>
                   ) : null}
                 </View>
-                <View style={styles.predRight}>
-                  <Text style={[styles.predPace, { color: colors.textMuted }]}>
-                    {p.pace_s_per_km ? formatPaceSeconds(p.pace_s_per_km) : "--"}
-                  </Text>
-                  <Text style={[styles.predTime, { color: isGoalMatch ? colors.accent : colors.textPrimary }]}>
-                    {formatClockTime(p.predicted_time_s)}
-                  </Text>
-                </View>
+                <Text style={[TYPO.sm, styles.colPace, styles.tabular, { color: colors.textSecondary }]}>
+                  {p.pace_s_per_km ? formatPaceSeconds(p.pace_s_per_km) : "未记录"}
+                </Text>
+                <Text style={[TYPO.metric, styles.colTime, { color: isGoalMatch ? colors.accent : colors.textPrimary, fontSize: 18 }]}>
+                  {formatClockTime(p.predicted_time_s)}
+                </Text>
               </View>
             );
           })}
-        </View>
+        </Panel>
       ) : null}
 
       {activeZones.length > 0 ? (
-        <View style={[styles.section, { paddingTop: 18, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-          <View style={[styles.rowBetween, { marginBottom: 8 }]}>
-            <View>
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>训练区间</Text>
-              {zones?.hr_scheme_label && activeZoneMode === "hr" ? (
-                <Text style={[styles.meta, { color: colors.textMuted, marginTop: 2 }]}>{zones.hr_scheme_label}</Text>
-              ) : null}
-            </View>
-            {hrZones.length > 0 && paceZones.length > 0 ? (
-              <View style={styles.slashSwitch}>
-                <PressableScale hitSlop={8} onPress={() => setZoneMode("hr")}>
-                  <Text style={[styles.switchTxt, { color: activeZoneMode === "hr" ? colors.textPrimary : colors.textMuted, fontWeight: activeZoneMode === "hr" ? "700" : "400" }]}>
-                    心率
-                  </Text>
-                </PressableScale>
-                <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text>
-                <PressableScale hitSlop={8} onPress={() => setZoneMode("pace")}>
-                  <Text style={[styles.switchTxt, { color: activeZoneMode === "pace" ? colors.textPrimary : colors.textMuted, fontWeight: activeZoneMode === "pace" ? "700" : "400" }]}>
-                    配速
-                  </Text>
-                </PressableScale>
+        <Panel
+          title="训练区间"
+          subtitle={activeZoneMode === "hr" && zones?.hr_scheme_label ? zones.hr_scheme_label : undefined}
+          right={
+            hrZones.length > 0 && paceZones.length > 0 ? (
+              <View style={styles.zoneSegWrap}>
+                <SegmentedControl
+                  compact
+                  fullWidth={false}
+                  value={activeZoneMode}
+                  onChange={setZoneMode}
+                  options={[
+                    { value: "hr", label: "心率" },
+                    { value: "pace", label: "配速" },
+                  ]}
+                />
               </View>
-            ) : null}
-          </View>
+            ) : undefined
+          }
+        >
           {activeZones.map((z, idx) => {
             const rawName = (z.name ?? "").trim();
             const zoneName =
-              activeZoneMode === "hr" && (!rawName || /^z\d+$/i.test(rawName))
-                ? HR_ZONE_NAMES[idx] ?? ""
-                : rawName;
+              activeZoneMode === "hr" && (!rawName || /^z\d+$/i.test(rawName)) ? HR_ZONE_NAMES[idx] ?? "" : rawName;
             return (
               <View
                 key={`${activeZoneMode}-${idx}`}
                 style={[
                   styles.zoneRow,
-                  {
-                    borderBottomColor: colors.border,
-                    borderBottomWidth: idx === activeZones.length - 1 ? 0 : StyleSheet.hairlineWidth,
-                  },
+                  { borderBottomColor: colors.border, borderBottomWidth: idx === activeZones.length - 1 ? 0 : StyleSheet.hairlineWidth },
                 ]}
               >
-                <View style={[styles.dot, { backgroundColor: ZONE_COLORS[idx % ZONE_COLORS.length] }]} />
-                <Text style={[TYPO.sm, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
-                  {z.zone}区{zoneName ? ` · ${zoneName}` : ""}
+                <View style={[styles.zoneBadge, { backgroundColor: ZONE_COLORS[idx % ZONE_COLORS.length] }]}>
+                  <Text style={styles.zoneBadgeTxt}>Z{z.zone}</Text>
+                </View>
+                <Text style={[TYPO.body, { color: colors.textPrimary, flex: 1, fontWeight: "500" }]} numberOfLines={1}>
+                  {zoneName || `区间 ${z.zone}`}
                 </Text>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "600" }]}>
+                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                   {activeZoneMode === "hr"
                     ? formatHrRange(z.min_value, z.max_value)
                     : `${formatPaceSeconds(z.min_value)}–${formatPaceSeconds(z.max_value)}`}
+                  {activeZoneMode === "hr" ? <Text style={{ color: colors.textMuted, fontWeight: "400", fontSize: 11 }}> 次/分</Text> : null}
                 </Text>
               </View>
             );
           })}
-        </View>
+        </Panel>
       ) : null}
 
       <ThresholdHistoryCard />
@@ -249,28 +221,15 @@ export function AnalysisPerformanceTab({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 22 },
-  section: {},
-  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
-  meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  stack: { gap: 16 },
+  tableHead: { flexDirection: "row", alignItems: "center", paddingBottom: 8 },
+  predRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 8 },
+  colDist: { flex: 1.25, minWidth: 0 },
+  colPace: { width: 74, textAlign: "right" },
+  colTime: { width: 80, textAlign: "right" },
   tabular: { fontVariant: ["tabular-nums"] },
-  heroAnchor: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth, gap: 14 },
-  heroNum: { fontSize: 50, lineHeight: 54, fontWeight: "700", letterSpacing: -1.8, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  heroLbl: { fontSize: 12, marginTop: 4 },
-  sideAnchorCol: { alignItems: "flex-end", gap: 8, paddingBottom: 4 },
-  sideRow: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  sideLbl: { fontSize: 11 },
-  sideVal: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  unitInline: { fontSize: 11, fontWeight: "400" },
-  predRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, gap: 10 },
-  predLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 },
-  predDelta: { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  predRight: { flexDirection: "row", alignItems: "baseline", gap: 14 },
-  predPace: { fontSize: 12, fontVariant: ["tabular-nums"] },
-  predTime: { fontSize: 19, fontWeight: "700", letterSpacing: -0.4, minWidth: 74, textAlign: "right", fontVariant: ["tabular-nums"] },
-  slashSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
-  switchTxt: { fontSize: 12, includeFontPadding: false },
-  zoneRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  zoneSegWrap: { width: 128 },
+  zoneRow: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingVertical: 8 },
+  zoneBadge: { width: 34, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  zoneBadgeTxt: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
 });

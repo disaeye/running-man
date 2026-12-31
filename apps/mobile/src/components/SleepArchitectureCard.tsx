@@ -151,7 +151,7 @@ export function SleepArchitectureCard({
   ];
 
   return (
-    <View style={[styles.section, { borderTopColor: colors.border }]}>
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={[styles.rowBetween, { marginBottom: 12 }]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>睡眠结构</Text>
         <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted }]}>
@@ -342,9 +342,9 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   tabular: { fontVariant: ["tabular-nums"] },
   caption: { fontSize: 11, marginTop: 2, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  section: { paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth },
+  section: { borderRadius: 16, borderWidth: 1, padding: 16 },
   sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
-  pillRow: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth },
+  pillRow: { flexDirection: "row", backgroundColor: "transparent" },
   dateTab: {
     flex: 1,
     paddingVertical: 6,

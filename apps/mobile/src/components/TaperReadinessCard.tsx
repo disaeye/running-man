@@ -44,7 +44,7 @@ export function TaperReadinessCard({
   const pct = Math.round(Math.abs(taper.recommended_reduction_pct));
 
   return (
-    <View style={[styles.wrap, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
+    <View style={[styles.wrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <View style={[styles.dot, { backgroundColor: accentColor }]} />
@@ -90,9 +90,9 @@ export function TaperReadinessCard({
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingVertical: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
   },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },

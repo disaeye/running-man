@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useAppData } from "../context/AppDataContext";
+import { useCoach } from "../context/CoachContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { UnderlineTabs } from "../components/UiPrimitives";
-import { PressableScale } from "../components/motion/PressableScale";
+import { ScreenHeader } from "../components/ScreenHeader";
+import { SegmentedControl } from "../components/motion/SegmentedControl";
 import { AnalysisPerformanceTab } from "../components/AnalysisPerformanceTab";
 import { AnalysisLoadTab } from "../components/AnalysisLoadTab";
 import { AnalysisStrengthTab } from "../components/AnalysisStrengthTab";
@@ -18,15 +20,14 @@ export function AnalysisScreen() {
   const route = useRoute<RouteProp<MainTabParamList, "Analysis">>();
   const { colors } = useTheme();
   const { summary, refresh } = useAppData();
+  const { openCoach } = useCoach();
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [dimTab, setDimTab] = useState<AnalysisDimensionTab>(route.params?.tab ?? "performance");
   const [rangeKey, setRangeKey] = useState<RangeKey>("28");
   const [scrubbing, setScrubbing] = useState(false);
 
   useEffect(() => {
-    if (route.params?.tab) {
-      setDimTab(route.params.tab);
-    }
+    if (route.params?.tab) setDimTab(route.params.tab);
   }, [route.params?.tab]);
 
   const rangeDays = Number(rangeKey) as 14 | 28 | 90;
@@ -37,6 +38,21 @@ export function AnalysisScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <ScreenHeader
+        title="分析"
+        coachAction={{
+          onPress: () =>
+            openCoach({
+              contextLabel: "训练负荷与能力分析",
+              initialPrompts: [
+                "为什么最近感觉越来越累？",
+                "我现在的体能和恢复趋势有什么变化？",
+                "按当前能力预测，距离目标比赛成绩还有多少差距？",
+              ],
+            }),
+        }}
+      />
+
       <View style={styles.tabBarWrap}>
         <UnderlineTabs
           value={dimTab}
@@ -50,34 +66,23 @@ export function AnalysisScreen() {
         />
       </View>
 
-      {dimTab !== "performance" ? (
-        <View style={[styles.subBar, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.subBarLabel, { color: colors.textMuted }]} numberOfLines={1}>
-            窗口
-          </Text>
-          <View style={styles.rangeSwitch}>
-            {([
-              ["14", "14天"],
-              ["28", "28天"],
-              ["90", "90天"],
-            ] as const).map(([key, label], idx) => (
-              <React.Fragment key={key}>
-                {idx > 0 ? <Text style={{ color: colors.borderStrong, fontSize: 12 }}>/</Text> : null}
-                <PressableScale hitSlop={8} onPress={() => setRangeKey(key)}>
-                  <Text
-                    style={[
-                      styles.rangeTxt,
-                      { color: rangeKey === key ? colors.textPrimary : colors.textMuted, fontWeight: rangeKey === key ? "700" : "400" },
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </PressableScale>
-              </React.Fragment>
-            ))}
+      {dimTab === "performance" ? null : (
+        <View style={styles.rangeBar}>
+          <Text style={[styles.rangeLabel, { color: colors.textSecondary }]}>时间窗口</Text>
+          <View style={styles.rangeSeg}>
+            <SegmentedControl
+              compact
+              value={rangeKey}
+              onChange={setRangeKey}
+              options={[
+                { value: "14", label: "14 天" },
+                { value: "28", label: "28 天" },
+                { value: "90", label: "90 天" },
+              ]}
+            />
           </View>
         </View>
-      ) : null}
+      )}
 
       <ScrollView
         scrollEnabled={!scrubbing}
@@ -94,15 +99,16 @@ export function AnalysisScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-        {dimTab === "performance" ? (
-          <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} />
-        ) : dimTab === "load" ? (
+        {dimTab === "performance" ? <AnalysisPerformanceTab summary={summary} onScrubChange={setScrubbing} /> : null}
+        {dimTab === "load" ? (
           <AnalysisLoadTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
-        ) : dimTab === "body" ? (
+        ) : null}
+        {dimTab === "body" ? (
           <AnalysisBodyTab summary={summary} rangeDays={rangeDays} fromIso={fromIso} toIso={toIso} onScrubChange={setScrubbing} />
-        ) : (
+        ) : null}
+        {dimTab === "strength" ? (
           <AnalysisStrengthTab fromIso={fromIso} toIso={toIso} rangeDays={rangeDays} />
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -110,17 +116,9 @@ export function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  tabBarWrap: { paddingHorizontal: 18 },
-  subBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    height: 38,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  subBarLabel: { fontSize: 12, fontWeight: "500", includeFontPadding: false },
-  rangeSwitch: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rangeTxt: { fontSize: 12, fontVariant: ["tabular-nums"], includeFontPadding: false },
-  scroll: { paddingHorizontal: 18, paddingTop: 16, gap: 16, paddingBottom: 40 },
+  tabBarWrap: { paddingHorizontal: 18, marginBottom: 14 },
+  rangeBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 18, paddingBottom: 14 },
+  rangeLabel: { fontSize: 12, fontWeight: "600" },
+  rangeSeg: { flex: 1, maxWidth: 216 },
+  scroll: { paddingHorizontal: 18, paddingTop: 2, paddingBottom: 32, gap: 16 },
 });

@@ -107,9 +107,9 @@ export function PersonalCorridorCard({
     if (partial.length === 0) return null;
     const maxObs = Math.min(5, Math.max(...partial.map((f) => f.observations ?? 0)));
     return (
-      <View style={[styles.section, { borderBottomColor: colors.border }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.header}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>个人基线建立中</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>个人基线建立中</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>{maxObs} / 5 天</Text>
         </View>
         <View style={[styles.progTrack, { backgroundColor: colors.surfaceAlt }]}>
@@ -136,9 +136,9 @@ export function PersonalCorridorCard({
   }
 
   return (
-    <View style={[styles.section, { borderBottomColor: colors.border }]}>
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.header}>
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>固定 90 天生理基线</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>固定 90 天生理基线</Text>
         {readinessScore != null ? (
           <Text style={[styles.meta, { color: colors.textMuted }]}>今日就绪度 {readinessScore} 分</Text>
         ) : null}
@@ -203,9 +203,9 @@ export function PersonalCorridorCard({
 }
 
 const styles = StyleSheet.create({
-  section: { paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  section: { borderRadius: 16, borderWidth: 1, padding: 16 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 4 },
-  sectionTitle: { fontSize: 12, fontWeight: "600", letterSpacing: 0.2 },
+  sectionTitle: { fontSize: 17, fontWeight: "600" },
   meta: { fontSize: 11, fontVariant: ["tabular-nums"] },
   progTrack: { height: 5, borderRadius: 3, overflow: "hidden", marginVertical: 8 },
   progFill: { height: "100%", borderRadius: 3 },
