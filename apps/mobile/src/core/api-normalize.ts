@@ -75,6 +75,10 @@ export function normalizeActivity(raw: unknown): ActivitySummary {
     rpe: asNum(o.rpe),
     workout_type: asStr(o.workout_type),
     weather: rawWeather,
+    run_profile:
+      o.run_profile && typeof o.run_profile === "object"
+        ? (o.run_profile as ActivitySummary["run_profile"])
+        : null,
   };
 }
 

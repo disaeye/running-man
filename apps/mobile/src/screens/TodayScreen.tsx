@@ -18,6 +18,8 @@ import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionShe
 import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
 import { PostWorkoutHeroCard, RecoveryInlineGrid, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { TodayFooterStrips } from "../components/TodayFooterStrips";
+import { TodayWeekBarsCard } from "../components/TodayWeekBarsCard";
+import { getActivityDisplayTitle } from "../core/sport";
 import { resolveTodayState } from "../core/today-state";
 import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
@@ -269,7 +271,7 @@ export function TodayScreen() {
             activity={recentActivity}
             activeRpe={activeRpe}
             onSelectRpe={(v) => void handleQuickRpe(v)}
-            onOpenDetail={() => navigation.navigate("ActivityDetail", { activityId: recentActivity.id, title: recentActivity.name ?? "今日活动" })}
+            onOpenDetail={() => navigation.navigate("ActivityDetail", { activityId: recentActivity.id, title: getActivityDisplayTitle(recentActivity) })}
           />
         ) : (
           <WorkoutHeroCard
@@ -289,6 +291,14 @@ export function TodayScreen() {
             onOpenStrength={() => navigation.navigate("StrengthLog")}
           />
         )}
+
+        <TodayWeekBarsCard
+          todayIso={todayIso}
+          weekActivities={weekActs}
+          onOpenActivity={(act) =>
+            navigation.navigate("ActivityDetail", { activityId: act.id, title: getActivityDisplayTitle(act) })
+          }
+        />
 
         {/* 3. Weekly volume & form — clean paired panels with distinct chart forms */}
         <Panel

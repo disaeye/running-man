@@ -48,6 +48,7 @@ from presentation.api.analytics_analysis_contracts import (
     BiomechanicsResponse,
     HrZoneResidenceResponse,
     HrZoneTimesResponse,
+    LoadImpactResponse,
     PowerCurvePointResponse,
 )
 from presentation.api.sport_family import is_running
@@ -115,6 +116,7 @@ async def get_activity_analysis(
                 "sample_counts": biomechanics.sample_counts,
             }
         ),
+        load_impact=_load_impact(activity),
     )
 
 
@@ -208,3 +210,13 @@ def _duration(activity: dict[str, object], streams: dict[str, list[float]]) -> i
 
 def _int_or_none(value: object) -> int | None:
     return int(value) if isinstance(value, int | float) and value > 0 else None
+
+
+def _load_impact(activity: dict[str, object]) -> LoadImpactResponse | None:
+    tss = _float_or_none(activity.get("tss"))
+    if tss is None or tss <= 0:
+        return None
+    ctl_delta = round(tss / 42.0, 1)
+    atl_delta = round(tss / 7.0, 1)
+    tsb_delta = round(ctl_delta - atl_delta, 1)
+    return LoadImpactResponse(ctl_delta=ctl_delta, atl_delta=atl_delta, tsb_delta=tsb_delta)

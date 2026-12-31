@@ -17,7 +17,7 @@ import { RouteAndProfileCard } from "../components/RouteAndProfileCard";
 import { LogRaceResultSheet } from "../components/LogRaceResultSheet";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeLap } from "../core/api-normalize";
-import { isStrengthSport, type StrengthSessionDetail } from "../core/sport";
+import { getActivityDisplayTitle, isStrengthSport, type StrengthSessionDetail } from "../core/sport";
 import type { ActivityAnalysis, ActivityLap, ActivitySummary } from "../core/types";
 import { formatClockTime, formatDuration, formatPaceFromSpeed } from "../core/format";
 import type { DistanceCategory } from "../core/marathons";
@@ -157,7 +157,7 @@ export function ActivityDetailScreen() {
               <View style={styles.heroTopRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[TYPO.title, { color: colors.textPrimary }]} numberOfLines={2}>
-                    {detail?.name || route.params.title || "活动详情"}
+                    {detail ? getActivityDisplayTitle(detail) : route.params.title || "训练详情"}
                   </Text>
                   <Text style={[TYPO.caption, styles.tabular, { color: colors.textMuted, marginTop: 4 }]}>
                     {detail?.start_time?.slice(0, 16).replace("T", " ") ?? ""}
@@ -204,6 +204,42 @@ export function ActivityDetailScreen() {
                 </View>
               </View>
 
+              {detail?.run_profile?.summary_note ? (
+                <View style={[styles.noteBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                  <Text style={[TYPO.sm, { color: colors.textSecondary, lineHeight: 20 }]}>
+                    {detail.run_profile.summary_note}
+                  </Text>
+                </View>
+              ) : null}
+
+              {(analysis?.load_impact || (detail?.tss != null && detail.tss > 0)) ? (() => {
+                const ctlD = analysis?.load_impact?.ctl_delta ?? Math.round((detail!.tss! / 42) * 10) / 10;
+                const atlD = analysis?.load_impact?.atl_delta ?? Math.round((detail!.tss! / 7) * 10) / 10;
+                const tsbD = analysis?.load_impact?.tsb_delta ?? Math.round((ctlD - atlD) * 10) / 10;
+                return (
+                  <View style={[styles.impactRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                    <View style={styles.impactCell}>
+                      <Text style={[TYPO.caption, { color: colors.textMuted }]}>长期体能</Text>
+                      <Text style={[TYPO.sm, styles.tabular, { color: colors.metricCtl, fontWeight: "700", marginTop: 2 }]}>
+                        +{ctlD.toFixed(1)}
+                      </Text>
+                    </View>
+                    <View style={styles.impactCell}>
+                      <Text style={[TYPO.caption, { color: colors.textMuted }]}>短期疲劳</Text>
+                      <Text style={[TYPO.sm, styles.tabular, { color: colors.metricAtl, fontWeight: "700", marginTop: 2 }]}>
+                        +{atlD.toFixed(1)}
+                      </Text>
+                    </View>
+                    <View style={styles.impactCell}>
+                      <Text style={[TYPO.caption, { color: colors.textMuted }]}>即时状态</Text>
+                      <Text style={[TYPO.sm, styles.tabular, { color: tsbD >= 0 ? colors.success : colors.warning, fontWeight: "700", marginTop: 2 }]}>
+                        {tsbD >= 0 ? `+${tsbD.toFixed(1)}` : tsbD.toFixed(1)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })() : null}
+
               {/* Low-frequency actions moved to a quiet bottom row */}
               <View style={[styles.quietActions, { borderTopColor: colors.border }]}>
                 <PressableScale
@@ -231,7 +267,7 @@ export function ActivityDetailScreen() {
               </View>
             </Panel>
 
-            <RouteAndProfileCard activityId={activityId} summaryPolyline={detail?.summary_polyline} onScrubChange={setScrubbing} />
+            <RouteAndProfileCard activityId={activityId} summaryPolyline={detail?.summary_polyline} weather={detail?.weather} runProfile={detail?.run_profile} onScrubChange={setScrubbing} />
 
             <ActivityMetricsCards detail={detail} analysis={analysis} />
 
@@ -401,6 +437,9 @@ const styles = StyleSheet.create({
   mainMetricCol: { flex: 1, minWidth: 0, alignItems: "center" },
   bigMetric: { fontSize: 22, lineHeight: 27, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   secondaryGrid: { flexDirection: "row", marginTop: 14, gap: 8 },
+  noteBox: { marginTop: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth },
+  impactRow: { marginTop: 10, flexDirection: "row", borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  impactCell: { flex: 1, alignItems: "center" },
   secCell: { flex: 1, minWidth: 0 },
   quietActions: { flexDirection: "row", gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   quietBtn: { flex: 1, minHeight: 38, borderRadius: 9, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
