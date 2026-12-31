@@ -1,8 +1,8 @@
-import React from "react";
 import { Platform, StyleSheet, View, type ViewProps } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
+import { RADIUS } from "../theme/tokens";
 
-export type CardVariant = "default" | "hero" | "tinted" | "inset";
+export type CardVariant = "default" | "hero" | "tinted" | "inset" | "flat";
 export type CardTone = "accent" | "success" | "warning" | "danger" | "info";
 
 export interface CardProps extends ViewProps {
@@ -22,15 +22,15 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
   };
 
   let bg = colors.surface;
-  let borderColor = isDark ? "transparent" : colors.border;
-  let borderWidth = isDark ? 0 : StyleSheet.hairlineWidth;
-  let radius = 14;
+  let borderColor: string | undefined = isDark ? colors.border : colors.borderStrong;
+  let borderWidth = StyleSheet.hairlineWidth;
+  let radius: number = RADIUS.card;
   let pad = 16;
 
   if (variant === "hero") {
     bg = colors.heroBg;
-    borderColor = isDark ? "transparent" : colors.heroBorder;
-    borderWidth = isDark ? 0 : StyleSheet.hairlineWidth;
+    borderColor = colors.heroBorder;
+    borderWidth = 1;
   } else if (variant === "tinted") {
     bg = toneBg[tone];
     borderColor = "transparent";
@@ -40,8 +40,14 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
     bg = colors.surfaceAlt;
     borderColor = "transparent";
     borderWidth = 0;
-    radius = 12;
+    radius = RADIUS.inner;
     pad = 12;
+  } else if (variant === "flat") {
+    bg = "transparent";
+    borderColor = "transparent";
+    borderWidth = 0;
+    radius = 0;
+    pad = 0;
   }
 
   const shadowStyle =
@@ -49,12 +55,13 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
       ? Platform.select({
           ios: {
             shadowColor: "#111214",
-            shadowOpacity: 0.04,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 3 },
           },
           android: { elevation: 1 },
-          default: { boxShadow: "0 2px 8px rgba(17, 18, 20, 0.04)" } as unknown as object,
+          // SAFETY: React Native Web supports CSS boxShadow; Android/iOS ignore unknown style keys.
+          default: { boxShadow: "0 2px 10px rgba(17, 18, 20, 0.05)" } as unknown as object,
         })
       : undefined;
 

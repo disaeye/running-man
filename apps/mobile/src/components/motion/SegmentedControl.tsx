@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useReducedMotion } from "./useReducedMotion";
@@ -13,6 +13,7 @@ interface SegmentedControlProps<T extends string> {
   readonly value: T;
   readonly onChange: (next: T) => void;
   readonly compact?: boolean;
+  readonly fullWidth?: boolean;
 }
 
 export function SegmentedControl<T extends string>({
@@ -20,14 +21,16 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   compact = false,
+  fullWidth = true,
 }: SegmentedControlProps<T>) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [containerWidth, setContainerWidth] = useState(0);
   const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
   const translateX = useRef(new Animated.Value(0)).current;
   const padding = compact ? 2 : 3;
-  const itemWidth = containerWidth > 0 ? (containerWidth - padding * 2) / options.length : 0;
+  const innerW = Math.max(0, containerWidth - padding * 2);
+  const itemWidth = innerW > 0 ? innerW / options.length : 0;
 
   useEffect(() => {
     if (itemWidth <= 0) return;
@@ -39,19 +42,22 @@ export function SegmentedControl<T extends string>({
       toValue: activeIdx * itemWidth,
       useNativeDriver: true,
       speed: 32,
-      bounciness: 4,
+      bounciness: 3,
     }).start();
   }, [activeIdx, itemWidth, translateX, reducedMotion]);
 
   return (
     <View
-      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+      onLayout={(e) => setContainerWidth(Math.floor(e.nativeEvent.layout.width))}
       style={[
         styles.track,
         {
-          backgroundColor: isDark ? "#131519" : "#E5E4DF",
+          backgroundColor: colors.track,
+          borderColor: colors.border,
           padding,
-          borderRadius: compact ? 9 : 11,
+          borderRadius: compact ? 10 : 12,
+          alignSelf: fullWidth ? "stretch" : "flex-start",
+          minWidth: fullWidth ? undefined : options.length * 56,
         },
       ]}
     >
@@ -65,8 +71,10 @@ export function SegmentedControl<T extends string>({
               top: padding,
               bottom: padding,
               left: padding,
-              borderRadius: compact ? 7 : 8,
-              backgroundColor: isDark ? "#282C35" : "#FFFFFF",
+              borderRadius: compact ? 8 : 9,
+              backgroundColor: colors.raised,
+              borderWidth: 1,
+              borderColor: colors.borderStrong,
               transform: [{ translateX }],
             },
           ]}
@@ -83,8 +91,9 @@ export function SegmentedControl<T extends string>({
             style={({ pressed }) => [
               styles.item,
               {
+                minHeight: compact ? 32 : 38,
                 paddingVertical: compact ? 5 : 8,
-                paddingHorizontal: compact ? 10 : 8,
+                paddingHorizontal: compact ? 10 : 12,
                 opacity: pressed && !active ? 0.65 : 1,
               },
             ]}
@@ -95,7 +104,7 @@ export function SegmentedControl<T extends string>({
               style={{
                 color: active ? colors.textPrimary : colors.textMuted,
                 fontWeight: active ? "700" : "500",
-                fontSize: compact ? 12 : 14,
+                fontSize: compact ? 12 : 13,
                 includeFontPadding: false,
               }}
             >
@@ -109,19 +118,7 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: "row",
-    borderWidth: 0,
-    position: "relative",
-    overflow: "hidden",
-  },
-  thumb: {
-    position: "absolute",
-  },
-  item: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 1,
-  },
+  track: { flexDirection: "row", borderWidth: StyleSheet.hairlineWidth, position: "relative", overflow: "hidden" },
+  thumb: { position: "absolute" },
+  item: { flex: 1, alignItems: "center", justifyContent: "center", zIndex: 1 },
 });
