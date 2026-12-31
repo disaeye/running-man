@@ -1,17 +1,26 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 import type { HomeSummary } from "../core/types";
 import { normalizeHomeSummary } from "../core/api-normalize";
 import { addDaysIso, localTodayIso } from "../core/format";
 import { clearAllCache, listPendingMutations, readCache } from "../storage/db";
 import {
+  apiJson,
   clearMemoryCache,
   fetchWithCache,
   flushPendingMutations,
   logoutAccount,
   MobileApiError,
 } from "../services/api-client";
+import { syncHealthConnectSilently } from "../services/health-connect";
 import { checkForAppUpdate } from "../services/apk-updater";
 import type { UpdateCheckResult } from "../core/updater";
+
+export interface SyncAllResult {
+  readonly hcSyncedDays: number;
+  readonly hcSleepDays: number;
+  readonly icuQueued: boolean;
+}
 
 interface RefreshOptions {
   readonly silent?: boolean;
@@ -30,6 +39,7 @@ interface AppDataContextValue {
   readonly error: string | null;
   readonly updateInfo: UpdateCheckResult | null;
   readonly refresh: (opts?: RefreshOptions) => Promise<void>;
+  readonly syncAllSources: () => Promise<SyncAllResult>;
   readonly checkUpdateSilent: () => Promise<void>;
   readonly setAuthRequired: (v: boolean) => void;
   readonly signOut: () => Promise<void>;
@@ -71,8 +81,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
     setError(null);
     try {
       await flushPendingMutations();
-      // Only wipe memory cache on explicit user-initiated refresh, never on silent boot.
-      if (force && !silent) clearMemoryCache();
+      if (force) clearMemoryCache();
       const result = await fetchWithCache<HomeSummary>("home_summary", "/home/summary", {
         forceNetwork: force,
       });
@@ -80,7 +89,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       setSummary(normalized);
       setFromCache(result.fromCache);
       setLastUpdatedAt(result.updatedAt);
-      if (!silent || !hasHydratedRef.current) {
+      if (force || !silent || !hasHydratedRef.current) {
         setRevision((r) => r + 1);
       }
       hasHydratedRef.current = true;
@@ -98,6 +107,48 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       if (!silent) setRefreshing(false);
     }
   }, []);
+
+  const lastAutoHcSyncRef = useRef<number>(0);
+
+  const runSilentHcAutoSync = useCallback(
+    async (minIntervalMs = 5 * 60 * 1000) => {
+      const now = Date.now();
+      if (now - lastAutoHcSyncRef.current < minIntervalMs) return null;
+      lastAutoHcSyncRef.current = now;
+      const res = await syncHealthConnectSilently(14).catch(() => null);
+      if (res && res.synced_days > 0) {
+        await refresh({ silent: true, force: true });
+      }
+      return res;
+    },
+    [refresh],
+  );
+
+  const syncAllSources = useCallback(async (): Promise<SyncAllResult> => {
+    lastAutoHcSyncRef.current = Date.now();
+    const [hcRes, icuOk] = await Promise.all([
+      syncHealthConnectSilently(14).catch(() => null),
+      apiJson("/integrations/intervals_icu/sync", { method: "POST" })
+        .then(() => true)
+        .catch(() => false),
+    ]);
+    await refresh({ silent: true, force: true });
+    return {
+      hcSyncedDays: hcRes?.synced_days ?? 0,
+      hcSleepDays: hcRes?.sleep_days ?? 0,
+      icuQueued: icuOk,
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    const onAppState = (next: AppStateStatus) => {
+      if (next === "active" && !authRequired) {
+        void runSilentHcAutoSync(5 * 60 * 1000);
+      }
+    };
+    const sub = AppState.addEventListener("change", onAppState);
+    return () => sub.remove();
+  }, [authRequired, runSilentHcAutoSync]);
 
   const signOut = useCallback(async () => {
     await logoutAccount();
@@ -137,6 +188,9 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
         }, 350);
       }
       await refresh({ silent: true, force: true });
+      if (active) {
+        void runSilentHcAutoSync(0);
+      }
       if (active && !prewarmTimer) {
         prewarmCoreEndpoints(localTodayIso());
       }
@@ -149,7 +203,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       clearTimeout(updateTimer);
       if (prewarmTimer) clearTimeout(prewarmTimer);
     };
-  }, [refresh, checkUpdateSilent]);
+  }, [refresh, checkUpdateSilent, runSilentHcAutoSync]);
 
   const value = useMemo<AppDataContextValue>(
     () => ({
@@ -164,6 +218,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       error,
       updateInfo,
       refresh,
+      syncAllSources,
       checkUpdateSilent,
       setAuthRequired,
       signOut,
@@ -180,6 +235,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       error,
       updateInfo,
       refresh,
+      syncAllSources,
       checkUpdateSilent,
       signOut,
     ],
