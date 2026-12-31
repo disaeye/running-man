@@ -94,9 +94,9 @@ class ActivityReadRepo:
                a.avg_stride_length_m, a.avg_lr_balance_pct, a.is_bookmarked,
                a.is_race, a.weather_source,
                a.has_gps,
-               athlete.threshold_pace AS _athlete_threshold_pace,
-               athlete.lthr AS _athlete_lthr,
-               athlete.hr_max AS _athlete_hr_max,
+               ath_t.threshold_pace AS _athlete_threshold_pace,
+               ath_t.lthr AS _athlete_lthr,
+               ath_t.hr_max AS _athlete_hr_max,
                sc.classification AS _session_classification,
                jsonb_build_object(
                    'icu_hr_zone_times', a.raw_data -> 'icu_hr_zone_times',
@@ -108,6 +108,13 @@ class ActivityReadRepo:
                ) AS _raw_zone_hints
         FROM activity_summary AS a
         JOIN athletes AS athlete ON athlete.id = a.athlete_id
+        LEFT JOIN LATERAL (
+            SELECT threshold_pace, lthr, hr_max
+            FROM athlete_thresholds
+            WHERE athlete_id = a.athlete_id
+            ORDER BY effective_from DESC
+            LIMIT 1
+        ) AS ath_t ON TRUE
         LEFT JOIN session_classifications AS sc
           ON sc.athlete_id = a.athlete_id AND sc.activity_id = a.activity_id
         LEFT JOIN current_activity_facts AS np
@@ -147,12 +154,19 @@ class ActivityReadRepo:
                a.weather_feels_like, a.weather_wind_speed, a.weather_wind_gust,
                a.weather_wind_deg, a.weather_headwind_pct, a.weather_tailwind_pct,
                a.weather_clouds_pct, a.weather_max_rain, a.weather_max_snow,
-               athlete.threshold_pace AS _athlete_threshold_pace,
-               athlete.lthr AS _athlete_lthr,
-               athlete.hr_max AS _athlete_hr_max,
+               ath_t.threshold_pace AS _athlete_threshold_pace,
+               ath_t.lthr AS _athlete_lthr,
+               ath_t.hr_max AS _athlete_hr_max,
                sc.classification AS _session_classification
         FROM activity_summary AS a
         JOIN athletes AS athlete ON athlete.id = a.athlete_id
+        LEFT JOIN LATERAL (
+            SELECT threshold_pace, lthr, hr_max
+            FROM athlete_thresholds
+            WHERE athlete_id = a.athlete_id
+            ORDER BY effective_from DESC
+            LIMIT 1
+        ) AS ath_t ON TRUE
         LEFT JOIN session_classifications AS sc
           ON sc.athlete_id = a.athlete_id AND sc.activity_id = a.activity_id
         LEFT JOIN current_activity_facts AS np
