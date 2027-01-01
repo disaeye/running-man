@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from domain.run_classification.runner_naming import build_run_profile
+
 import json
 import uuid
 from contextlib import nullcontext
@@ -113,6 +115,9 @@ class StrengthSessionRepo:
             if act_row is None:
                 return None
             act = row_dict(act_row)
+            prof = build_run_profile(act)
+            if prof.get("display_title"):
+                act["name"] = str(prof["display_title"])
             ex_rows = [
                 row_dict(r)
                 for r in await (await conn.execute(ex_sql, (activity_id, athlete_id))).fetchall()
