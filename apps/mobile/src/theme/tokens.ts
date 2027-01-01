@@ -40,32 +40,33 @@ export interface Palette {
   readonly grid: string;
 }
 
-// 深邃运动 (Obsidian Sports) — unified dark-first palette with 3-layer color separation:
-// Layer 1: Brand accent (#FF6238)
+// 深邃运动 (Obsidian Sports) — unified dark-first palette with restrained elevation:
+// Surface ladder: #07090E -> #10141D -> #171D2A (depth via luminance, ultra-subtle hairlines)
+// Layer 1: Brand accent (#FF6238) reserved for primary CTA & active focal points
 // Layer 2: Status semantics (success / warning / danger)
-// Layer 3: Metric series (CTL sky-blue / ATL violet) & 5-zone scale (slate/sky/green/amber/red)
+// Layer 3: Metric series (CTL sky-blue / ATL violet) & 5-zone scale
 export const DARK_PALETTE: Palette = {
-  bg: "#080A0F",
-  surface: "#11151E",
-  surfaceAlt: "#181E2B",
-  heroBg: "#131823",
-  heroBorder: "rgba(255, 255, 255, 0.11)",
-  border: "rgba(255, 255, 255, 0.08)",
-  borderStrong: "rgba(255, 255, 255, 0.14)",
+  bg: "#07090E",
+  surface: "#10141D",
+  surfaceAlt: "#171D2A",
+  heroBg: "#131926",
+  heroBorder: "rgba(255, 255, 255, 0.085)",
+  border: "rgba(255, 255, 255, 0.048)",
+  borderStrong: "rgba(255, 255, 255, 0.11)",
   textPrimary: "#F8FAFC",
-  textSecondary: "#C6D0DF",
-  textMuted: "#7C889E",
+  textSecondary: "#B8C4D6",
+  textMuted: "#6F7C93",
   accent: "#FF6238",
-  accentSoft: "rgba(255, 98, 56, 0.14)",
+  accentSoft: "rgba(255, 98, 56, 0.12)",
   onAccent: "#FFFFFF",
   success: "#22C55E",
-  successSoft: "rgba(34, 197, 94, 0.14)",
+  successSoft: "rgba(34, 197, 94, 0.12)",
   warning: "#F59E0B",
-  warningSoft: "rgba(245, 158, 11, 0.14)",
+  warningSoft: "rgba(245, 158, 11, 0.12)",
   danger: "#EF4444",
-  dangerSoft: "rgba(239, 68, 68, 0.14)",
+  dangerSoft: "rgba(239, 68, 68, 0.12)",
   info: "#38BDF8",
-  infoSoft: "rgba(56, 189, 248, 0.14)",
+  infoSoft: "rgba(56, 189, 248, 0.12)",
   metricCtl: "#38BDF8",
   metricAtl: "#A78BFA",
   zone1: "#64748B",
@@ -73,10 +74,10 @@ export const DARK_PALETTE: Palette = {
   zone3: "#22C55E",
   zone4: "#F59E0B",
   zone5: "#EF4444",
-  tabBarBg: "#0A0D14",
-  raised: "#131823",
+  tabBarBg: "#090C12",
+  raised: "#141A27",
   track: "#141925",
-  grid: "rgba(255, 255, 255, 0.07)",
+  grid: "rgba(255, 255, 255, 0.05)",
 };
 
 export const LIGHT_PALETTE: Palette = {
@@ -84,23 +85,23 @@ export const LIGHT_PALETTE: Palette = {
   surface: "#FFFFFF",
   surfaceAlt: "#EAEFF5",
   heroBg: "#FFFFFF",
-  heroBorder: "rgba(15, 23, 42, 0.12)",
-  border: "rgba(15, 23, 42, 0.08)",
-  borderStrong: "rgba(15, 23, 42, 0.18)",
+  heroBorder: "rgba(15, 23, 42, 0.10)",
+  border: "rgba(15, 23, 42, 0.06)",
+  borderStrong: "rgba(15, 23, 42, 0.14)",
   textPrimary: "#0F172A",
   textSecondary: "#475569",
   textMuted: "#64748B",
   accent: "#EA580C",
-  accentSoft: "rgba(234, 88, 12, 0.11)",
+  accentSoft: "rgba(234, 88, 12, 0.10)",
   onAccent: "#FFFFFF",
   success: "#16A34A",
-  successSoft: "rgba(22, 163, 74, 0.11)",
+  successSoft: "rgba(22, 163, 74, 0.10)",
   warning: "#D97706",
-  warningSoft: "rgba(217, 119, 6, 0.12)",
+  warningSoft: "rgba(217, 119, 6, 0.10)",
   danger: "#DC2626",
-  dangerSoft: "rgba(220, 38, 38, 0.11)",
+  dangerSoft: "rgba(220, 38, 38, 0.10)",
   info: "#0284C7",
-  infoSoft: "rgba(2, 132, 199, 0.11)",
+  infoSoft: "rgba(2, 132, 199, 0.10)",
   metricCtl: "#0284C7",
   metricAtl: "#7C3AED",
   zone1: "#64748B",
@@ -111,11 +112,10 @@ export const LIGHT_PALETTE: Palette = {
   tabBarBg: "#FFFFFF",
   raised: "#FFFFFF",
   track: "#E2E8F0",
-  grid: "rgba(15, 23, 42, 0.07)",
+  grid: "rgba(15, 23, 42, 0.06)",
 };
 
-// Fixed, coherent type scale — replaces the previous ~20 ad-hoc sizes.
-// Hero numbers are reserved for a single focal anchor per screen.
+// Fixed, coherent type scale — hero numbers reserved for a single focal anchor per screen.
 export const TYPO: Record<
   "display" | "heroMetric" | "metric" | "heading" | "title" | "body" | "sm" | "caption" | "label",
   TextStyle
@@ -124,7 +124,7 @@ export const TYPO: Record<
     fontSize: 28,
     lineHeight: 34,
     fontWeight: "700",
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
   },
   heroMetric: {
     fontSize: 44,
@@ -149,8 +149,8 @@ export const TYPO: Record<
     letterSpacing: -0.3,
   },
   heading: {
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: "600",
     letterSpacing: -0.2,
   },
@@ -175,16 +175,16 @@ export const TYPO: Record<
 };
 
 export const RADIUS = {
-  card: 16,
-  inner: 12,
-  control: 10,
+  card: 20,
+  inner: 14,
+  control: 12,
   pill: 999,
 } as const;
 
 export const SPACING = {
   pageX: 18,
-  sectionGap: 20,
-  cardPad: 16,
+  sectionGap: 18,
+  cardPad: 18,
   rowMinH: 52,
   touchMin: 44,
 } as const;

@@ -26,7 +26,7 @@ export function ScreenHeader({
       style={[
         styles.wrap,
         {
-          paddingTop: topInset + 6,
+          paddingTop: topInset + 10,
           backgroundColor: colors.bg,
           borderBottomColor: "transparent",
         },
@@ -51,7 +51,7 @@ export function ScreenHeader({
               pressEffect="fade"
               accessibilityRole="button"
               accessibilityLabel="打开训练教练"
-              style={[styles.coachBtn, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}
+              style={[styles.coachBtn, { backgroundColor: colors.surfaceAlt }]}
             >
               <MessageSquare size={15} color={colors.textSecondary} strokeWidth={2} />
               <Text style={[styles.coachTxt, { color: colors.textPrimary }]}>{coachAction.label ?? "教练"}</Text>
@@ -64,19 +64,18 @@ export function ScreenHeader({
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 18, paddingBottom: 8 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 38 },
-  eyebrow: { fontSize: 12, fontWeight: "500", marginBottom: 2, fontVariant: ["tabular-nums"] },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: "700", letterSpacing: -0.5, includeFontPadding: false },
-  actions: { flexDirection: "row", alignItems: "center", gap: 10 },
+  wrap: { paddingHorizontal: 18, paddingBottom: 14 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 40 },
+  eyebrow: { fontSize: 12, fontWeight: "500", marginBottom: 3, fontVariant: ["tabular-nums"] },
+  title: { fontSize: 26, lineHeight: 32, fontWeight: "700", letterSpacing: -0.6, includeFontPadding: false },
+  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   coachBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    height: 38,
-    paddingHorizontal: 12,
-    borderRadius: 19,
-    borderWidth: 1,
+    height: 36,
+    paddingHorizontal: 13,
+    borderRadius: 18,
   },
   coachTxt: { fontSize: 13, fontWeight: "600", includeFontPadding: false },
 });
