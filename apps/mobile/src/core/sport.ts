@@ -200,21 +200,40 @@ function inferPhysiologicalRunTitle(act: ActivitySummary): string {
   return isTreadmill ? `室内${title}` : title;
 }
 
+function hasCleanChineseTitle(raw: string): boolean {
+  if (!/[\u4e00-\u9fff]/.test(raw)) return false;
+  return !/(morning|afternoon|evening|lunch|night|run|ride|walk|workout|training)/i.test(raw);
+}
+
 export function getActivityDisplayTitle(act: ActivitySummary | null | undefined): string {
   if (!act) return "训练记录";
   const fromBackend = act.run_profile?.display_title?.trim();
-  if (fromBackend) return fromBackend;
+  if (fromBackend && hasCleanChineseTitle(fromBackend)) return fromBackend;
+  const sportLow = (act.sport_type || "").toLowerCase();
+  const raw = (act.name || "").trim();
   if (isStrengthSport(act.sport_type)) {
-    const raw = (act.name || "").trim();
-    if (!raw || /^(weighttraining|weight training|strength|workout|hiit|gym|morning|lunch|afternoon|evening)/i.test(raw)) {
-      return "力量训练";
-    }
-    return raw;
+    if (hasCleanChineseTitle(raw)) return raw;
+    if (sportLow.includes("yoga")) return "瑜伽拉伸";
+    if (sportLow.includes("pilates")) return "普拉提核心";
+    if (sportLow.includes("hiit") || sportLow.includes("crossfit")) return "高强度间歇训练";
+    if (sportLow.includes("core")) return "核心力量训练";
+    return "力量训练";
   }
   if (isRunningSport(act.sport_type)) {
     return inferPhysiologicalRunTitle(act);
   }
-  return act.name?.trim() || act.sport_type || "运动训练";
+  if (hasCleanChineseTitle(raw)) return raw;
+  if (sportLow.includes("virtual") && (sportLow.includes("ride") || sportLow.includes("cycl") || sportLow.includes("bike"))) {
+    return "室内骑行交叉训练";
+  }
+  if (sportLow.includes("ride") || sportLow.includes("cycl") || sportLow.includes("bike")) return "骑行交叉训练";
+  if (sportLow.includes("swim")) return "游泳交叉训练";
+  if (sportLow.includes("hike")) return "户外徒步";
+  if (sportLow.includes("walk")) return "轻松步行";
+  if (sportLow.includes("row")) return "划船机交叉训练";
+  if (sportLow.includes("elliptical")) return "椭圆机交叉训练";
+  if (sportLow.includes("stretch") || sportLow.includes("mobility")) return "恢复拉伸";
+  return "交叉训练";
 }
 
 export function getActivityZoneBadge(act: ActivitySummary): { label: string; zone: number } {

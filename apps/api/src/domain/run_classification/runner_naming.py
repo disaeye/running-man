@@ -266,13 +266,34 @@ def build_run_profile(
     if not isinstance(cls_summary, dict):
         cls_summary = {}
 
+    def _has_cjk(text: str | None) -> bool:
+        return bool(text and any("\u4e00" <= ch <= "\u9fff" for ch in text))
+
+    def _is_generic_cn_or_platform_name(text: str | None) -> bool:
+        if not text:
+            return True
+        s = text.strip()
+        if not _has_cjk(s):
+            return True
+        return any(tok in s for tok in ("Morning", "Afternoon", "Evening", "Lunch", "Night", "Run", "Ride", "Walk", "Workout", "Training"))
+
+    sport_low = sport.lower()
     if _is_strength(sport):
-        clean_title = raw_name
-        if not clean_title or clean_title.lower() in _GENERIC_STRENGTH_NAMES:
+        if _has_cjk(raw_name) and not _is_generic_cn_or_platform_name(raw_name):
+            clean_title = raw_name  # type: ignore[assignment]
+        elif "yoga" in sport_low:
+            clean_title = "瑜伽拉伸"
+        elif "pilates" in sport_low:
+            clean_title = "普拉提核心"
+        elif "hiit" in sport_low or "crossfit" in sport_low:
+            clean_title = "高强度间歇训练"
+        elif "core" in sport_low:
+            clean_title = "核心力量训练"
+        else:
             clean_title = "力量训练"
         dur_min = int(round(duration_s / 60.0)) if duration_s > 0 else 0
         hr_part = f"，均心率 {round(avg_hr)} 次/分" if avg_hr else ""
-        note = f"完成 {dur_min} 分钟力量训练{hr_part}。" if dur_min > 0 else None
+        note = f"完成 {dur_min} 分钟{clean_title}{hr_part}。" if dur_min > 0 else None
         return {
             "display_title": clean_title,
             "session_type": "strength",
@@ -283,8 +304,28 @@ def build_run_profile(
         }
 
     if not _is_running(sport):
+        if _has_cjk(raw_name) and not _is_generic_cn_or_platform_name(raw_name):
+            other_title = raw_name  # type: ignore[assignment]
+        elif "virtual" in sport_low and ("ride" in sport_low or "cycl" in sport_low or "bike" in sport_low):
+            other_title = "室内骑行交叉训练"
+        elif "ride" in sport_low or "cycl" in sport_low or "bike" in sport_low:
+            other_title = "骑行交叉训练"
+        elif "swim" in sport_low:
+            other_title = "游泳交叉训练"
+        elif "hike" in sport_low:
+            other_title = "户外徒步"
+        elif "walk" in sport_low:
+            other_title = "轻松步行"
+        elif "row" in sport_low:
+            other_title = "划船机交叉训练"
+        elif "elliptical" in sport_low:
+            other_title = "椭圆机交叉训练"
+        elif "stretch" in sport_low or "mobility" in sport_low:
+            other_title = "恢复拉伸"
+        else:
+            other_title = "交叉训练"
         return {
-            "display_title": raw_name or sport or "运动训练",
+            "display_title": other_title,
             "session_type": "other",
             "primary_stimulus": "other",
             "intensity_tier": "easy",
