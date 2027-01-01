@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronRight, MessageSquare } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
-import { TYPO } from "../theme/tokens";
+import { RADIUS, TYPO } from "../theme/tokens";
 import { MiniRouteSvg } from "./MiniRouteSvg";
 import { formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
 import {
@@ -79,6 +79,7 @@ export function SwipeableActivityCard({ activity, onPress, onAskCoach }: Props) 
 
   const title = getActivityDisplayTitle(activity);
   const hard = isHardWorkout(activity);
+  const kmNum = !isStrength && activity.distance_m != null ? (activity.distance_m / 1000).toFixed(1) : null;
 
   return (
     <View style={[styles.wrap, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
@@ -120,74 +121,95 @@ export function SwipeableActivityCard({ activity, onPress, onAskCoach }: Props) 
             }
             onPress(activity);
           }}
-          style={styles.cardInner}
+          style={styles.body}
         >
-          <View style={[styles.stripe, { backgroundColor: zoneColor }]} />
-          <View style={styles.body}>
-            <View style={styles.topRow}>
-              <View style={[styles.zoneBadge, { backgroundColor: `${zoneColor}22`, borderColor: `${zoneColor}55` }]}>
-                <Text style={[styles.zoneBadgeTxt, { color: zoneColor }]}>{badge.label}</Text>
+          <View style={styles.topRow}>
+            <View style={styles.titleCol}>
+              <View style={styles.titleRow}>
+                <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
+                <Text style={[styles.titleTxt, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {title}
+                </Text>
+                {activity.is_race ? (
+                  <View style={[styles.tagPill, { backgroundColor: colors.accentSoft }]}>
+                    <Text style={[styles.tagTxt, { color: colors.accent }]}>比赛</Text>
+                  </View>
+                ) : hard ? (
+                  <View style={[styles.tagPill, { backgroundColor: colors.surfaceAlt }]}>
+                    <Text style={[styles.tagTxt, { color: colors.textSecondary }]}>强度</Text>
+                  </View>
+                ) : null}
               </View>
-              <View style={styles.titleCol}>
-                <View style={styles.titleRow}>
-                  <Text style={[TYPO.body, { color: colors.textPrimary, fontWeight: "700", flexShrink: 1 }]} numberOfLines={1}>
-                    {title}
-                  </Text>
-                  {activity.is_race ? (
-                    <View style={[styles.tagPill, { backgroundColor: colors.accentSoft }]}>
-                      <Text style={[styles.tagTxt, { color: colors.accent }]}>比赛</Text>
-                    </View>
-                  ) : hard ? (
-                    <View style={[styles.tagPill, { backgroundColor: `${zoneColor}22` }]}>
-                      <Text style={[styles.tagTxt, { color: zoneColor }]}>强度</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 2 }]} numberOfLines={1}>
-                  {formatActDateTime(activity.start_time)}
-                  {activity.rpe != null ? ` · 体感 ${activity.rpe}/10` : ""}
+              <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 3 }]} numberOfLines={1}>
+                {formatActDateTime(activity.start_time)}
+                {activity.rpe != null ? ` · 体感 ${activity.rpe}/10` : ""}
+              </Text>
+            </View>
+            {activity.summary_polyline ? (
+              <MiniRouteSvg summaryPolyline={activity.summary_polyline} width={58} height={38} strokeColor={zoneColor} />
+            ) : activity.tss != null ? (
+              <View style={[styles.loadPill, { backgroundColor: colors.surfaceAlt }]}>
+                <Text style={[TYPO.caption, styles.tabular, { color: colors.textSecondary, fontWeight: "600" }]}>
+                  负荷 {Math.round(activity.tss)}
                 </Text>
               </View>
-              {activity.summary_polyline ? (
-                <MiniRouteSvg summaryPolyline={activity.summary_polyline} width={54} height={36} strokeColor={zoneColor} />
-              ) : activity.tss != null ? (
-                <View style={[styles.loadPill, { backgroundColor: colors.surfaceAlt }]}>
-                  <Text style={[TYPO.caption, styles.tabular, { color: colors.textSecondary, fontWeight: "700" }]}>
-                    负荷 {Math.round(activity.tss)}
+            ) : null}
+          </View>
+
+          <View style={styles.metricRow}>
+            <View style={styles.primaryMetric}>
+              {isStrength ? (
+                <Text style={[styles.primaryVal, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {formatDuration(activity.moving_time_s)}
+                </Text>
+              ) : (
+                <View style={styles.primaryUnitRow}>
+                  <Text style={[styles.primaryVal, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {kmNum ?? formatDistanceKm(activity.distance_m, 1)}
                   </Text>
+                  {kmNum ? <Text style={[styles.primaryUnit, { color: colors.textMuted }]}>km</Text> : null}
                 </View>
-              ) : null}
+              )}
             </View>
 
-            <View style={[styles.metricRow, { borderTopColor: colors.border }]}>
-              <View style={styles.metricCell}>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]} numberOfLines={1}>
-                  {isStrength ? formatDuration(activity.moving_time_s) : formatDistanceKm(activity.distance_m, 1)}
-                </Text>
-                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>{isStrength ? "时长" : "距离"}</Text>
-              </View>
-              <View style={styles.metricCell}>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]} numberOfLines={1}>
-                  {isStrength
-                    ? activity.tss != null
-                      ? `${Math.round(activity.tss)}`
-                      : "--"
-                    : formatDuration(activity.moving_time_s)}
-                </Text>
-                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>{isStrength ? "负荷" : "用时"}</Text>
-              </View>
-              <View style={styles.metricCell}>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]} numberOfLines={1}>
-                  {isStrength ? "力量" : formatPaceFromSpeed(activity.average_speed)}
-                </Text>
-                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>{isStrength ? "类型" : "配速"}</Text>
-              </View>
-              <View style={styles.metricCell}>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]} numberOfLines={1}>
-                  {activity.average_heartrate ? `${Math.round(activity.average_heartrate)}` : "--"}
-                </Text>
-                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>均心率</Text>
-              </View>
+            <View style={styles.secondaryMetrics}>
+              {isStrength ? (
+                <>
+                  <View style={styles.secCell}>
+                    <Text style={[styles.secVal, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {activity.tss != null ? `${Math.round(activity.tss)}` : "--"}
+                    </Text>
+                    <Text style={[styles.secLbl, { color: colors.textMuted }]}>负荷</Text>
+                  </View>
+                  <View style={styles.secCell}>
+                    <Text style={[styles.secVal, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {activity.average_heartrate ? `${Math.round(activity.average_heartrate)}` : "--"}
+                    </Text>
+                    <Text style={[styles.secLbl, { color: colors.textMuted }]}>均心率</Text>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.secCell}>
+                    <Text style={[styles.secVal, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {formatPaceFromSpeed(activity.average_speed)}
+                    </Text>
+                    <Text style={[styles.secLbl, { color: colors.textMuted }]}>配速</Text>
+                  </View>
+                  <View style={styles.secCell}>
+                    <Text style={[styles.secVal, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {formatDuration(activity.moving_time_s)}
+                    </Text>
+                    <Text style={[styles.secLbl, { color: colors.textMuted }]}>用时</Text>
+                  </View>
+                  <View style={styles.secCell}>
+                    <Text style={[styles.secVal, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {activity.average_heartrate ? `${Math.round(activity.average_heartrate)}` : "--"}
+                    </Text>
+                    <Text style={[styles.secLbl, { color: colors.textMuted }]}>均心率</Text>
+                  </View>
+                </>
+              )}
             </View>
           </View>
         </Pressable>
@@ -197,7 +219,7 @@ export function SwipeableActivityCard({ activity, onPress, onAskCoach }: Props) 
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  wrap: { borderRadius: RADIUS.card, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   actionsBg: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: "row",
@@ -207,31 +229,40 @@ const styles = StyleSheet.create({
   actionBtn: { width: ACTION_WIDTH / 2, alignItems: "center", justifyContent: "center", gap: 4 },
   actionTxt: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
   cardFg: { width: "100%" },
-  cardInner: { flexDirection: "row", alignItems: "stretch" },
-  stripe: { width: 4 },
-  body: { flex: 1, paddingHorizontal: 12, paddingVertical: 11, gap: 9 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 9 },
-  zoneBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  zoneBadgeTxt: { fontSize: 11, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  body: { paddingHorizontal: 18, paddingVertical: 15, gap: 14 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   titleCol: { flex: 1, minWidth: 0 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tagPill: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  zoneDot: { width: 7, height: 7, borderRadius: 3.5 },
+  titleTxt: { fontSize: 16, lineHeight: 21, fontWeight: "700", letterSpacing: -0.2, flexShrink: 1 },
+  tagPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
   tagTxt: { fontSize: 10, fontWeight: "700" },
-  loadPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  loadPill: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 10 },
   metricRow: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
   },
-  metricCell: { flex: 1, alignItems: "flex-start" },
-  metricLbl: { fontSize: 10, marginTop: 1 },
+  primaryMetric: { flexShrink: 0 },
+  primaryUnitRow: { flexDirection: "row", alignItems: "baseline", gap: 3 },
+  primaryVal: {
+    fontSize: 23,
+    lineHeight: 26,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    fontVariant: ["tabular-nums"],
+    includeFontPadding: false,
+  },
+  primaryUnit: { fontSize: 12, fontWeight: "500" },
+  secondaryMetrics: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 16,
+  },
+  secCell: { alignItems: "flex-end" },
+  secVal: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  secLbl: { fontSize: 10, marginTop: 2 },
   tabular: { fontVariant: ["tabular-nums"] },
 });
