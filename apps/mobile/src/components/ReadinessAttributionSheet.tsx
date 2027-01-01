@@ -164,7 +164,7 @@ export function ReadinessAttributionSheet({ visible, onClose, summary, onOpenBod
       visible={visible}
       onClose={onClose}
       title="今日状态归因"
-      subtitle={readiness?.score != null ? `综合就绪度 ${Math.round(readiness.score)} 分` : "外在负荷 × 内在生理"}
+      subtitle={readiness?.score != null ? `今日状态分 ${Math.round(readiness.score)} 分` : "负荷与恢复综合评估"}
     >
       <View style={styles.body}>
         {diagnosis ? (
@@ -179,8 +179,8 @@ export function ReadinessAttributionSheet({ visible, onClose, summary, onOpenBod
           </View>
         ) : null}
 
-        {renderGroup("内在生理恢复", "核心主导 68%", physioRows)}
-        {renderGroup("外在训练负荷", "负荷修正 32%", loadRows)}
+        {renderGroup("身体恢复信号", "核心主导 68%", physioRows)}
+        {renderGroup("近期训练负荷", "负荷修正 32%", loadRows)}
 
         <PressableScale
           onPress={onOpenBody}

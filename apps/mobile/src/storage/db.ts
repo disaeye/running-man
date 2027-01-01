@@ -25,7 +25,10 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
         );
       `);
       return db;
-    })();
+    })().catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
   }
   return dbPromise;
 }

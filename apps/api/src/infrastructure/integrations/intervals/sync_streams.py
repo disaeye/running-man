@@ -1,4 +1,4 @@
-"""从 Intervals.icu 获取 FIT 流并保存活动分段和训练效益。"""
+"""从 Intervals.icu 获取 FIT 流并保存活动分段、GPS 轨迹与训练效益。"""
 
 from __future__ import annotations
 
@@ -19,9 +19,54 @@ from infrastructure.integrations.intervals.sync_types import (
     StreamSyncError,
     StreamSyncResult,
 )
-from infrastructure.parsing.fit_parser import parse_fit
+from infrastructure.parsing.fit_parser import FitSample, parse_fit
+from infrastructure.polyline_encoder import encode_polyline
 from infrastructure.repositories.activity_streams import bulk_insert, has_streams
 from infrastructure.repositories.training_effects import persist_training_effects
+
+_MAX_POLYLINE_POINTS = 255
+
+
+def _encode_fit_polyline(samples: Sequence[FitSample]) -> str | None:
+    coords: list[tuple[float, float]] = []
+    for sample in samples:
+        lat = sample.lat
+        lon = sample.lon
+        if lat is None or lon is None:
+            continue
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            continue
+        if abs(lat) <= 0.0001 and abs(lon) <= 0.0001:
+            continue
+        if not coords or abs(coords[-1][0] - lat) > 1e-6 or abs(coords[-1][1] - lon) > 1e-6:
+            coords.append((lat, lon))
+    if len(set(coords)) < 2:
+        return None
+    if len(coords) > _MAX_POLYLINE_POINTS:
+        step = (len(coords) - 1) / (_MAX_POLYLINE_POINTS - 1)
+        coords = [coords[round(i * step)] for i in range(_MAX_POLYLINE_POINTS)]
+    return encode_polyline(coords)
+
+
+def _persist_route_polyline(
+    conn: psycopg.Connection,
+    athlete_id: int | str,
+    activity_id: str,
+    samples: Sequence[FitSample],
+) -> None:
+    polyline = _encode_fit_polyline(samples)
+    if not polyline:
+        return
+    with conn.cursor() as cur:
+        _ = cur.execute(
+            """
+            UPDATE activity_summary
+            SET summary_polyline = COALESCE(NULLIF(summary_polyline, ''), %s),
+                has_gps = TRUE
+            WHERE athlete_id = %s AND activity_id = %s
+            """,
+            (polyline, athlete_id, activity_id),
+        )
 
 
 async def sync_activity_streams(
@@ -32,7 +77,7 @@ async def sync_activity_streams(
     force: bool = False,
     on_progress: StreamProgress | None = None,
 ) -> StreamSyncResult:
-    """下载每场活动的 FIT 流，写入采样点、分段与设备训练效益。"""
+    """下载每场活动的 FIT 流，写入采样点、GPS 轨迹、分段与设备训练效益。"""
     inserted = 0
     errors: list[StreamSyncError] = []
     for activity_id in activity_ids:
@@ -53,6 +98,7 @@ async def sync_activity_streams(
                 conn.execute("SELECT 1")
             with conn.transaction():
                 activity_inserted = bulk_insert(conn, athlete_id, activity_id, rows)
+                _persist_route_polyline(conn, athlete_id, activity_id, result.samples)
                 upsert_laps_sync(conn, athlete_id, activity_id, result.laps)
                 persist_training_effects(conn, athlete_id, activity_id, result.session)
         except Exception as error:
