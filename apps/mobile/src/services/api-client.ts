@@ -10,7 +10,7 @@ import { getApiBaseUrl, getAuthCookie, setAuthCookie, setSavedEmail } from "../s
 import type { PendingMutation } from "../core/types";
 
 const DEFAULT_TTL_MS = 120_000;
-const CACHE_SCHEMA_VERSION = "v2_physio_";
+const CACHE_SCHEMA_VERSION = "v3_physio_all_";
 const REQUEST_TIMEOUT_MS = 18_000;
 const SYNC_TIMEOUT_MS = 60_000;
 const MAX_MUTATION_RETRIES = 5;
