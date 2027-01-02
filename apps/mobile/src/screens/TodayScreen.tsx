@@ -13,7 +13,7 @@ import { useToast } from "../components/motion/ToastProvider";
 import { useReducedMotion } from "../components/motion/useReducedMotion";
 import { PressableScale } from "../components/motion/PressableScale";
 import { ScreenHeader } from "../components/ScreenHeader";
-import { ActionButton, Panel, StatusPill } from "../components/UiPrimitives";
+import { Panel } from "../components/UiPrimitives";
 import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionSheets";
 import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
 import { PostWorkoutHeroCard, RecoveryInlineGrid, WorkoutHeroCard } from "../components/TodayHeroCards";
@@ -127,17 +127,13 @@ export function TodayScreen() {
 
   const readyScore = typeof readiness?.score === "number" ? Math.round(readiness.score) : null;
   let readyColor = colors.textPrimary;
-  let readyTone: "success" | "warning" | "danger" = "success";
   if (readyScore != null) {
     if (readyScore >= 75) {
       readyColor = colors.success;
-      readyTone = "success";
     } else if (readyScore >= 50) {
       readyColor = colors.warning;
-      readyTone = "warning";
     } else {
       readyColor = colors.danger;
-      readyTone = "danger";
     }
   }
 
@@ -146,7 +142,6 @@ export function TodayScreen() {
   else if (bentoRight.badge?.tone === "warn") bentoBadgeTone = "warning";
   else if (bentoRight.badge?.tone === "bad") bentoBadgeTone = "danger";
   const diagnosisLabel = readiness?.diagnosis?.label ?? readiness?.label ?? "状态评估";
-  const coachLine = recommendation?.rationale || todayCtx.primaryHint;
 
   const handleQuickRpe = async (rpe: number) => {
     if (!recentActivity) return;
@@ -239,32 +234,7 @@ export function TodayScreen() {
         refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void runSync(setPullRefreshing)} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Recovery conclusion band — text conclusion leads, score supports */}
-        <Panel
-          title="身体恢复状态"
-          right={
-            <PressableScale onPress={() => setAttributionOpen(true)} pressEffect="fade" style={styles.scoreChip}>
-              <View style={[styles.statusDot, { backgroundColor: readyColor }]} />
-              <Text style={[styles.scoreChipTxt, { color: colors.textPrimary }]}>{readyScore ?? "--"}</Text>
-              <Text style={[TYPO.caption, { color: colors.textMuted }]}>分</Text>
-              <ChevronRight size={14} color={colors.textMuted} />
-            </PressableScale>
-          }
-        >
-          <View style={styles.readinessSummary}>
-            <StatusPill label={diagnosisLabel} tone={readyTone} />
-            <Text style={[TYPO.sm, styles.readinessText, { color: colors.textPrimary }]} numberOfLines={2}>
-              {coachLine}
-            </Text>
-          </View>
-          {stripSlots ? (
-            <View style={{ marginTop: 10 }}>
-              <RecoveryInlineGrid slots={stripSlots} />
-            </View>
-          ) : null}
-        </Panel>
-
-        {/* 2. Today's execution prescription — single visual anchor */}
+        {/* 1. Today's execution prescription — single primary focal card */}
         {recentActivity ? (
           <PostWorkoutHeroCard
             activity={recentActivity}
@@ -290,6 +260,22 @@ export function TodayScreen() {
             onOpenStrength={() => navigation.navigate("StrengthLog")}
           />
         )}
+
+        {/* 2. Body recovery — concise physiological readout without AI lecture prose */}
+        <Panel
+          title="身体恢复"
+          subtitle={diagnosisLabel}
+          right={
+            <PressableScale onPress={() => setAttributionOpen(true)} pressEffect="fade" style={styles.scoreChip}>
+              <View style={[styles.statusDot, { backgroundColor: readyColor }]} />
+              <Text style={[styles.scoreChipTxt, { color: colors.textPrimary }]}>{readyScore ?? "--"}</Text>
+              <Text style={[TYPO.caption, { color: colors.textMuted }]}>分</Text>
+              <ChevronRight size={14} color={colors.textMuted} />
+            </PressableScale>
+          }
+        >
+          {stripSlots ? <RecoveryInlineGrid slots={stripSlots} /> : null}
+        </Panel>
 
         {/* 3. Unified weekly rhythm & form — single calm 7-day chart */}
         <TodayWeekBarsCard
@@ -324,10 +310,7 @@ export function TodayScreen() {
           onOpenShoes={() => navigation.navigate("Me", { focus: "shoes" })}
         />
 
-        <View style={styles.footerActions}>
-          <ActionButton label="训练日历" size="sm" variant="secondary" onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })} style={{ flex: 1 }} />
-          <ActionButton label="力量记录" size="sm" variant="secondary" onPress={() => navigation.navigate("StrengthLog")} style={{ flex: 1 }} />
-        </View>
+
       </ScrollView>
 
       <AdjustTodaySheet visible={adjustOpen} onClose={() => setAdjustOpen(false)} workout={todayWorkout} todayIso={todayIso} />

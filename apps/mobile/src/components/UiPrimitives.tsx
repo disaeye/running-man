@@ -23,12 +23,16 @@ export function Panel({
   readonly footer?: React.ReactNode;
   readonly style?: ViewStyle;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <View
       style={[
         styles.panel,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        {
+          backgroundColor: colors.surface,
+          borderColor: isDark ? colors.border : "transparent",
+          borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+        },
         style,
       ]}
     >

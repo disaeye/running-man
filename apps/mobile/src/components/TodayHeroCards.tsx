@@ -31,7 +31,7 @@ export function PostWorkoutHeroCard({ activity, activeRpe, onSelectRpe, onOpenDe
         {getActivityDisplayTitle(activity)}
       </Text>
 
-      <View style={[styles.postMetricGrid, { backgroundColor: colors.surfaceAlt }]}>
+      <View style={[styles.postMetricGrid, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
         <View style={styles.postCell}>
           <Text style={[styles.postVal, { color: colors.textPrimary }]}>{dist}</Text>
           <Text style={[TYPO.caption, { color: colors.textMuted }]}>距离（公里）</Text>
@@ -177,7 +177,7 @@ export function WorkoutHeroCard({
         <Text style={[TYPO.title, styles.titleBlock, { color: colors.textPrimary }]} numberOfLines={2}>
           {recTitle}
         </Text>
-        <View style={[styles.postMetricGrid, { backgroundColor: colors.surfaceAlt, marginTop: 14 }]}>
+        <View style={[styles.postMetricGrid, { borderTopColor: colors.border, borderBottomColor: colors.border, marginTop: 14 }]}>
           <View style={styles.postCell}>
             <Text style={[styles.postVal, { color: colors.textPrimary }]}>{recDur}</Text>
             <Text style={[TYPO.caption, { color: colors.textMuted }]}>分钟</Text>
@@ -239,7 +239,7 @@ export function WorkoutHeroCard({
       </Text>
 
       {/* Execution-first metrics: pace leads for intensity, distance & duration alongside */}
-      <View style={[styles.paceLeadBox, { backgroundColor: colors.surfaceAlt }]}>
+      <View style={[styles.paceLeadBox, { borderTopColor: colors.border, borderBottomColor: colors.border }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[TYPO.caption, { color: colors.textMuted }]}>目标配速</Text>
           <Text style={[styles.paceMain, { color: colors.accent }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -295,7 +295,7 @@ export function WorkoutHeroCard({
 export function RecoveryInlineGrid({ slots }: { readonly slots: readonly { label: string; value: string; unit?: string }[] }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.recGrid, { backgroundColor: colors.surfaceAlt }]}>
+    <View style={[styles.recGrid, { borderTopColor: colors.border }]}>
       {slots.map((sl) => (
         <View key={sl.label} style={styles.recCell}>
           <Text style={[TYPO.caption, { color: colors.textMuted }]} numberOfLines={1}>
@@ -312,11 +312,11 @@ export function RecoveryInlineGrid({ slots }: { readonly slots: readonly { label
 }
 
 const styles = StyleSheet.create({
-  heroCard: { padding: 14 },
+  heroCard: { padding: 16 },
   tabular: { fontVariant: ["tabular-nums"] },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   titleBlock: { marginTop: 8 },
-  postMetricGrid: { flexDirection: "row", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, marginTop: 14 },
+  postMetricGrid: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 14, marginTop: 14 },
   postCell: { flex: 1, minWidth: 0, alignItems: "center", gap: 4 },
   postVal: { fontSize: 19, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
   rpeHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16, marginBottom: 10 },
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   rpeBtn: { width: "13%", flexGrow: 1, maxWidth: "23%", minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   nextBox: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, padding: 12, marginTop: 14 },
   actionStack: { gap: 8, marginTop: 12 },
-  paceLeadBox: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, padding: 10, marginTop: 10 },
+  paceLeadBox: { flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 14, marginTop: 12 },
   paceMain: { fontSize: 26, lineHeight: 32, fontWeight: "700", letterSpacing: -0.6, fontVariant: ["tabular-nums"], marginTop: 2, includeFontPadding: false },
   paceDivider: { width: StyleSheet.hairlineWidth, alignSelf: "stretch", marginVertical: 2 },
   metaPairCol: { minWidth: 104, gap: 4 },
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   primaryBtnInner: { flexDirection: "row", alignItems: "center", gap: 6 },
   primaryBtnTxt: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
   primaryBtnArrow: { color: "#FFFFFF", fontSize: 20, lineHeight: 22, fontWeight: "600" },
-  recGrid: { flexDirection: "row", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 8 },
+  recGrid: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, paddingBottom: 2 },
   recCell: { flex: 1, minWidth: 0, alignItems: "center", gap: 4 },
   recVal: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
 });

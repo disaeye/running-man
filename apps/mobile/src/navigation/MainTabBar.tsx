@@ -49,7 +49,6 @@ export function MainTabBar({ navigation, state }: CustomTabBarProps) {
             style={styles.item}
           >
             <View style={styles.iconWrap}>
-              {focused ? <View style={[styles.activePill, { backgroundColor: colors.accentSoft }]} /> : null}
               <Icon size={20} color={tint} strokeWidth={focused ? 2.3 : 1.8} />
             </View>
             <Text style={[styles.label, { color: tint, fontWeight: focused ? "700" : "500" }]}>{meta.label}</Text>
