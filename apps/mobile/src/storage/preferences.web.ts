@@ -41,7 +41,7 @@ export async function setApiBaseUrl(url: string): Promise<void> {
 export async function getThemeMode(): Promise<ThemeMode> {
   const saved = mem.get("theme");
   if (saved === "dark" || saved === "light" || saved === "system") return saved;
-  return "dark";
+  return "light";
 }
 
 export async function setThemeMode(mode: ThemeMode): Promise<void> {

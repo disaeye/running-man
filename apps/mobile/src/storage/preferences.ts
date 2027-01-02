@@ -57,7 +57,7 @@ export async function setApiBaseUrl(url: string): Promise<void> {
 export async function getThemeMode(): Promise<ThemeMode> {
   if (cachedThemeMode !== undefined) return cachedThemeMode;
   const saved = await SecureStore.getItemAsync(KEYS.themeMode);
-  cachedThemeMode = saved === "dark" || saved === "light" || saved === "system" ? saved : "dark";
+  cachedThemeMode = saved === "dark" || saved === "light" || saved === "system" ? saved : "light";
   return cachedThemeMode;
 }
 

@@ -115,7 +115,7 @@ export function TodayWeekBarsCard({
           <Text style={[TYPO.caption, { color: colors.textMuted, marginLeft: 4, marginBottom: 3 }]}>公里</Text>
         </View>
         <Text style={[TYPO.caption, styles.tabular, { color: colors.textMuted }]}>
-          {goalPct != null ? `目标 ${goalKm} km (${goalPct}%) · ` : ""}负荷 {totalTss}
+          {goalPct != null ? `目标 ${goalKm} 公里 (${goalPct}%) · ` : ""}负荷 {totalTss}
         </Text>
       </View>
 
@@ -124,10 +124,7 @@ export function TodayWeekBarsCard({
           const val = d.tss > 0 ? d.tss : d.km * 7;
           const pct = val > 0 ? Math.max(16, Math.round((val / maxVal) * 100)) : 5;
           const selected = d.iso === activeDay.iso;
-          const barColor =
-            d.primary == null
-              ? colors.borderStrong
-              : zoneColors[Math.max(0, Math.min(4, d.zone - 1))] ?? colors.zone2;
+          const barColor = d.primary == null ? colors.borderStrong : colors.accent;
           return (
             <Pressable
               key={d.iso}
@@ -141,7 +138,7 @@ export function TodayWeekBarsCard({
                     {
                       height: `${pct}%`,
                       backgroundColor: barColor,
-                      opacity: selected ? 1 : d.primary ? 0.65 : 0.32,
+                      opacity: selected ? 1 : d.primary ? 0.38 : 0.25,
                     },
                   ]}
                 />

@@ -22,15 +22,15 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
   };
 
   let bg = colors.surface;
-  let borderColor: string | undefined = isDark ? colors.border : colors.borderStrong;
-  let borderWidth = StyleSheet.hairlineWidth;
+  let borderColor: string | undefined = isDark ? colors.border : "transparent";
+  let borderWidth = isDark ? StyleSheet.hairlineWidth : 0;
   let radius: number = RADIUS.card;
-  let pad = 18;
+  let pad = 16;
 
   if (variant === "hero") {
     bg = colors.heroBg;
-    borderColor = colors.heroBorder;
-    borderWidth = StyleSheet.hairlineWidth;
+    borderColor = isDark ? colors.heroBorder : "transparent";
+    borderWidth = isDark ? StyleSheet.hairlineWidth : 0;
   } else if (variant === "tinted") {
     bg = toneBg[tone];
     borderColor = "transparent";
