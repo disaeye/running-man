@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
-import { Card } from "./Card";
-import { SectionHeader, StatStrip, StatusPill } from "./UiPrimitives";
-import { fetchWithCache } from "../services/api-client";
+import { StatusPill } from "./UiPrimitives";
 
-interface DataHealthResponse {
+export interface DataHealthResponse {
   readonly activities?: {
     readonly total: number;
     readonly with_gps: number;
@@ -22,7 +20,7 @@ interface DataHealthResponse {
   readonly gaps?: readonly { readonly from: string; readonly to: string }[];
 }
 
-interface DataQualityResponse {
+export interface DataQualityResponse {
   readonly summary?: {
     readonly status: string;
     readonly issue_count: number;
@@ -41,73 +39,54 @@ function pct(part: number, total: number): number {
   return Math.min(100, Math.round((part / total) * 100));
 }
 
-export function DataDiagnosticsCard() {
+export function DataDiagnosticsCard({
+  health,
+  quality,
+}: {
+  readonly health: DataHealthResponse | null;
+  readonly quality: DataQualityResponse | null;
+}) {
   const { colors } = useTheme();
-  const [health, setHealth] = useState<DataHealthResponse | null>(null);
-  const [quality, setQuality] = useState<DataQualityResponse | null>(null);
-
-  useEffect(() => {
-    void Promise.all([
-      fetchWithCache<DataHealthResponse>("data_health", "/data/health")
-        .then((r) => setHealth(r.data ?? null))
-        .catch(() => null),
-      fetchWithCache<DataQualityResponse>("data_quality", "/data/quality")
-        .then((r) => setQuality(r.data ?? null))
-        .catch(() => null),
-    ]);
-  }, []);
-
   if (!health && !quality) return null;
 
   const act = health?.activities;
   const total = act?.total ?? 0;
-  const issueCount = quality?.summary?.issue_count ?? quality?.issues?.length ?? 0;
-  const statusTone = issueCount === 0 ? "success" : issueCount <= 2 ? "warning" : "danger";
-  const statusText = issueCount === 0 ? "健康" : `${issueCount} 项待关注`;
+  const gapsCount = health?.gaps?.length ?? 0;
 
   const coverageBars = act
     ? [
-        { label: "心率覆盖", pct: pct(act.with_hr, total), color: colors.accent },
-        { label: "定位轨迹", pct: pct(act.with_gps, total), color: colors.info },
-        { label: "逐秒流数据", pct: pct(act.with_streams, total), color: colors.success },
+        { label: "心率记录完整度", pct: pct(act.with_hr, total), color: colors.accent },
+        { label: "定位轨迹完整度", pct: pct(act.with_gps, total), color: colors.info },
+        { label: "分段明细完整度", pct: pct(act.with_streams, total), color: colors.success },
       ]
     : [];
 
   return (
-    <Card>
-      <SectionHeader
-        title="数据健康诊断"
-        subtitle={health?.wellness?.latest_day ? `体征更新至 ${health.wellness.latest_day}` : "活动与体征完整度"}
-        right={<StatusPill label={statusText} tone={statusTone} />}
-      />
-
-      <StatStrip
-        items={[
-          { label: "总活动", value: total > 0 ? String(total) : "--" },
-          {
-            label: "体征天数",
-            value: health?.wellness?.total_days ? `${health.wellness.total_days}天` : "--",
-          },
-          {
-            label: "同步断档",
-            value: `${health?.gaps?.length ?? 0}处`,
-            valueColor: (health?.gaps?.length ?? 0) > 0 ? colors.warning : colors.success,
-          },
-        ]}
-        style={{ marginBottom: 14 }}
-      />
+    <View style={styles.wrap}>
+      <View style={styles.summaryRow}>
+        <Text style={[TYPO.sm, { color: colors.textSecondary }]}>同步断档</Text>
+        <Text
+          style={[
+            TYPO.sm,
+            styles.tabular,
+            { color: gapsCount > 0 ? colors.warning : colors.success, fontWeight: "700" },
+          ]}
+        >
+          {gapsCount > 0 ? `${gapsCount} 处断档` : "无断档"}
+        </Text>
+      </View>
 
       {coverageBars.length > 0 ? (
-        <View style={{ gap: 9 }}>
+        <View style={styles.bars}>
           {coverageBars.map((bar) => (
-            <View key={bar.label} style={{ gap: 4 }}>
+            <View key={bar.label} style={styles.barBlock}>
               <View style={styles.barHeader}>
-                <Text style={[TYPO.sm, { color: colors.textSecondary }]}>{bar.label}</Text>
-                <Text style={[TYPO.sm, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
+                <Text style={[TYPO.caption, { color: colors.textSecondary }]}>{bar.label}</Text>
+                <Text style={[TYPO.caption, styles.tabular, { color: colors.textPrimary, fontWeight: "700" }]}>
                   {bar.pct}%
                 </Text>
               </View>
-              <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
+              <View style={[styles.track, { backgroundColor: colors.track }]}>
                 <View style={[styles.fill, { width: `${bar.pct}%`, backgroundColor: bar.color }]} />
               </View>
             </View>
@@ -117,10 +96,10 @@ export function DataDiagnosticsCard() {
 
       {quality?.issues && quality.issues.length > 0 ? (
         <View style={[styles.issuesWrap, { borderTopColor: colors.border }]}>
-          <Text style={[TYPO.sm, { color: colors.textMuted, fontWeight: "700", marginBottom: 6 }]}>
-            质量诊断项
+          <Text style={[TYPO.caption, { color: colors.textMuted, fontWeight: "600", marginBottom: 4 }]}>
+            待关注诊断项
           </Text>
-          {quality.issues.slice(0, 4).map((iss) => {
+          {quality.issues.slice(0, 5).map((iss) => {
             const tone =
               iss.severity === "error" || iss.severity === "high"
                 ? "danger"
@@ -132,24 +111,28 @@ export function DataDiagnosticsCard() {
                 <Text style={[TYPO.sm, { color: colors.textPrimary, flex: 1 }]} numberOfLines={1}>
                   {iss.label}
                 </Text>
-                <StatusPill label={iss.count != null ? `${iss.count} 条` : iss.severity} tone={tone} />
+                <StatusPill label={iss.count != null ? `${iss.count} 条` : "需关注"} tone={tone} />
               </View>
             );
           })}
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { gap: 10 },
+  summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  bars: { gap: 8 },
+  barBlock: { gap: 4 },
   barHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   tabular: { fontVariant: ["tabular-nums"] },
-  track: { height: 7, borderRadius: 4, overflow: "hidden" },
-  fill: { height: 7, borderRadius: 4 },
+  track: { height: 6, borderRadius: 3, overflow: "hidden" },
+  fill: { height: 6, borderRadius: 3 },
   issuesWrap: {
-    marginTop: 14,
-    paddingTop: 12,
+    marginTop: 4,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },
