@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Edit3, Settings } from "lucide-react-native";
@@ -25,7 +25,7 @@ export function MeScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const shoesYRef = useRef<number>(0);
   const { colors } = useTheme();
-  const { summary, updateInfo, pendingCount, refresh } = useAppData();
+  const { summary, updateInfo, pendingCount, syncing, activeSyncJob, refresh, syncAllSources } = useAppData();
   const { openCoach } = useCoach();
   const { showToast } = useToast();
 
@@ -34,6 +34,13 @@ export function MeScreen() {
   const [shoeName, setShoeName] = useState("");
   const [shoeBrand, setShoeBrand] = useState("");
   const [savingShoe, setSavingShoe] = useState(false);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+
+  const handlePullRefresh = () => {
+    if (pullRefreshing) return;
+    setPullRefreshing(true);
+    void syncAllSources().finally(() => setPullRefreshing(false));
+  };
 
   useEffect(() => {
     const focus = route.params?.focus;
@@ -97,7 +104,7 @@ export function MeScreen() {
           <PressableScale
             onPress={() => navigation.navigate("Settings")}
             accessibilityLabel="系统设置"
-            style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.iconBtn, { backgroundColor: colors.surfaceAlt }]}
           >
             <Settings size={17} color={colors.textSecondary} />
             {updateInfo?.hasUpdate ? <View style={[styles.redDot, { backgroundColor: colors.danger }]} /> : null}
@@ -105,7 +112,7 @@ export function MeScreen() {
         }
       />
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />}>
         {/* Primary goal card */}
         <Panel
           title={spotlight.mode === "goal" ? "主目标赛事" : spotlight.eyebrow}
@@ -254,8 +261,24 @@ export function MeScreen() {
             onPress={() => navigation.navigate("DataManagement")}
             right={
               <StatusPill
-                label={pendingCount > 0 ? `待传 ${pendingCount} 项` : "正常"}
-                tone={pendingCount > 0 ? "warning" : "success"}
+                label={
+                  syncing
+                    ? "同步中…"
+                    : activeSyncJob?.status === "failed"
+                      ? "上次失败"
+                      : pendingCount > 0
+                        ? `待传 ${pendingCount} 项`
+                        : "正常"
+                }
+                tone={
+                  syncing
+                    ? "neutral"
+                    : activeSyncJob?.status === "failed"
+                      ? "danger"
+                      : pendingCount > 0
+                        ? "warning"
+                        : "success"
+                }
               />
             }
           />
@@ -301,7 +324,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingHorizontal: 18, paddingTop: 4, gap: 16, paddingBottom: 32 },
   tabular: { fontVariant: ["tabular-nums"] },
-  iconBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   redDot: { position: "absolute", top: 7, right: 8, width: 6, height: 6, borderRadius: 3 },
   linkRow: { minHeight: 32, justifyContent: "center" },
   goalBody: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 },
