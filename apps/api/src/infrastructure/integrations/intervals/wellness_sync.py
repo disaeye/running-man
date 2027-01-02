@@ -332,14 +332,16 @@ async def sync_wellness(
     lock_athlete_plan_sync(db, athlete_id)  # type: ignore[arg-type]
     prefs = _load_prefs_sync(db, athlete_id)
     upsert_sql = _upsert_sql_for_prefs(prefs)
-    upserted = 0
+    batch = [
+        tuple(_wellness_params(athlete_id, record))
+        for record in records
+        if record.get("id")
+    ]
+    if not batch:
+        return 0
     with db.cursor() as cur:
-        for record in records:
-            day = record.get("id")
-            if not day:
-                continue
-            cur.execute(upsert_sql, tuple(_wellness_params(athlete_id, record)))
-            upserted += cur.rowcount
+        cur.executemany(upsert_sql, batch)
+    upserted = len(batch)
 
     if upserted > 0:
         bump_plan_version_sync(db, athlete_id)  # type: ignore[arg-type]

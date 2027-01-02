@@ -44,7 +44,7 @@ _MAX_LONGITUDE: Final = 180.0
 # The archive service answers in well under a second for a single day; the
 # timeout is generous enough for a slow moment and short enough that a hung
 # connection does not hold the sync open.
-REQUEST_TIMEOUT_SECONDS: Final = 15.0
+REQUEST_TIMEOUT_SECONDS: Final = 8.0
 
 # How many activities one weather backfill pass looks at.
 WEATHER_BATCH_SIZE: Final = 200
@@ -89,6 +89,20 @@ def fetch_observation(
 ) -> WeatherObservation:
     """Ask the archive service for the conditions of one activity."""
     response = client.get(build_archive_url(position), timeout=REQUEST_TIMEOUT_SECONDS)
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict):
+        msg = "weather archive returned a non-object payload"
+        raise ValueError(msg)
+    return parse_archive_response(payload, position)
+
+
+async def fetch_observation_async(
+    position: ActivityPosition,
+    client: httpx.AsyncClient,
+) -> WeatherObservation:
+    """Async weather archive request for concurrent sync backfill."""
+    response = await client.get(build_archive_url(position), timeout=REQUEST_TIMEOUT_SECONDS)
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, dict):
@@ -160,6 +174,7 @@ def fetch_for_activity(
 def activities_without_weather(
     conn: psycopg.Connection,
     athlete_id: UUID | str | None = None,
+    limit: int = WEATHER_BATCH_SIZE,
 ) -> list[dict[str, object]]:
     """Activities that carry a position but no weather yet.
 
@@ -189,7 +204,7 @@ def activities_without_weather(
             ORDER BY a.start_time DESC
             LIMIT %s
             """,
-            (athlete_id, athlete_id, WEATHER_BATCH_SIZE),
+            (athlete_id, athlete_id, limit),
         )
         rows: list[dict[str, object]] = []
         for row in cur.fetchall():

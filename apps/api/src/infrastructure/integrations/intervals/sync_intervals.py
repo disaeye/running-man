@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from typing import Any, cast
 
@@ -15,6 +16,8 @@ from infrastructure.integrations.intervals.sync_types import (
     IntervalSyncError,
     IntervalSyncResult,
 )
+
+_FETCH_CONCURRENCY = 4
 
 KEEP_KEYS = (
     "id",
@@ -41,20 +44,77 @@ KEEP_KEYS = (
 )
 
 
+def _existing_interval_activity_ids(
+    conn: psycopg.Connection, athlete_id: int | str, activity_ids: Sequence[str]
+) -> set[str]:
+    if not activity_ids:
+        return set()
+    with conn.cursor() as cur:
+        _ = cur.execute(
+            """
+            SELECT activity_id
+            FROM activity_intervals
+            WHERE athlete_id = %s AND activity_id = ANY(%s)
+            """,
+            (athlete_id, list(activity_ids)),
+        )
+        return {str(row[0]) for row in cur.fetchall()}
+
+
 async def sync_activity_intervals(
     athlete_id: int | str,
     client: ActivityIntervalsClient,
     conn: psycopg.Connection,
     activity_ids: Sequence[str],
     on_progress: IntervalProgress | None = None,
+    force: bool = False,
 ) -> IntervalSyncResult:
-    """Fetch and persist precise segments for each activity, failing per item."""
-    fetched = 0
+    """Fetch and persist precise segments for missing activities, failing per item."""
+    if not activity_ids:
+        return IntervalSyncResult(fetched=0, errors=())
+
+    already_fetched = (
+        set() if force else _existing_interval_activity_ids(conn, athlete_id, activity_ids)
+    )
+    pending_ids = [aid for aid in activity_ids if aid not in already_fetched]
+    if not pending_ids:
+        return IntervalSyncResult(fetched=0, errors=())
+
     errors: list[IntervalSyncError] = []
-    for activity_id in activity_ids:
+    targets: list[tuple[str, str]] = []
+    for activity_id in pending_ids:
         try:
             remote_id = upstream_activity_id(conn, athlete_id, activity_id)
-            remote = await client.get_activity(remote_id, intervals=True)
+            targets.append((activity_id, remote_id))
+        except Exception as error:
+            errors.append(IntervalSyncError(activity_id=activity_id, message=str(error)))
+
+    sem = asyncio.Semaphore(_FETCH_CONCURRENCY)
+
+    async def _fetch_one(
+        activity_id: str, remote_id: str
+    ) -> tuple[str, object | None, Exception | None]:
+        async with sem:
+            try:
+                return activity_id, await client.get_activity(remote_id, intervals=True), None
+            except Exception as error:
+                return activity_id, None, error
+
+    results = await asyncio.gather(
+        *(_fetch_one(activity_id, remote_id) for activity_id, remote_id in targets)
+    )
+
+    fetched = 0
+    for activity_id, remote, fetch_err in results:
+        if fetch_err is not None or remote is None:
+            errors.append(
+                IntervalSyncError(
+                    activity_id=activity_id,
+                    message=str(fetch_err or "empty intervals response"),
+                )
+            )
+            continue
+        try:
             payload = interval_payload(remote)
             with conn.cursor() as cur:
                 cur.execute(
