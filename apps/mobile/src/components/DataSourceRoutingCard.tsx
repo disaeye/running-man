@@ -9,6 +9,7 @@ import { apiJson } from "../services/api-client";
 import {
   getHealthConnectStatus,
   openHealthConnectAppSettings,
+  syncHealthConnectSilently,
   syncHealthConnectToBackend,
   type HealthConnectAvailability,
 } from "../services/health-connect";
@@ -55,7 +56,7 @@ const DOMAIN_ROWS: readonly {
   {
     key: "recovery",
     title: "恢复生理指标",
-    hint: "HRV、静息心率、血氧与呼吸频率",
+    hint: "心率变异、静息心率、血氧与呼吸频率",
     options: [
       { value: "auto", label: "自动优选" },
       { value: "health_connect", label: "Health Connect" },
@@ -144,7 +145,11 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
         body: JSON.stringify(next),
       });
       if (res?.preferences) setPrefs(res.preferences);
-      showToast("主数据源策略已保存（缺失字段将由备用源自动补齐）", "success");
+      if (choice === "health_connect" || choice === "auto") {
+        await syncHealthConnectSilently(14).catch(() => null);
+      }
+      await Promise.all([loadConfig(), onSynced()]);
+      showToast("主数据源策略已生效并刷新数据", "success");
     } catch (err) {
       setPrefs(prefs);
       showToast(err instanceof Error ? err.message : "保存数据源策略失败", "error");
@@ -173,7 +178,7 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
           <Text style={[TYPO.sm, { color: statusColor, fontWeight: "700" }]}>{statusText}</Text>
         </View>
         <Text style={[TYPO.sm, { color: colors.textSecondary, marginTop: 8, lineHeight: 18 }]}>
-          直读手机系统 Health Connect 中的睡眠分期时间轴、HRV、静息心率与体重，与 Intervals.icu 互补合并。
+          直读手机系统 Health Connect 中的睡眠分期时间轴、心率变异、静息心率与体重，与 Intervals.icu 互补合并。
         </Text>
         {hcProvider && (hcProvider.total_days ?? 0) > 0 ? (
           <Text style={[TYPO.sm, styles.tabular, { color: colors.textMuted, marginTop: 6 }]}>

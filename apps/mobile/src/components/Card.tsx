@@ -25,23 +25,23 @@ export function Card({ style, children, variant = "default", tone = "accent", ..
   let borderColor: string | undefined = isDark ? colors.border : colors.borderStrong;
   let borderWidth = StyleSheet.hairlineWidth;
   let radius: number = RADIUS.card;
-  let pad = 16;
+  let pad = 18;
 
   if (variant === "hero") {
     bg = colors.heroBg;
     borderColor = colors.heroBorder;
-    borderWidth = 1;
+    borderWidth = StyleSheet.hairlineWidth;
   } else if (variant === "tinted") {
     bg = toneBg[tone];
     borderColor = "transparent";
     borderWidth = 0;
-    pad = 14;
+    pad = 16;
   } else if (variant === "inset") {
     bg = colors.surfaceAlt;
     borderColor = "transparent";
     borderWidth = 0;
     radius = RADIUS.inner;
-    pad = 12;
+    pad = 14;
   } else if (variant === "flat") {
     bg = "transparent";
     borderColor = "transparent";

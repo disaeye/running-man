@@ -5,7 +5,11 @@ import {
   type RawHealthConnectBatch,
 } from "../core/health-connect-aggregate";
 
-export { aggregateHealthConnectRecords, type HealthConnectWellnessDay, type RawHealthConnectBatch } from "../core/health-connect-aggregate";
+export {
+  aggregateHealthConnectRecords,
+  type HealthConnectWellnessDay,
+  type RawHealthConnectBatch,
+} from "../core/health-connect-aggregate";
 
 export interface HealthConnectSyncResult {
   readonly synced_days: number;
@@ -42,6 +46,15 @@ const READ_PERMISSIONS = [
   { accessType: "read", recordType: "FloorsClimbed" },
 ] as const;
 
+const EMPTY_RESULT: HealthConnectSyncResult = {
+  synced_days: 0,
+  sleep_days: 0,
+  sleep_timeline_days: 0,
+  hrv_days: 0,
+  rhr_days: 0,
+  latest_day: null,
+};
+
 export async function getHealthConnectStatus(): Promise<HealthConnectAvailability> {
   const hc = loadNativeHc();
   if (!hc) return Platform.OS === "android" ? "unavailable" : "unsupported";
@@ -72,28 +85,29 @@ async function safeReadRecords<T>(
   endTime: string,
 ): Promise<T[]> {
   try {
-    const res = await hc.readRecords(recordType, {
-      timeRangeFilter: { operator: "between", startTime, endTime },
-    });
-    return Array.isArray(res?.records) ? (res.records as T[]) : [];
+    const collected: T[] = [];
+    let pageToken: string | undefined;
+    for (let page = 0; page < 8; page += 1) {
+      const res = await hc.readRecords(recordType, {
+        timeRangeFilter: { operator: "between", startTime, endTime },
+        ...(pageToken ? { pageToken } : {}),
+      });
+      if (Array.isArray(res?.records)) {
+        collected.push(...(res.records as T[]));
+      }
+      if (!res?.pageToken || res.pageToken === pageToken) break;
+      pageToken = String(res.pageToken);
+    }
+    return collected;
   } catch {
     return [];
   }
 }
 
-export async function syncHealthConnectToBackend(lookbackDays = 14): Promise<HealthConnectSyncResult> {
-  const hc = loadNativeHc();
-  if (!hc) {
-    throw new Error("当前设备不支持 Android Health Connect");
-  }
-  const ok = await hc.initialize();
-  if (!ok) {
-    throw new Error("Health Connect 初始化失败，请确认系统已启用健康连接");
-  }
-  await hc.requestPermission(READ_PERMISSIONS);
-
-  const endDate = new Date();
-  const startDate = new Date(endDate.getTime() - lookbackDays * 86_400_000);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readAndUploadBatch(hc: any, lookbackDays: number): Promise<HealthConnectSyncResult> {
+  const endDate = new Date(Date.now() + 60 * 60 * 1000);
+  const startDate = new Date(Date.now() - lookbackDays * 86_400_000);
   const startIso = startDate.toISOString();
   const endIso = endDate.toISOString();
 
@@ -132,11 +146,50 @@ export async function syncHealthConnectToBackend(lookbackDays = 14): Promise<Hea
   });
 
   if (days.length === 0) {
-    return { synced_days: 0, sleep_days: 0, sleep_timeline_days: 0, hrv_days: 0, rhr_days: 0, latest_day: null };
+    return EMPTY_RESULT;
   }
 
   return apiJson<HealthConnectSyncResult>("/data-sources/health-connect/sync", {
     method: "POST",
     body: JSON.stringify({ days }),
   });
+}
+
+/**
+ * Silent Health Connect sync for app boot, foreground resume, Home refresh,
+ * and background fetch. Never opens an interactive permission dialog; returns
+ * null if Health Connect is unavailable or no read permissions are granted yet.
+ */
+export async function syncHealthConnectSilently(lookbackDays = 14): Promise<HealthConnectSyncResult | null> {
+  const hc = loadNativeHc();
+  if (!hc) return null;
+  try {
+    const status = await hc.getSdkStatus();
+    if (status !== hc.SdkAvailabilityStatus?.SDK_AVAILABLE && status !== 3) return null;
+    const ok = await hc.initialize();
+    if (!ok) return null;
+    if (typeof hc.getGrantedPermissions === "function") {
+      const granted = await hc.getGrantedPermissions();
+      const hasRead =
+        Array.isArray(granted) &&
+        granted.some((p: { accessType?: string }) => p?.accessType === "read");
+      if (!hasRead) return null;
+    }
+    return await readAndUploadBatch(hc, lookbackDays);
+  } catch {
+    return null;
+  }
+}
+
+export async function syncHealthConnectToBackend(lookbackDays = 14): Promise<HealthConnectSyncResult> {
+  const hc = loadNativeHc();
+  if (!hc) {
+    throw new Error("当前设备不支持 Android Health Connect");
+  }
+  const ok = await hc.initialize();
+  if (!ok) {
+    throw new Error("Health Connect 初始化失败，请确认系统已启用健康连接");
+  }
+  await hc.requestPermission(READ_PERMISSIONS);
+  return readAndUploadBatch(hc, lookbackDays);
 }

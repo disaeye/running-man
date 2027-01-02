@@ -10,6 +10,7 @@ import psycopg
 from psycopg import sql
 
 from domain.ingestion import DistanceUnit, canonical_distance, canonical_sport
+from domain.run_classification.runner_naming import build_run_profile
 from domain.time import resolve_zone
 from infrastructure.parsing.models import FitSample
 from infrastructure.polyline_encoder import encode_polyline, extract_gps_from_raw
@@ -80,7 +81,22 @@ def activity_params(athlete_id: int | str, activity: Mapping[str, object]) -> tu
         activity.get("max_rain"),
         activity.get("max_snow"),
         # 活动名称：页面上显示“昨晚 19:42 · 奥森南园节奏跑”需要它。
-        _text(activity.get("name")),
+        str(
+            build_run_profile(
+                {
+                    "sport": canonical_sport(activity.get("type") or activity.get("sport") or "Unknown"),
+                    "name": _text(activity.get("name")),
+                    "start_time": start_time,
+                    "distance_m": distance_m,
+                    "duration_s": activity.get("moving_time", activity.get("elapsed_time")),
+                    "avg_speed": activity.get("average_speed"),
+                    "avg_hr": activity.get("average_heartrate"),
+                    "elevation_gain_m": activity.get("total_elevation_gain"),
+                    "is_race": bool(activity.get("race")),
+                    "raw_data": dict(activity),
+                }
+            )["display_title"]
+        ),
         # 自感用力度：Intervals.icu 用 icu_rpe，另有 perceived_exertion 与 feel 两个别名。
         _int(activity.get("icu_rpe", activity.get("perceived_exertion", activity.get("feel")))),
         # 训练冲量 TRIMP：Intervals.icu 自己算的，与本系统的 TSS 算法不同，单独存。

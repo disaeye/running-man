@@ -6,7 +6,7 @@ import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
 import { PressableScale } from "./motion/PressableScale";
 import { formatPaceSeconds } from "../core/format";
-import { formatActivityCardMeta, getSportTag } from "../core/sport";
+import { formatActivityCardMeta, getActivityDisplayTitle, getSportTag } from "../core/sport";
 import type { ActivitySummary, HomeSummary } from "../core/types";
 
 export function TodayAbilitySnapshotCard({
@@ -88,7 +88,7 @@ export function TodayLatestActivityCard({
           <ChevronRight size={15} color={colors.textMuted} />
         </View>
         <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 6 }]} numberOfLines={1}>
-          [{getSportTag(activity.sport_type)}] {activity.name || activity.sport_type || "运动记录"}
+          [{getSportTag(activity.sport_type)}] {getActivityDisplayTitle(activity)}
         </Text>
         <Text style={[TYPO.sm, styles.tabular, { color: colors.textSecondary, marginTop: 4 }]}>
           {formatActivityCardMeta(activity)}

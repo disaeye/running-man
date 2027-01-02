@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Plus } from "lucide-react-native";
+import { ChevronRight, Plus } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeProvider";
+import { TYPO } from "../theme/tokens";
 import { useAppData } from "../context/AppDataContext";
 import { useCoach } from "../context/CoachContext";
 import { useToast } from "../components/motion/ToastProvider";
@@ -14,17 +15,34 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { TrainingPlanTab } from "../components/TrainingPlanTab";
 import { TrainingCalendarTab } from "../components/TrainingCalendarTab";
 import { TrainingStatsStrip } from "../components/TrainingStatsStrip";
+import { MiniRouteSvg } from "../components/MiniRouteSvg";
 import { AddWorkoutSheet, PlanGenerateSheet } from "../components/TrainingActionSheets";
 import { apiJson, fetchWithCache, mutateOrQueue } from "../services/api-client";
 import { normalizeActivity, normalizeCalendarEvent } from "../core/api-normalize";
 import type { ActivitySummary, CalendarEvent } from "../core/types";
-import { addDaysIso, formatDistanceKm, formatDuration, localTodayIso, monthBoundsIso, startOfWeekIso } from "../core/format";
-import { formatActivityCardMeta, getSportTag } from "../core/sport";
+import {
+  addDaysIso,
+  formatDistanceKm,
+  formatDuration,
+  formatPaceFromSpeed,
+  localTodayIso,
+  monthBoundsIso,
+  startOfWeekIso,
+} from "../core/format";
+import { formatActivityCardMeta, getActivityDisplayTitle, isHardWorkout, isStrengthSport } from "../core/sport";
+import { SwipeableActivityCard } from "../components/SwipeableActivityCard";
 import type { MainTabParamList, RootStackParamList, TrainingCalMode, TrainingSubTab } from "../navigation/types";
 
 type SubTab = TrainingSubTab;
 type CalMode = TrainingCalMode;
-type SportFilter = "all" | "run" | "strength";
+type SportFilter = "all" | "run" | "strength" | "intensity";
+
+function isIntensityActivity(act: ActivitySummary): boolean {
+  if ((act.tss ?? 0) >= 60) return true;
+  if ((act.intensity_factor ?? 0) >= 0.85) return true;
+  if ((act.rpe ?? 0) >= 7) return true;
+  return Boolean(act.is_race);
+}
 
 export function TrainingScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -164,7 +182,8 @@ export function TrainingScreen() {
   const filteredActivities = activities.filter((a) => {
     const sport = (a.sport_type || "").toLowerCase();
     if (sportFilter === "run") return sport.includes("run");
-    if (sportFilter === "strength") return sport.includes("strength") || sport.includes("weight");
+    if (sportFilter === "strength") return isStrengthSport(a.sport_type);
+    if (sportFilter === "intensity") return isHardWorkout(a);
     return true;
   });
 
@@ -178,12 +197,52 @@ export function TrainingScreen() {
     })),
     ...dayActivities.map((act) => ({
       key: `act-${act.id}`,
-      title: act.name || act.sport_type || "已完成训练",
+      title: getActivityDisplayTitle(act),
       subtitle: formatActivityCardMeta(act),
       kind: "act" as const,
       act,
     })),
   ];
+
+  const thisWeekStart = startOfWeekIso(todayIso);
+  const lastWeekStart = addDaysIso(thisWeekStart, -7);
+  const visibleActivities = filteredActivities.slice(0, visibleLimit);
+  const groupLabelFor = (iso: string): string => {
+    const d = iso.slice(0, 10);
+    if (d >= thisWeekStart) return "本周";
+    if (d >= lastWeekStart) return "上周";
+    return "更早";
+  };
+
+  const renderActivityLogCard = ({ item: act, index }: { item: ActivitySummary; index: number }) => {
+    const grp = groupLabelFor(act.start_time ?? "");
+    const prevGrp = index > 0 ? groupLabelFor(visibleActivities[index - 1]?.start_time ?? "") : null;
+    const showGroupHeader = grp !== prevGrp;
+    return (
+      <View style={{ paddingHorizontal: 18 }}>
+        {showGroupHeader ? (
+          <Text style={[TYPO.caption, { color: colors.textMuted, fontWeight: "700", marginBottom: 6, marginTop: index === 0 ? 0 : 6 }]}>
+            {grp}
+          </Text>
+        ) : null}
+        <SwipeableActivityCard
+          activity={act}
+          onPress={(item) =>
+            navigation.navigate("ActivityDetail", { activityId: item.id, title: getActivityDisplayTitle(item) })
+          }
+          onAskCoach={(item) =>
+            openCoach({
+              contextLabel: `复盘：${getActivityDisplayTitle(item)}`,
+              initialPrompts: [
+                `帮我复盘 ${item.start_time?.slice(0, 10)} 这场${getActivityDisplayTitle(item)}的配速和心率表现`,
+                "这场训练对本周负荷影响大吗？明天建议怎么安排？",
+              ],
+            })
+          }
+        />
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -219,7 +278,7 @@ export function TrainingScreen() {
 
       {subTab === "log" ? (
         <FlatList
-          data={filteredActivities.slice(0, visibleLimit)}
+          data={visibleActivities}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.logContent}
           refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={handlePullRefresh} tintColor={colors.accent} />}
@@ -228,7 +287,7 @@ export function TrainingScreen() {
             if (filteredActivities.length > visibleLimit) setVisibleLimit((prev) => prev + 25);
           }}
           ListHeaderComponent={
-            <View style={{ paddingHorizontal: 18, paddingTop: 2, paddingBottom: 16, gap: 14 }}>
+            <View style={{ paddingHorizontal: 18, paddingTop: 2, paddingBottom: 12, gap: 14 }}>
               <TrainingStatsStrip todayIso={todayIso} />
               <SegmentedControl
                 compact
@@ -241,32 +300,15 @@ export function TrainingScreen() {
                   { value: "all", label: "全部" },
                   { value: "run", label: "跑步" },
                   { value: "strength", label: "力量" },
+                  { value: "intensity", label: "强度课" },
                 ]}
               />
             </View>
           }
-          renderItem={({ item: act, index: idx }: { item: ActivitySummary; index: number }) => (
-            <View
-              style={[
-                styles.logRowCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-                idx === 0 && { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
-                idx === Math.min(filteredActivities.length, visibleLimit) - 1 && { borderBottomLeftRadius: 14, borderBottomRightRadius: 14 },
-              ]}
-            >
-              <ListRow
-                title={act.name || act.sport_type || "训练记录"}
-                subtitle={`${(act.start_time ?? "").slice(0, 10)} · ${formatActivityCardMeta(act)}`}
-                onPress={() => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "活动详情" })}
-                right={<StatusPill label={getSportTag(act.sport_type)} tone="neutral" />}
-                last={idx === Math.min(filteredActivities.length, visibleLimit) - 1}
-                style={{ paddingHorizontal: 16 }}
-              />
-            </View>
-          )}
-          ItemSeparatorComponent={null}
+          renderItem={renderActivityLogCard}
+          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
           ListEmptyComponent={
-            <View style={[styles.emptyRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.emptyRow, { backgroundColor: colors.surface, borderColor: colors.border, marginHorizontal: 18 }]}>
               <Text style={{ color: colors.textMuted, fontSize: 13 }}>暂无匹配的运动记录</Text>
             </View>
           }
@@ -303,7 +345,7 @@ export function TrainingScreen() {
             />
             <View style={[styles.weekSummaryBox, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.weekSummaryTxt, { color: colors.textSecondary }]}>
-                {isCurrentWeek ? "本周实跑" : "所选周实跑"}
+                {isCurrentWeek ? "本周跑量" : "所选周跑量"}
                 <Text style={{ color: colors.textPrimary, fontWeight: "700" }}> {formatDistanceKm(weekDistanceM)}</Text>
                 {" · "}{formatDuration(weekDurationS)}
               </Text>
@@ -350,7 +392,7 @@ export function TrainingScreen() {
                     key={item.key}
                     title={item.title}
                     subtitle={item.subtitle}
-                    onPress={() => navigation.navigate("ActivityDetail", { activityId: item.act.id, title: item.act.name ?? "活动详情" })}
+                    onPress={() => navigation.navigate("ActivityDetail", { activityId: item.act.id, title: getActivityDisplayTitle(item.act) })}
                     right={<StatusPill label="已完成" tone="success" />}
                     last={idx === dayItems.length - 1}
                   />
@@ -389,6 +431,7 @@ export function TrainingScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  tabular: { fontVariant: ["tabular-nums"] },
   tabBarWrap: { paddingHorizontal: 18, marginBottom: 14 },
   toolbarRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   segmentFlex: { flex: 1 },
@@ -402,5 +445,24 @@ const styles = StyleSheet.create({
   emptyInline: { alignItems: "center", paddingVertical: 18 },
   emptyRow: { borderRadius: 14, borderWidth: 1, paddingVertical: 18, alignItems: "center" },
   logContent: { paddingHorizontal: 0, paddingBottom: 32 },
-  logRowCard: { marginHorizontal: 18, borderLeftWidth: 1, borderRightWidth: 1 },
+  logCard: {
+    marginHorizontal: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+    flexDirection: "row",
+  },
+  logStripe: { width: 3.5 },
+  logCardBody: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  logTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  logMetaTags: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  logMetricsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 9,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  logMetricCell: { flex: 1, minWidth: 0, gap: 2 },
+  logMetricVal: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"], includeFontPadding: false },
 });
