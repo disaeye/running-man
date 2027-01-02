@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { useAppData } from "../context/AppDataContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Card } from "./Card";
@@ -10,7 +11,6 @@ import {
   getHealthConnectStatus,
   openHealthConnectAppSettings,
   syncHealthConnectSilently,
-  syncHealthConnectToBackend,
   type HealthConnectAvailability,
 } from "../services/health-connect";
 
@@ -91,6 +91,7 @@ const DEFAULT_PREFS: SourcePrefs = {
 export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => Promise<void> | void }) {
   const { colors } = useTheme();
   const { showToast } = useToast();
+  const { syncing, revision, refresh, syncHealthConnect } = useAppData();
 
   const [hcStatus, setHcStatus] = useState<HealthConnectAvailability>("unsupported");
   const [prefs, setPrefs] = useState<SourcePrefs>(DEFAULT_PREFS);
@@ -111,24 +112,14 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
 
   useEffect(() => {
     void loadConfig();
-  }, [loadConfig]);
+  }, [loadConfig, revision]);
 
   const handleHcSync = async (days: number) => {
-    if (syncingHc) return;
+    if (syncingHc || syncing) return;
     setSyncingHc(true);
     try {
-      const res = await syncHealthConnectToBackend(days);
+      await syncHealthConnect(days);
       await Promise.all([loadConfig(), onSynced()]);
-      if (res.synced_days === 0) {
-        showToast("Health Connect 近 " + days + " 天暂无可读数据，请先确认 Health Sync 已写入", "info");
-      } else {
-        showToast(
-          `已同步 ${res.synced_days} 天（睡眠 ${res.sleep_days} 晚 · 时间轴 ${res.sleep_timeline_days} 晚）`,
-          "success",
-        );
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Health Connect 同步失败", "error");
     } finally {
       setSyncingHc(false);
     }
@@ -148,7 +139,7 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
       if (choice === "health_connect" || choice === "auto") {
         await syncHealthConnectSilently(14).catch(() => null);
       }
-      await Promise.all([loadConfig(), onSynced()]);
+      await Promise.all([refresh({ silent: true, force: true }), loadConfig(), onSynced()]);
       showToast("主数据源策略已生效并刷新数据", "success");
     } catch (err) {
       setPrefs(prefs);
@@ -170,6 +161,8 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
   const statusColor =
     hcStatus === "available" ? (hcProvider?.connected ? colors.success : colors.accent) : colors.textMuted;
 
+  const isBusy = syncingHc || syncing;
+
   return (
     <View style={styles.stack}>
       <Card>
@@ -188,23 +181,23 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
 
         <View style={styles.btnRow}>
           <PressableScale
-            disabled={syncingHc || hcStatus !== "available"}
+            disabled={isBusy || hcStatus !== "available"}
             onPress={() => void handleHcSync(14)}
             style={[
               styles.primaryBtn,
-              { backgroundColor: colors.accent, opacity: syncingHc || hcStatus !== "available" ? 0.5 : 1 },
+              { backgroundColor: colors.accent, opacity: isBusy || hcStatus !== "available" ? 0.5 : 1 },
             ]}
           >
             <Text style={[TYPO.sm, { color: colors.onAccent, fontWeight: "700" }]}>
-              {syncingHc ? "同步中..." : "授权并同步（14天）"}
+              {isBusy ? "同步中…" : "授权并同步（14天）"}
             </Text>
           </PressableScale>
           <PressableScale
-            disabled={syncingHc || hcStatus !== "available"}
+            disabled={isBusy || hcStatus !== "available"}
             onPress={() => void handleHcSync(90)}
             style={[
               styles.secondaryBtn,
-              { borderColor: colors.border, opacity: syncingHc || hcStatus !== "available" ? 0.5 : 1 },
+              { borderColor: colors.border, opacity: isBusy || hcStatus !== "available" ? 0.5 : 1 },
             ]}
           >
             <Text style={[TYPO.sm, { color: colors.textPrimary, fontWeight: "600" }]}>回溯 90 天</Text>
@@ -235,7 +228,8 @@ export function DataSourceRoutingCard({ onSynced }: { readonly onSynced: () => P
                   {row.options.map((opt) => {
                     const selected = active === opt.value;
                     return (
-                      <PressableScale scaleTo={0.96}
+                      <PressableScale
+                        scaleTo={0.96}
                         key={opt.value}
                         disabled={savingDomain === row.key}
                         onPress={() => void handleSelectSource(row.key, opt.value)}

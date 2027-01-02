@@ -36,7 +36,7 @@ export function TodayScreen() {
   const { openCoach } = useCoach();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
-  const { summary, fromCache, pendingCount, revision, refresh, syncAllSources } = useAppData();
+  const { summary, fromCache, pendingCount, revision, syncing, refresh, syncAllSources } = useAppData();
 
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [buttonSyncing, setButtonSyncing] = useState(false);
@@ -64,7 +64,7 @@ export function TodayScreen() {
   }, [todayIso, revision]);
 
   useEffect(() => {
-    if (!buttonSyncing || reducedMotion) {
+    if (!(buttonSyncing || syncing) || reducedMotion) {
       spinAnim.setValue(0);
       return;
     }
@@ -73,7 +73,7 @@ export function TodayScreen() {
     );
     loop.start();
     return () => loop.stop();
-  }, [buttonSyncing, spinAnim, reducedMotion]);
+  }, [buttonSyncing, syncing, spinAnim, reducedMotion]);
 
   const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const todayCtx = useMemo(() => resolveTodayState(summary), [summary]);
@@ -89,17 +89,7 @@ export function TodayScreen() {
     if (pullRefreshing || buttonSyncing) return;
     setter(true);
     try {
-      const res = await syncAllSources();
-      if (!res.refreshOk) {
-        showToast(res.errorMessage || "同步失败，请检查网络连接后重试", "error");
-      } else if (res.hcSyncedDays > 0) {
-        const sleepTxt = res.hcSleepDays > 0 ? `（含 ${res.hcSleepDays} 晚睡眠）` : "";
-        showToast(`已同步健康连接 ${res.hcSyncedDays} 天${sleepTxt}并刷新数据`, "success");
-      } else if (res.icuQueued) {
-        showToast("已触发云端同步并刷新最新数据", "success");
-      } else {
-        showToast("已刷新最新数据", "success");
-      }
+      await syncAllSources();
     } finally {
       setter(false);
     }

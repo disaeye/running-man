@@ -19,7 +19,7 @@ type RangeKey = "14" | "28" | "90";
 export function AnalysisScreen() {
   const route = useRoute<RouteProp<MainTabParamList, "Analysis">>();
   const { colors } = useTheme();
-  const { summary, refresh } = useAppData();
+  const { summary, syncAllSources } = useAppData();
   const { openCoach } = useCoach();
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [dimTab, setDimTab] = useState<AnalysisDimensionTab>(route.params?.tab ?? "load");
@@ -35,6 +35,12 @@ export function AnalysisScreen() {
     const to = summary?.today ?? localTodayIso();
     return { fromIso: addDaysIso(to, -(rangeDays - 1)), toIso: to };
   }, [rangeDays, summary?.today]);
+
+  const handlePullRefresh = () => {
+    if (pullRefreshing) return;
+    setPullRefreshing(true);
+    void syncAllSources().finally(() => setPullRefreshing(false));
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -90,10 +96,7 @@ export function AnalysisScreen() {
         refreshControl={
           <RefreshControl
             refreshing={pullRefreshing}
-            onRefresh={() => {
-              setPullRefreshing(true);
-              void refresh({ silent: true, force: true }).finally(() => setPullRefreshing(false));
-            }}
+            onRefresh={handlePullRefresh}
             tintColor={colors.accent}
           />
         }
