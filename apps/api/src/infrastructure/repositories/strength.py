@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from domain.run_classification.runner_naming import build_run_profile
+
 import json
 from datetime import date
 from typing import cast
@@ -38,7 +40,7 @@ class StrengthRepo(StrengthAnalyticsRepo):
         self, athlete_id: UUID, from_date: date | None, to_date: date | None
     ) -> list[dict[str, object]]:
         query = """
-        SELECT a.activity_id, a.start_time, a.name,
+        SELECT a.activity_id, a.start_time, a.sport, a.name,
                a.duration_s, (COUNT(DISTINCT we.id) > 0 OR COUNT(ws.id) > 0) AS has_training_content,
                COUNT(DISTINCT we.id)::int AS exercise_count, COUNT(ws.id)::int AS set_count
         FROM activity_summary a
@@ -52,12 +54,17 @@ class StrengthRepo(StrengthAnalyticsRepo):
           AND LOWER(a.sport) IN ('weight_training', 'workout', 'strength', 'strength_training')
           AND (%s::date IS NULL OR (a.start_time AT TIME ZONE athlete.timezone)::date >= %s::date)
           AND (%s::date IS NULL OR (a.start_time AT TIME ZONE athlete.timezone)::date <= %s::date)
-        GROUP BY a.activity_id, a.start_time, a.name, a.duration_s
+        GROUP BY a.activity_id, a.start_time, a.sport, a.name, a.duration_s
         ORDER BY a.start_time DESC
         """
         async with _connect() as conn, conn.cursor() as cur:
             _ = await cur.execute(query, (athlete_id, from_date, from_date, to_date, to_date))
-            return [_row(row) for row in await cur.fetchall()]
+            rows = [_row(row) for row in await cur.fetchall()]
+            for item in rows:
+                prof = build_run_profile(item)
+                if prof.get("display_title"):
+                    item["name"] = str(prof["display_title"])
+            return rows
 
     async def list_exercises(
         self, category: str | None = None, query: str | None = None

@@ -9,6 +9,12 @@ from typing import cast
 
 import psycopg
 
+from domain.integrations.source_routing import (
+    DataDomain,
+    SourceChoice,
+    normalize_source_preferences,
+    should_primary_overwrite,
+)
 from infrastructure.db.plan_lock import bump_plan_version_sync, lock_athlete_plan_sync
 from infrastructure.integrations.intervals.client import IntervalsClient, JsonObject
 
@@ -238,7 +244,22 @@ def _wellness_params(athlete_id: int | str, record: JsonObject) -> list[object]:
     return params
 
 
-def _upsert_sql() -> str:
+_SLEEP_COLS = frozenset({"sleep_secs", "sleep_score", "sleep_quality", "deep_sleep_s", "rem_sleep_s", "light_sleep_s", "awake_sleep_s"})
+_RECOVERY_COLS = frozenset({"hrv", "hrv_sdnn", "resting_hr", "avg_sleeping_hr", "spo2", "respiration_rate"})
+_BODY_COLS = frozenset({"weight", "steps"})
+
+
+def _col_domain(col: str) -> DataDomain | None:
+    if col in _SLEEP_COLS:
+        return "sleep"
+    if col in _RECOVERY_COLS:
+        return "recovery"
+    if col in _BODY_COLS:
+        return "body"
+    return None
+
+
+def _upsert_sql_for_prefs(prefs: dict[DataDomain, SourceChoice]) -> str:
     columns = [
         "day",
         "athlete_id",
@@ -248,7 +269,39 @@ def _upsert_sql() -> str:
     ]
     column_list = ", ".join(columns)
     placeholders = ", ".join(["%s"] * len(columns))
-    updates = ", ".join(f"{column} = EXCLUDED.{column}" for column in columns[2:])
+    update_clauses: list[str] = []
+    for col in columns[2:]:
+        domain = _col_domain(col)
+        if domain is None:
+            update_clauses.append(f"{col} = COALESCE(EXCLUDED.{col}, health_wellness.{col})")
+            continue
+        ow_hc = should_primary_overwrite(domain, "intervals_icu", "health_connect", prefs)
+        src_col = f"{domain}_source"
+        if ow_hc:
+            update_clauses.append(f"{col} = COALESCE(EXCLUDED.{col}, health_wellness.{col})")
+        else:
+            # Protect Health Connect as primary for this domain; Intervals.icu only fills NULLs.
+            update_clauses.append(
+                f"{col} = CASE WHEN health_wellness.{src_col} = 'health_connect' "
+                f"THEN COALESCE(health_wellness.{col}, EXCLUDED.{col}) "
+                f"ELSE COALESCE(EXCLUDED.{col}, health_wellness.{col}) END"
+            )
+    # Track source tags cleanly without clobbering health_connect when protected
+    for domain, check_col in (("sleep", "sleep_secs"), ("recovery", "hrv"), ("body", "weight")):
+        src_col = f"{domain}_source"
+        ow_hc = should_primary_overwrite(domain, "intervals_icu", "health_connect", prefs)
+        if ow_hc:
+            update_clauses.append(
+                f"{src_col} = CASE WHEN EXCLUDED.{check_col} IS NOT NULL THEN 'intervals_icu' "
+                f"ELSE health_wellness.{src_col} END"
+            )
+        else:
+            update_clauses.append(
+                f"{src_col} = CASE WHEN health_wellness.{src_col} = 'health_connect' THEN 'health_connect' "
+                f"WHEN EXCLUDED.{check_col} IS NOT NULL THEN 'intervals_icu' "
+                f"ELSE health_wellness.{src_col} END"
+            )
+    updates = ",\n".join(update_clauses)
     return (
         f"INSERT INTO health_wellness ({column_list})\n"
         f"VALUES ({placeholders})\n"
@@ -256,7 +309,12 @@ def _upsert_sql() -> str:
     )
 
 
-_UPSERT_SQL = _upsert_sql()
+def _load_prefs_sync(db: psycopg.Connection, athlete_id: int | str) -> dict[DataDomain, SourceChoice]:
+    with db.cursor() as cur:
+        cur.execute("SELECT data_source_preferences FROM athletes WHERE id = %s", (athlete_id,))
+        row = cur.fetchone()
+    raw = row[0] if row and not isinstance(row, dict) else (row.get("data_source_preferences") if isinstance(row, dict) else None)
+    return normalize_source_preferences(raw)
 
 
 async def sync_wellness(
@@ -272,13 +330,15 @@ async def sync_wellness(
         return 0
 
     lock_athlete_plan_sync(db, athlete_id)  # type: ignore[arg-type]
+    prefs = _load_prefs_sync(db, athlete_id)
+    upsert_sql = _upsert_sql_for_prefs(prefs)
     upserted = 0
     with db.cursor() as cur:
         for record in records:
             day = record.get("id")
             if not day:
                 continue
-            cur.execute(_UPSERT_SQL, tuple(_wellness_params(athlete_id, record)))
+            cur.execute(upsert_sql, tuple(_wellness_params(athlete_id, record)))
             upserted += cur.rowcount
 
     if upserted > 0:

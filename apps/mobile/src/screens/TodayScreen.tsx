@@ -18,6 +18,8 @@ import { AdjustTodaySheet, AdjustmentsSheet } from "../components/TodayActionShe
 import { ReadinessAttributionSheet } from "../components/ReadinessAttributionSheet";
 import { PostWorkoutHeroCard, RecoveryInlineGrid, WorkoutHeroCard } from "../components/TodayHeroCards";
 import { TodayFooterStrips } from "../components/TodayFooterStrips";
+import { TodayWeekBarsCard } from "../components/TodayWeekBarsCard";
+import { getActivityDisplayTitle } from "../core/sport";
 import { resolveTodayState } from "../core/today-state";
 import { resolveTodayBentoLeft, resolveTodayBentoRight, resolveTodayStripSlots, type SlotTone } from "../core/slot-resolvers";
 import { fetchWithCache, mutateOrQueue } from "../services/api-client";
@@ -34,7 +36,7 @@ export function TodayScreen() {
   const { openCoach } = useCoach();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
-  const { summary, fromCache, pendingCount, revision, refresh } = useAppData();
+  const { summary, fromCache, pendingCount, revision, refresh, syncAllSources } = useAppData();
 
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [buttonSyncing, setButtonSyncing] = useState(false);
@@ -87,8 +89,17 @@ export function TodayScreen() {
     if (pullRefreshing || buttonSyncing) return;
     setter(true);
     try {
-      await refresh({ silent: true, force: true });
-      showToast("数据已同步", "success");
+      const res = await syncAllSources();
+      if (!res.refreshOk) {
+        showToast(res.errorMessage || "同步失败，请检查网络连接后重试", "error");
+      } else if (res.hcSyncedDays > 0) {
+        const sleepTxt = res.hcSleepDays > 0 ? `（含 ${res.hcSleepDays} 晚睡眠）` : "";
+        showToast(`已同步健康连接 ${res.hcSyncedDays} 天${sleepTxt}并刷新数据`, "success");
+      } else if (res.icuQueued) {
+        showToast("已触发云端同步并刷新最新数据", "success");
+      } else {
+        showToast("已刷新最新数据", "success");
+      }
     } finally {
       setter(false);
     }
@@ -220,7 +231,7 @@ export function TodayScreen() {
             pressEffect="fade"
             accessibilityRole="button"
             accessibilityLabel="同步最新数据"
-            style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.iconBtn, { backgroundColor: colors.surfaceAlt }]}
           >
             <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
               {fromCache && pendingCount > 0 ? (
@@ -269,7 +280,7 @@ export function TodayScreen() {
             activity={recentActivity}
             activeRpe={activeRpe}
             onSelectRpe={(v) => void handleQuickRpe(v)}
-            onOpenDetail={() => navigation.navigate("ActivityDetail", { activityId: recentActivity.id, title: recentActivity.name ?? "今日活动" })}
+            onOpenDetail={() => navigation.navigate("ActivityDetail", { activityId: recentActivity.id, title: getActivityDisplayTitle(recentActivity) })}
           />
         ) : (
           <WorkoutHeroCard
@@ -290,79 +301,24 @@ export function TodayScreen() {
           />
         )}
 
-        {/* 3. Weekly volume & form — clean paired panels with distinct chart forms */}
-        <Panel
-          title={bentoLeft.title}
-          subtitle={bentoLeft.heroUnit}
-          right={
-            <PressableScale onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })} pressEffect="fade" style={styles.inlineLink}>
-              <Text style={[TYPO.caption, { color: colors.accent, fontWeight: "600" }]}>周历</Text>
-              <ChevronRight size={14} color={colors.accent} />
-            </PressableScale>
+        {/* 3. Unified weekly rhythm & form — single calm 7-day chart */}
+        <TodayWeekBarsCard
+          todayIso={todayIso}
+          weekActivities={weekActs}
+          goalKm={planMatch ? Number(planMatch[1]) : null}
+          loadSummary={{
+            heroValue: bentoRight.heroValue,
+            heroColor: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone),
+            badgeLabel: bentoRight.badge?.text,
+            badgeTone: bentoBadgeTone,
+            metaLine: bentoRight.rows.map(([k, v]) => `${k} ${v}`).join(" · "),
+          }}
+          onOpenActivity={(act) =>
+            navigation.navigate("ActivityDetail", { activityId: act.id, title: getActivityDisplayTitle(act) })
           }
-        >
-          <View style={styles.weekSummaryRow}>
-            <View>
-              <Text style={[TYPO.metric, { color: colors.textPrimary }]}>
-                {bentoLeft.heroValue}
-                <Text style={[TYPO.caption, { color: colors.textMuted }]}> 公里</Text>
-              </Text>
-              {planMatch ? (
-                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 2 }]}>
-                  目标 {planMatch[1]} 公里 · 完成 {Math.min(100, Math.round((parseFloat(bentoLeft.heroValue) / Math.max(1, Number(planMatch[1]))) * 100))}%
-                </Text>
-              ) : null}
-            </View>
-            {bentoLeft.badge ? <StatusPill label={bentoLeft.badge.text} tone="neutral" /> : null}
-          </View>
-
-          <View style={styles.weekChart}>
-            {bentoLeft.bars.map((b, i) => {
-              const hAct = b.actual > 0 ? Math.max(6, Math.round((b.actual / b.maxKm) * 64)) : 0;
-              const hPlan = b.plan > 0 ? Math.max(6, Math.round((b.plan / b.maxKm) * 64)) : 0;
-              return (
-                <View key={i} style={styles.weekCol}>
-                  <View style={styles.weekBarTrack}>
-                    {b.actual > 0 ? (
-                      <View style={[styles.barSolid, { height: hAct, backgroundColor: b.isToday ? colors.accent : colors.textSecondary }]} />
-                    ) : b.plan > 0 ? (
-                      <View style={[styles.barPlan, { height: hPlan, borderColor: b.isToday ? colors.accent : colors.borderStrong }]} />
-                    ) : (
-                      <View style={[styles.barRest, { backgroundColor: colors.borderStrong }]} />
-                    )}
-                  </View>
-                  <Text style={[styles.weekLbl, { color: b.isToday ? colors.accent : colors.textMuted, fontWeight: b.isToday ? "700" : "400" }]}>
-                    {b.lbl}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-
-          <View style={[styles.formDivider, { borderTopColor: colors.border }]}>
-            <PressableScale
-              onPress={() => navigation.navigate("Analysis", { tab: "load" })}
-              pressEffect="fade"
-              style={styles.formRow}
-            >
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={styles.formTitleRow}>
-                  <Text style={[TYPO.sm, { color: colors.textSecondary, fontWeight: "600" }]}>训练负荷与新鲜度</Text>
-                  {bentoRight.badge ? <StatusPill label={bentoRight.badge.text} tone={bentoBadgeTone} /> : null}
-                </View>
-                <Text style={[TYPO.caption, { color: colors.textMuted, marginTop: 4 }]}>
-                  {bentoRight.rows.map(([k, v]) => `${k} ${v}`).join(" · ")}
-                </Text>
-              </View>
-              <View style={styles.formValRight}>
-                <Text style={[TYPO.metric, { color: bentoRight.heroTone === "neutral" ? colors.textPrimary : toneColor(bentoRight.heroTone) }]}>
-                  {bentoRight.heroValue}
-                </Text>
-                <ChevronRight size={15} color={colors.textMuted} />
-              </View>
-            </PressableScale>
-          </View>
-        </Panel>
+          onOpenCalendar={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })}
+          onOpenLoad={() => navigation.navigate("Analysis", { tab: "load" })}
+        />
 
         <TodayFooterStrips
           primaryGoal={primaryGoal}
@@ -373,14 +329,14 @@ export function TodayScreen() {
           pendingAdjustments={pendingAdjustments}
           warnShoe={warnShoe ?? null}
           onOpenGoals={() => navigation.navigate("Goals")}
-          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: act.name ?? "训练详情" })}
+          onOpenActivity={(act) => navigation.navigate("ActivityDetail", { activityId: act.id, title: getActivityDisplayTitle(act) })}
           onOpenAdjustments={() => setDiffOpen(true)}
           onOpenShoes={() => navigation.navigate("Me", { focus: "shoes" })}
         />
 
         <View style={styles.footerActions}>
-          <ActionButton label="打开训练日历" variant="secondary" onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })} style={{ flex: 1 }} />
-          <ActionButton label="力量记录" variant="secondary" onPress={() => navigation.navigate("StrengthLog")} style={{ flex: 1 }} />
+          <ActionButton label="训练日历" size="sm" variant="secondary" onPress={() => navigation.navigate("Training", { subTab: "schedule", calMode: "week" })} style={{ flex: 1 }} />
+          <ActionButton label="力量记录" size="sm" variant="secondary" onPress={() => navigation.navigate("StrengthLog")} style={{ flex: 1 }} />
         </View>
       </ScrollView>
 
@@ -401,8 +357,8 @@ export function TodayScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingHorizontal: 18, paddingTop: 0, paddingBottom: 32, gap: 14 },
-  iconBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  scroll: { paddingHorizontal: 18, paddingTop: 2, paddingBottom: 36, gap: 16 },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   scoreChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8 },
   statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 2 },
   scoreChipTxt: { fontSize: 18, fontWeight: "700", fontVariant: ["tabular-nums"] },

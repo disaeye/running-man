@@ -3,8 +3,10 @@ import { ChevronRight, Flag, AlertCircle, Footprints } from "lucide-react-native
 import { useTheme } from "../theme/ThemeProvider";
 import { TYPO } from "../theme/tokens";
 import { Panel } from "./UiPrimitives";
+import { MiniRouteSvg } from "./MiniRouteSvg";
 import { PressableScale } from "./motion/PressableScale";
-import { formatClockTime } from "../core/format";
+import { formatClockTime, formatDistanceKm, formatDuration, formatPaceFromSpeed } from "../core/format";
+import { getActivityDisplayTitle } from "../core/sport";
 import type { ActivitySummary, GoalItem, PlanAdjustment, ShoeItem } from "../core/types";
 
 const REASON_MAP: Record<string, string> = {
@@ -46,12 +48,49 @@ export function TodayFooterStrips({
   onOpenShoes,
 }: TodayFooterStripsProps) {
   const { colors } = useTheme();
-  const showRecentOnly = Boolean(!recentActivity && latestWeekAct);
+  const showLatestRun = Boolean(!recentActivity && latestWeekAct);
+  const hasGoal = Boolean(primaryGoal && raceCountdown != null);
 
   return (
-    <Panel title="备赛与提醒" style={{ paddingBottom: 8 }}>
-      {primaryGoal && raceCountdown != null ? (
-        <PressableScale onPress={onOpenGoals} pressEffect="fade" style={styles.goalRow}>
+    <Panel title="最近训练与备赛" style={{ paddingBottom: 8 }}>
+      {showLatestRun && latestWeekAct ? (
+        <PressableScale onPress={() => onOpenActivity(latestWeekAct)} pressEffect="fade" style={styles.goalRow}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[TYPO.caption, styles.tabular, { color: colors.textMuted }]}>
+              最近一次训练{latestWeekAct.start_time ? ` · ${latestWeekAct.start_time.slice(5, 10)}` : ""}
+            </Text>
+            <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 3 }]} numberOfLines={1}>
+              {getActivityDisplayTitle(latestWeekAct)}
+            </Text>
+            <Text style={[TYPO.caption, styles.tabular, { color: colors.textSecondary, marginTop: 4 }]} numberOfLines={1}>
+              {[
+                latestWeekAct.distance_m ? formatDistanceKm(latestWeekAct.distance_m) : null,
+                latestWeekAct.moving_time_s ? formatDuration(latestWeekAct.moving_time_s) : null,
+                latestWeekAct.average_speed ? formatPaceFromSpeed(latestWeekAct.average_speed) : null,
+                latestWeekAct.average_heartrate ? `${Math.round(latestWeekAct.average_heartrate)} 次/分` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+          <View style={styles.goalRight}>
+            {latestWeekAct.summary_polyline ? (
+              <MiniRouteSvg summaryPolyline={latestWeekAct.summary_polyline} width={64} height={46} />
+            ) : null}
+            <ChevronRight size={16} color={colors.textMuted} />
+          </View>
+        </PressableScale>
+      ) : null}
+
+      {hasGoal && primaryGoal && raceCountdown != null ? (
+        <PressableScale
+          onPress={onOpenGoals}
+          pressEffect="fade"
+          style={[
+            styles.goalRow,
+            showLatestRun && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, marginTop: 6 },
+          ]}
+        >
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[TYPO.caption, { color: colors.textMuted }]}>主目标赛事</Text>
             <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 4 }]} numberOfLines={1}>
@@ -69,18 +108,6 @@ export function TodayFooterStrips({
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
           </View>
-        </PressableScale>
-      ) : latestWeekAct && showRecentOnly ? (
-        <PressableScale onPress={() => onOpenActivity(latestWeekAct)} pressEffect="fade" style={styles.goalRow}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[TYPO.caption, { color: colors.textMuted }]}>
-              最近一次训练{latestWeekAct?.start_time ? ` · ${latestWeekAct.start_time.slice(5, 10)}` : ""}
-            </Text>
-            <Text style={[TYPO.heading, { color: colors.textPrimary, marginTop: 4 }]} numberOfLines={1}>
-              {latestWeekAct?.name || "跑步训练"}
-            </Text>
-          </View>
-          <ChevronRight size={16} color={colors.textMuted} />
         </PressableScale>
       ) : null}
 
@@ -114,7 +141,7 @@ export function TodayFooterStrips({
         </PressableScale>
       ) : null}
 
-      {!primaryGoal && !showRecentOnly && pendingAdjustments.length === 0 && !warnShoe ? (
+      {!hasGoal && !showLatestRun && pendingAdjustments.length === 0 && !warnShoe ? (
         <View style={styles.emptyLine}>
           <Flag size={15} color={colors.textMuted} />
           <Text style={[TYPO.sm, { color: colors.textMuted }]}>暂无待处理提醒，状态清爽</Text>

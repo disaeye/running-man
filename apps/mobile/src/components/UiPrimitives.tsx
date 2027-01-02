@@ -107,7 +107,7 @@ export function ActionButton({
   const { colors } = useTheme();
   const palette: Record<ButtonVariant, { bg: string; border: string; fg: string }> = {
     primary: { bg: colors.accent, border: colors.accent, fg: colors.onAccent },
-    secondary: { bg: colors.surface, border: colors.borderStrong, fg: colors.textPrimary },
+    secondary: { bg: colors.surfaceAlt, border: colors.border, fg: colors.textPrimary },
     tonal: { bg: colors.accentSoft, border: "transparent", fg: colors.accent },
     ghost: { bg: "transparent", border: "transparent", fg: colors.accent },
   };
@@ -123,7 +123,7 @@ export function ActionButton({
         {
           backgroundColor: p.bg,
           borderColor: p.border,
-          borderWidth: variant === "ghost" ? 0 : 1,
+          borderWidth: variant === "ghost" || variant === "primary" ? 0 : StyleSheet.hairlineWidth,
           minHeight: size === "sm" ? 38 : 46,
           paddingHorizontal: size === "sm" ? 12 : 16,
           paddingVertical: size === "sm" ? 7 : 10,
@@ -289,7 +289,7 @@ export function UnderlineTabs<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: RADIUS.card, borderWidth: 1, padding: 16 },
+  panel: { borderRadius: RADIUS.card, borderWidth: StyleSheet.hairlineWidth, padding: 18 },
   panelHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   panelFooter: { marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   btn: { borderRadius: RADIUS.control, alignItems: "center", justifyContent: "center" },

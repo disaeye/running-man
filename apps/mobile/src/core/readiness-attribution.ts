@@ -115,7 +115,7 @@ export function deriveFallbackDiagnosis(
     return {
       code: "functional_overreaching",
       label: "真实过劳积累",
-      summary: "近期训练负荷偏高，且心率变异与恢复指标同步承压，建议主动减量或降强度。",
+      summary: "近期训练负荷偏高，心率变异与恢复指标同步承压，建议主动减量或降强度。",
       load_state: loadState,
       physio_state: physioState,
     };
@@ -123,8 +123,8 @@ export function deriveFallbackDiagnosis(
   if (loadState === "high") {
     return {
       code: "productive_overload",
-      label: "良性超量负荷",
-      summary: "训练负荷较高但生理恢复稳在基线内，身体适应良好，可按计划推进。",
+      label: "状态良好",
+      summary: "近期训练负荷较高，但身体恢复稳在个人基准内，适应良好，可按计划推进。",
       load_state: loadState,
       physio_state: physioState,
     };
@@ -133,7 +133,7 @@ export function deriveFallbackDiagnosis(
     return {
       code: "non_training_stress",
       label: "隐性压力疲劳",
-      summary: "近期跑量负荷并不高，但生理恢复明显承压，优先恢复而非硬补课表。",
+      summary: "近期跑量负荷并不高，但身体恢复明显承压，优先恢复而非硬补课表。",
       load_state: loadState,
       physio_state: physioState,
     };
@@ -142,7 +142,7 @@ export function deriveFallbackDiagnosis(
     return {
       code: "peak_ready",
       label: "状态饱满",
-      summary: "训练负荷可控且自主神经恢复充沛，适合安排高质量强度课或比赛。",
+      summary: "训练负荷可控且恢复充沛，适合安排高质量强度课或比赛。",
       load_state: loadState,
       physio_state: physioState,
     };
