@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 
 import psycopg
@@ -21,10 +22,14 @@ from infrastructure.integrations.intervals.sync_types import (
 )
 from infrastructure.parsing.fit_parser import FitSample, parse_fit
 from infrastructure.polyline_encoder import encode_polyline
-from infrastructure.repositories.activity_streams import bulk_insert, has_streams
+from infrastructure.repositories.activity_streams import (
+    bulk_insert,
+    existing_stream_activity_ids,
+)
 from infrastructure.repositories.training_effects import persist_training_effects
 
 _MAX_POLYLINE_POINTS = 255
+_DOWNLOAD_CONCURRENCY = 4
 
 
 def _encode_fit_polyline(samples: Sequence[FitSample]) -> str | None:
@@ -78,16 +83,58 @@ async def sync_activity_streams(
     on_progress: StreamProgress | None = None,
 ) -> StreamSyncResult:
     """下载每场活动的 FIT 流，写入采样点、GPS 轨迹、分段与设备训练效益。"""
-    inserted = 0
-    errors: list[StreamSyncError] = []
+    if not activity_ids:
+        return StreamSyncResult(inserted=0, errors=())
+
+    already_present = (
+        set() if force else existing_stream_activity_ids(conn, athlete_id, activity_ids)
+    )
+    pending_ids: list[str] = []
     for activity_id in activity_ids:
-        if not force and has_streams(conn, athlete_id, activity_id):
+        if activity_id in already_present:
             if on_progress is not None:
                 on_progress(activity_id, 0)
             continue
+        pending_ids.append(activity_id)
+
+    if not pending_ids:
+        return StreamSyncResult(inserted=0, errors=())
+
+    errors: list[StreamSyncError] = []
+    download_targets: list[tuple[str, str]] = []
+    for activity_id in pending_ids:
         try:
             remote_id = upstream_activity_id(conn, athlete_id, activity_id)
-            fit_bytes = await client.download_fit(remote_id)
+            download_targets.append((activity_id, remote_id))
+        except Exception as error:
+            errors.append(StreamSyncError(activity_id=activity_id, message=str(error)))
+
+    sem = asyncio.Semaphore(_DOWNLOAD_CONCURRENCY)
+
+    async def _download_one(
+        activity_id: str, remote_id: str
+    ) -> tuple[str, bytes | None, Exception | None]:
+        async with sem:
+            try:
+                return activity_id, await client.download_fit(remote_id), None
+            except Exception as error:
+                return activity_id, None, error
+
+    downloaded = await asyncio.gather(
+        *(_download_one(activity_id, remote_id) for activity_id, remote_id in download_targets)
+    )
+
+    inserted = 0
+    for activity_id, fit_bytes, download_err in downloaded:
+        if download_err is not None or fit_bytes is None:
+            errors.append(
+                StreamSyncError(
+                    activity_id=activity_id,
+                    message=str(download_err or "empty FIT payload"),
+                )
+            )
+            continue
+        try:
             result = parse_fit(fit_bytes)
             if not result.samples:
                 continue

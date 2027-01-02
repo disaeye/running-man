@@ -246,15 +246,7 @@ async def _run_wellness_phase(
     else:
         stored = last_wellness_day(conn, athlete_id)
         lookback = today - timedelta(days=WELLNESS_LOOKBACK_DAYS)
-        with conn.cursor() as cur:
-            _ = cur.execute(
-                "SELECT 1 FROM health_wellness WHERE athlete_id = %s "
-                "AND (deep_sleep_s IS NOT NULL OR rem_sleep_s IS NOT NULL "
-                "OR light_sleep_s IS NOT NULL) LIMIT 1",
-                (athlete_id,),
-            )
-            has_stages = cur.fetchone() is not None
-        if stored is None or not has_stages:
+        if stored is None:
             oldest = today - timedelta(days=INCREMENTAL_WELLNESS_DAYS)
         else:
             oldest = min(stored, lookback)

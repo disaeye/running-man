@@ -70,7 +70,7 @@ interface AppDataContextValue {
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 const BOOT_WATCHDOG_MS = 12_000;
-const JOB_POLL_INTERVAL_MS = 1_200;
+const JOB_POLL_INTERVAL_MS = 750;
 
 function prewarmCoreEndpoints(todayIso: string): void {
   const actFrom = addDaysIso(todayIso, -90);
@@ -232,7 +232,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       const now = Date.now();
       if (now - lastAutoHcSyncRef.current < minIntervalMs) return null;
       lastAutoHcSyncRef.current = now;
-      const res = await syncHealthConnectSilently(14).catch(() => null);
+      const res = await syncHealthConnectSilently(7).catch(() => null);
       if (res && res.synced_days > 0) {
         await refresh({ silent: true, force: true });
       }
@@ -264,7 +264,7 @@ export function AppDataProvider({ children }: { readonly children: React.ReactNo
       let icuError: string | null = null;
 
       const [hcRes] = await Promise.all([
-        syncHealthConnectSilently(14).catch(() => null),
+        syncHealthConnectSilently(7).catch(() => null),
         alreadyRunningIcu
           ? Promise.resolve(null)
           : apiJson<SyncJob>("/integrations/intervals_icu/sync", {
