@@ -39,11 +39,31 @@ def bulk_insert(
 def has_streams(conn: psycopg.Connection, athlete_id: int | str, activity_id: str) -> bool:
     with conn.cursor() as cur:
         _ = cur.execute(
-            "SELECT COUNT(*) FROM activity_streams WHERE athlete_id = %s AND activity_id = %s",
+            "SELECT 1 FROM activity_streams WHERE athlete_id = %s AND activity_id = %s LIMIT 1",
             (athlete_id, activity_id),
         )
         row = cur.fetchone()
-    return bool(row and row[0])
+    return row is not None
+
+
+def existing_stream_activity_ids(
+    conn: psycopg.Connection, athlete_id: int | str, activity_ids: Sequence[str]
+) -> set[str]:
+    if not activity_ids:
+        return set()
+    with conn.cursor() as cur:
+        _ = cur.execute(
+            """
+            SELECT t.id
+            FROM unnest(%s::text[]) AS t(id)
+            WHERE EXISTS (
+                SELECT 1 FROM activity_streams s
+                WHERE s.athlete_id = %s AND s.activity_id = t.id
+            )
+            """,
+            (list(activity_ids), athlete_id),
+        )
+        return {str(row[0]) for row in cur.fetchall()}
 
 
 def count_streams(conn: psycopg.Connection, athlete_id: int | str) -> int:

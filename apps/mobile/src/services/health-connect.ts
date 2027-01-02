@@ -83,13 +83,15 @@ async function safeReadRecords<T>(
   recordType: string,
   startTime: string,
   endTime: string,
+  maxPages = 4,
 ): Promise<T[]> {
   try {
     const collected: T[] = [];
     let pageToken: string | undefined;
-    for (let page = 0; page < 8; page += 1) {
+    for (let page = 0; page < maxPages; page += 1) {
       const res = await hc.readRecords(recordType, {
         timeRangeFilter: { operator: "between", startTime, endTime },
+        pageSize: 1000,
         ...(pageToken ? { pageToken } : {}),
       });
       if (Array.isArray(res?.records)) {
@@ -111,6 +113,7 @@ async function readAndUploadBatch(hc: any, lookbackDays: number): Promise<Health
   const startIso = startDate.toISOString();
   const endIso = endDate.toISOString();
 
+  const maxPages = lookbackDays > 14 ? 8 : 3;
   const [
     sleepSessions,
     hrvRecords,
@@ -122,15 +125,15 @@ async function readAndUploadBatch(hc: any, lookbackDays: number): Promise<Health
     activeCalRecords,
     floorsRecords,
   ] = await Promise.all([
-    safeReadRecords(hc, "SleepSession", startIso, endIso),
-    safeReadRecords(hc, "HeartRateVariabilityRmssd", startIso, endIso),
-    safeReadRecords(hc, "RestingHeartRate", startIso, endIso),
-    safeReadRecords(hc, "Weight", startIso, endIso),
-    safeReadRecords(hc, "Steps", startIso, endIso),
-    safeReadRecords(hc, "OxygenSaturation", startIso, endIso),
-    safeReadRecords(hc, "RespiratoryRate", startIso, endIso),
-    safeReadRecords(hc, "ActiveCaloriesBurned", startIso, endIso),
-    safeReadRecords(hc, "FloorsClimbed", startIso, endIso),
+    safeReadRecords(hc, "SleepSession", startIso, endIso, maxPages),
+    safeReadRecords(hc, "HeartRateVariabilityRmssd", startIso, endIso, maxPages),
+    safeReadRecords(hc, "RestingHeartRate", startIso, endIso, maxPages),
+    safeReadRecords(hc, "Weight", startIso, endIso, maxPages),
+    safeReadRecords(hc, "Steps", startIso, endIso, maxPages),
+    safeReadRecords(hc, "OxygenSaturation", startIso, endIso, maxPages),
+    safeReadRecords(hc, "RespiratoryRate", startIso, endIso, maxPages),
+    safeReadRecords(hc, "ActiveCaloriesBurned", startIso, endIso, maxPages),
+    safeReadRecords(hc, "FloorsClimbed", startIso, endIso, maxPages),
   ]);
 
   const days = aggregateHealthConnectRecords({

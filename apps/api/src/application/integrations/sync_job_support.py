@@ -7,6 +7,7 @@ cancellation error is raised at phase boundaries and caught by the executor.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 from uuid import UUID
 
@@ -21,7 +22,12 @@ from infrastructure.repositories.sync_jobs_types import (
     athlete_id_of,
     job_id_of,
 )
-from infrastructure.weather.service import activities_without_weather, fetch_for_activity
+from infrastructure.weather.service import (
+    activities_without_weather,
+    fetch_observation_async,
+    position_from_activity,
+    store_observation,
+)
 
 STREAM_PROGRESS_EVERY = 5
 
@@ -109,10 +115,14 @@ class StreamReporter:
         self._pending = 0
 
 
+_WEATHER_CONCURRENCY = 6
+_INCREMENTAL_WEATHER_LIMIT = 24
+
+
 async def run_weather_phase(
     conn: Connection, job: dict[str, object], errors: list[dict[str, object]]
 ) -> None:
-    """Fill the weather of activities that carry a position.
+    """Fill the weather of activities that carry a position concurrently.
 
     Intervals.icu supplies a weather block when its own service has data for
     that place; this deployment's activities carry none. Conditions are fetched
@@ -120,27 +130,51 @@ async def run_weather_phase(
     """
     job_id = job_id_of(job)
     athlete_id = athlete_id_of(job)
-    rows = activities_without_weather(conn, athlete_id)
+    limit = 200 if str(job.get("kind")) == "backfill" else _INCREMENTAL_WEATHER_LIMIT
+    rows = activities_without_weather(conn, athlete_id, limit=limit)
     if not rows:
         return
+
+    targets = []
+    for row in rows:
+        activity_id = str(row.get("activity_id") or "")
+        position = position_from_activity(row)
+        if activity_id and position is not None:
+            targets.append((activity_id, position))
+    if not targets:
+        return
+
+    sem = asyncio.Semaphore(_WEATHER_CONCURRENCY)
+
+    async def _fetch_one(client: httpx.AsyncClient, activity_id: str, position: object):
+        async with sem:
+            try:
+                obs = await fetch_observation_async(position, client)  # type: ignore[arg-type]
+                return activity_id, obs, None
+            except (httpx.HTTPError, ValueError) as error:
+                return activity_id, None, str(error)
+
+    async with httpx.AsyncClient() as client:
+        fetched = await asyncio.gather(
+            *(_fetch_one(client, activity_id, position) for activity_id, position in targets)
+        )
+
     written = 0
     failed = 0
     heartbeat = Heartbeat(conn, job_id, "weather")
-    with httpx.Client() as client:
-        for row in rows:
-            result = fetch_for_activity(conn, row, client)
-            if result.error is not None:
-                failed += 1
-                errors.append(
-                    {
-                        "activity_id": result.activity_id,
-                        "message": result.error,
-                        "kind": "weather",
-                    }
-                )
-            elif result.written:
-                written += 1
-            heartbeat()
+    for activity_id, obs, err in fetched:
+        if err is not None:
+            failed += 1
+            errors.append(
+                {
+                    "activity_id": activity_id,
+                    "message": err,
+                    "kind": "weather",
+                }
+            )
+        elif obs is not None and store_observation(conn, activity_id, obs):
+            written += 1
+        heartbeat()
     conn.commit()
     progress(conn, job_id, JobProgress(phase="weather", errors_count=failed))
     _ = written
