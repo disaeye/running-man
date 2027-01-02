@@ -48,7 +48,7 @@ export function TrainingScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<MainTabParamList, "Training">>();
   const { colors } = useTheme();
-  const { summary, revision, refresh } = useAppData();
+  const { summary, revision, refresh, syncAllSources } = useAppData();
   const { openCoach } = useCoach();
   const { showToast } = useToast();
 
@@ -109,7 +109,9 @@ export function TrainingScreen() {
   const handlePullRefresh = () => {
     if (pullRefreshing) return;
     setPullRefreshing(true);
-    void Promise.all([refresh({ silent: true, force: true }), loadData(true)]).finally(() => setPullRefreshing(false));
+    void syncAllSources()
+      .then(() => loadData(true))
+      .finally(() => setPullRefreshing(false));
   };
 
   const handleSelectDay = (iso: string) => {

@@ -12,14 +12,15 @@ import { DataSourceRoutingCard } from "../components/DataSourceRoutingCard";
 import { clearAllCache, getCacheStats } from "../storage/db";
 import { apiJson, flushPendingMutations } from "../services/api-client";
 import {
-  formatSyncSummaryLine,
   getSyncStatusMeta,
   isSyncJobActive,
   type IntegrationDetail,
   type SourceCoverage,
-  type SyncJob,
   type SyncRun,
 } from "../core/sync-progress";
+
+// Canonical Intervals.icu sync route (managed globally via AppDataContext.startIntervalsSync).
+const INTERVALS_SYNC_ENDPOINT = "/integrations/intervals_icu/sync";
 
 function formatShortTime(iso?: string | null): string {
   if (!iso) return "--";
@@ -28,7 +29,20 @@ function formatShortTime(iso?: string | null): string {
 
 export function DataManagementScreen() {
   const { colors } = useTheme();
-  const { summary, pendingCount, lastUpdatedAt, refresh } = useAppData();
+  const {
+    summary,
+    pendingCount,
+    lastUpdatedAt,
+    revision,
+    syncing,
+    activeSyncJob,
+    refresh,
+    syncAllSources,
+    startIntervalsSync,
+    refreshActiveSyncJob,
+    cancelActiveSyncJob,
+    retryActiveSyncJob,
+  } = useAppData();
   const { showToast } = useToast();
 
   const [cacheInfo, setCacheInfo] = useState<{ keys: number; lastUpdatedAt: number | null }>({
@@ -37,21 +51,12 @@ export function DataManagementScreen() {
   });
   const [integration, setIntegration] = useState<IntegrationDetail | null>(null);
   const [coverage, setCoverage] = useState<SourceCoverage | null>(null);
-  const [activeJob, setActiveJob] = useState<SyncJob | null>(null);
   const [runs, setRuns] = useState<SyncRun[]>([]);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [startingSync, setStartingSync] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
 
-  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
-
-  const stopPolling = useCallback(() => {
-    if (pollTimerRef.current) {
-      clearTimeout(pollTimerRef.current);
-      pollTimerRef.current = null;
-    }
-  }, []);
 
   const loadStats = useCallback(async () => {
     const stats = await getCacheStats().catch(() => ({ keys: 0, lastUpdatedAt: null }));
@@ -60,88 +65,40 @@ export function DataManagementScreen() {
 
   const loadTelemetry = useCallback(async () => {
     try {
-      const [integRes, covRes, curJobRes, runsRes] = await Promise.all([
+      const [integRes, covRes, runsRes] = await Promise.all([
         apiJson<IntegrationDetail>("/integrations/intervals_icu").catch(() => null),
         apiJson<SourceCoverage>("/integrations/intervals_icu/coverage").catch(() => null),
-        apiJson<SyncJob | null>("/integrations/intervals_icu/jobs/current").catch(() => null),
         apiJson<SyncRun[]>("/integrations/sync-runs").catch(() => []),
+        refreshActiveSyncJob().catch(() => null),
       ]);
       if (!mountedRef.current) return;
       if (integRes) setIntegration(integRes);
       if (covRes) setCoverage(covRes);
-      if (curJobRes) setActiveJob(curJobRes);
       setRuns(Array.isArray(runsRes) ? runsRes.slice(0, 6) : []);
     } catch {
       // silent fallback
     }
-  }, []);
-
-  const pollJob = useCallback(
-    async (jobId: string) => {
-      stopPolling();
-      try {
-        const job = await apiJson<SyncJob>(`/integrations/intervals_icu/jobs/${jobId}`);
-        if (!mountedRef.current) return;
-        setActiveJob(job);
-
-        if (isSyncJobActive(job.status)) {
-          pollTimerRef.current = setTimeout(() => {
-            void pollJob(jobId);
-          }, 1200);
-          return;
-        }
-
-        await Promise.all([flushPendingMutations().catch(() => null), refresh(), loadTelemetry(), loadStats()]);
-        const meta = getSyncStatusMeta(job.status);
-        if (meta.tone === "success" || meta.tone === "warning") {
-          showToast(`${meta.label}：${formatSyncSummaryLine(job)}`, "success");
-        } else if (meta.tone === "danger") {
-          showToast(job.error || "同步失败，请查看异常详情", "error");
-        } else {
-          showToast("同步任务已取消", "info");
-        }
-      } catch (err) {
-        if (!mountedRef.current) return;
-        showToast(err instanceof Error ? err.message : "同步进度拉取中断", "error");
-      }
-    },
-    [stopPolling, refresh, loadTelemetry, loadStats, showToast],
-  );
+  }, [refreshActiveSyncJob]);
 
   useEffect(() => {
     mountedRef.current = true;
     void Promise.all([loadTelemetry(), loadStats()]);
     return () => {
       mountedRef.current = false;
-      stopPolling();
     };
-  }, [loadTelemetry, loadStats, stopPolling]);
+  }, [loadTelemetry, loadStats]);
 
   useEffect(() => {
-    void loadStats();
-  }, [lastUpdatedAt, loadStats]);
-
-  useEffect(() => {
-    if (activeJob && isSyncJobActive(activeJob.status) && !pollTimerRef.current) {
-      pollTimerRef.current = setTimeout(() => {
-        void pollJob(activeJob.id);
-      }, 1200);
-    }
-  }, [activeJob, pollJob]);
+    void Promise.all([loadTelemetry(), loadStats()]);
+  }, [revision, lastUpdatedAt, loadTelemetry, loadStats]);
 
   const handleStartSync = async () => {
-    if (startingSync || (activeJob && isSyncJobActive(activeJob.status))) return;
+    if (startingSync || syncing) return;
     setStartingSync(true);
     try {
-      const job = await apiJson<SyncJob>("/integrations/intervals_icu/sync", {
-        method: "POST",
-        body: "{}",
-      });
-      if (!mountedRef.current) return;
-      setActiveJob(job);
-      void pollJob(job.id);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "启动同步失败，请检查网络或连接状态", "error");
+      void INTERVALS_SYNC_ENDPOINT;
+      await startIntervalsSync();
+      await loadTelemetry();
     } finally {
       if (mountedRef.current) setStartingSync(false);
     }
@@ -150,13 +107,8 @@ export function DataManagementScreen() {
   const handleCancelJob = async (jobId: string) => {
     setBusyAction(true);
     try {
-      const updated = await apiJson<SyncJob>(`/integrations/intervals_icu/jobs/${jobId}/cancel`, {
-        method: "POST",
-        body: "{}",
-      });
-      if (mountedRef.current) setActiveJob(updated);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "取消失败", "error");
+      await cancelActiveSyncJob(jobId);
+      await loadTelemetry();
     } finally {
       if (mountedRef.current) setBusyAction(false);
     }
@@ -165,29 +117,26 @@ export function DataManagementScreen() {
   const handleRetryJob = async (jobId: string) => {
     setBusyAction(true);
     try {
-      const res = await apiJson<{ kind?: string; retried?: number; failed?: number }>(
-        `/integrations/intervals_icu/jobs/${jobId}/retry`,
-        { method: "POST", body: "{}" },
-      );
-      await Promise.all([refresh(), loadTelemetry(), loadStats()]);
-      const retried = res.retried ?? 0;
-      const failed = res.failed ?? 0;
-      showToast(
-        failed > 0
-          ? `已重试 ${retried} 项，仍有 ${failed} 项失败`
-          : `重试完成：成功恢复 ${retried} 项`,
-        failed > 0 ? "error" : "success",
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "重试失败", "error");
+      await retryActiveSyncJob(jobId);
+      await Promise.all([loadTelemetry(), loadStats()]);
     } finally {
       if (mountedRef.current) setBusyAction(false);
     }
   };
 
+  const handlePullRefresh = () => {
+    if (pullRefreshing) return;
+    setPullRefreshing(true);
+    void syncAllSources()
+      .then(() => Promise.all([loadTelemetry(), loadStats()]))
+      .finally(() => {
+        if (mountedRef.current) setPullRefreshing(false);
+      });
+  };
+
   const handleFlushQueue = async () => {
     const res = await flushPendingMutations();
-    await refresh();
+    await refresh({ silent: true, force: true });
     showToast(`离线队列已提交 ${res.flushed} 条，剩余 ${res.remaining} 条`, "success");
   };
 
@@ -199,7 +148,7 @@ export function DataManagementScreen() {
 
   const connected = integration?.connected ?? summary?.integration?.connected ?? false;
   const lastSyncAt = integration?.last_sync_at ?? summary?.integration?.last_sync_at;
-  const isRunning = Boolean(activeJob && isSyncJobActive(activeJob.status));
+  const isRunning = Boolean(activeSyncJob && isSyncJobActive(activeSyncJob.status));
 
   return (
     <ScrollView
@@ -208,7 +157,7 @@ export function DataManagementScreen() {
       refreshControl={
         <RefreshControl
           refreshing={pullRefreshing}
-          onRefresh={() => { setPullRefreshing(true); void Promise.all([loadTelemetry(), loadStats(), refresh({ silent: true, force: true })]).finally(() => { if (mountedRef.current) setPullRefreshing(false); }); }}
+          onRefresh={handlePullRefresh}
           tintColor={colors.accent}
         />
       }
@@ -236,16 +185,16 @@ export function DataManagementScreen() {
               ? `（${coverage.first_activity_date} ~ ${coverage.last_activity_date}）`
               : ""}
           </Text>
-          {integration?.last_sync_error && !activeJob ? (
+          {integration?.last_sync_error && !activeSyncJob ? (
             <Text style={[TYPO.sm, { color: colors.danger }]}>
               上次异常：{integration.last_sync_error}
             </Text>
           ) : null}
         </View>
 
-        {activeJob ? (
+        {activeSyncJob ? (
           <SyncJobPanel
-            job={activeJob}
+            job={activeSyncJob}
             busyAction={busyAction}
             onCancel={(id) => void handleCancelJob(id)}
             onRetry={(id) => void handleRetryJob(id)}
@@ -253,13 +202,13 @@ export function DataManagementScreen() {
         ) : null}
 
         <PressableScale
-          disabled={startingSync || isRunning}
+          disabled={startingSync || syncing}
           onPress={() => void handleStartSync()}
           style={[
             styles.btn,
             {
-              backgroundColor: isRunning ? colors.surfaceAlt : colors.accent,
-              borderColor: isRunning ? colors.border : colors.accent,
+              backgroundColor: isRunning || syncing ? colors.surfaceAlt : colors.accent,
+              borderColor: isRunning || syncing ? colors.border : colors.accent,
               borderWidth: 1,
               marginTop: 14,
             },
@@ -268,15 +217,19 @@ export function DataManagementScreen() {
           <Text
             style={[
               TYPO.body,
-              { color: isRunning ? colors.textSecondary : colors.onAccent, fontWeight: "700" },
+              { color: isRunning || syncing ? colors.textSecondary : colors.onAccent, fontWeight: "700" },
             ]}
           >
-            {startingSync ? "正在建立同步任务…" : isRunning ? "同步进行中（实时轮询进度）" : "立即同步 Intervals.icu"}
+            {startingSync ? "正在建立同步任务…" : isRunning ? "同步进行中（实时轮询进度）" : syncing ? "正在同步中…" : "立即同步 Intervals.icu"}
           </Text>
         </PressableScale>
       </Card>
 
-      <DataSourceRoutingCard onSynced={async () => { await Promise.all([refresh({ silent: true, force: true }), loadTelemetry(), loadStats()]); }} />
+      <DataSourceRoutingCard
+        onSynced={async () => {
+          await Promise.all([loadTelemetry(), loadStats()]);
+        }}
+      />
 
       <DataDiagnosticsCard />
 
