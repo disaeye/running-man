@@ -311,9 +311,9 @@ def _upsert_sql_for_prefs(prefs: dict[DataDomain, SourceChoice]) -> str:
 
 def _load_prefs_sync(db: psycopg.Connection, athlete_id: int | str) -> dict[DataDomain, SourceChoice]:
     with db.cursor() as cur:
-        cur.execute("SELECT source_preferences FROM athletes WHERE id = %s", (athlete_id,))
+        cur.execute("SELECT data_source_preferences FROM athletes WHERE id = %s", (athlete_id,))
         row = cur.fetchone()
-    raw = row[0] if row and not isinstance(row, dict) else (row.get("source_preferences") if isinstance(row, dict) else None)
+    raw = row[0] if row and not isinstance(row, dict) else (row.get("data_source_preferences") if isinstance(row, dict) else None)
     return normalize_source_preferences(raw)
 
 
